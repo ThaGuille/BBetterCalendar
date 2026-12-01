@@ -24,6 +24,8 @@ import com.example.bbettercalendar.calendarEntries.AddEventActivity;
 import com.example.bbettercalendar.databinding.FragmentCalendarMonthBinding;
 import com.example.bbettercalendar.ui.calendar.binders.DayDetailAdapter;
 import com.example.bbettercalendar.ui.calendar.binders.MonthDayBinder;
+import com.example.bbettercalendar.ui.calendar.device.DeviceCalendarsSheet;
+import com.example.bbettercalendar.ui.calendar.device.DeviceCalendarsViewModel;
 import com.example.bbettercalendar.ui.calendar.domain.CalendarItem;
 import com.example.bbettercalendar.ui.calendar.domain.DayPlan;
 import com.example.bbettercalendar.ui.calendar.domain.ProjectDeadlineItemMapper;
@@ -50,6 +52,7 @@ public class CalendarFragmentMonth extends Fragment implements View.OnClickListe
 
     private FragmentCalendarMonthBinding binding;
     private CalendarViewModel viewModel;
+    private DeviceCalendarsViewModel deviceViewModel;
     private MonthDayBinder dayBinder;
     private DayDetailAdapter dayDetailAdapter;
 
@@ -88,6 +91,8 @@ public class CalendarFragmentMonth extends Fragment implements View.OnClickListe
         View root = binding.getRoot();
         root.findViewById(R.id.calendarModeMonth).setSelected(true);
         root.findViewById(R.id.calendarModeWeek).setOnClickListener(v -> switchToWeek());
+        root.findViewById(R.id.calendarDeviceButton).setOnClickListener(v -> openDeviceSheet());
+        setupDeviceInvite(root);
 
         binding.calendarAddEventButton.setOnClickListener(this);
 
@@ -102,6 +107,27 @@ public class CalendarFragmentMonth extends Fragment implements View.OnClickListe
         observeItems();
 
         return binding.getRoot();
+    }
+
+    private void openDeviceSheet() {
+        DeviceCalendarsSheet.show(requireActivity().getSupportFragmentManager());
+    }
+
+    // Tarjeta de invitacion: visible mientras no haya permiso y no se haya descartado.
+    private void setupDeviceInvite(View root) {
+        deviceViewModel = new ViewModelProvider(requireActivity()).get(DeviceCalendarsViewModel.class);
+        View invite = root.findViewById(R.id.deviceCalendarInvite);
+        root.findViewById(R.id.deviceCalendarInviteConnect).setOnClickListener(v -> openDeviceSheet());
+        root.findViewById(R.id.deviceCalendarInviteDismiss)
+                .setOnClickListener(v -> deviceViewModel.dismissInvite());
+        deviceViewModel.getState().observe(getViewLifecycleOwner(), state ->
+                invite.setVisibility(state != null && state.inviteVisible ? View.VISIBLE : View.GONE));
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (deviceViewModel != null) deviceViewModel.reload();
     }
 
     // Lunes fijo, como la racha (StreakCalculator.weekStart) y Progress: con el locale en-US el

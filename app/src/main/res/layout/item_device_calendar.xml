@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fila de un calendario del movil: punto de color, nombre y casilla. La fila entera marca. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="?android:attr/selectableItemBackground"
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="center_vertical"
+    android:minHeight="@dimen/calendar_device_row_height"
+    android:orientation="horizontal">
+
+    <View
+        android:id="@+id/deviceCalendarDot"
+        android:layout_width="@dimen/calendar_device_dot_size"
+        android:layout_height="@dimen/calendar_device_dot_size"
+        android:background="@drawable/bg_device_calendar_dot"
+        android:importantForAccessibility="no" />
+
+    <TextView
+        android:id="@+id/deviceCalendarName"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/spacing_md"
+        android:layout_weight="1"
+        android:ellipsize="end"
+        android:maxLines="2"
+        android:textAppearance="@style/TextAppearance.BBetter.BodyStrong" />
+
+    <CheckBox
+        android:id="@+id/deviceCalendarCheck"
+        style="@style/Widget.BBetter.CheckBox"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/spacing_sm" />
+</LinearLayout>

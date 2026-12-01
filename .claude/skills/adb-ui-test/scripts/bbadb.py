@@ -419,6 +419,18 @@ def run_step(step, serial, pkg=PKG, wait_ms=0, cache=None):
         if code != 0:
             return False, mismatch[0] if mismatch else f'ASSERT failed: id={id_} not found'
         return True, out[0] if expect else f'ASSERT ok: id={id_} exists'
+    if verb == 'ABSENT':
+        # The node must NOT be on screen (waits up to the preceding WAIT for it to go): proves a row vanished.
+        m = re.match(r'^(id|text)=(.+)$', rest)
+        if not m:
+            return False, f'bad ABSENT target: {rest}'
+        kw = {'id_': m.group(2)} if m.group(1) == 'id' else {'text': m.group(2)}
+
+        def gone():
+            code, out = find_node(serial=serial, **kw)  # no cache: always a fresh dump
+            return (0, out) if code == 1 else (1, out)  # 1 = NOT FOUND (good); 0 = still there; 2 = dump failed
+        code, out = _poll(gone, wait_ms) if wait_ms else gone()
+        return code == 0, ('ABSENT ok: ' + rest) if code == 0 else ('ABSENT failed, still on screen: ' + '; '.join(out))
     if verb == 'SHOT':
         code, out = capture(label=rest or None, serial=serial)
         return code == 0, '; '.join(out)
@@ -506,10 +518,10 @@ def replay(a):
         prev = t
         verb = step.split(' ', 1)[0]
         nxt = steps[i + 1][1].split(' ', 1)[0] if i + 1 < len(steps) else ''
-        if verb == 'WAIT' and nxt in ('TAP', 'ASSERT'):
+        if verb == 'WAIT' and nxt in ('TAP', 'ASSERT', 'ABSENT'):
             # No fixed sleep: the next step polls for its node, and this WAIT only caps how long.
             pending_wait = int(step.split(' ', 1)[1])
-            if nxt == 'ASSERT':
+            if nxt in ('ASSERT', 'ABSENT'):
                 cache.clear()  # TAP keeps what the previous step saw: run_step compares its target with it
             print(f"  [OK  ] {step:<40} cap for the next {nxt} (not slept)")
             continue
@@ -626,9 +638,9 @@ def run_steps(a):
         verb = step.split(' ', 1)[0]
         nxt = steps[i + 1].split(' ', 1)[0] if i + 1 < len(steps) else ''
         ran.append((int(time.time() * 1000), step))
-        if verb == 'WAIT' and nxt in ('TAP', 'ASSERT'):
+        if verb == 'WAIT' and nxt in ('TAP', 'ASSERT', 'ABSENT'):
             pending_wait = int(step.split(' ', 1)[1])
-            if nxt == 'ASSERT':
+            if nxt in ('ASSERT', 'ABSENT'):
                 cache.clear()
             ok_n += 1
             print(f"  [OK  ] {step}  cap for the next {nxt} (not slept)")

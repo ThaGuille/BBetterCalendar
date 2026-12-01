@@ -26,6 +26,7 @@ import com.example.bbettercalendar.ui.calendar.binders.WeekStripDayBinder;
 import com.example.bbettercalendar.ui.calendar.domain.CalendarItem;
 import com.example.bbettercalendar.ui.calendar.domain.DayPlan;
 import com.example.bbettercalendar.ui.calendar.domain.ProjectDeadlineItemMapper;
+import com.example.bbettercalendar.ui.calendar.device.DeviceCalendarsSheet;
 import com.example.bbettercalendar.ui.calendar.domain.WeekAgenda;
 import com.example.bbettercalendar.ui.common.motion.ScreenTransitions;
 import com.google.android.material.chip.Chip;
@@ -95,6 +96,8 @@ public class CalendarFragmentWeek extends Fragment implements View.OnClickListen
         View root = binding.getRoot();
         root.findViewById(R.id.calendarModeWeek).setSelected(true);
         root.findViewById(R.id.calendarModeMonth).setOnClickListener(v -> switchToMonth());
+        root.findViewById(R.id.calendarDeviceButton).setOnClickListener(
+                v -> DeviceCalendarsSheet.show(requireActivity().getSupportFragmentManager()));
 
         binding.calendarAddEventButton2.setOnClickListener(this);
 

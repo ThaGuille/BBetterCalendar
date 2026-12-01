@@ -14,6 +14,7 @@
         WAIT <ms>                          Start-Sleep
         ASSERT id=<idSuffix> expect~=<sub> find-node -Id ...; text must contain <sub>
                                            (<sub> empty => node must merely exist)
+        ABSENT id=<idSuffix> | text=<sub>  the node must NOT be on screen (find-node exit 1)
         SHOT <label>                       capture-screen -Label <label> (visual
                                            checkpoint PNG; use only for charts /
                                            layout / failure artifacts)
@@ -121,6 +122,18 @@ function Invoke-BBStep {
                 return @{ ok = $true; info = "ASSERT ok: id=$idSuffix exists" }
             }
             return @{ ok = $false; info = "bad ASSERT: $rest" }
+        }
+        'ABSENT' {
+            if ($rest -match '^id=(.+)$') { $sel = @('-Id', $Matches[1]) }
+            elseif ($rest -match '^text=(.+)$') { $sel = @('-Text', $Matches[1]) }
+            else { return @{ ok = $false; info = "bad ABSENT target: $rest" } }
+            for ($n = 0; $n -lt 4; $n++) {
+                $out = & $finder @sel -Serial $Serial
+                if ($LASTEXITCODE -eq 1) { break }
+                Start-Sleep -Milliseconds 1500
+            }
+            if ($LASTEXITCODE -eq 1) { return @{ ok = $true; info = "ABSENT ok: $rest" } }
+            return @{ ok = $false; info = "ABSENT failed, still on screen: $($out -join '; ')" }
         }
         'SHOT' {
             $label = if ($rest) { $rest } else { $null }

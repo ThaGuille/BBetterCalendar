@@ -1,0 +1,88 @@
+# Phone calendars sheet (calendario-movil-lectura): connect and choose which phone calendars show in Month and Week,
+# from a bottom sheet over the calendar (no new screen). Walk: the invite card in Month's day agenda, the sheet opened
+# from calendarDeviceButton, Connect -> denied state (permission seeded user-fixed), GRANT READ_CALENDAR, reopen:
+# the 'BB Seed' calendar is listed under its account and already ticked (all ticked on first connect), Month behind it
+# shows 'BB Seed Meeting'; untick -> it disappears from today's agenda; tick -> it comes back.
+# Needs the seed with the permission denied for good, run first inside the same emulator lease:
+#   python .claude/scripts/seed_device_calendar.py --deny
+# Run: python .claude/skills/adb-ui-test/scripts/bbadb.py run-steps .claude/skills/adb-ui-test/steps/device-calendar-connect.steps --save device-calendar-connect
+GRANT android.permission.POST_NOTIFICATIONS
+START .configuration.SplashActivity
+WAIT 5000
+TAP id=navigation_calendar_month
+WAIT 2000
+ASSERT id=monthCalendarView
+ASSERT id=calendarDeviceButton
+# The invite card sits at the top of the day agenda, below the grid.
+SWIPE 540 1400 540 500 300
+WAIT 800
+ASSERT id=deviceCalendarInvite
+ASSERT id=deviceCalendarInviteConnect
+ASSERT id=deviceCalendarInviteDismiss
+SHOT device-calendar-connect-invite
+# Open the sheet from the top row: not granted -> the one-sentence explanation and Connect.
+SWIPE 540 600 540 1500 300
+WAIT 800
+TAP id=calendarDeviceButton
+WAIT 2000
+ASSERT id=deviceCalendarsSheet
+ASSERT id=deviceCalendarConnect expect~=Connect|Conectar
+# Connect: the system refuses without a dialog (user-fixed) -> the denied state with the settings button.
+TAP id=deviceCalendarConnect
+WAIT 3000
+ASSERT id=deviceCalendarDenied
+ASSERT id=deviceCalendarOpenSettings expect~=Open settings|Abrir ajustes
+SHOT device-calendar-connect-denied
+# The permission is granted outside the app (like granting it in system settings), then the sheet is reopened.
+GRANT android.permission.READ_CALENDAR
+KEY KEYCODE_BACK
+WAIT 1000
+TAP id=calendarDeviceButton
+WAIT 2500
+ASSERT id=deviceCalendarCheck
+ASSERT id=deviceCalendarName expect~=BB Seed
+SHOT device-calendar-connect-list
+# Dismiss the sheet: the Month behind it already shows the seeded meeting, with no tick step needed.
+KEY KEYCODE_BACK
+WAIT 1500
+SWIPE 540 1400 540 500 300
+WAIT 800
+TAP text=BB Seed Meeting
+SHOT device-calendar-connect-month
+# Untick the calendar: its events leave today's agenda at once.
+SWIPE 540 600 540 1500 300
+WAIT 800
+TAP id=calendarDeviceButton
+WAIT 2000
+TAP id=deviceCalendarCheck
+WAIT 1500
+KEY KEYCODE_BACK
+WAIT 1500
+SWIPE 540 1400 540 500 300
+WAIT 800
+ABSENT text=BB Seed Meeting
+SHOT device-calendar-connect-unticked
+# Tick it again: they come back (the choice was saved, the sheet shows it ticked).
+SWIPE 540 600 540 1500 300
+WAIT 800
+TAP id=calendarDeviceButton
+WAIT 2000
+TAP id=deviceCalendarCheck
+WAIT 1500
+KEY KEYCODE_BACK
+WAIT 1500
+SWIPE 540 1400 540 500 300
+WAIT 800
+TAP text=BB Seed Meeting
+# Week has the same button and opens the same sheet.
+SWIPE 540 600 540 1500 300
+WAIT 800
+TAP id=calendarModeWeek
+WAIT 2000
+ASSERT id=calendarDeviceButton
+TAP id=calendarDeviceButton
+WAIT 2000
+ASSERT id=deviceCalendarsSheet
+KEY KEYCODE_BACK
+WAIT 1000
+ASSERT id=weekAgendaRecycler

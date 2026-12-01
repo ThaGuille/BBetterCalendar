@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tarjeta de invitacion (agenda del dia del Mes): descartable; Conectar abre la hoja.
+     OJO: no poner android:id en el <include> — pisaria el id de la raiz. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/deviceCalendarInvite"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginStart="@dimen/spacing_md"
+    android:layout_marginTop="@dimen/spacing_sm"
+    android:layout_marginEnd="@dimen/spacing_md"
+    android:background="@drawable/bg_app_row"
+    android:orientation="vertical"
+    android:padding="@dimen/spacing_md"
+    android:visibility="gone">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/calendar_device_invite_title"
+        android:textAppearance="@style/TextAppearance.BBetter.BodyStrong" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_xs"
+        android:text="@string/calendar_device_invite_message"
+        android:textAppearance="@style/TextAppearance.BBetter.BodyMuted" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_sm"
+        android:gravity="end"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/deviceCalendarInviteDismiss"
+            style="@style/Widget.BBetter.Button.Text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/calendar_device_invite_dismiss" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/deviceCalendarInviteConnect"
+            style="@style/Widget.BBetter.Button.Primary"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/spacing_sm"
+            android:text="@string/calendar_device_invite_connect" />
+    </LinearLayout>
+</LinearLayout>

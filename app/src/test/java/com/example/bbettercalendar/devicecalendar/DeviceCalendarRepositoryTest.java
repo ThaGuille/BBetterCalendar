@@ -167,6 +167,24 @@ public class DeviceCalendarRepositoryTest {
     }
 
     @Test
+    public void aFailedCalendarReadWithPermissionLeavesThePrefsUntouched() {
+        prefs.syncCalendars(ids(1L, 2L));
+        prefs.setVisibleCalendarIds(ids(2L));
+        when(source.hasPermission()).thenReturn(true);
+        when(source.calendars()).thenReturn(Collections.<DeviceCalendar>emptyList());
+
+        direct().observeEvents(START, END).observeForever(observer);
+
+        assertEquals(ids(1L, 2L), prefs.getKnownCalendarIds());
+        assertEquals(ids(2L), prefs.getVisibleCalendarIds());
+
+        // la siguiente lectura buena: el desmarcado sigue fuera
+        phoneHas(1, 2);
+        direct().observeEvents(START, END).observeForever(observer);
+        assertEquals(ids(2L), prefs.getVisibleCalendarIds());
+    }
+
+    @Test
     public void theQueryRunsOnTheInjectedExecutorAndNotBefore() {
         when(source.hasPermission()).thenReturn(true);
         phoneHas(1);

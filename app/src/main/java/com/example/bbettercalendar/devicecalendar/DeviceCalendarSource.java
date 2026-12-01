@@ -126,22 +126,30 @@ public class DeviceCalendarSource {
         return out;
     }
 
+    /** Costura para tests JVM: el ContentObserver real necesita Looper (no existe en la JVM). */
+    ContentObserver createObserver() {
+        return new ContentObserver(new Handler(Looper.getMainLooper())) {
+            @Override
+            public void onChange(boolean selfChange) {
+                List<Runnable> copy;
+                synchronized (DeviceCalendarSource.this) {
+                    copy = new ArrayList<>(listeners);
+                }
+                for (Runnable r : copy) r.run();
+            }
+        };
+    }
+
     public synchronized void addChangeListener(Runnable listener) {
         listeners.add(listener);
         if (observer == null) {
-            observer = new ContentObserver(new Handler(Looper.getMainLooper())) {
-                @Override
-                public void onChange(boolean selfChange) {
-                    List<Runnable> copy;
-                    synchronized (DeviceCalendarSource.this) {
-                        copy = new ArrayList<>(listeners);
-                    }
-                    for (Runnable r : copy) r.run();
-                }
-            };
+            ContentObserver candidate = createObserver();
             try {
                 context.getContentResolver().registerContentObserver(
-                        CalendarContract.CONTENT_URI, true, observer);
+                        CalendarContract.CONTENT_URI, true, candidate);
+                // solo queda registrado si el registro funciono: si no, el siguiente
+                // addChangeListener (p. ej. tras conceder el permiso) lo intenta otra vez
+                observer = candidate;
             } catch (SecurityException ignored) {
                 // sin permiso no hay cambios que observar
             }

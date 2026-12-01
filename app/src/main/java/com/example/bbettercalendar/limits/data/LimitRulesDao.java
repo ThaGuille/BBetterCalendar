@@ -58,4 +58,8 @@ public interface LimitRulesDao {
 
     @Query("SELECT COUNT(*) FROM limit_pause WHERE target = :target")
     int countPauses(String target);
+
+    /** Pausas de un ambito que empezaron en o despues de fromMillis (p. ej. las de hoy). */
+    @Query("SELECT COUNT(*) FROM limit_pause WHERE target = :target AND startedAtMillis >= :fromMillis")
+    int countPausesSince(String target, long fromMillis);
 }

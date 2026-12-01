@@ -128,6 +128,11 @@ public class LimitRulesRepository {
         return dao.countPauses(target);
     }
 
+    /** Pausas de un ambito que empezaron en o despues de fromMillis (las de hoy, para la portada). */
+    public int pauseCountSince(String target, long fromMillis) {
+        return dao.countPausesSince(target, fromMillis);
+    }
+
     /** Purga las pausas cuya hora de vuelta es de hace mas de 90 dias. */
     public void purgeOldPauses(long nowMillis) {
         dao.deletePausesReleasedBefore(nowMillis - PAUSE_RETENTION_DAYS * 24L * 3_600_000L);

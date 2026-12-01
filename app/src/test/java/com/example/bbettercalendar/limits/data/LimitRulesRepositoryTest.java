@@ -231,5 +231,13 @@ public class LimitRulesRepositoryTest {
             for (LimitPauseEntity p : pauses) if (p.target.equals(target)) n++;
             return n;
         }
+
+        @Override public int countPausesSince(String target, long fromMillis) {
+            int n = 0;
+            for (LimitPauseEntity p : pauses) {
+                if (p.target.equals(target) && p.startedAtMillis >= fromMillis) n++;
+            }
+            return n;
+        }
     }
 }

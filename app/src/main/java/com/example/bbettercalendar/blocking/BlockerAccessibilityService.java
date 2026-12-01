@@ -26,6 +26,8 @@ import com.example.bbettercalendar.R;
 import com.example.bbettercalendar.ui.common.widget.ProgressRingView;
 import com.example.bbettercalendar.database.IoExecutor;
 import com.example.bbettercalendar.helpers.FormatHelper;
+import com.example.bbettercalendar.limits.RuleSpec;
+import com.example.bbettercalendar.limits.data.LimitRulesRepository;
 import com.example.bbettercalendar.stats.AppRule;
 import com.example.bbettercalendar.stats.AppRuleDAO;
 
@@ -52,14 +54,23 @@ import dagger.hilt.android.AndroidEntryPoint;
 public class BlockerAccessibilityService extends AccessibilityService {
 
     @Inject AppRuleDAO appRuleDao;
+    @Inject LimitRulesRepository limitRules;
     @Inject @IoExecutor ExecutorService executor;
 
     private Handler mainHandler;
     private WindowManager windowManager;
     private BlockDecisionEngine engine;
 
-    private LiveData<List<AppRule>> enforcedRules;
-    private Observer<List<AppRule>> enforcedObserver;
+    // Bloqueo por tramos (F1): reglas nuevas (limit_rule + usage_limit) y, para el puente P-01, las
+    // apps seguidas con el interruptor antiguo instantBlock. Ambas se observan desde el hilo
+    // principal y se retiran en teardown().
+    private LiveData<List<RuleSpec>> limitRuleList;
+    private Observer<List<RuleSpec>> limitRuleObserver;
+    private LiveData<List<AppRule>> trackedRules;
+    private Observer<List<AppRule>> trackedObserver;
+
+    // Marcador por defecto + pantalla(s) de llamada, resueltos al conectar (exentos del móvil, P-02).
+    private Set<String> dialerPackages = Collections.emptySet();
 
     private View coverView;
     private String coveredPackage;
@@ -87,7 +98,7 @@ public class BlockerAccessibilityService extends AccessibilityService {
         super.onServiceConnected();
         mainHandler = new Handler(Looper.getMainLooper());
         windowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
-        engine = new BlockDecisionEngine(this);
+        engine = new BlockDecisionEngine(this, limitRules);
 
         InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
         Set<String> imes = new HashSet<>();
@@ -109,12 +120,10 @@ public class BlockerAccessibilityService extends AccessibilityService {
         // (FocusAllowlist). La lista se escucha mientras el servicio está conectado y el conjunto se
         // recalcula en cada cambio, así que quitar una app la vuelve a bloquear sin reconectar.
         systemExemptPackages = Collections.unmodifiableSet(homePackages);
-        engine.setFocusExemptPackages(ExemptPackages.focusExempt(
-                systemExemptPackages, FocusAllowlist.get(this)));
+        dialerPackages = Collections.unmodifiableSet(ExemptPackages.resolveDialerAndCallScreens(this));
+        applyExemptions(FocusAllowlist.get(this));
         if (allowlistSubscription != null) allowlistSubscription.cancel();
-        allowlistSubscription =FocusAllowlist.observe(this, allowed ->
-                engine.setFocusExemptPackages(ExemptPackages.focusExempt(
-                        systemExemptPackages, allowed)));
+        allowlistSubscription = FocusAllowlist.observe(this, this::applyExemptions);
 
         // El servicio comparte proceso con la app (sin android:process): si el proceso muere con el
         // modo bloqueo total armado, no queda ningún timer vivo para desarmarlo -> "kill-trap" que
@@ -124,10 +133,34 @@ public class BlockerAccessibilityService extends AccessibilityService {
         // timer corre, con el servicio ya conectado), así que esto nunca corta un bloqueo real.
         FocusBlockState.setActive(this, false);
 
-        // observeForever desde el hilo principal (onServiceConnected lo es); se retira en onUnbind.
-        enforcedRules = appRuleDao.observeEnforced();
-        enforcedObserver = rules -> engine.setEnforcedRules(rules);
-        enforcedRules.observeForever(enforcedObserver);
+        // observeForever desde el hilo principal (onServiceConnected lo es); se retiran en teardown().
+        // Las reglas salen del repositorio nuevo (única puerta a limit_rule / usage_limit).
+        limitRuleList = limitRules.observeAll();
+        limitRuleObserver = rules -> engine.setRules(rules);
+        limitRuleList.observeForever(limitRuleObserver);
+        // Puente P-01 (hasta F2): una regla de app solo pausa si la app está seguida y con
+        // "bloquear al llegar al límite" (columna instantBlock) encendido, como hasta ahora.
+        trackedRules = appRuleDao.observeTracked();
+        trackedObserver = rules -> {
+            Set<String> instant = new HashSet<>();
+            if (rules != null) {
+                for (AppRule rule : rules) {
+                    if (rule.enforceAtLimit) instant.add(rule.packageName);
+                }
+            }
+            engine.setInstantBlockPackages(instant);
+        };
+        trackedRules.observeForever(trackedObserver);
+    }
+
+    // Recalcula los dos conjuntos exentos con la lista de apps siempre permitidas: el del modo
+    // bloqueo total (launcher + asistente + lista, como siempre) y el del móvil (P-02: además
+    // BBetter, teclados, interfaz del sistema, marcador y pantalla de llamada).
+    private void applyExemptions(Set<String> allowed) {
+        if (engine == null) return;
+        engine.setFocusExemptPackages(ExemptPackages.focusExempt(systemExemptPackages, allowed));
+        engine.setPhoneExemptPackages(ExemptPackages.phoneExempt(getPackageName(),
+                systemExemptPackages, imePackages, dialerPackages, allowed));
     }
 
     @Override
@@ -338,9 +371,13 @@ public class BlockerAccessibilityService extends AccessibilityService {
 
     private void teardown() {
         destroyed = true;
-        if (enforcedRules != null && enforcedObserver != null) {
-            enforcedRules.removeObserver(enforcedObserver);
-            enforcedObserver = null;
+        if (limitRuleList != null && limitRuleObserver != null) {
+            limitRuleList.removeObserver(limitRuleObserver);
+            limitRuleObserver = null;
+        }
+        if (trackedRules != null && trackedObserver != null) {
+            trackedRules.removeObserver(trackedObserver);
+            trackedObserver = null;
         }
         if (allowlistSubscription != null) {
             allowlistSubscription.cancel();

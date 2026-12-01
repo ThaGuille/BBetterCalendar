@@ -2,11 +2,23 @@ package com.example.bbettercalendar.blocking;
 
 import android.content.Context;
 
-import com.example.bbettercalendar.stats.AppRule;
+import com.example.bbettercalendar.limits.LimitClock;
+import com.example.bbettercalendar.limits.LimitClocks;
+import com.example.bbettercalendar.limits.LimitEvaluator;
+import com.example.bbettercalendar.limits.LimitSpec;
+import com.example.bbettercalendar.limits.LimitState;
+import com.example.bbettercalendar.limits.RuleSpec;
+import com.example.bbettercalendar.limits.RuleState;
+import com.example.bbettercalendar.limits.Tramo;
+import com.example.bbettercalendar.limits.data.LimitPauseEntity;
+import com.example.bbettercalendar.limits.data.LimitRulesRepository;
+import com.example.bbettercalendar.usage.UsageSource;
+import com.example.bbettercalendar.usage.UsageSources;
 import com.example.bbettercalendar.usage.UsageStatsRepository;
 
-import java.time.LocalDate;
+import java.time.Instant;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -15,50 +27,122 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 
-// Decide, para un paquete que pasa a primer plano, si hay que cubrirlo (superó su límite diario).
-// Diseñado para NO golpear UsageStatsRepository.queryEvents en cada evento de ventana (el repo es
-// sin caché y avisa de que es caro): la decisión por paquete se cachea con un TTL corto y, una vez
-// bloqueado, queda "pegado" hasta medianoche (latch). Un chequeo de día (à la WarnedTodayStore)
-// resetea el latch en el límite del día sin cablearlo al reset del Splash.
+// Decide, para un paquete que pasa a primer plano, si hay que cubrirlo (bloqueo por tramos, F1).
+// Orden: modo bloqueo total del pomodoro -> interruptor general -> pausa en curso (limit_pause con
+// hora de vuelta futura) -> reglas aplicables (la de la app, solo con el interruptor antiguo
+// instantBlock encendido -- puente P-01 --, y la del movil, solo encendida y si la app no es exenta)
+// -> evaluacion con la logica de tramos (limits/LimitEvaluator).
+//
+// La pausa se guarda (limit_pause) al detectar un limite agotado: mientras su hora de vuelta no
+// pase la app sigue en pausa aunque la regla se edite o se quite (D-B12), y sobrevive a que el
+// proceso muera. Pasada la hora se evalua con las reglas vigentes.
+//
+// UsageStatsRepository es caro: como mucho UNA consulta de uso por decision (una instantanea del
+// dia de la que salen todos los tramos) y una memoria corta de resultados negativos por paquete.
+// La hora llega siempre por el reloj inyectado (Env.clock()).
 //
 // decide() se llama SIEMPRE fuera del hilo principal (lo invoca el executor del servicio, regla #3).
 public class BlockDecisionEngine {
 
     // Ventana durante la que reutilizamos una decisión NEGATIVA ("todavía por debajo del límite")
-    // sin re-consultar el uso. Corta para que el cruce del límite se note enseguida; los bloqueos
-    // positivos no dependen de esto (quedan en el latch hasta medianoche).
-    private static final long NEGATIVE_TTL_MILLIS = TimeUnit.SECONDS.toMillis(20);
+    // sin re-consultar el uso. Corta para que el cruce del límite se note enseguida; nunca se usa
+    // más allá del agotamiento previsto.
+    static final long NEGATIVE_TTL_MILLIS = TimeUnit.SECONDS.toMillis(20);
 
-    // Resultado de una decisión: si cubrir + el uso de hoy (para el texto de la portada) + si el
-    // motivo fue el modo bloqueo total del pomodoro (focusMode) en vez de un límite por-app, para
-    // que el servicio pinte la portada con el texto correcto.
+    // Resultado de una decisión. Los cuatro primeros campos son los de siempre (la portada actual
+    // los usa); el resto es lo que necesita la portada por tramos.
     public static final class Decision {
         public final boolean block;
+        // Uso que pinta el anillo: el del tramo del límite que causa la pausa (con un límite de
+        // 24 horas es el uso de hoy, como antes); en una decisión libre, 0.
         public final long usedMillis;
+        // Motivo: el modo bloqueo total del pomodoro, no un límite.
         public final boolean focusMode;
-        // u14: límite diario (minutos) de la regla que bloquea; 0 en el modo bloqueo total o sin
-        // regla. La portada lo usa para pintar el anillo de uso frente a límite.
+        // Minutos del límite que causa la pausa; 0 en el modo bloqueo total o sin pausa.
         public final int limitMinutes;
+        // Ámbito que causó la pausa: APP (la regla de la app), PHONE (la del móvil) o NONE.
+        public final LimitEvaluator.Source scope;
+        // Periodo del límite que causa la pausa (1..24 horas); 0 sin pausa.
+        public final int periodHours;
+        // Hora de vuelta (fin del tramo agotado; P-04: el que vuelve más tarde); 0 sin pausa.
+        public final long releaseAtMillis;
+        // Minutos usados en el tramo del límite que causa la pausa.
+        public final int tramoMinutes;
+        // Minutos de hoy (desde las 00:00 locales) del ámbito que causa la pausa.
+        public final int todayMinutes;
+        // Pausas de hoy del ámbito que causa la pausa (incluida la actual).
+        public final int pausesToday;
+        // Decisión libre: milisegundos hasta que se agote el primero de los límites aplicables
+        // (para programar el cierre estando dentro); -1 si no hay ningún límite aplicable activo.
+        public final long untilExhaustedMillis;
 
-        Decision(boolean block, long usedMillis) {
-            this(block, usedMillis, false, 0);
-        }
-
-        Decision(boolean block, long usedMillis, boolean focusMode) {
-            this(block, usedMillis, focusMode, 0);
-        }
-
-        Decision(boolean block, long usedMillis, boolean focusMode, int limitMinutes) {
+        private Decision(boolean block, long usedMillis, boolean focusMode, int limitMinutes,
+                         LimitEvaluator.Source scope, int periodHours, long releaseAtMillis,
+                         int tramoMinutes, int todayMinutes, int pausesToday,
+                         long untilExhaustedMillis) {
             this.block = block;
             this.usedMillis = usedMillis;
             this.focusMode = focusMode;
             this.limitMinutes = limitMinutes;
+            this.scope = scope;
+            this.periodHours = periodHours;
+            this.releaseAtMillis = releaseAtMillis;
+            this.tramoMinutes = tramoMinutes;
+            this.todayMinutes = todayMinutes;
+            this.pausesToday = pausesToday;
+            this.untilExhaustedMillis = untilExhaustedMillis;
+        }
+
+        static Decision free(long untilExhaustedMillis) {
+            return new Decision(false, 0L, false, 0, LimitEvaluator.Source.NONE, 0, 0L, 0, 0, 0,
+                    untilExhaustedMillis);
+        }
+
+        static Decision focus() {
+            return new Decision(true, 0L, true, 0, LimitEvaluator.Source.NONE, 0, 0L, 0, 0, 0, -1L);
+        }
+
+        static Decision paused(LimitEvaluator.Source scope, int limitMinutes, int periodHours,
+                               long releaseAtMillis, long tramoMillis, long todayMillis,
+                               int pausesToday) {
+            return new Decision(true, tramoMillis, false, limitMinutes, scope, periodHours,
+                    releaseAtMillis, (int) (tramoMillis / 60_000L), (int) (todayMillis / 60_000L),
+                    pausesToday, -1L);
         }
     }
 
-    // Lo que decide() lee del sistema (mejora-visual u10): el estado del modo bloqueo total, el
-    // interruptor maestro, nuestro paquete y el uso de hoy. Separado para que BlockDecisionEngineTest
-    // pruebe la decisión en la JVM sin Robolectric; en la app lo implementa ContextEnv.
+    // Una fila de limit_pause, sin Room: ámbito (paquete o @phone), límite agotado y su tramo.
+    public static final class Pause {
+        public final String target;
+        public final int minutes;
+        public final int periodHours;
+        public final long startedAtMillis;
+        public final long releaseAtMillis;
+
+        public Pause(String target, int minutes, int periodHours, long startedAtMillis,
+                     long releaseAtMillis) {
+            this.target = target;
+            this.minutes = minutes;
+            this.periodHours = periodHours;
+            this.startedAtMillis = startedAtMillis;
+            this.releaseAtMillis = releaseAtMillis;
+        }
+    }
+
+    // Almacén de pausas (en la app, limit_pause a través de LimitRulesRepository).
+    interface PauseStore {
+        // Pausa del ámbito cuya hora de vuelta aún no ha llegado (la que vuelve más tarde), o null.
+        Pause current(String target, long nowMillis);
+
+        void record(Pause pause);
+
+        // Pausas del ámbito que empezaron en o después de fromMillis.
+        int countSince(String target, long fromMillis);
+    }
+
+    // Lo que decide() lee del sistema: el modo bloqueo total, el interruptor general, nuestro
+    // paquete, el reloj, el uso y las pausas guardadas. Separado para que BlockDecisionEngineTest
+    // pruebe la decisión en la JVM con reloj falso; en la app lo implementa ContextEnv.
     interface Env {
         boolean isFocusBlockActive();
 
@@ -66,40 +150,61 @@ public class BlockDecisionEngine {
 
         String ownPackageName();
 
-        long usageTodayMillis(String packageName);
+        LimitClock clock();
+
+        // UNA consulta de uso: una fuente que responde cualquier ventana dentro de
+        // [fromMillis, toMillis). El ámbito @phone suma todos los paquetes salvo phoneExempt.
+        UsageSource usageSnapshot(long fromMillis, long toMillis, Set<String> phoneExempt);
+
+        PauseStore pauses();
     }
 
     private final Env env;
 
-    // Reglas a hacer cumplir, refrescadas por observeEnforced() desde el servicio (hilo principal);
-    // leídas en decide() (executor) -> mapa concurrente y referencia volátil.
-    private volatile Map<String, AppRule> enforcedByPkg = new HashMap<>();
+    // Reglas por ámbito (paquete o @phone), refrescadas desde el servicio (hilo principal) y leídas
+    // en decide() (executor) -> referencias volátiles a mapas/conjuntos que no se mutan.
+    private volatile Map<String, RuleSpec> rulesByTarget = Collections.emptyMap();
+    // Puente P-01: paquetes con app_rule.instantBlock = 1 (seguidos). Solo sus reglas pausan.
+    private volatile Set<String> instantBlockPackages = Collections.emptySet();
 
-    // Paquetes exentos del modo bloqueo total: launcher/home + asistente (resueltos por
-    // BlockerAccessibilityService.onServiceConnected()) ∪ apps siempre permitidas del usuario
-    // (FocusAllowlist, u10; el servicio lo recalcula cuando la lista cambia). Leído en decide().
+    // Paquetes exentos del modo bloqueo total: launcher/home + asistente ∪ apps siempre permitidas
+    // del usuario (FocusAllowlist, u10; el servicio lo recalcula cuando la lista cambia).
     private volatile Set<String> focusExemptPackages = Collections.emptySet();
+    // Exentos del móvil (P-02, ExemptPackages.phoneExempt): la regla del móvil ni los tapa ni los
+    // cuenta. Su regla propia de app sí les aplica (como el límite diario de una app permitida).
+    private volatile Set<String> phoneExemptPackages = Collections.emptySet();
 
-    // Caché de la última comprobación negativa por paquete (timestamp) y latch de "bloqueado hoy".
-    private final Map<String, Long> lastNegativeCheckAt = new ConcurrentHashMap<>();
-    private final Map<String, Boolean> blockedToday = new ConcurrentHashMap<>();
-    private volatile String dayKey = LocalDate.now().toString();
+    // Memoria de la última decisión negativa por paquete: cuándo se tomó y cuánto faltaba para
+    // agotar el primer límite. Se olvida al cambiar las reglas.
+    private final Map<String, long[]> lastNegative = new ConcurrentHashMap<>();
 
-    public BlockDecisionEngine(Context context) {
-        this(new ContextEnv(context.getApplicationContext()));
+    // Serializa "¿ya está guardada?" + "guardar" para que dos decisiones a la vez en el pool del
+    // executor no dupliquen la fila de la misma pausa.
+    private final Object pauseLock = new Object();
+
+    public BlockDecisionEngine(Context context, LimitRulesRepository repository) {
+        this(new ContextEnv(context.getApplicationContext(), repository));
     }
 
     BlockDecisionEngine(Env env) {
         this.env = env;
     }
 
-    // Sustituye la caché de reglas a hacer cumplir (lista de observeEnforced()).
-    public void setEnforcedRules(List<AppRule> rules) {
-        Map<String, AppRule> map = new HashMap<>();
-        for (AppRule rule : rules) {
-            map.put(rule.packageName, rule);
+    // Sustituye las reglas vigentes (LimitRulesRepository.observeAll()).
+    public void setRules(List<RuleSpec> rules) {
+        Map<String, RuleSpec> map = new HashMap<>();
+        if (rules != null) {
+            for (RuleSpec rule : rules) map.put(rule.target(), rule);
         }
-        this.enforcedByPkg = map;
+        this.rulesByTarget = Collections.unmodifiableMap(map);
+        lastNegative.clear();
+    }
+
+    // Puente P-01: paquetes cuya regla puede pausar (app_rule.instantBlock = 1). null = ninguno.
+    public void setInstantBlockPackages(Set<String> packages) {
+        this.instantBlockPackages = packages == null
+                ? Collections.<String>emptySet() : Collections.unmodifiableSet(packages);
+        lastNegative.clear();
     }
 
     // Sustituye el conjunto de paquetes exentos del modo bloqueo total (launcher/home/asistente ∪
@@ -108,62 +213,235 @@ public class BlockDecisionEngine {
         this.focusExemptPackages = packages == null ? Collections.<String>emptySet() : packages;
     }
 
+    // Sustituye los exentos del móvil (ExemptPackages.phoneExempt). null = ninguno.
+    public void setPhoneExemptPackages(Set<String> packages) {
+        this.phoneExemptPackages = packages == null ? Collections.<String>emptySet() : packages;
+        lastNegative.clear();
+    }
+
     public Decision decide(String packageName) {
-        resetIfNewDay();
+        if (packageName == null) return Decision.free(-1L);
 
-        if (packageName == null) return new Decision(false, 0L);
-
-        // Modo bloqueo total del pomodoro: independiente del interruptor maestro de límites por-app
-        // (BlockingSettings) y de cualquier AppRule — cubre TODO salvo nuestra propia app y el
-        // launcher/home (para que "cerrar -> ir a inicio" siga siendo una salida real) y las apps
-        // siempre permitidas. Una app exenta NO sale aquí: sigue a la comprobación de su límite
-        // diario de abajo, así que si lo superó queda bloqueada por el límite (D4, u10).
+        // Modo bloqueo total del pomodoro: independiente del interruptor general y de cualquier
+        // regla — cubre TODO salvo nuestra propia app y el launcher/home (para que "cerrar -> ir a
+        // inicio" siga siendo una salida real) y las apps siempre permitidas. Una app exenta NO
+        // sale aquí: sigue a la comprobación de sus límites, así que si agotó uno queda en pausa
+        // por el límite (D4, u10).
         if (env.isFocusBlockActive()
                 && !env.ownPackageName().equals(packageName)
                 && !focusExemptPackages.contains(packageName)) {
-            return new Decision(true, 0L, true);
+            return Decision.focus();
         }
 
-        if (!env.isEnforcementEnabled()) return new Decision(false, 0L);
+        if (!env.isEnforcementEnabled()) return Decision.free(-1L);
+        // Nuestra propia app nunca se tapa por un límite.
+        if (env.ownPackageName().equals(packageName)) return Decision.free(-1L);
 
-        AppRule rule = enforcedByPkg.get(packageName);
-        if (rule == null || rule.dailyLimitMinutes <= 0) return new Decision(false, 0L);
+        LimitClock clock = env.clock();
+        long now = clock.nowMillis();
+        boolean phoneApplies = !phoneExemptPackages.contains(packageName);
 
-        // Latch: una vez cubierto hoy, sigue cubierto hasta medianoche sin re-consultar.
-        if (Boolean.TRUE.equals(blockedToday.get(packageName))) {
-            return new Decision(true, usageTodayMillis(packageName), false, rule.dailyLimitMinutes);
+        // Pausa en curso: manda aunque la regla se haya editado o quitado (D-B12).
+        PauseStore pauses = env.pauses();
+        Pause appPause = pauses.current(packageName, now);
+        Pause phonePause = phoneApplies ? pauses.current(RuleSpec.PHONE, now) : null;
+        boolean stored = appPause != null || phonePause != null;
+
+        // Reglas aplicables. Puente P-01: la de la app solo con instantBlock; la del móvil, encendida.
+        Map<String, RuleSpec> rules = rulesByTarget;
+        RuleSpec appRule = instantBlockPackages.contains(packageName)
+                ? usable(rules.get(packageName)) : null;
+        RuleSpec phoneRule = phoneApplies ? usable(rules.get(RuleSpec.PHONE)) : null;
+        if (!stored && appRule == null && phoneRule == null) return Decision.free(-1L);
+
+        if (!stored) {
+            long[] negative = lastNegative.get(packageName);
+            if (negative != null) {
+                long elapsed = now - negative[0];
+                long until = negative[1];
+                if (elapsed >= 0 && elapsed < NEGATIVE_TTL_MILLIS && (until < 0 || elapsed < until)) {
+                    return Decision.free(until < 0 ? -1L : until - elapsed);
+                }
+            }
         }
 
-        // TTL de la decisión negativa: si la comprobamos hace poco y estaba por debajo, no re-leemos.
-        Long checkedAt = lastNegativeCheckAt.get(packageName);
-        if (checkedAt != null && System.currentTimeMillis() - checkedAt < NEGATIVE_TTL_MILLIS) {
-            return new Decision(false, 0L);
-        }
+        // La única consulta de uso de esta decisión: el día de hoy hasta ahora.
+        ZoneId zone = clock.zone();
+        long dayStart = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
+                .atStartOfDay(zone).toInstant().toEpochMilli();
+        UsageSource usage = env.usageSnapshot(dayStart, now, phoneExemptPackages);
 
-        long usedMillis = usageTodayMillis(packageName);
-        long usedMinutes = TimeUnit.MILLISECONDS.toMinutes(usedMillis);
-        if (usedMinutes >= rule.dailyLimitMinutes) {
-            blockedToday.put(packageName, Boolean.TRUE);
-            return new Decision(true, usedMillis, false, rule.dailyLimitMinutes);
-        }
+        LimitEvaluator evaluator = new LimitEvaluator(clock);
+        RuleState appState = appRule == null ? null : evaluator.evaluate(appRule, usage.forScope(packageName));
+        RuleState phoneState = phoneRule == null ? null : evaluator.evaluate(phoneRule, usage.forScope(RuleSpec.PHONE));
 
-        lastNegativeCheckAt.put(packageName, System.currentTimeMillis());
-        return new Decision(false, usedMillis);
+        // Guarda las pausas nuevas (una por ámbito agotado y tramo).
+        if (appState != null && appState.isPaused()) recordIfNew(appState, now);
+        if (phoneState != null && phoneState.isPaused()) recordIfNew(phoneState, now);
+
+        // Causa: entre las pausas guardadas y las recién evaluadas, la que vuelve más tarde (P-04);
+        // con empate, la de la app.
+        Cause cause = null;
+        cause = later(cause, Cause.of(LimitEvaluator.Source.APP, appState));
+        cause = later(cause, Cause.of(LimitEvaluator.Source.APP, appPause, packageName));
+        cause = later(cause, Cause.of(LimitEvaluator.Source.PHONE, phoneState));
+        cause = later(cause, Cause.of(LimitEvaluator.Source.PHONE, phonePause, RuleSpec.PHONE));
+
+        if (cause == null) {
+            long until = untilExhausted(appState, phoneState);
+            lastNegative.put(packageName, new long[]{now, until});
+            return Decision.free(until);
+        }
+        lastNegative.remove(packageName);
+
+        long tramoMillis = cause.state != null
+                ? cause.state.usedMillis()
+                : usedInTramo(usage, cause.target, cause.periodHours, now, zone);
+        long todayMillis = usage.foregroundMillis(cause.target, dayStart, now);
+        int pausesToday = pauses.countSince(cause.target, dayStart);
+        return Decision.paused(cause.scope, cause.minutes, cause.periodHours, cause.releaseAtMillis,
+                tramoMillis, todayMillis, pausesToday);
     }
 
-    // Uso de HOY (desde medianoche) del paquete, en ms. Consulta cara -> sólo desde decide().
-    private long usageTodayMillis(String packageName) {
-        return env.usageTodayMillis(packageName);
+    // Una regla apagada (la del móvil nace apagada) o sin límites no pausa.
+    private static RuleSpec usable(RuleSpec rule) {
+        return rule != null && rule.enabled() && !rule.limits().isEmpty() ? rule : null;
     }
 
-    // Env de la app: preferencias reales y UsageStatsRepository (sin caché, caro).
+    private void recordIfNew(RuleState state, long now) {
+        LimitState limit = state.pausingLimit();
+        String target = state.rule().target();
+        long releaseAt = state.releaseAtMillis();
+        synchronized (pauseLock) {
+            Pause current = env.pauses().current(target, now);
+            if (current != null && current.releaseAtMillis >= releaseAt) return;
+            env.pauses().record(new Pause(target, limit.limit().minutes(),
+                    limit.limit().periodHours(), now, releaseAt));
+        }
+    }
+
+    // Milisegundos hasta agotar el primer límite activo de las reglas aplicables; -1 si ninguno.
+    private static long untilExhausted(RuleState... states) {
+        long best = -1L;
+        for (RuleState state : states) {
+            if (state == null) continue;
+            for (LimitState l : state.limits()) {
+                if (l.status() == LimitState.Status.INACTIVO) continue;
+                long remaining = l.remainingMillis();
+                if (best < 0 || remaining < best) best = remaining;
+            }
+        }
+        return best;
+    }
+
+    private static long usedInTramo(UsageSource usage, String target, int periodHours, long now,
+                                    ZoneId zone) {
+        if (!Tramo.isValidPeriod(periodHours)) return 0L;
+        Tramo tramo = Tramo.containing(now, zone, periodHours);
+        return usage.foregroundMillis(target, tramo.startMillis(), now);
+    }
+
+    private static Cause later(Cause a, Cause b) {
+        if (a == null) return b;
+        if (b == null) return a;
+        if (b.releaseAtMillis > a.releaseAtMillis) return b;
+        if (b.releaseAtMillis == a.releaseAtMillis && a.scope != LimitEvaluator.Source.APP
+                && b.scope == LimitEvaluator.Source.APP) {
+            return b;
+        }
+        return a;
+    }
+
+    // Candidato a causa de la pausa: un límite agotado ahora (state) o una pausa guardada.
+    private static final class Cause {
+        final LimitEvaluator.Source scope;
+        final String target;
+        final int minutes;
+        final int periodHours;
+        final long releaseAtMillis;
+        final LimitState state;
+
+        private Cause(LimitEvaluator.Source scope, String target, int minutes, int periodHours,
+                      long releaseAtMillis, LimitState state) {
+            this.scope = scope;
+            this.target = target;
+            this.minutes = minutes;
+            this.periodHours = periodHours;
+            this.releaseAtMillis = releaseAtMillis;
+            this.state = state;
+        }
+
+        static Cause of(LimitEvaluator.Source scope, RuleState ruleState) {
+            if (ruleState == null || !ruleState.isPaused()) return null;
+            LimitState l = ruleState.pausingLimit();
+            LimitSpec spec = l.limit();
+            return new Cause(scope, ruleState.rule().target(), spec.minutes(), spec.periodHours(),
+                    l.releaseAtMillis(), l);
+        }
+
+        static Cause of(LimitEvaluator.Source scope, Pause pause, String target) {
+            if (pause == null) return null;
+            return new Cause(scope, target, pause.minutes, pause.periodHours,
+                    pause.releaseAtMillis, null);
+        }
+    }
+
+    // Fuente de uso en memoria: intervalos de primer plano por paquete de UNA consulta, recortados
+    // a [fromMillis, toMillis). Responde cualquier ventana sin volver a consultar. @phone suma
+    // todos los paquetes salvo los exentos.
+    static final class IntervalUsage implements UsageSource {
+        private final Map<String, List<long[]>> intervals;
+        private final long fromMillis;
+        private final long toMillis;
+        private final Set<String> phoneExempt;
+
+        IntervalUsage(Map<String, List<long[]>> intervals, long fromMillis, long toMillis,
+                      Set<String> phoneExempt) {
+            this.intervals = intervals;
+            this.fromMillis = fromMillis;
+            this.toMillis = toMillis;
+            this.phoneExempt = phoneExempt == null ? Collections.<String>emptySet() : phoneExempt;
+        }
+
+        @Override
+        public long foregroundMillis(String scope, long from, long to) {
+            long start = Math.max(from, fromMillis);
+            long end = Math.min(to, toMillis);
+            if (end <= start) return 0L;
+            if (PHONE.equals(scope)) {
+                long sum = 0L;
+                for (Map.Entry<String, List<long[]>> e : intervals.entrySet()) {
+                    if (!phoneExempt.contains(e.getKey())) sum += overlap(e.getValue(), start, end);
+                }
+                return sum;
+            }
+            List<long[]> own = intervals.get(scope);
+            return own == null ? 0L : overlap(own, start, end);
+        }
+
+        private static long overlap(List<long[]> list, long start, long end) {
+            long sum = 0L;
+            for (long[] i : list) {
+                long s = Math.max(i[0], start);
+                long e = Math.min(i[1], end);
+                if (e > s) sum += e - s;
+            }
+            return sum;
+        }
+    }
+
+    // Env de la app: preferencias reales, reloj vigente (LimitClocks, sustituible en debug), uso de
+    // UsageStatsRepository (una consulta por instantánea; la fuente sustituida de depuración, si la
+    // hay, va antes) y limit_pause por LimitRulesRepository.
     private static final class ContextEnv implements Env {
         private final Context appContext;
         private final UsageStatsRepository usageRepo;
+        private final PauseStore pauses;
 
-        ContextEnv(Context appContext) {
+        ContextEnv(Context appContext, LimitRulesRepository repository) {
             this.appContext = appContext;
             this.usageRepo = new UsageStatsRepository(appContext);
+            this.pauses = new RepositoryPauses(repository);
         }
 
         @Override
@@ -182,22 +460,60 @@ public class BlockDecisionEngine {
         }
 
         @Override
-        public long usageTodayMillis(String packageName) {
-            ZoneId zone = ZoneId.systemDefault();
-            long begin = LocalDate.now().atStartOfDay(zone).toInstant().toEpochMilli();
-            long end = System.currentTimeMillis();
-            Long millis = usageRepo.foregroundMillis(begin, end).get(packageName);
-            return millis == null ? 0L : millis;
+        public LimitClock clock() {
+            return LimitClocks.current();
+        }
+
+        @Override
+        public UsageSource usageSnapshot(long fromMillis, long toMillis, Set<String> phoneExempt) {
+            UsageSource debug = UsageSources.current(null);
+            if (debug != null) return debug;
+            final Map<String, List<long[]>> intervals = new HashMap<>();
+            final String own = appContext.getPackageName();
+            usageRepo.forEachForegroundInterval(fromMillis, toMillis, (pkg, start, stop) -> {
+                if (own.equals(pkg)) return;
+                List<long[]> list = intervals.get(pkg);
+                if (list == null) {
+                    list = new ArrayList<>();
+                    intervals.put(pkg, list);
+                }
+                list.add(new long[]{start, stop});
+            });
+            return new IntervalUsage(intervals, fromMillis, toMillis, phoneExempt);
+        }
+
+        @Override
+        public PauseStore pauses() {
+            return pauses;
         }
     }
 
-    // Barre el latch + la caché al cruzar medianoche (auto-reset, sin cablear al reset del Splash).
-    private void resetIfNewDay() {
-        String today = LocalDate.now().toString();
-        if (!today.equals(dayKey)) {
-            dayKey = today;
-            blockedToday.clear();
-            lastNegativeCheckAt.clear();
+    // limit_pause a través de la única puerta (LimitRulesRepository). Hilo del executor.
+    private static final class RepositoryPauses implements PauseStore {
+        private final LimitRulesRepository repository;
+
+        RepositoryPauses(LimitRulesRepository repository) {
+            this.repository = repository;
+        }
+
+        @Override
+        public Pause current(String target, long nowMillis) {
+            LimitPauseEntity e = repository.currentPause(target, nowMillis);
+            return e == null ? null
+                    : new Pause(e.target, e.minutes, e.periodHours, e.startedAtMillis, e.releaseAtMillis);
+        }
+
+        @Override
+        public void record(Pause pause) {
+            repository.recordPause(pause.target, pause.minutes, pause.periodHours,
+                    pause.startedAtMillis, pause.releaseAtMillis);
+            // Las de más de 90 días sobran (solo sirven al recuento de la portada).
+            repository.purgeOldPauses(pause.startedAtMillis);
+        }
+
+        @Override
+        public int countSince(String target, long fromMillis) {
+            return repository.pauseCountSince(target, fromMillis);
         }
     }
 }

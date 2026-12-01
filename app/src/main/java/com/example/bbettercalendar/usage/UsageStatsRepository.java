@@ -102,6 +102,13 @@ public final class UsageStatsRepository {
         return perApp;
     }
 
+    // Bloqueo por tramos (F1): cada intervalo de primer plano reconstruido (sin recortar) de
+    // [begin, end), incluido nuestro propio paquete, con UNA sola consulta al sistema. El motor de
+    // bloqueo saca de ahí el uso de todos sus tramos sin volver a consultar.
+    public void forEachForegroundInterval(long begin, long end, ForegroundIntervals.Sink sink) {
+        walkIntervals(begin, end, sink::onInterval);
+    }
+
     // Recorre el flujo de eventos de [begin, end) y entrega cada intervalo MOVE_TO_FOREGROUND ->
     // cierre (sin recortar: el sink recorta). Nuestro propio paquete participa en la maquina de
     // estados; el sink decide si lo descarta.

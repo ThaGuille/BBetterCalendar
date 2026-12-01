@@ -1,0 +1,34 @@
+﻿# scenario: device-calendar-agenda
+# recorded: 2026-12-01T10:34:38.223147+00:00  from run-steps device-calendar-agenda
+1796121224360	GRANT android.permission.POST_NOTIFICATIONS
+1796121224606	START .configuration.SplashActivity
+1796121225181	WAIT 8000
+1796121225181	ASSERT id=homePlayButton
+1796121233905	TAP id=navigation_calendar_month
+1796121236803	WAIT 2500
+1796121236803	ASSERT id=monthCalendarView
+1796121240740	TAP id=monthTodayButton
+1796121244504	WAIT 1500
+1796121244504	ASSERT id=dayDetailTitle
+1796121248082	SWIPE 540 1400 540 500 300
+1796121248781	WAIT 800
+1796121248781	ASSERT id=agendaAllDayLabel expect~=All day|Todo el día
+1796121252062	ASSERT id=eventTitle expect~=BB Seed Birthday
+1796121252189	ASSERT id=eventMeta expect~=BB Seed
+1796121252353	SHOT device-calendar-agenda-month
+1796121253516	TAP text=BB Seed Meeting
+1796121256876	WAIT 800
+1796121256876	TAP text=BB Seed Birthday
+1796121260456	WAIT 800
+1796121260456	ASSERT id=dayDetailRecycler
+1796121264082	SWIPE 540 600 540 1500 300
+1796121264872	WAIT 800
+1796121264872	TAP id=calendarModeWeek
+1796121268253	WAIT 2000
+1796121268253	ASSERT id=weekAgendaRecycler
+1796121270875	ASSERT id=agendaAllDayLabel expect~=All day|Todo el día
+1796121271003	ASSERT id=eventTitle expect~=BB Seed Birthday
+1796121271182	SHOT device-calendar-agenda-week
+1796121272378	TAP text=BB Seed Meeting
+1796121275263	WAIT 800
+1796121275263	ASSERT id=weekAgendaRecycler

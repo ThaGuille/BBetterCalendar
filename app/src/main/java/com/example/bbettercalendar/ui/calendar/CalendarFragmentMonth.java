@@ -271,13 +271,15 @@ public class CalendarFragmentMonth extends Fragment implements View.OnClickListe
                 weekday, selectedDate.getDayOfMonth()));
         List<CalendarItem> dayItems = currentItemsByDate.get(selectedDate);
         boolean empty = dayItems == null || dayItems.isEmpty();
+        // Los eventos de dia completo salen en la franja pero no cuentan en "N cosas" ni en minutos.
+        List<CalendarItem> countable = empty ? Collections.emptyList() : DayPlan.countable(dayItems);
         String summary;
-        if (empty) {
+        if (countable.isEmpty()) {
             summary = getString(R.string.calendar_agenda_summary_none);
         } else {
             long planned = DayPlan.plannedMinutes(dayItems, selectedDate, ZoneId.systemDefault());
             String count = getResources().getQuantityString(R.plurals.calendar_agenda_count,
-                    dayItems.size(), dayItems.size());
+                    countable.size(), countable.size());
             summary = planned > 0
                     ? getString(R.string.calendar_agenda_summary, count,
                             DayDetailAdapter.formatDuration(requireContext(), planned))

@@ -10,6 +10,7 @@ import androidx.core.content.ContextCompat;
 import com.example.bbettercalendar.R;
 import com.example.bbettercalendar.ui.calendar.domain.CalendarHeatLevel;
 import com.example.bbettercalendar.ui.calendar.domain.CalendarItem;
+import com.example.bbettercalendar.ui.calendar.domain.DayPlan;
 import com.example.bbettercalendar.ui.calendar.domain.DayCellStyle;
 import com.kizitonwose.calendar.core.CalendarDay;
 import com.kizitonwose.calendar.core.DayPosition;
@@ -144,14 +145,9 @@ public class MonthDayBinder implements com.kizitonwose.calendar.view.MonthDayBin
         return false;
     }
 
-    /** Elementos que no son entrega, con tope en {@link #MAX_DOTS}. */
+    /** Elementos que no son entrega ni de dia completo ({@link DayPlan#loadMarkCount}), con tope en {@link #MAX_DOTS}. */
     static int dotCount(List<CalendarItem> items) {
-        if (items == null) return 0;
-        int count = 0;
-        for (CalendarItem item : items) {
-            if (item.getType() != CalendarItem.Type.DEADLINE) count++;
-        }
-        return Math.min(count, MAX_DOTS);
+        return Math.min(DayPlan.loadMarkCount(items), MAX_DOTS);
     }
 
     /** Tipos distintos presentes, en orden fijo tarea, evento, entrega, recordatorio (para la descripcion). */

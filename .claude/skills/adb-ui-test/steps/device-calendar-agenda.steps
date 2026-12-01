@@ -1,0 +1,41 @@
+# calendario-movil u4: phone events in the Month and Week agendas. The «All day» band (agendaAllDayLabel) leads the
+# day agenda, 'BB Seed Birthday' sits under it and 'BB Seed Meeting' (10:00) among the timed rows; both show the
+# calendar name 'BB Seed' in the secondary line. Tapping a phone event does nothing (the app keeps running).
+# Needs the seed with the permission granted and the prefs absent (the app marks every phone calendar visible):
+#   python .claude/scripts/seed_device_calendar.py --grant
+# Run: python bbadb.py run-steps .claude/skills/adb-ui-test/steps/device-calendar-agenda.steps --save device-calendar-agenda
+GRANT android.permission.POST_NOTIFICATIONS
+START .configuration.SplashActivity
+WAIT 8000
+# Wait for Home first: tapping the tab while the splash is still routing lands back on Home.
+ASSERT id=homePlayButton
+TAP id=navigation_calendar_month
+WAIT 2500
+ASSERT id=monthCalendarView
+TAP id=monthTodayButton
+WAIT 1500
+ASSERT id=dayDetailTitle
+# The day agenda sits under the month grid: scroll it into view (1080x1920 emulator).
+SWIPE 540 1400 540 500 300
+WAIT 800
+ASSERT id=agendaAllDayLabel expect~=All day|Todo el día
+ASSERT id=eventTitle expect~=BB Seed Birthday
+ASSERT id=eventMeta expect~=BB Seed
+SHOT device-calendar-agenda-month
+# ASSERT reads ids only: TAP text= proves the timed row is there, and the taps prove a phone event does nothing.
+TAP text=BB Seed Meeting
+WAIT 800
+TAP text=BB Seed Birthday
+WAIT 800
+ASSERT id=dayDetailRecycler
+SWIPE 540 600 540 1500 300
+WAIT 800
+TAP id=calendarModeWeek
+WAIT 2000
+ASSERT id=weekAgendaRecycler
+ASSERT id=agendaAllDayLabel expect~=All day|Todo el día
+ASSERT id=eventTitle expect~=BB Seed Birthday
+SHOT device-calendar-agenda-week
+TAP text=BB Seed Meeting
+WAIT 800
+ASSERT id=weekAgendaRecycler

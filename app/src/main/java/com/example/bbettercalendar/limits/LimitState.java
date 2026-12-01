@@ -9,12 +9,20 @@ public final class LimitState {
     private final Tramo tramo;
     private final long usedMillis;
     private final Status status;
+    private final long releaseAtMillis;
 
     public LimitState(LimitSpec limit, Tramo tramo, long usedMillis, Status status) {
+        this(limit, tramo, usedMillis, status, tramo.endMillis());
+    }
+
+    /** {@code releaseAtMillis}: hora de vuelta ya recortada al final del horario de la regla. */
+    public LimitState(LimitSpec limit, Tramo tramo, long usedMillis, Status status,
+                      long releaseAtMillis) {
         this.limit = limit;
         this.tramo = tramo;
         this.usedMillis = usedMillis;
         this.status = status;
+        this.releaseAtMillis = Math.min(releaseAtMillis, tramo.endMillis());
     }
 
     public LimitSpec limit() {
@@ -47,8 +55,11 @@ public final class LimitState {
         return status == Status.AGOTADO;
     }
 
-    /** Instante en que vuelve la app si este limite esta agotado: el final del tramo. */
+    /**
+     * Instante en que vuelve la app si este limite esta agotado: el final del tramo, o el final
+     * del horario de la regla ese dia si es anterior (P-05: fuera del horario no se cubre).
+     */
     public long releaseAtMillis() {
-        return tramo.endMillis();
+        return releaseAtMillis;
     }
 }

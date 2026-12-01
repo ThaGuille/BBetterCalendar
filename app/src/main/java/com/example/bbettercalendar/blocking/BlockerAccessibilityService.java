@@ -26,16 +26,20 @@ import com.example.bbettercalendar.R;
 import com.example.bbettercalendar.ui.common.widget.ProgressRingView;
 import com.example.bbettercalendar.database.IoExecutor;
 import com.example.bbettercalendar.helpers.FormatHelper;
+import com.example.bbettercalendar.limits.LimitClock;
+import com.example.bbettercalendar.limits.LimitClocks;
 import com.example.bbettercalendar.limits.RuleSpec;
 import com.example.bbettercalendar.limits.data.LimitRulesRepository;
 import com.example.bbettercalendar.stats.AppRule;
 import com.example.bbettercalendar.stats.AppRuleDAO;
 
 import java.util.Collections;
+import java.util.Date;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TimeZone;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 
@@ -75,6 +79,16 @@ public class BlockerAccessibilityService extends AccessibilityService {
     private View coverView;
     private String coveredPackage;
 
+    // Cierre estando dentro (bloqueo F1): un único temporizador para la app que está delante. Lo
+    // alimentan solo las ventanas reales (ya pasadas por isNoise e isActivityWindow); su disparo
+    // consulta el uso en el executor y pide la portada en el hilo principal. Se para en teardown().
+    private ExhaustionTimer exhaustionTimer;
+    // Orden de los eventos de ventana (hilo principal): el executor es un pool, así que dos
+    // decisiones pueden volver desordenadas; la de una ventana anterior a la ya aplicada se descarta
+    // para que ni la portada ni el temporizador sigan a una app que ya no está delante.
+    private long eventSeq;
+    private long appliedSeq;
+
     // Se pone a true al arrancar teardown() (onDestroy/onUnbind, hilo principal). Una decisión que
     // ya estaba en curso en el executor cuando arrancó el teardown termina y hace mainHandler.post()
     // DESPUÉS de que teardown() ya haya corrido: sin esta guarda, ese post podría enganchar una
@@ -99,6 +113,20 @@ public class BlockerAccessibilityService extends AccessibilityService {
         mainHandler = new Handler(Looper.getMainLooper());
         windowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
         engine = new BlockDecisionEngine(this, limitRules);
+        final Handler timerHandler = mainHandler;
+        exhaustionTimer = new ExhaustionTimer(
+                new ExhaustionTimer.Scheduler() {
+                    @Override
+                    public void schedule(Runnable task, long delayMillis) {
+                        timerHandler.postDelayed(task, delayMillis);
+                    }
+
+                    @Override
+                    public void cancel(Runnable task) {
+                        timerHandler.removeCallbacks(task);
+                    }
+                },
+                executor, timerHandler::post, engine::decide, this::onExhausted);
 
         InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
         Set<String> imes = new HashSet<>();
@@ -176,6 +204,7 @@ public class BlockerAccessibilityService extends AccessibilityService {
         // servicio ya está en teardown (mismo propósito que la antigua guarda "executor == null").
         if (engine == null || destroyed) return;
         if (isNoise(fg, className)) return;
+        final long seq = ++eventSeq;
 
         executor.execute(() -> {
             // Sólo una ventana que sea una Activity REAL del paquete cuenta como "el usuario cambió
@@ -185,14 +214,28 @@ public class BlockerAccessibilityService extends AccessibilityService {
             BlockDecisionEngine.Decision decision = engine.decide(fg);
             mainHandler.post(() -> {
                 if (destroyed) return;
+                // Ya se aplicó una ventana posterior: esta app ya no está delante.
+                if (seq < appliedSeq) return;
+                appliedSeq = seq;
+                // Cambio de ventana: cancela el temporizador anterior y, si la app sigue libre con
+                // un límite aplicable, programa el cierre para su agotamiento previsto.
+                exhaustionTimer.onForeground(fg, decision);
                 if (decision.block) {
-                    showCover(fg, decision.usedMillis, decision.focusMode, decision.limitMinutes);
+                    showCover(fg, decision);
                 } else if (coveredPackage != null && !coveredPackage.equals(fg)) {
                     // El usuario salió de la app cubierta (inicio / otra app) -> retirar la portada.
                     removeCover();
                 }
             });
         });
+    }
+
+    // El temporizador se disparó y el uso real ya agota el límite de la app que sigue delante (el
+    // temporizador descarta el resultado si hubo cambio de ventana mientras se consultaba). Hilo
+    // principal.
+    private void onExhausted(String packageName, BlockDecisionEngine.Decision decision) {
+        if (destroyed) return;
+        showCover(packageName, decision);
     }
 
     @Override
@@ -266,7 +309,10 @@ public class BlockerAccessibilityService extends AccessibilityService {
 
     // --- portada de bloqueo ---
 
-    private void showCover(String packageName, long usedMillis, boolean focusMode, int limitMinutes) {
+    private void showCover(String packageName, BlockDecisionEngine.Decision decision) {
+        final long usedMillis = decision.usedMillis;
+        final boolean focusMode = decision.focusMode;
+        final int limitMinutes = decision.limitMinutes;
         if (coverView != null) {
             if (packageName.equals(coveredPackage)) return; // ya cubierta
             removeCover();
@@ -307,7 +353,7 @@ public class BlockerAccessibilityService extends AccessibilityService {
                         FormatHelper.formatDuration(usedMillis)));
                 ring.setVisibility(View.GONE);
             }
-            note.setText(R.string.block_cover_available_tomorrow);
+            note.setText(backNote(decision.releaseAtMillis));
         }
         view.findViewById(R.id.block_cover_close).setOnClickListener(v -> {
             removeCover();
@@ -346,6 +392,19 @@ public class BlockerAccessibilityService extends AccessibilityService {
         }
     }
 
+    // Nota de la portada en pausa (D-B05, sin cuenta atrás): "Vuelve a las 17:00" o "Vuelve
+    // mañana". La hora sale del reloj vigente (sustituible en debug) y se formatea en su zona con
+    // el formato de hora del usuario (12 / 24 h).
+    private String backNote(long releaseAtMillis) {
+        LimitClock clock = LimitClocks.current();
+        if (CoverNote.returnsTomorrow(clock.nowMillis(), releaseAtMillis, clock.zone())) {
+            return getString(R.string.blocking_cover_back_tomorrow);
+        }
+        java.text.DateFormat format = android.text.format.DateFormat.getTimeFormat(this);
+        format.setTimeZone(TimeZone.getTimeZone(clock.zone().getId()));
+        return getString(R.string.blocking_cover_back_at, format.format(new Date(releaseAtMillis)));
+    }
+
     private String labelFor(String packageName) {
         PackageManager pm = getPackageManager();
         try {
@@ -371,6 +430,9 @@ public class BlockerAccessibilityService extends AccessibilityService {
 
     private void teardown() {
         destroyed = true;
+        // Cancela el disparo pendiente y descarta una consulta que vuelva después (no programa ni
+        // pide nada más).
+        if (exhaustionTimer != null) exhaustionTimer.stop();
         if (limitRuleList != null && limitRuleObserver != null) {
             limitRuleList.removeObserver(limitRuleObserver);
             limitRuleObserver = null;

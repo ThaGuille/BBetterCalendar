@@ -16,4 +16,8 @@
     <string name="notif_limit_reached_title_phone">Límite del móvil alcanzado</string>
     <string name="notif_limit_reached_body_day">Has llegado a tu límite de hoy. Vuelve mañana.</string>
     <string name="notif_limit_reached_body_tramo">Has llegado a tu límite. Vuelves a las %1$s.</string>
+
+    <!-- Nota de la portada en pausa (D-B05): hora de vuelta, sin cuenta atras. -->
+    <string name="blocking_cover_back_at">Vuelve a las %1$s</string>
+    <string name="blocking_cover_back_tomorrow">Vuelve mañana</string>
 </resources>

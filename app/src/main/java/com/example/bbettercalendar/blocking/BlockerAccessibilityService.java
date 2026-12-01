@@ -104,35 +104,16 @@ public class BlockerAccessibilityService extends AccessibilityService {
         // la app de Ajustes del bloqueo, no sólo su pantalla de inicio de respaldo (visto en pruebas
         // manuales: Ajustes se abría sin portada con el modo bloqueo total activo). resolveActivity
         // con MATCH_DEFAULT_ONLY sólo devuelve el launcher REALMENTE seleccionado por defecto.
-        Intent homeIntent = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME);
-        Set<String> homePackages = new HashSet<>();
-        ResolveInfo resolvedHome = getPackageManager().resolveActivity(homeIntent, PackageManager.MATCH_DEFAULT_ONLY);
-        if (resolvedHome != null && resolvedHome.activityInfo != null) {
-            homePackages.add(resolvedHome.activityInfo.packageName);
-        }
-
-        // El buscador/"at a glance" de Google va incrustado en la propia pantalla de inicio (Pixel
-        // Launcher y similares) pero vive en un paquete DISTINTO del launcher
-        // (com.google.android.googlequicksearchbox) que emite su PROPIO TYPE_WINDOW_STATE_CHANGED
-        // durante la transición a inicio -- visto en pruebas manuales: al cerrar/salir de la app la
-        // portada parpadeaba un instante con la etiqueta "Google" y se retiraba sola en cuanto
-        // llegaba el evento real del launcher (confirmado con `dumpsys accessibility`, que mostraba
-        // ambos paquetes alternándose en cada viaje a inicio). Es el manejador por defecto de
-        // ACTION_ASSIST (rol ROLE_ASSISTANT), así que se resuelve y exime igual que el launcher.
-        Intent assistIntent = new Intent(Intent.ACTION_ASSIST);
-        ResolveInfo resolvedAssist = getPackageManager().resolveActivity(assistIntent, PackageManager.MATCH_DEFAULT_ONLY);
-        if (resolvedAssist != null && resolvedAssist.activityInfo != null) {
-            homePackages.add(resolvedAssist.activityInfo.packageName);
-        }
+        Set<String> homePackages = ExemptPackages.resolveHomeAndAssist(this);
         // u10: exentos = launcher + asistente (los de arriba) ∪ apps siempre permitidas del usuario
         // (FocusAllowlist). La lista se escucha mientras el servicio está conectado y el conjunto se
         // recalcula en cada cambio, así que quitar una app la vuelve a bloquear sin reconectar.
         systemExemptPackages = Collections.unmodifiableSet(homePackages);
-        engine.setFocusExemptPackages(FocusAllowlist.focusExemptPackages(
+        engine.setFocusExemptPackages(ExemptPackages.focusExempt(
                 systemExemptPackages, FocusAllowlist.get(this)));
         if (allowlistSubscription != null) allowlistSubscription.cancel();
         allowlistSubscription =FocusAllowlist.observe(this, allowed ->
-                engine.setFocusExemptPackages(FocusAllowlist.focusExemptPackages(
+                engine.setFocusExemptPackages(ExemptPackages.focusExempt(
                         systemExemptPackages, allowed)));
 
         // El servicio comparte proceso con la app (sin android:process): si el proceso muere con el

@@ -8,6 +8,8 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 
+import com.example.bbettercalendar.limits.LimitClocks;
+
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.HashMap;
@@ -119,34 +121,22 @@ public final class UsageStatsRepository {
         // inflando el total — se cierra en cuanto otra app pasa a primer plano. Nuestro propio
         // paquete participa en la máquina de estados (al abrir BBetter cierra la app anterior) pero
         // se descarta del resultado al final.
-        String currentPkg = null;
-        long currentSince = 0L;
+        // La maquina de estados vive en ForegroundIntervals (pura y probada con eventos falsos).
+        ForegroundIntervals.Walker walker = new ForegroundIntervals.Walker(
+                (pkg, start, stop) -> sink.onInterval(pkg, start, stop));
         UsageEvents.Event ev = new UsageEvents.Event();
         while (events.hasNextEvent()) {
             events.getNextEvent(ev);
-            String pkg = ev.getPackageName();
-            if (pkg == null) continue;
-
             int type = ev.getEventType();
             if (type == UsageEvents.Event.MOVE_TO_FOREGROUND) {
-                if (currentPkg != null) {
-                    sink.onInterval(currentPkg, currentSince, ev.getTimeStamp());
-                }
-                currentPkg = pkg;
-                currentSince = ev.getTimeStamp();
+                walker.accept(ev.getPackageName(), ForegroundIntervals.TYPE_FOREGROUND, ev.getTimeStamp());
             } else if (type == UsageEvents.Event.MOVE_TO_BACKGROUND) {
-                if (pkg.equals(currentPkg)) {
-                    sink.onInterval(currentPkg, currentSince, ev.getTimeStamp());
-                    currentPkg = null;
-                }
+                walker.accept(ev.getPackageName(), ForegroundIntervals.TYPE_BACKGROUND, ev.getTimeStamp());
             }
         }
-        // El intervalo que quede abierto al final se cierra en min(end, ahora): nunca se cuenta
-        // tiempo futuro (el rango "esta semana" termina en el futuro) ni un intervalo sin cerrar
-        // más allá del presente.
-        if (currentPkg != null) {
-            sink.onInterval(currentPkg, currentSince, Math.min(end, System.currentTimeMillis()));
-        }
+        // El intervalo que quede abierto al final se cierra en min(end, ahora) con el reloj
+        // inyectado (LimitClocks): nunca se cuenta tiempo futuro.
+        walker.finish(end, LimitClocks.current().nowMillis());
     }
 
     // Tiempo total de pantalla del rango: suma del uso por app, excluyendo el launcher por defecto

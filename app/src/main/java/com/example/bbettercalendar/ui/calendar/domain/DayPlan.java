@@ -26,6 +26,7 @@ public final class DayPlan {
         long dayEnd = day.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli();
         long total = 0;
         for (CalendarItem item : items) {
+            if (item.isAllDay()) continue;
             long start = Math.max(item.getStartMillis(), dayStart);
             long end = Math.min(item.getEndMillis(), dayEnd);
             if (end > start) total += (end - start) / 60000L;
@@ -44,7 +45,10 @@ public final class DayPlan {
         if (items == null) return map;
         for (CalendarItem item : items) {
             LocalDate start = Instant.ofEpochMilli(item.getStartMillis()).atZone(zone).toLocalDate();
-            LocalDate end = Instant.ofEpochMilli(item.getEndMillis()).atZone(zone).toLocalDate();
+            // El fin de un dia completo es EXCLUSIVO: su ultimo dia es el del fin menos 1 ms.
+            long endMillis = item.isAllDay() && item.getEndMillis() > item.getStartMillis()
+                    ? item.getEndMillis() - 1L : item.getEndMillis();
+            LocalDate end = Instant.ofEpochMilli(endMillis).atZone(zone).toLocalDate();
             LocalDate cursor = start;
             while (!cursor.isAfter(end)) {
                 List<CalendarItem> list = map.get(cursor);
@@ -57,5 +61,25 @@ public final class DayPlan {
             }
         }
         return map;
+    }
+
+    /** {@code items} sin los eventos de dia completo (no cuentan en "N cosas"). */
+    @NonNull
+    public static List<CalendarItem> countable(@NonNull List<CalendarItem> items) {
+        List<CalendarItem> out = new ArrayList<>(items.size());
+        for (CalendarItem item : items) {
+            if (!item.isAllDay()) out.add(item);
+        }
+        return out;
+    }
+
+    /** Elementos que no son entrega ni de dia completo (puntos de la celda), sin tope. */
+    public static int loadMarkCount(@Nullable List<CalendarItem> items) {
+        if (items == null) return 0;
+        int count = 0;
+        for (CalendarItem item : items) {
+            if (item.getType() != CalendarItem.Type.DEADLINE && !item.isAllDay()) count++;
+        }
+        return count;
     }
 }

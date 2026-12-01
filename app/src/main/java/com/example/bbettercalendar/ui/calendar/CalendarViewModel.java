@@ -12,6 +12,8 @@ import androidx.lifecycle.Transformations;
 import com.example.bbettercalendar.calendarEntries.CalendarEntry;
 import com.example.bbettercalendar.calendarEntries.CalendarEntryDAO;
 import com.example.bbettercalendar.database.IoExecutor;
+import com.example.bbettercalendar.devicecalendar.DeviceCalendarRepository;
+import com.example.bbettercalendar.devicecalendar.DeviceEvent;
 import com.example.bbettercalendar.helpers.FormatHelper;
 import com.example.bbettercalendar.projects.Project;
 import com.example.bbettercalendar.projects.ProjectDAO;
@@ -21,6 +23,8 @@ import com.example.bbettercalendar.stats.Stats;
 import com.example.bbettercalendar.stats.StatsDAO;
 import com.example.bbettercalendar.ui.calendar.domain.CalendarItem;
 import com.example.bbettercalendar.ui.calendar.domain.CalendarItemMapper;
+import com.example.bbettercalendar.ui.calendar.domain.CalendarMerge;
+import com.example.bbettercalendar.ui.calendar.domain.DeviceEventItemMapper;
 import com.example.bbettercalendar.ui.calendar.domain.ProjectDeadlineItemMapper;
 
 import java.time.LocalDate;
@@ -54,18 +58,21 @@ public class CalendarViewModel extends AndroidViewModel {
     private final DailyStatDAO dailyStatDao;
     private final StatsDAO statsDao;
     private final ExecutorService executor;
+    private final DeviceCalendarRepository deviceCalendar;
     private final MutableLiveData<Map<LocalDate, Integer>> focusMinutes = new MutableLiveData<>(new HashMap<>());
 
     @Inject
     public CalendarViewModel(@NonNull Application application, CalendarEntryDAO dao,
                               ProjectDAO projectDao, DailyStatDAO dailyStatDao, StatsDAO statsDao,
-                              @IoExecutor ExecutorService executor) {
+                              @IoExecutor ExecutorService executor,
+                              DeviceCalendarRepository deviceCalendar) {
         super(application);
         this.dao = dao;
         this.projectDao = projectDao;
         this.dailyStatDao = dailyStatDao;
         this.statsDao = statsDao;
         this.executor = executor;
+        this.deviceCalendar = deviceCalendar;
         this.items = Transformations.switchMap(range, r -> {
             if (r == null) {
                 MutableLiveData<List<CalendarItem>> empty = new MutableLiveData<>();
@@ -77,46 +84,48 @@ public class CalendarViewModel extends AndroidViewModel {
     }
 
     /**
-     * El calendario pinta DOS fuentes (spec project-deadlines-progress): las entradas del rango y
-     * los deadlines de los proyectos activos que caen dentro. Las dos son LiveData de Room, así que
-     * cada una se invalida sola -- editar un deadline en la pestaña Projects repinta el calendario
-     * sin ningún refresh() (ver el invariante de invalidación en data-model.md).
+     * El calendario pinta TRES fuentes (spec project-deadlines-progress + calendario-del-movil): las
+     * entradas del rango, los deadlines de los proyectos activos que caen dentro y los eventos del
+     * calendario del movil. Las dos primeras son LiveData de Room, así que cada una se invalida sola
+     * -- editar un deadline en la pestaña Projects repinta el calendario sin ningún refresh() (ver el
+     * invariante de invalidación en data-model.md). La del movil la consulta DeviceCalendarRepository
+     * en su executor (sin permiso, vacía: el calendario queda como antes) y se repinta con los cambios
+     * del proveedor o con su refresh().
      *
      * Las lambdas del Mediator corren en el hilo principal y sólo componen listas ya cargadas: el
-     * trabajo de BD lo hace Room en el suyo, así que setValue es correcto aquí (regla #3).
+     * trabajo de BD / ContentResolver se hace fuera, así que setValue es correcto aquí (regla #3).
      */
     private LiveData<List<CalendarItem>> mergedItems(DateRange r) {
         LiveData<List<CalendarEntry>> entries =
                 dao.getVisibleEventsBetween(r.startMillis, r.endMillis);
         LiveData<List<Project>> deadlines =
                 projectDao.observeDeadlinesBetween(r.startMillis, r.endMillis);
+        LiveData<List<DeviceEvent>> phoneEvents =
+                deviceCalendar.observeEvents(r.startMillis, r.endMillis);
 
         MediatorLiveData<List<CalendarItem>> merged = new MediatorLiveData<>();
         final List<CalendarItem> entryItems = new ArrayList<>();
         final List<CalendarItem> deadlineItems = new ArrayList<>();
+        final List<CalendarItem> deviceItems = new ArrayList<>();
 
         merged.addSource(entries, list -> {
             entryItems.clear();
             if (list != null) {
                 entryItems.addAll(CalendarItemMapper.toItems(list, getApplication()));
             }
-            merged.setValue(combine(entryItems, deadlineItems));
+            merged.setValue(CalendarMerge.merge(entryItems, deadlineItems, deviceItems));
         });
         merged.addSource(deadlines, list -> {
             deadlineItems.clear();
             deadlineItems.addAll(ProjectDeadlineItemMapper.toItems(list, getApplication()));
-            merged.setValue(combine(entryItems, deadlineItems));
+            merged.setValue(CalendarMerge.merge(entryItems, deadlineItems, deviceItems));
+        });
+        merged.addSource(phoneEvents, list -> {
+            deviceItems.clear();
+            deviceItems.addAll(DeviceEventItemMapper.toItems(list, getApplication()));
+            merged.setValue(CalendarMerge.merge(entryItems, deadlineItems, deviceItems));
         });
         return merged;
-    }
-
-    private static List<CalendarItem> combine(List<CalendarItem> entryItems,
-                                              List<CalendarItem> deadlineItems) {
-        List<CalendarItem> out = new ArrayList<>(entryItems.size() + deadlineItems.size());
-        out.addAll(entryItems);
-        out.addAll(deadlineItems);
-        Collections.sort(out, (a, b) -> Long.compare(a.getStartMillis(), b.getStartMillis()));
-        return out;
     }
 
     public void setRange(long startMillis, long endMillis) {

@@ -23,7 +23,7 @@ import com.example.bbettercalendar.social.stats.StatsPublisher;
 import com.example.bbettercalendar.stats.AppRuleDAO;
 import com.example.bbettercalendar.usage.UsageSnapshotter;
 import com.example.bbettercalendar.usage.limits.UsageLimitScheduler;
-import com.example.bbettercalendar.usage.limits.WarnedTodayStore;
+import com.example.bbettercalendar.limits.data.LimitRulesRepository;
 
 import java.util.List;
 import java.util.concurrent.ExecutorService;
@@ -39,6 +39,7 @@ public class DBMigration extends Application {
     // Inyectados por Hilt (spec di-threading-consolidation): @HiltAndroidApp también soporta
     // inyección de campos en la propia clase Application, disponible antes de onCreate().
     @Inject AppRuleDAO appRuleDao;
+    @Inject LimitRulesRepository limitRules;
     @Inject @IoExecutor ExecutorService ioExecutor;
     // F2-u6: invitación por Install Referrer; solo con FEATURE_SOCIAL y una vez por instalación.
     @Inject InstallReferrerReader installReferrerReader;
@@ -78,8 +79,7 @@ public class DBMigration extends Application {
     private void armUsageLimitScheduler() {
         ioExecutor.execute(() -> {
             AlarmManager alarmManager = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
-            WarnedTodayStore warnedStore = new WarnedTodayStore(this);
-            new UsageLimitScheduler(this, alarmManager, appRuleDao, warnedStore).arm();
+            new UsageLimitScheduler(this, alarmManager, limitRules).arm();
             com.example.bbettercalendar.notifications.nudge.DailyNudgeScheduler.rescheduleAll(this);
         });
     }

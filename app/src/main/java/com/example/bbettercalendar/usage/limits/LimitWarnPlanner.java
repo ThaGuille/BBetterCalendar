@@ -1,0 +1,234 @@
+package com.example.bbettercalendar.usage.limits;
+
+import com.example.bbettercalendar.limits.LimitClock;
+import com.example.bbettercalendar.limits.LimitEvaluator;
+import com.example.bbettercalendar.limits.LimitSpec;
+import com.example.bbettercalendar.limits.LimitState;
+import com.example.bbettercalendar.limits.RuleSpec;
+import com.example.bbettercalendar.limits.RuleState;
+import com.example.bbettercalendar.limits.Tramo;
+import com.example.bbettercalendar.usage.UsageSource;
+
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Decide que avisar y cuando, en Java puro (la hora llega por {@link LimitClock}, el uso por
+ * {@link UsageSource}, las marcas por {@link Marks}). Dos avisos por limite y tramo, cada uno una
+ * sola vez: "antes" (faltan los minutos de aviso previo de la regla) y "agotado". Se repiten en el
+ * tramo siguiente porque la marca se identifica por ambito, periodo e inicio del tramo. "Agotado"
+ * sale del mismo {@link LimitEvaluator} que usa el motor: no se calcula aqui por segunda vez.
+ */
+public final class LimitWarnPlanner {
+
+    /** Cada cuanto se sondea como mucho. */
+    public static final long CHECK_INTERVAL_MILLIS = 5 * 60_000L;
+
+    public enum Kind { BEFORE, REACHED }
+
+    /** Marcas de "ya avisado": por tipo, ambito, periodo e inicio de tramo. */
+    public interface Marks {
+        boolean has(Kind kind, String target, int periodHours, long tramoStartMillis);
+
+        void mark(Kind kind, String target, int periodHours, long tramoStartMillis);
+    }
+
+    /** Un aviso pendiente de enviar. */
+    public static final class Warning {
+        private final Kind kind;
+        private final String target;
+        private final LimitSpec limit;
+        private final Tramo tramo;
+        private final int minutesLeft;
+        private final boolean lastOfDay;
+
+        Warning(Kind kind, String target, LimitSpec limit, Tramo tramo, int minutesLeft,
+                boolean lastOfDay) {
+            this.kind = kind;
+            this.target = target;
+            this.limit = limit;
+            this.tramo = tramo;
+            this.minutesLeft = minutesLeft;
+            this.lastOfDay = lastOfDay;
+        }
+
+        public Kind kind() {
+            return kind;
+        }
+
+        public String target() {
+            return target;
+        }
+
+        public LimitSpec limit() {
+            return limit;
+        }
+
+        public Tramo tramo() {
+            return tramo;
+        }
+
+        /** Minutos que faltan (al menos 1) en un aviso "antes"; 0 en "agotado". */
+        public int minutesLeft() {
+            return minutesLeft;
+        }
+
+        /** Hora de vuelta si esta agotado: el final del tramo. */
+        public long releaseAtMillis() {
+            return tramo.endMillis();
+        }
+
+        /** True si el tramo acaba a medianoche (vuelve manana). */
+        public boolean returnsTomorrow() {
+            return lastOfDay;
+        }
+    }
+
+    /** Resultado de un tick: avisos a enviar y proxima alarma (0 si no queda nada que vigilar). */
+    public static final class Plan {
+        private final List<Warning> warnings;
+        private final long nextAlarmMillis;
+
+        Plan(List<Warning> warnings, long nextAlarmMillis) {
+            this.warnings = Collections.unmodifiableList(warnings);
+            this.nextAlarmMillis = nextAlarmMillis;
+        }
+
+        public List<Warning> warnings() {
+            return warnings;
+        }
+
+        public long nextAlarmMillis() {
+            return nextAlarmMillis;
+        }
+    }
+
+    private final LimitClock clock;
+
+    public LimitWarnPlanner(LimitClock clock) {
+        this.clock = clock;
+    }
+
+    /** Reglas que hay que vigilar: encendidas y con algun limite. */
+    public static List<RuleSpec> watched(List<RuleSpec> rules) {
+        List<RuleSpec> out = new ArrayList<>();
+        for (RuleSpec r : rules) {
+            if (r.enabled() && !r.limits().isEmpty()) out.add(r);
+        }
+        return out;
+    }
+
+    /**
+     * Proxima alarma: lo que llegue antes entre ahora + 5 min y el final del tramo mas cercano de
+     * cualquier limite vigilado. 0 si no hay nada que vigilar.
+     */
+    public long nextAlarmMillis(List<RuleSpec> rules) {
+        long now = clock.nowMillis();
+        ZoneId zone = clock.zone();
+        long next = Long.MAX_VALUE;
+        for (RuleSpec rule : watched(rules)) {
+            for (LimitSpec limit : rule.limits()) {
+                next = Math.min(next, Tramo.containing(now, zone, limit.periodHours()).endMillis());
+            }
+        }
+        if (next == Long.MAX_VALUE) return 0L;
+        return Math.min(now + CHECK_INTERVAL_MILLIS, next);
+    }
+
+    /**
+     * Decide los avisos de este tick y la alarma siguiente. Hace como mucho una consulta de uso
+     * por intervalo distinto (las reglas con el mismo periodo y horario comparten consulta) y
+     * congela la hora al empezar para que las dos pasadas vean el mismo instante.
+     */
+    public Plan plan(List<RuleSpec> allRules, UsageSource source, Marks marks) {
+        final long now = clock.nowMillis();
+        final ZoneId zone = clock.zone();
+        LimitClock frozen = new LimitClock() {
+            @Override
+            public long nowMillis() {
+                return now;
+            }
+
+            @Override
+            public ZoneId zone() {
+                return zone;
+            }
+        };
+        List<RuleSpec> rules = watched(allRules);
+        LimitEvaluator evaluator = new LimitEvaluator(frozen);
+
+        // Pasada 1: que intervalos hacen falta (sin gastar consultas de uso).
+        Map<String, Set<String>> scopesByWindow = new LinkedHashMap<>();
+        for (final RuleSpec rule : rules) {
+            evaluator.evaluate(rule, (from, to) -> {
+                Set<String> scopes = scopesByWindow.get(from + ":" + to);
+                if (scopes == null) {
+                    scopes = new LinkedHashSet<>();
+                    scopesByWindow.put(from + ":" + to, scopes);
+                }
+                scopes.add(rule.target());
+                return 0L;
+            });
+        }
+        // Una consulta por intervalo distinto.
+        final Map<String, Long> used = new LinkedHashMap<>();
+        for (Map.Entry<String, Set<String>> window : scopesByWindow.entrySet()) {
+            String[] ft = window.getKey().split(":");
+            long from = Long.parseLong(ft[0]);
+            long to = Long.parseLong(ft[1]);
+            Map<String, Long> byScope = source.foregroundMillis(window.getValue(), from, to);
+            for (String scope : window.getValue()) {
+                Long v = byScope.get(scope);
+                used.put(scope + "@" + window.getKey(), v == null ? 0L : v);
+            }
+        }
+
+        // Pasada 2: el estado real de cada limite y los avisos que tocan.
+        List<Warning> warnings = new ArrayList<>();
+        for (final RuleSpec rule : rules) {
+            RuleState state = evaluator.evaluate(rule,
+                    (from, to) -> {
+                        Long v = used.get(rule.target() + "@" + from + ":" + to);
+                        return v == null ? 0L : v;
+                    });
+            for (LimitState ls : state.limits()) {
+                Warning w = warningFor(rule, ls, zone, marks);
+                if (w != null) warnings.add(w);
+            }
+        }
+        return new Plan(warnings, nextAlarmMillis(allRules));
+    }
+
+    private static Warning warningFor(RuleSpec rule, LimitState ls, ZoneId zone, Marks marks) {
+        LimitSpec limit = ls.limit();
+        Tramo tramo = ls.tramo();
+        switch (ls.status()) {
+            case AGOTADO:
+                if (marks.has(Kind.REACHED, rule.target(), limit.periodHours(), tramo.startMillis())) {
+                    return null;
+                }
+                return new Warning(Kind.REACHED, rule.target(), limit, tramo, 0,
+                        tramo.isLastOfDay(zone));
+            case INACTIVO:
+                return null;
+            default:
+                break;
+        }
+        // Una ventana de aviso previo solo tiene sentido si el limite es mas largo que el aviso;
+        // si no, el aviso saldria de inmediato con 0 minutos de uso.
+        int warn = rule.warnBeforeMinutes();
+        if (warn <= 0 || limit.minutes() <= warn) return null;
+        if (ls.usedMillis() < (limit.minutes() - warn) * 60_000L) return null;
+        if (marks.has(Kind.BEFORE, rule.target(), limit.periodHours(), tramo.startMillis())) {
+            return null;
+        }
+        int left = (int) Math.max(1L, (ls.remainingMillis() + 59_999L) / 60_000L);
+        return new Warning(Kind.BEFORE, rule.target(), limit, tramo, left, tramo.isLastOfDay(zone));
+    }
+}

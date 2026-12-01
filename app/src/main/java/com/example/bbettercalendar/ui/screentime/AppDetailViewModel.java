@@ -22,6 +22,7 @@ import com.example.bbettercalendar.stats.AppUsageDaily;
 import com.example.bbettercalendar.stats.AppUsageDailyDAO;
 import com.example.bbettercalendar.usage.UsageAccess;
 import com.example.bbettercalendar.usage.UsageStatsRepository;
+import com.example.bbettercalendar.limits.data.LimitRulesRepository;
 import com.example.bbettercalendar.usage.limits.UsageLimitChecker;
 import com.example.bbettercalendar.usage.limits.UsageLimitScheduler;
 import com.example.bbettercalendar.usage.limits.WarnedTodayStore;
@@ -56,7 +57,7 @@ public class AppDetailViewModel extends AndroidViewModel {
 
     @Inject
     public AppDetailViewModel(@NonNull Application application, AppRuleDAO appRuleDao,
-                              AppUsageDailyDAO appUsageDao,
+                              AppUsageDailyDAO appUsageDao, LimitRulesRepository limitRules,
                               @IoExecutor ExecutorService executor,
                               @DbWriteExecutor ExecutorService dbWriteExecutor) {
         super(application);
@@ -68,8 +69,8 @@ public class AppDetailViewModel extends AndroidViewModel {
         // Mismo montaje que ProgressViewModel: el cambio de limite evalua y rearma ya mismo.
         AlarmManager alarmManager = (AlarmManager) application.getSystemService(Context.ALARM_SERVICE);
         WarnedTodayStore warnedStore = new WarnedTodayStore(application);
-        limitScheduler = new UsageLimitScheduler(application, alarmManager, appRuleDao, warnedStore);
-        limitChecker = new UsageLimitChecker(application, appRuleDao, warnedStore,
+        limitScheduler = new UsageLimitScheduler(application, alarmManager, limitRules);
+        limitChecker = new UsageLimitChecker(application, limitRules, warnedStore,
                 new UsageLimitNotifier(application, new BBetterNotifier(application)));
     }
 

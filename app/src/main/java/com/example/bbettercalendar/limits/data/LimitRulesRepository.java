@@ -71,6 +71,24 @@ public class LimitRulesRepository {
     public RuleValidator.Result save(RuleSpec rule, LimitClock clock) {
         RuleValidator.Result result = RuleValidator.validate(rule.limits());
         if (!result.isValid()) return result;
+        write(rule, clock);
+        return result;
+    }
+
+    /**
+     * SOLO para los ganchos de depuracion por adb (P-06): igual que {@link #save(RuleSpec)} pero admite
+     * limites de menos de 5 minutos, para poder probar el cierre con una regla de 1 minuto. El resto de
+     * validaciones se mantienen.
+     */
+    public java.util.Set<RuleValidator.Error> saveAllowingShort(RuleSpec rule) {
+        java.util.Set<RuleValidator.Error> rest =
+                new java.util.HashSet<>(RuleValidator.validate(rule.limits()).errors());
+        rest.remove(RuleValidator.Error.MINUTES_TOO_LOW);
+        if (rest.isEmpty()) write(rule, LimitClocks.current());
+        return rest;
+    }
+
+    private void write(RuleSpec rule, LimitClock clock) {
         final long now = clock.nowMillis();
         transaction.run(() -> {
             LimitRuleEntity existing = dao.getRule(rule.target());
@@ -92,7 +110,6 @@ public class LimitRulesRepository {
                 dao.insertLimit(u);
             }
         });
-        return result;
     }
 
     /** Igual que {@link #save(RuleSpec, LimitClock)} con el reloj vigente. */

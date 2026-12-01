@@ -203,6 +203,9 @@ public class DebugLimitsScenariosTest {
 
         assertEquals("rule removed: target=" + A, DebugLimits.ruleCommand(A, 0, 0, true, repo, enforced::add));
         assertNull(repo.get(A));
-        assertTrue(DebugLimits.ruleCommand(A, 2, 1, false, repo, enforced::add).startsWith("rule rejected"));
+        // Para probar el cierre se admite una regla de 1 minuto; el resto de la validacion se mantiene.
+        assertEquals("rule saved: target=" + A + " minutes=1 period=1", DebugLimits.ruleCommand(A, 1, 1, false, repo, enforced::add));
+        assertTrue(DebugLimits.ruleCommand(A, 90, 1, false, repo, enforced::add).startsWith("rule rejected"));
+        assertTrue(DebugLimits.ruleCommand(A, 5, 5, false, repo, enforced::add).startsWith("rule rejected"));
     }
 }

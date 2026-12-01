@@ -61,8 +61,8 @@ public final class DebugLimits {
             return "rule removed: target=" + t;
         }
         RuleSpec rule = RuleSpec.of(t, new LimitSpec(minutes, periodHours));
-        RuleValidator.Result r = repo.save(rule);
-        if (!r.isValid()) return "rule rejected: target=" + t + " errors=" + r.errors();
+        java.util.Set<RuleValidator.Error> errors = repo.saveAllowingShort(rule);
+        if (!errors.isEmpty()) return "rule rejected: target=" + t + " errors=" + errors;
         if (!RuleSpec.PHONE.equals(t)) bridge.markTrackedAndEnforced(t);
         return "rule saved: target=" + t + " minutes=" + minutes + " period=" + periodHours;
     }

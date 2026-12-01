@@ -9,8 +9,9 @@
 GRANT android.permission.POST_NOTIFICATIONS
 START .configuration.SplashActivity
 WAIT 5000
+ASSERT id=homeCycleChip
 TAP id=navigation_calendar_month
-WAIT 2000
+WAIT 3000
 ASSERT id=monthCalendarView
 ASSERT id=calendarDeviceButton
 # The invite card sits at the top of the day agenda, below the grid.

@@ -58,7 +58,17 @@ public class UsageLimitChecker {
         LimitClock clock = LimitClocks.current();
         warnedStore.prune(clock.nowMillis() - PRUNE_AFTER_MILLIS);
 
-        UsageSource real = new RealUsageSource(usageRepo::foregroundMillis, this::phoneExempt);
+        UsageSource real = new RealUsageSource(new RealUsageSource.Query() {
+            @Override
+            public java.util.Map<String, Long> foregroundMillis(long begin, long end) {
+                return usageRepo.foregroundMillis(begin, end);
+            }
+
+            @Override
+            public java.util.Map<String, Long> foregroundMillis(long walkFrom, long begin, long end) {
+                return usageRepo.foregroundMillis(walkFrom, begin, end);
+            }
+        }, this::phoneExempt);
         LimitWarnPlanner.Plan plan = new LimitWarnPlanner(clock)
                 .plan(watched, UsageSources.current(real), warnedStore);
 

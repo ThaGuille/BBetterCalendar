@@ -17,6 +17,7 @@ import com.example.bbettercalendar.usage.UsageSources;
 import com.example.bbettercalendar.usage.UsageStatsRepository;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -166,6 +167,9 @@ public class BlockDecisionEngine {
     private volatile Map<String, RuleSpec> rulesByTarget = Collections.emptyMap();
     // Puente P-01: paquetes con app_rule.instantBlock = 1 (seguidos). Solo sus reglas pausan.
     private volatile Set<String> instantBlockPackages = Collections.emptySet();
+    // Falso hasta que el servicio publica el conjunto por primera vez: tras un reinicio del proceso
+    // la pausa guardada manda sin esperar a que lleguen las reglas.
+    private volatile boolean instantBlockKnown = false;
 
     // Paquetes exentos del modo bloqueo total: launcher/home + asistente ∪ apps siempre permitidas
     // del usuario (FocusAllowlist, u10; el servicio lo recalcula cuando la lista cambia).
@@ -204,6 +208,7 @@ public class BlockDecisionEngine {
     public void setInstantBlockPackages(Set<String> packages) {
         this.instantBlockPackages = packages == null
                 ? Collections.<String>emptySet() : Collections.unmodifiableSet(packages);
+        this.instantBlockKnown = true;
         lastNegative.clear();
     }
 
@@ -243,7 +248,10 @@ public class BlockDecisionEngine {
 
         // Pausa en curso: manda aunque la regla se haya editado o quitado (D-B12).
         PauseStore pauses = env.pauses();
-        Pause appPause = pauses.current(packageName, now);
+        // Una pausa de app solo cubre mientras el paquete siga con el interruptor antiguo (puente
+        // P-01): apagarlo o dejar de seguir la app la libera al instante. La del movil no cambia.
+        Pause appPause = !instantBlockKnown || instantBlockPackages.contains(packageName)
+                ? pauses.current(packageName, now) : null;
         Pause phonePause = phoneApplies ? pauses.current(RuleSpec.PHONE, now) : null;
         boolean stored = appPause != null || phonePause != null;
 
@@ -288,7 +296,7 @@ public class BlockDecisionEngine {
         cause = later(cause, Cause.of(LimitEvaluator.Source.PHONE, phonePause, RuleSpec.PHONE));
 
         if (cause == null) {
-            long until = untilExhausted(appState, phoneState);
+            long until = untilExhausted(evaluator, now, zone, appState, phoneState);
             lastNegative.put(packageName, new long[]{now, until});
             return Decision.free(until);
         }
@@ -320,18 +328,44 @@ public class BlockDecisionEngine {
         }
     }
 
-    // Milisegundos hasta agotar el primer límite activo de las reglas aplicables; -1 si ninguno.
-    private static long untilExhausted(RuleState... states) {
+    // Milisegundos hasta que haya que volver a mirar: agotar el primer límite activo de las reglas
+    // aplicables o, si una regla aún no cuenta (fuera de horario o de día), su próximo inicio, lo que
+    // llegue antes; -1 si ninguno.
+    private static long untilExhausted(LimitEvaluator evaluator, long now, ZoneId zone,
+                                       RuleState... states) {
         long best = -1L;
         for (RuleState state : states) {
             if (state == null) continue;
             for (LimitState l : state.limits()) {
                 if (l.status() == LimitState.Status.INACTIVO) continue;
-                long remaining = l.remainingMillis();
-                if (best < 0 || remaining < best) best = remaining;
+                best = min(best, l.remainingMillis());
+            }
+            RuleSpec rule = state.rule();
+            if (!evaluator.isActiveNow(rule)) {
+                long start = nextStartMillis(rule, now, zone);
+                if (start > now) best = min(best, start - now);
             }
         }
         return best;
+    }
+
+    private static long min(long best, long candidate) {
+        return best < 0 || candidate < best ? candidate : best;
+    }
+
+    // Próximo instante (posterior a now) en que empieza el horario de la regla en un día que cubre;
+    // -1 si no hay ninguno en la próxima semana (sin días, o horario vacío).
+    private static long nextStartMillis(RuleSpec rule, long now, ZoneId zone) {
+        if (rule.startMinute() >= rule.endMinute()) return -1L;
+        LocalDate today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate();
+        for (int i = 0; i <= 7; i++) {
+            LocalDate day = today.plusDays(i);
+            if (!rule.coversDay(day.getDayOfWeek())) continue;
+            long start = day.atStartOfDay().plusMinutes(rule.startMinute()).atZone(zone)
+                    .toInstant().toEpochMilli();
+            if (start > now) return start;
+        }
+        return -1L;
     }
 
     private static long usedInTramo(UsageSource usage, String target, int periodHours, long now,

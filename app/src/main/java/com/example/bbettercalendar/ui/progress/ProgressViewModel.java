@@ -17,6 +17,7 @@ import com.example.bbettercalendar.projects.Project;
 import com.example.bbettercalendar.projects.ProjectDeadlineState;
 import com.example.bbettercalendar.projects.ProjectWithCounts;
 import com.example.bbettercalendar.projects.ProjectsRepository;
+import com.example.bbettercalendar.limits.DailyLimit;
 import com.example.bbettercalendar.stats.AppRule;
 import com.example.bbettercalendar.stats.AppRuleDAO;
 import com.example.bbettercalendar.stats.AppUsageDaily;
@@ -85,6 +86,7 @@ public class ProgressViewModel extends AndroidViewModel {
     private final CalendarEntryDAO calendarEntryDao;
     private final FocusInsightsRepository insights;
     private final AppRuleDAO appRuleDao;
+    private final LimitRulesRepository limitRules;
     private final AppUsageDailyDAO appUsageDao;
     private final UsageStatsRepository usageRepo;
     private final UsageLimitScheduler usageLimitScheduler;
@@ -115,6 +117,7 @@ public class ProgressViewModel extends AndroidViewModel {
         this.focusEventDao = focusEventDao;
         this.statsDao = statsDao;
         this.appRuleDao = appRuleDao;
+        this.limitRules = limitRules;
         this.appUsageDao = appUsageDao;
         usageRepo = new UsageStatsRepository(application);
         AlarmManager alarmManager = (AlarmManager) application.getSystemService(Context.ALARM_SERVICE);
@@ -350,13 +353,17 @@ public class ProgressViewModel extends AndroidViewModel {
         List<AppRule> rules = appRuleDao.getAll();
         Map<String, AppRule> ruleByPkg = new HashMap<>();
         for (AppRule r : rules) ruleByPkg.put(r.packageName, r);
+        List<DailyLimit> dailyLimits = limitRules.getDailyLimits();
+        Map<String, DailyLimit> limitByPkg = new HashMap<>();
+        for (DailyLimit l : dailyLimits) limitByPkg.put(l.target(), l);
         Set<String> suggested = new java.util.HashSet<>();
-        for (UsageInsights.AppAverage a : UsageInsights.suggested(now, rules)) suggested.add(a.packageName);
+        for (UsageInsights.AppAverage a : UsageInsights.suggested(now, dailyLimits)) suggested.add(a.packageName);
 
         List<ProgressOverview.AppsCard.AppRow> top = new ArrayList<>();
         for (UsageInsights.AppAverage a : UsageInsights.topN(now, 3)) {
             AppRule rule = ruleByPkg.get(a.packageName);
-            int limit = rule != null && rule.dailyLimitMinutes > 0 ? rule.dailyLimitMinutes : 0;
+            DailyLimit dl = limitByPkg.get(a.packageName);
+            int limit = dl != null && dl.minutes() > 0 ? dl.minutes() : 0;
             top.add(new ProgressOverview.AppsCard.AppRow(a.packageName,
                     usageRepo.labelFor(a.packageName), (float) a.averageMinutes, limit,
                     limit > 0 && rule.enforceAtLimit, suggested.contains(a.packageName)));

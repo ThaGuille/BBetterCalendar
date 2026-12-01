@@ -3,6 +3,7 @@ package com.example.bbettercalendar.limits.data;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MediatorLiveData;
 
+import com.example.bbettercalendar.limits.DailyLimit;
 import com.example.bbettercalendar.limits.LimitClock;
 import com.example.bbettercalendar.limits.LimitClocks;
 import com.example.bbettercalendar.limits.LimitSpec;
@@ -11,6 +12,7 @@ import com.example.bbettercalendar.limits.RuleValidator;
 import com.example.bbettercalendar.projects.TransactionRunner;
 
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
 
 import javax.inject.Inject;
@@ -136,6 +138,110 @@ public class LimitRulesRepository {
     /** Purga las pausas cuya hora de vuelta es de hace mas de 90 dias. */
     public void purgeOldPauses(long nowMillis) {
         dao.deletePausesReleasedBefore(nowMillis - PAUSE_RETENTION_DAYS * 24L * 3_600_000L);
+    }
+
+    /** Periodo del limite diario (el dia entero). */
+    public static final int DAILY_PERIOD_HOURS = 24;
+
+    /**
+     * Limites diarios (limite de 24 h) de las reglas de app encendidas, con su fecha de inicio. Es lo que
+     * leen las pantallas de Tiempo de pantalla y Progreso. Hilo de fondo.
+     */
+    public List<DailyLimit> getDailyLimits() {
+        List<DailyLimit> out = new ArrayList<>();
+        List<UsageLimitEntity> limits = dao.getAllLimits();
+        for (LimitRuleEntity r : dao.getRules()) {
+            if (RuleSpec.PHONE.equals(r.target) || !r.enabled) continue;
+            for (UsageLimitEntity l : limits) {
+                if (r.target.equals(l.target) && l.periodHours == DAILY_PERIOD_HOURS && l.minutes > 0) {
+                    out.add(new DailyLimit(r.target, l.minutes, r.createdAtMillis));
+                }
+            }
+        }
+        return out;
+    }
+
+    /** Minutos del limite diario de un ambito, 0 si no tiene. Hilo de fondo. */
+    public int dailyLimitOf(String target) {
+        RuleSpec rule = get(target);
+        if (rule == null) return 0;
+        for (LimitSpec l : rule.limits()) {
+            if (l.periodHours() == DAILY_PERIOD_HOURS) return l.minutes();
+        }
+        return 0;
+    }
+
+    /**
+     * Guarda el limite diario como limite de 24 horas de la regla del ambito. Sin regla la crea (encendida,
+     * todos los dias y todo el dia, aviso por defecto); con un limite de 24 h lo cambia; con un hueco lo
+     * suma; con dos limites que no son diarios sustituye el de tramo mas largo (D-B03 / d3). Devuelve la
+     * validacion; si no es valida no escribe nada.
+     */
+    public RuleValidator.Result saveDailyLimit(String target, int minutes, LimitClock clock) {
+        RuleSpec rule = get(target);
+        LimitSpec daily = new LimitSpec(minutes, DAILY_PERIOD_HOURS);
+        if (rule == null) {
+            return save(RuleSpec.of(target, daily), clock);
+        }
+        List<LimitSpec> limits = new ArrayList<>(rule.limits());
+        int daily24 = -1;
+        int longest = -1;
+        for (int i = 0; i < limits.size(); i++) {
+            if (limits.get(i).periodHours() == DAILY_PERIOD_HOURS) daily24 = i;
+            if (longest < 0 || limits.get(i).periodHours() > limits.get(longest).periodHours()) longest = i;
+        }
+        if (daily24 >= 0) {
+            limits.set(daily24, daily);
+        } else if (limits.size() < RuleValidator.MAX_LIMITS) {
+            limits.add(daily);
+        } else {
+            limits.set(longest, daily);
+        }
+        return save(new RuleSpec(target, rule.enabled(), limits, rule.daysMask(), rule.startMinute(),
+                rule.endMinute(), rule.warnBeforeMinutes()), clock);
+    }
+
+    /**
+     * Quita el limite diario del ambito. Si la regla se queda sin limites se borra (d4); una pausa en
+     * curso se mantiene (D-B12). Sin limite diario no hace nada.
+     */
+    public void removeDailyLimit(String target) {
+        RuleSpec rule = get(target);
+        if (rule == null) return;
+        List<LimitSpec> limits = new ArrayList<>(rule.limits());
+        boolean removed = false;
+        for (Iterator<LimitSpec> it = limits.iterator(); it.hasNext(); ) {
+            if (it.next().periodHours() == DAILY_PERIOD_HOURS) {
+                it.remove();
+                removed = true;
+            }
+        }
+        if (!removed) return;
+        if (limits.isEmpty()) {
+            delete(target);
+        } else {
+            save(new RuleSpec(target, rule.enabled(), limits, rule.daysMask(), rule.startMinute(),
+                    rule.endMinute(), rule.warnBeforeMinutes()));
+        }
+    }
+
+    /** Cambia el aviso previo de la regla del ambito; sin regla no hay donde guardarlo. */
+    public void setWarnBefore(String target, int minutes) {
+        RuleSpec rule = get(target);
+        if (rule == null) return;
+        save(new RuleSpec(target, rule.enabled(), rule.limits(), rule.daysMask(), rule.startMinute(),
+                rule.endMinute(), minutes));
+    }
+
+    /** Aviso previo de la regla del ambito, o el de por defecto si no hay regla. */
+    public int warnBeforeMinutes(String target) {
+        RuleSpec rule = get(target);
+        return rule == null ? RuleSpec.DEFAULT_WARN_MINUTES : rule.warnBeforeMinutes();
+    }
+
+    /** Borra todas las pausas guardadas (los escenarios de depuracion empiezan sin pausas). */
+    public void clearPauses() {
+        dao.deletePausesReleasedBefore(Long.MAX_VALUE);
     }
 
     private static List<RuleSpec> assemble(List<LimitRuleEntity> rules, List<UsageLimitEntity> limits) {

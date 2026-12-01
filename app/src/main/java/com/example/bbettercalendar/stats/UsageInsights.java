@@ -3,6 +3,8 @@ package com.example.bbettercalendar.stats;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.example.bbettercalendar.limits.DailyLimit;
+
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -25,7 +27,7 @@ import java.util.Set;
  *   observado son 0 min, pero un día sin ninguna fila es un hueco de datos y no cuenta. Las medias
  *   dividen entre los días observados, no entre los días del calendario.</li>
  *   <li>Hoy se toma del uso en vivo; una fila guardada de hoy se ignora si hay uso en vivo.</li>
- *   <li>Los días se interpretan en la zona local ({@code limitSinceMillis} -> día civil local).</li>
+ *   <li>Los días se interpretan en la zona local (la fecha desde la que rige el límite, que viene de las reglas, -> día civil local).</li>
  * </ul>
  */
 public final class UsageInsights {
@@ -130,14 +132,14 @@ public final class UsageInsights {
 
     /**
      * Apps sugeridas para ponerles límite: entre las {@link #SUGGEST_TOP} de más uso, con al menos
-     * {@link #SUGGEST_MIN_AVG_MIN} min/día y sin límite activo ({@code dailyLimitMinutes <= 0} o sin regla).
+     * {@link #SUGGEST_MIN_AVG_MIN} min/día y sin límite diario activo (sin límite de 24 h en las reglas).
      */
     @NonNull
-    public static List<AppAverage> suggested(@NonNull List<AppAverage> averages, @NonNull List<AppRule> rules) {
+    public static List<AppAverage> suggested(@NonNull List<AppAverage> averages, @NonNull List<DailyLimit> limits) {
         Set<String> limited = new HashSet<>();
-        for (AppRule r : rules) {
-            if (r != null && r.dailyLimitMinutes > 0) {
-                limited.add(r.packageName);
+        for (DailyLimit l : limits) {
+            if (l != null && l.minutes() > 0) {
+                limited.add(l.target());
             }
         }
         List<AppAverage> out = new ArrayList<>();
@@ -150,19 +152,19 @@ public final class UsageInsights {
     }
 
     /**
-     * Antes/después del límite de {@code rule}: media de los {@link #BEFORE_WINDOW_DAYS} días previos al
-     * día del límite frente a la media desde ese día hasta hoy. null si la regla no tiene
-     * {@code limitSinceMillis} o si algún lado tiene menos de {@link #BEFORE_AFTER_MIN_DAYS} días observados.
+     * Antes/después del límite diario {@code limit}: media de los {@link #BEFORE_WINDOW_DAYS} días previos al
+     * día del límite frente a la media desde ese día hasta hoy. null si el límite no tiene
+     * fecha de inicio (la de su regla en las reglas) o si algún lado tiene menos de {@link #BEFORE_AFTER_MIN_DAYS} días observados.
      */
     @Nullable
     public static BeforeAfter beforeAfter(@NonNull List<AppUsageDaily> rows,
                                           @Nullable Map<String, Integer> liveToday,
-                                          @NonNull AppRule rule, @NonNull LocalDate today,
+                                          @NonNull DailyLimit limit, @NonNull LocalDate today,
                                           @NonNull ZoneId zone) {
-        if (rule.limitSinceMillis <= 0 || rule.dailyLimitMinutes <= 0) {
+        if (limit.sinceMillis() <= 0 || limit.minutes() <= 0) {
             return null;
         }
-        LocalDate since = Instant.ofEpochMilli(rule.limitSinceMillis).atZone(zone).toLocalDate();
+        LocalDate since = Instant.ofEpochMilli(limit.sinceMillis()).atZone(zone).toLocalDate();
         if (since.isAfter(today)) {
             return null;
         }
@@ -174,9 +176,9 @@ public final class UsageInsights {
         if (beforeDays < BEFORE_AFTER_MIN_DAYS || afterDays < BEFORE_AFTER_MIN_DAYS) {
             return null;
         }
-        double before = averageOf(rows, liveToday, rule.packageName, beforeFrom, beforeTo, today, beforeDays);
-        double after = averageOf(rows, liveToday, rule.packageName, since, today, today, afterDays);
-        return new BeforeAfter(rule.packageName, before, after, beforeDays, afterDays);
+        double before = averageOf(rows, liveToday, limit.target(), beforeFrom, beforeTo, today, beforeDays);
+        double after = averageOf(rows, liveToday, limit.target(), since, today, today, afterDays);
+        return new BeforeAfter(limit.target(), before, after, beforeDays, afterDays);
     }
 
     /**

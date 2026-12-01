@@ -48,6 +48,14 @@
             android:exported="true"
             tools:replace="android:exported" />
 
+        <!-- bloqueo-f1: ganchos de depuracion del bloqueo por tramos (escenarios fijos y reglas por adb).
+             exported=true SOLO aqui; no existe en release. Resultado en logcat, etiqueta BBDebugLimits:
+             adb shell am broadcast -n io.github.thaguille.bbettercalendar/com.example.bbettercalendar.debug.limits.DebugLimitsReceiver -a com.example.bbettercalendar.debug.LIMITS_SCENARIO -es name reglas
+             adb shell am broadcast -n io.github.thaguille.bbettercalendar/com.example.bbettercalendar.debug.limits.DebugLimitsReceiver -a com.example.bbettercalendar.debug.LIMITS_RULE -es target phone -ei minutes 30 -ei period 1 -->
+        <receiver
+            android:name="com.example.bbettercalendar.debug.limits.DebugLimitsReceiver"
+            android:exported="true" />
+
         <!-- rediseno-proyectos u6: gallery of the task pickers (adb recording rp-pickers). Same rules as above:
              exported only in the debug manifest, no intent filter.
              adb shell am start -n io.github.thaguille.bbettercalendar/com.example.bbettercalendar.debug.DebugPickersGalleryActivity -->

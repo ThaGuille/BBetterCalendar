@@ -1,6 +1,7 @@
 package com.example.bbettercalendar.limits;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
@@ -18,16 +19,34 @@ public class LimitStepsTest {
     @Test
     public void pasos_de_15_en_15_despues_de_60_minutos() {
         List<Integer> s = LimitSteps.minuteSteps(2);
-        assertEquals(Arrays.asList(5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 75, 90, 105), s);
+        assertEquals(Arrays.asList(5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 75, 90, 105, 115), s);
     }
 
     @Test
-    public void pasos_acaban_en_el_ultimo_multiplo_por_debajo_del_tramo_menos_5() {
-        List<Integer> s = LimitSteps.minuteSteps(24);
-        assertEquals(Integer.valueOf(5), s.get(0));
-        assertEquals(Integer.valueOf(1425), s.get(s.size() - 1));
-        List<Integer> tres = LimitSteps.minuteSteps(3);
-        assertEquals(Integer.valueOf(165), tres.get(tres.size() - 1));
+    public void pasosIncluyenElMaximoDelPeriodo() {
+        int[] periodos = {1, 2, 3, 4, 6, 8, 12, 24};
+        for (int p : periodos) {
+            List<Integer> s = LimitSteps.minuteSteps(p);
+            assertEquals(Integer.valueOf(5), s.get(0));
+            assertEquals(Integer.valueOf(p * 60 - 5), s.get(s.size() - 1));
+            for (int i = 1; i < s.size(); i++) {
+                assertTrue(s.get(i) > s.get(i - 1));
+            }
+        }
+        assertEquals(Integer.valueOf(115), LimitSteps.minuteSteps(2).get(LimitSteps.minuteSteps(2).size() - 1));
+        assertEquals(Integer.valueOf(175), LimitSteps.minuteSteps(3).get(LimitSteps.minuteSteps(3).size() - 1));
+        assertEquals(Integer.valueOf(715), LimitSteps.minuteSteps(12).get(LimitSteps.minuteSteps(12).size() - 1));
+        assertEquals(Integer.valueOf(1435), LimitSteps.minuteSteps(24).get(LimitSteps.minuteSteps(24).size() - 1));
+    }
+
+    @Test
+    public void siguientePasoLlegaAlMaximo() {
+        assertEquals(115, LimitSteps.nextMinutes(105, 2));
+        assertEquals(105, LimitSteps.previousMinutes(115, 2));
+        assertEquals(115, LimitSteps.nextMinutes(115, 2));
+        assertEquals(175, LimitSteps.nextMinutes(165, 3));
+        assertEquals(165, LimitSteps.previousMinutes(175, 3));
+        assertEquals(1435, LimitSteps.nextMinutes(1425, 24));
     }
 
     @Test
@@ -49,7 +68,7 @@ public class LimitStepsTest {
     public void pasos_de_minutos_se_quedan_en_los_extremos() {
         assertEquals(55, LimitSteps.nextMinutes(55, 1));
         assertEquals(5, LimitSteps.previousMinutes(5, 1));
-        assertEquals(105, LimitSteps.nextMinutes(105, 2));
+        assertEquals(115, LimitSteps.nextMinutes(115, 2));
     }
 
     @Test

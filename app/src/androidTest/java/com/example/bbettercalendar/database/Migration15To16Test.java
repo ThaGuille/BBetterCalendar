@@ -115,7 +115,7 @@ public class Migration15To16Test {
         // getWritableDatabase() corre la migración y la validación de esquema de Room: si el SQL no
         // coincide con las entidades lanza IllegalStateException ("Migration didn't properly handle").
         SupportSQLiteDatabase db = room.getOpenHelper().getWritableDatabase();
-        assertEquals(16, db.getVersion());
+        assertEquals(17, db.getVersion()); // v17: encadena 16 -> 17
         for (String table : new String[]{"project_section", "task_subtask", "tag"}) {
             assertTrue(table + " exists in v16", longOf(db,
                     "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = '" + table + "'") == 1);
@@ -297,7 +297,7 @@ public class Migration15To16Test {
     private void openV16() {
         // SIN fallbackToDestructiveMigration: una migración que falte o no cuadre lanza en vez de borrar.
         room = Room.databaseBuilder(context, AppDatabase.class, DB_NAME)
-                .addMigrations(DBMigration.migration15To16(context))
+                .addMigrations(DBMigration.migration15To16(context), DBMigration.migration16To17())
                 .allowMainThreadQueries()
                 .build();
     }

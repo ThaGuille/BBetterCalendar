@@ -47,7 +47,7 @@ import dagger.hilt.android.AndroidEntryPoint;
  * Per-app detail ({@code navigation_app_detail}): header (icon, name, category), Week / Month,
  * "today" + daily average (with the change), {@link CompareBarsView} of 7 / 30 days with the limit
  * line (mejora-visual u9), "Daily limit"
- * stepper + presets (writes {@code AppRule.dailyLimitMinutes}), "Warn me before"
+ * stepper + presets (writes the 24 h limit of the app's rule), "Warn me before"
  * ({@code warnBeforeMinutes}), "Block when limit is reached" ({@code enforceAtLimit}) and "Stop
  * tracking" ({@code tracked = false}). No bottom nav (MainActivity hides it).
  */
@@ -140,11 +140,11 @@ public class AppDetailFragment extends Fragment
                 value = FIRST_LIMIT_MINUTES;
                 stepper.setValue(value);
             }
-            viewModel.setDailyLimit(value);
+            viewModel.changeDailyLimit(value);
         });
         presets.setOnCheckedStateChangeListener((group, ids) -> {
             if (binding || ids.isEmpty()) return;
-            viewModel.setDailyLimit(presetMinutes(ids.get(0)));
+            viewModel.changeDailyLimit(presetMinutes(ids.get(0)));
         });
         period.setOnSegmentSelectedListener((v, index) -> viewModel.setMonth(index == 1));
         period.setSelectedIndex(viewModel.isMonth() ? 1 : 0);

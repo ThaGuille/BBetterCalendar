@@ -23,7 +23,7 @@ import com.example.bbettercalendar.social.stats.StatsPublisher;
 import com.example.bbettercalendar.stats.AppRuleDAO;
 import com.example.bbettercalendar.usage.UsageSnapshotter;
 import com.example.bbettercalendar.usage.limits.UsageLimitScheduler;
-import com.example.bbettercalendar.usage.limits.WarnedTodayStore;
+import com.example.bbettercalendar.limits.data.LimitRulesRepository;
 
 import java.util.List;
 import java.util.concurrent.ExecutorService;
@@ -39,6 +39,7 @@ public class DBMigration extends Application {
     // Inyectados por Hilt (spec di-threading-consolidation): @HiltAndroidApp también soporta
     // inyección de campos en la propia clase Application, disponible antes de onCreate().
     @Inject AppRuleDAO appRuleDao;
+    @Inject LimitRulesRepository limitRules;
     @Inject @IoExecutor ExecutorService ioExecutor;
     // F2-u6: invitación por Install Referrer; solo con FEATURE_SOCIAL y una vez por instalación.
     @Inject InstallReferrerReader installReferrerReader;
@@ -78,8 +79,7 @@ public class DBMigration extends Application {
     private void armUsageLimitScheduler() {
         ioExecutor.execute(() -> {
             AlarmManager alarmManager = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
-            WarnedTodayStore warnedStore = new WarnedTodayStore(this);
-            new UsageLimitScheduler(this, alarmManager, appRuleDao, warnedStore).arm();
+            new UsageLimitScheduler(this, alarmManager, limitRules, appRuleDao).arm();
             com.example.bbettercalendar.notifications.nudge.DailyNudgeScheduler.rescheduleAll(this);
         });
     }
@@ -279,6 +279,51 @@ public class DBMigration extends Application {
         insertTags(database, seeds);
     }
 
+    // bloqueo-por-tramos (DB v17): reglas con limites por tramo. Cada app_rule con dailyLimitMinutes > 0
+    // pasa a una limit_rule (enabled 1, warnBeforeMinutes copiado, createdAtMillis = limitSinceMillis o la
+    // hora de la migracion si era 0) y un usage_limit de 24 h; se siembra la regla @phone apagada (30 min
+    // cada 1 h). app_rule conserva todas sus columnas (las de legado ya no se leen fuera de aqui).
+    // Fabrica publica que delega en un metodo estatico de paquete, como migration15To16.
+    public static Migration migration16To17() {
+        return new Migration(16, 17) {
+            @Override
+            public void migrate(SupportSQLiteDatabase database) {
+                migrate16To17(database, System.currentTimeMillis());
+            }
+        };
+    }
+
+    static void migrate16To17(SupportSQLiteDatabase database, long nowMillis) {
+        database.execSQL("CREATE TABLE IF NOT EXISTS `limit_rule` (`target` TEXT NOT NULL, "
+                + "`enabled` INTEGER NOT NULL, `warnBeforeMinutes` INTEGER NOT NULL, `daysMask` INTEGER NOT NULL, "
+                + "`startMinute` INTEGER NOT NULL, `endMinute` INTEGER NOT NULL, `createdAtMillis` INTEGER NOT NULL, "
+                + "PRIMARY KEY(`target`))");
+        database.execSQL("CREATE TABLE IF NOT EXISTS `usage_limit` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, "
+                + "`target` TEXT NOT NULL, `minutes` INTEGER NOT NULL, `periodHours` INTEGER NOT NULL)");
+        database.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_usage_limit_target_periodHours` "
+                + "ON `usage_limit` (`target`, `periodHours`)");
+        database.execSQL("CREATE TABLE IF NOT EXISTS `limit_pause` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, "
+                + "`target` TEXT NOT NULL, `minutes` INTEGER NOT NULL, `periodHours` INTEGER NOT NULL, "
+                + "`startedAtMillis` INTEGER NOT NULL, `releaseAtMillis` INTEGER NOT NULL)");
+
+        database.execSQL("INSERT INTO limit_rule (target, enabled, warnBeforeMinutes, daysMask, startMinute, "
+                + "endMinute, createdAtMillis) SELECT packageName, 1, warnBeforeMinutes, 127, 0, 1440, "
+                + "CASE WHEN limitSinceMillis > 0 THEN limitSinceMillis ELSE ? END "
+                + "FROM app_rule WHERE dailyLimitMinutes > 0", new Object[]{nowMillis});
+        database.execSQL("INSERT INTO usage_limit (target, minutes, periodHours) "
+                + "SELECT packageName, dailyLimitMinutes, 24 FROM app_rule WHERE dailyLimitMinutes > 0");
+        insertPhoneRule(database, nowMillis);
+    }
+
+    // La regla de todo el movil (D-B13): apagada, 30 minutos cada hora. Migracion 16 -> 17 y base nueva.
+    static void insertPhoneRule(SupportSQLiteDatabase database, long nowMillis) {
+        database.execSQL("INSERT OR IGNORE INTO limit_rule (target, enabled, warnBeforeMinutes, daysMask, "
+                + "startMinute, endMinute, createdAtMillis) VALUES ('@phone', 0, 5, 127, 0, 1440, ?)",
+                new Object[]{nowMillis});
+        database.execSQL("INSERT OR IGNORE INTO usage_limit (target, minutes, periodHours) "
+                + "VALUES ('@phone', 30, 1)");
+    }
+
     // Inserta las etiquetas y áreas predefinidas (migración 15 -> 16 y base nueva).
     static void insertTags(SupportSQLiteDatabase database, List<Tag> tags) {
         for (Tag t : tags) {
@@ -296,6 +341,7 @@ public class DBMigration extends Application {
             @Override
             public void onCreate(SupportSQLiteDatabase db) {
                 insertTags(db, TagSeeds.build(app));
+                insertPhoneRule(db, System.currentTimeMillis());
             }
         };
     }

@@ -1,11 +1,30 @@
 # System — App usage limits (`usage/` + `usage/limits/` + `blocking/`)
 
-**Last verified:** 2026-11-11 (DB v15, mejora-visual u9-u10, u17) · Code wins on conflict — if you find drift, fix this doc and bump the date.
+**Last verified:** 2026-12-01 (DB v17, bloqueo-f1: motor por tramos) · Code wins on conflict — if you find drift, fix this doc and bump the date.
 
 Measure → warn → enforce pipeline for per-app daily usage limits. Reads real usage via
 `UsageStatsManager` (special-access permission, no runtime dialog), lets the user set a daily
 limit per tracked app, warns before the limit via a scheduled alarm poll, and optionally covers
 the app full-screen via an `AccessibilityService` once the limit is crossed. UI: the Progress band is in `progress-screen.md`; the Screen time & blocking screen (u19) is described below.
+
+## Motor por tramos (bloqueo-f1, DB v17) — manda sobre lo descrito mas abajo
+
+Desde la entrega F1 de `bloqueo-por-tramos` el limite ya no es solo "minutos al dia": una **regla** (`limit_rule`) de una app o de todo el movil (`@phone`) lleva 1 o 2 **limites** (`usage_limit`: X minutos cada N horas; tramos de 1, 2, 3, 4, 6, 8, 12 o 24 h alineados a las 00:00 locales). Sin pantalla nueva: las pantallas actuales leen y escriben el limite diario como un limite de 24 h. Donde este bloque y el texto de abajo (que habla de `AppRule.dailyLimitMinutes`, cache de `observeEnforced()` y "bloqueado hasta medianoche") discrepen, manda este bloque.
+
+**Datos (v17, `MIGRATION_16_17`, `DBMigration.migration16To17()`):** tres tablas nuevas, ver `data-model.md`. `limit_rule` (regla: target, enabled, dias/horario, `warnBeforeMinutes`, `createdAtMillis`), `usage_limit` (regla + `periodHours` + minutos, indice unico target+periodo), `limit_pause` (pausa guardada: target, inicio del tramo, hora de vuelta). La migracion convierte cada `app_rule.dailyLimitMinutes > 0` en una regla y un limite de 24 h (`createdAtMillis` = `limitSinceMillis`, o la hora de la migracion si era 0) y siembra la regla `@phone` apagada, 30 min cada 1 h. `app_rule` no pierde columnas: `instantBlock` sigue siendo el interruptor de la regla de app (puente P-01: la regla de app solo pausa con `instantBlock = 1`; la del movil con `enabled = 1`). Unica puerta: `limits/data/LimitRulesRepository` (`save` valida con `RuleValidator`; `getDailyLimits`/`saveDailyLimit`/`removeDailyLimit` para las pantallas actuales, que sustituyen el limite de tramo mas largo si hay dos no diarios y borran la regla si se queda sin limites).
+
+**Logica pura (`limits/`, sin Android):** `Tramo` (tramos en hora de pared; cambio de hora sin tramos negativos), `LimitEvaluator` (estado del limite: con margen / ultimos / agotado / inactivo; fuera de dias u horario ni cuenta ni pausa, P-05), `RuleValidator` (1-2 limites, periodos distintos, 5..tramo-5), `LimitSteps` (pasos del selector), `LimitClock`/`LimitClocks` (reloj sustituible en depuracion, valor publicado con `volatile`). El uso entra por `usage/UsageSource` (`RealUsageSource`; sustituible por `UsageSources`, tambien `volatile`); los exentos del movil son `blocking/ExemptPackages` (lanzador, asistente, marcador, pantalla de llamada, apps siempre permitidas), compartidos con el modo enfoque.
+
+**Pausa por tramo:** `BlockDecisionEngine.decide` ordena modo enfoque -> interruptor general -> pausa guardada en curso -> reglas aplicables -> `LimitEvaluator`. En cuanto se agota cualquier limite se guarda una fila en `limit_pause` (una por ambito y tramo) y la app queda tapada hasta el final de ese tramo (D-B11); si hay varios agotados (app y movil) manda el que vuelve mas tarde (P-04). La pausa guardada gana aunque la regla se edite o se quite (D-B12) y sobrevive a un reinicio. Ya no hay "bloqueado hasta medianoche" ni latch del dia. Una sola consulta de uso por decision (instantanea del dia de la que salen todos los tramos); memoria de 20 s solo para resultados negativos.
+
+**Temporizador (`blocking/ExhaustionTimer`):** un unico temporizador para la app que esta delante; si la decision es libre con un limite activo programa el disparo para el agotamiento previsto, vuelve a consultar el uso real en el executor y, si agoto y el paquete sigue delante, tapa sin esperar al cambio de ventana (nunca reprograma con menos de 1 s). Lo alimenta solo `BlockerAccessibilityService` y se cancela al salir de la app o en `teardown()`. La portada lleva la nota "Vuelve a las HH:mm" / "Vuelve manana" (`blocking/CoverNote`).
+
+**Avisos por tramo:** `usage/limits/LimitWarnPlanner` (puro) decide el aviso "quedan pocos minutos" (`warnBeforeMinutes`) y el "agotado" una vez por limite y tramo (marca por tipo, ambito, periodo e inicio de tramo en `WarnedTodayStore`, que se repite en el tramo siguiente); una consulta de uso por intervalo distinto y por tick. La alarma siguiente es lo que llegue antes entre ahora + 5 min y el final del tramo mas cercano. `UsageLimitChecker`/`UsageLimitScheduler` lo ejecutan; `UsageLimitNotifier.warn/reached` por limite y tramo, tambien para `@phone`. Los avisos vigilan toda regla encendida, no miran `instantBlock`.
+
+**Ganchos de depuracion por adb (solo debug, P-06):** `debug/DebugLimitsReceiver` (exportado solo en `app/src/debug/AndroidManifest.xml`; resultado en logcat, etiqueta `BBDebugLimits`). Comandos exactos (applicationId `io.github.thaguille.bbettercalendar`):
+
+- `LIMITS_RULE`: `adb shell am broadcast -f 32 -n io.github.thaguille.bbettercalendar/com.example.bbettercalendar.debug.DebugLimitsReceiver -a io.github.thaguille.bbettercalendar.debug.LIMITS_RULE --es target com.android.settings --ei minutes 1 --ei period 1 [--ez remove true]` -> `rule saved: target=com.android.settings minutes=1 period=1` (target `phone` = todo el movil; marca la app como seguida y con `instantBlock` para el puente).
+- `LIMITS_SCENARIO`: `adb shell am broadcast -f 32 -n io.github.thaguille.bbettercalendar/com.example.bbettercalendar.debug.DebugLimitsReceiver -a io.github.thaguille.bbettercalendar.debug.LIMITS_SCENARIO --es name reglas` -> `scenario loaded: reglas`. Nombres: `reglas`, `primer-dia`, `ultimos-5`, `pausa-dia`, `pausa-movil`; `real` vuelve al reloj y al uso reales (`scenario loaded: real`). Un escenario fija el reloj (`FixedLimitClock`) y el uso (`ScenarioUsageSource`) y escribe sus reglas; hay que volver a `real` al terminar.
 
 ## Surface (manifest + entry points)
 | Kind | Entry |
@@ -80,6 +99,7 @@ three tiles (tracked apps today vs the previous 7-day daily average, sum of dail
 | 2026-07-05 | Pomodoro "focus block mode" — `FocusBlockState` pre-empts `decide()` to cover every app but the launcher/assistant while a concentration run is active; kill-trap reset on service reconnect | — |
 | 2026-10-13 | u19 — Screen time & blocking screen, `UsageStatsRepository.foregroundMillisByHour`, Focus shield preference (`BlockingSettings`) | `.claude/plans/migracion-visual-stitch/notes/u19.md` |
 | 2026-11-11 | mejora-visual u10 — always-allowed apps (`FocusAllowlist`) exempt from focus block mode only; `BlockDecisionEngine.Env` seam + `BlockDecisionEngineTest` | `.claude/plans/mejora-visual/notes/u10.md` |
+| 2026-12-01 | bloqueo-f1 — DB v17 (`limit_rule`, `usage_limit`, `limit_pause`, `MIGRATION_16_17`), pausa por tramo, temporizador, avisos por tramo, ganchos `LIMITS_RULE`/`LIMITS_SCENARIO` | `.claude/plans/bloqueo-f1-motor.md` |
 
 ## Per-app detail (u20)
 

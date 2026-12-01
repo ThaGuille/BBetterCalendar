@@ -237,7 +237,7 @@ Investigación de plataforma (30 de noviembre de 2026): desde Android 14 una not
 | Bloque | Estado | Notas |
 |---|---|---|
 | Diseño (prototipo v4) | hecho | Aprobado por el usuario el 1 de diciembre de 2026 |
-| F1 Motor y datos | pendiente | [`bloqueo-f1-motor.md`](bloqueo-f1-motor.md) |
+| F1 Motor y datos | hecho, por probar en el móvil | [`bloqueo-f1-motor.md`](bloqueo-f1-motor.md) |
 | F2 Pantalla Bloqueo | pendiente | Tras probar F1 en el móvil. Antes, visto bueno a P-03 |
 | F3 Fuera de la app | pendiente | Tras probar F2 en el móvil. Empieza con la prueba del número en un móvil real |
 | Burbuja flotante | aplazada | Opcional; se diseñará después |
@@ -246,3 +246,4 @@ Investigación de plataforma (30 de noviembre de 2026): desde Android 14 una not
 
 ### Diario
 - **2026-12-01:** diseño cerrado en cuatro versiones (30 de noviembre y 1 de diciembre). El usuario confirma los textos «llevas / quedan», dos límites como máximo, pasos de 5 y 15 minutos y la prueba del número como primer paso de F3. Últimos retoques: notificación fija encendida por defecto, botones de menos y más más pequeños, portada del móvil sin cabecera. Especificación y tres planes de entrega escritos.
+- **2026-12-01:** F1 (motor y datos) construida y cerrada: base de datos v17 con migración real, tramos, pausa por tramo, temporizador estando dentro de la app, avisos por tramo y ganchos de `adb`. Build con lint, tests JVM y pasada de humo en el emulador en verde; pendiente que el usuario pruebe en el móvil lo de «No verificado» de [`bloqueo-f1-motor.md`](bloqueo-f1-motor.md) antes de F2.

@@ -4,22 +4,35 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-import com.example.bbettercalendar.stats.AppRule;
+import com.example.bbettercalendar.limits.LimitClock;
+import com.example.bbettercalendar.limits.LimitEvaluator;
+import com.example.bbettercalendar.limits.LimitSpec;
+import com.example.bbettercalendar.limits.RuleSpec;
+import com.example.bbettercalendar.usage.UsageSource;
 
 import org.junit.Before;
 import org.junit.Test;
 
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
-// BlockDecisionEngine con apps siempre permitidas (mejora-visual u10): la lista solo libra del modo
-// bloqueo total del pomodoro; el límite diario sigue mandando (D4); lista vacía = como antes.
+// BlockDecisionEngine por tramos (bloqueo F1): orden modo enfoque -> interruptor general -> pausa
+// guardada -> reglas aplicables (app con el puente instantBlock, movil encendido y no exento) ->
+// evaluacion. Reloj falso en Europe/Madrid, miercoles 2 de diciembre de 2026.
+// Los diez primeros casos son los de mejora-visual u10 (apps siempre permitidas) reescritos con el
+// mismo significado: el "limite diario" es ahora un limite de 24 horas.
 public class BlockDecisionEngineTest {
+
+    private static final ZoneId MADRID = ZoneId.of("Europe/Madrid");
 
     private static final String OWN = "io.github.thaguille.bbettercalendar";
     private static final String LAUNCHER = "com.android.launcher3";
@@ -27,20 +40,25 @@ public class BlockDecisionEngineTest {
     private static final String DIALER = "com.android.dialer";
     private static final String MAPS = "com.google.android.apps.maps";
     private static final String VIDEO = "com.google.android.youtube";
+    private static final String CHAT = "com.whatsapp";
+    private static final String PHONE = RuleSpec.PHONE;
 
     private static final Set<String> SYSTEM_EXEMPT =
             Collections.unmodifiableSet(new HashSet<>(Arrays.asList(LAUNCHER, ASSIST)));
 
     private FakeEnv env;
     private BlockDecisionEngine engine;
+    private final Map<String, RuleSpec> rules = new HashMap<>();
+    private final Set<String> instantBlock = new HashSet<>();
 
     @Before
     public void setUp() {
-        env = new FakeEnv();
+        env = new FakeEnv(at(16, 0));
         engine = new BlockDecisionEngine(env);
+        engine.setPhoneExemptPackages(new HashSet<>(Arrays.asList(OWN, LAUNCHER, ASSIST, DIALER)));
     }
 
-    // ---- foco activo
+    // ---- foco activo (los diez casos de u10, mismo significado)
 
     @Test
     public void focusAllowedApp_isNotBlockedDuringFocus() {
@@ -68,13 +86,13 @@ public class BlockDecisionEngineTest {
     public void focusAllowedAppOverItsDailyLimit_staysBlockedByTheLimitDuringFocus() {
         env.focus = true;
         allow(VIDEO);
-        limit(VIDEO, 30);
-        env.usage.put(VIDEO, TimeUnit.MINUTES.toMillis(45));
+        dailyLimit(VIDEO, 30);
+        env.use(VIDEO, at(9, 0), at(9, 45));
 
         BlockDecisionEngine.Decision d = engine.decide(VIDEO);
 
         assertTrue(d.block);
-        // Lo bloquea su límite, no el escudo: la portada dice "límite" y muestra el uso de hoy.
+        // Lo bloquea su limite, no el escudo: la portada dice "limite" y muestra el uso de hoy.
         assertFalse(d.focusMode);
         assertEquals(TimeUnit.MINUTES.toMillis(45), d.usedMillis);
     }
@@ -83,8 +101,8 @@ public class BlockDecisionEngineTest {
     public void focusAllowedAppUnderItsDailyLimit_isNotBlockedDuringFocus() {
         env.focus = true;
         allow(VIDEO);
-        limit(VIDEO, 30);
-        env.usage.put(VIDEO, TimeUnit.MINUTES.toMillis(10));
+        dailyLimit(VIDEO, 30);
+        env.use(VIDEO, at(9, 0), at(9, 10));
 
         assertFalse(engine.decide(VIDEO).block);
     }
@@ -110,8 +128,8 @@ public class BlockDecisionEngineTest {
     @Test
     public void emptyAllowList_outsideFocusOnlyLimitsBlock() {
         engine.setFocusExemptPackages(FocusAllowlist.focusExemptPackages(SYSTEM_EXEMPT, null));
-        limit(VIDEO, 30);
-        env.usage.put(VIDEO, TimeUnit.MINUTES.toMillis(31));
+        dailyLimit(VIDEO, 30);
+        env.use(VIDEO, at(10, 0), at(10, 31));
 
         assertFalse(engine.decide(DIALER).block);
         BlockDecisionEngine.Decision video = engine.decide(VIDEO);
@@ -161,24 +179,570 @@ public class BlockDecisionEngineTest {
         assertFalse(engine.decide(OWN).block);
     }
 
+    // ---- tramos y pausa
+
+    @Test
+    public void cambioDeVentana_pausaALas1650_libreALas1700() {
+        rule(VIDEO, true, new LimitSpec(20, 1));
+        env.use(VIDEO, at(16, 25), at(16, 45));
+        env.now = at(16, 50);
+
+        BlockDecisionEngine.Decision paused = engine.decide(VIDEO);
+        assertTrue(paused.block);
+        assertEquals(at(17, 0), paused.releaseAtMillis);
+
+        env.now = at(16, 59, 59);
+        assertTrue(engine.decide(VIDEO).block);
+
+        env.now = at(17, 0);
+        BlockDecisionEngine.Decision free = engine.decide(VIDEO);
+        assertFalse(free.block);
+        assertEquals(LimitEvaluator.Source.NONE, free.scope);
+    }
+
+    @Test
+    public void ganaElQueSeAgotaAntes_laAppSeAgotaAntesQueElMovil() {
+        rule(VIDEO, true, new LimitSpec(20, 1));
+        phoneRule(true, new LimitSpec(30, 1));
+        env.use(CHAT, at(16, 0), at(16, 5));
+        env.use(VIDEO, at(16, 5), at(16, 25));
+        env.now = at(16, 25);
+
+        BlockDecisionEngine.Decision d = engine.decide(VIDEO);
+
+        // El movil lleva 25 de 30: aun no se ha agotado; manda la app, que si.
+        assertTrue(d.block);
+        assertEquals(LimitEvaluator.Source.APP, d.scope);
+        assertEquals(20, d.limitMinutes);
+        // Otra app no exenta sigue libre: solo la regla de VIDEO se ha agotado.
+        assertFalse(engine.decide(MAPS).block);
+    }
+
+    @Test
+    public void ganaElQueSeAgotaAntes_elMovilSeAgotaAntesQueLaApp() {
+        rule(VIDEO, true, new LimitSpec(40, 1));
+        phoneRule(true, new LimitSpec(30, 1));
+        env.use(CHAT, at(16, 0), at(16, 20));
+        env.use(VIDEO, at(16, 20), at(16, 30));
+        env.now = at(16, 30);
+
+        BlockDecisionEngine.Decision d = engine.decide(VIDEO);
+
+        assertTrue(d.block);
+        assertEquals(LimitEvaluator.Source.PHONE, d.scope);
+        assertEquals(30, d.limitMinutes);
+        assertEquals(30, d.tramoMinutes);
+        // La pausa del movil tapa tambien otra app no exenta, pero no las exentas.
+        assertTrue(engine.decide(MAPS).block);
+        assertFalse(engine.decide(DIALER).block);
+    }
+
+    @Test
+    public void ganaElQueSeAgotaAntes_conVariosAgotadosNombraElQueVuelveMasTarde() {
+        rule(VIDEO, true, new LimitSpec(20, 1));
+        phoneRule(true, new LimitSpec(60, 24));
+        env.use(CHAT, at(9, 0), at(9, 50));
+        env.use(VIDEO, at(16, 0), at(16, 20));
+        env.now = at(16, 30);
+
+        BlockDecisionEngine.Decision d = engine.decide(VIDEO);
+
+        // P-04: los dos agotados a la vez -> la portada nombra el que vuelve mas tarde.
+        assertTrue(d.block);
+        assertEquals(LimitEvaluator.Source.PHONE, d.scope);
+        assertEquals(at(0, 0) + TimeUnit.DAYS.toMillis(1), d.releaseAtMillis);
+    }
+
+    @Test
+    public void reglaEnPausaEditada_elCambioEntraEnLaVentanaSiguiente() {
+        rule(VIDEO, true, new LimitSpec(20, 1));
+        env.use(VIDEO, at(16, 20), at(16, 40));
+        env.now = at(16, 40);
+        assertTrue(engine.decide(VIDEO).block);
+
+        // Se sube el limite a 30: con la regla nueva ya no estaria agotado, pero la pausa sigue.
+        rule(VIDEO, true, new LimitSpec(30, 1));
+        env.now = at(16, 50);
+        BlockDecisionEngine.Decision still = engine.decide(VIDEO);
+        assertTrue(still.block);
+        assertEquals(at(17, 0), still.releaseAtMillis);
+
+        // En la ventana siguiente manda la regla editada: 25 minutos ya no pausan (con 20 si).
+        env.use(VIDEO, at(17, 0), at(17, 25));
+        env.now = at(17, 25);
+        assertFalse(engine.decide(VIDEO).block);
+    }
+
+    @Test
+    public void reglaEnPausaQuitada_laPausaSigueHastaSuHora() {
+        rule(VIDEO, true, new LimitSpec(20, 1));
+        env.use(VIDEO, at(16, 0), at(16, 20));
+        env.now = at(16, 20);
+        assertTrue(engine.decide(VIDEO).block);
+
+        removeRule(VIDEO);
+        env.now = at(16, 45);
+        BlockDecisionEngine.Decision still = engine.decide(VIDEO);
+        assertTrue(still.block);
+        assertEquals(LimitEvaluator.Source.APP, still.scope);
+        assertEquals(20, still.limitMinutes);
+        assertEquals(at(17, 0), still.releaseAtMillis);
+
+        // Pasada la hora ya no hay regla: aunque se use mucho, no vuelve a pausar.
+        env.use(VIDEO, at(17, 0), at(17, 40));
+        env.now = at(17, 40);
+        assertFalse(engine.decide(VIDEO).block);
+    }
+
+    @Test
+    public void pausaSobreviveAReinicio() {
+        rule(VIDEO, true, new LimitSpec(20, 1));
+        env.use(VIDEO, at(16, 0), at(16, 20));
+        env.now = at(16, 20);
+        assertTrue(engine.decide(VIDEO).block);
+
+        // El proceso muere: motor nuevo, mismo almacen de pausas. Aunque las reglas aun no hayan
+        // llegado (LiveData sin emitir), la app sigue en pausa hasta su hora.
+        BlockDecisionEngine restarted = new BlockDecisionEngine(env);
+        env.now = at(16, 30);
+        BlockDecisionEngine.Decision d = restarted.decide(VIDEO);
+        assertTrue(d.block);
+        assertEquals(at(17, 0), d.releaseAtMillis);
+
+        env.now = at(17, 0);
+        assertFalse(restarted.decide(VIDEO).block);
+    }
+
+    @Test
+    public void limiteDelDiaHastaManana() {
+        dailyLimit(VIDEO, 30);
+        env.use(VIDEO, at(10, 0), at(10, 20));
+        env.use(VIDEO, at(15, 0), at(15, 10));
+        env.now = at(15, 10);
+
+        BlockDecisionEngine.Decision d = engine.decide(VIDEO);
+
+        assertTrue(d.block);
+        assertEquals(24, d.periodHours);
+        assertEquals(LocalDateTime.of(2026, 12, 3, 0, 0).atZone(MADRID).toInstant().toEpochMilli(),
+                d.releaseAtMillis);
+
+        env.now = at(23, 59);
+        assertTrue(engine.decide(VIDEO).block);
+        env.now = LocalDateTime.of(2026, 12, 3, 0, 0).atZone(MADRID).toInstant().toEpochMilli();
+        assertFalse(engine.decide(VIDEO).block);
+    }
+
+    @Test
+    public void puenteInstantBlock_reglaDeAppSoloPausaConElInterruptorAntiguo() {
+        rule(VIDEO, false, new LimitSpec(20, 1));
+        env.use(VIDEO, at(16, 0), at(16, 30));
+        env.now = at(16, 30);
+
+        assertFalse(engine.decide(VIDEO).block);
+        assertEquals(0, env.pauses.rows.size());
+
+        instantBlock.add(VIDEO);
+        engine.setInstantBlockPackages(instantBlock);
+        assertTrue(engine.decide(VIDEO).block);
+    }
+
+    @Test
+    public void puenteInstantBlock_laReglaDelMovilSoloPausaEncendida() {
+        phoneRule(false, new LimitSpec(30, 1));
+        env.use(CHAT, at(16, 0), at(16, 40));
+        env.now = at(16, 40);
+
+        assertFalse(engine.decide(CHAT).block);
+
+        phoneRule(true, new LimitSpec(30, 1));
+        BlockDecisionEngine.Decision d = engine.decide(CHAT);
+        assertTrue(d.block);
+        assertEquals(LimitEvaluator.Source.PHONE, d.scope);
+    }
+
+    @Test
+    public void modoEnfoqueVaPrimero_antesQueElInterruptorYLaPausa() {
+        rule(VIDEO, true, new LimitSpec(20, 1));
+        env.use(VIDEO, at(16, 0), at(16, 20));
+        env.now = at(16, 20);
+        assertTrue(engine.decide(VIDEO).block);
+
+        env.focus = true;
+        env.enforcement = false;
+        BlockDecisionEngine.Decision d = engine.decide(VIDEO);
+
+        // Con el modo enfoque activo manda el escudo aunque los limites esten apagados.
+        assertTrue(d.block);
+        assertTrue(d.focusMode);
+        assertEquals(LimitEvaluator.Source.NONE, d.scope);
+    }
+
+    @Test
+    public void interruptorGeneralApagado_ignoraLaPausaGuardada() {
+        rule(VIDEO, true, new LimitSpec(20, 1));
+        env.use(VIDEO, at(16, 0), at(16, 20));
+        env.now = at(16, 20);
+        assertTrue(engine.decide(VIDEO).block);
+
+        env.enforcement = false;
+        assertFalse(engine.decide(VIDEO).block);
+
+        // Al volver a encenderlo, la pausa guardada sigue hasta su hora.
+        env.enforcement = true;
+        env.now = at(16, 40);
+        assertTrue(engine.decide(VIDEO).block);
+    }
+
+    @Test
+    public void exentosNoLosTapaElMovil_peroSiSuPropiaRegla() {
+        phoneRule(true, new LimitSpec(30, 1));
+        env.use(CHAT, at(16, 0), at(16, 30));
+        env.now = at(16, 30);
+
+        assertTrue(engine.decide(CHAT).block);
+        assertFalse(engine.decide(DIALER).block);
+        assertFalse(engine.decide(LAUNCHER).block);
+        assertFalse(engine.decide(OWN).block);
+
+        // Una app exenta del movil con regla propia agotada si se tapa (como el limite diario de
+        // una app siempre permitida).
+        rule(DIALER, true, new LimitSpec(10, 1));
+        env.use(DIALER, at(15, 30), at(15, 50));
+        env.use(DIALER, at(16, 30), at(16, 40));
+        env.now = at(16, 40);
+        BlockDecisionEngine.Decision d = engine.decide(DIALER);
+        assertTrue(d.block);
+        assertEquals(LimitEvaluator.Source.APP, d.scope);
+    }
+
+    @Test
+    public void unaConsultaDeUsoPorDecision_yMemoriaDe20sParaNegativos() {
+        rule(VIDEO, true, new LimitSpec(20, 1), new LimitSpec(60, 24));
+        phoneRule(true, new LimitSpec(30, 1), new LimitSpec(120, 4));
+        env.use(VIDEO, at(16, 0), at(16, 10));
+        env.now = at(16, 10);
+
+        assertFalse(engine.decide(VIDEO).block);
+        assertEquals(1, env.snapshots);
+
+        // Dentro de los 20 s, el resultado negativo se reutiliza sin consultar.
+        env.now = at(16, 10, 19);
+        assertFalse(engine.decide(VIDEO).block);
+        assertEquals(1, env.snapshots);
+
+        // Pasados los 20 s se consulta otra vez (una sola consulta).
+        env.now = at(16, 10, 20);
+        assertFalse(engine.decide(VIDEO).block);
+        assertEquals(2, env.snapshots);
+
+        // Sin ninguna regla aplicable no se consulta el uso.
+        assertFalse(engine.decide(DIALER).block);
+        assertEquals(2, env.snapshots);
+    }
+
+    @Test
+    public void memoriaDeNegativos_noTapaUnAgotamientoQueLlegaAntesDe20s() {
+        rule(VIDEO, true, new LimitSpec(20, 1));
+        env.use(VIDEO, at(16, 0), at(16, 30));
+        env.now = at(16, 19, 50);
+        BlockDecisionEngine.Decision before = engine.decide(VIDEO);
+        assertFalse(before.block);
+        assertEquals(TimeUnit.SECONDS.toMillis(10), before.untilExhaustedMillis);
+
+        // A los 10 s se agota: la memoria no puede esconderlo aunque no hayan pasado 20 s.
+        env.now = at(16, 20, 0);
+        assertTrue(engine.decide(VIDEO).block);
+    }
+
+    @Test
+    public void cambiarLasReglasOlvidaLosNegativos() {
+        rule(VIDEO, true, new LimitSpec(30, 1));
+        env.use(VIDEO, at(16, 0), at(16, 25));
+        env.now = at(16, 25);
+        assertFalse(engine.decide(VIDEO).block);
+
+        rule(VIDEO, true, new LimitSpec(20, 1));
+        env.now = at(16, 25, 5);
+        assertTrue(engine.decide(VIDEO).block);
+    }
+
+    @Test
+    public void decisionLlevaLosDatosDeLaPortada() {
+        rule(VIDEO, true, new LimitSpec(20, 1));
+        env.use(VIDEO, at(9, 0), at(9, 30));
+        env.use(VIDEO, at(14, 0), at(14, 20));
+        env.now = at(14, 20);
+        assertTrue(engine.decide(VIDEO).block);
+
+        env.use(VIDEO, at(16, 0), at(16, 20));
+        env.now = at(16, 21);
+        BlockDecisionEngine.Decision d = engine.decide(VIDEO);
+
+        assertTrue(d.block);
+        assertFalse(d.focusMode);
+        assertEquals(LimitEvaluator.Source.APP, d.scope);
+        assertEquals(20, d.limitMinutes);
+        assertEquals(1, d.periodHours);
+        assertEquals(at(17, 0), d.releaseAtMillis);
+        assertEquals(20, d.tramoMinutes);
+        assertEquals(TimeUnit.MINUTES.toMillis(20), d.usedMillis);
+        assertEquals(70, d.todayMinutes);
+        assertEquals(2, d.pausesToday);
+    }
+
+    @Test
+    public void laPausaSeGuardaUnaSolaVezPorTramo() {
+        rule(VIDEO, true, new LimitSpec(20, 1));
+        env.use(VIDEO, at(16, 0), at(16, 20));
+        env.now = at(16, 20);
+
+        engine.decide(VIDEO);
+        env.now = at(16, 30);
+        engine.decide(VIDEO);
+        env.now = at(16, 45);
+        engine.decide(VIDEO);
+
+        assertEquals(1, env.pauses.rows.size());
+        BlockDecisionEngine.Pause p = env.pauses.rows.get(0);
+        assertEquals(VIDEO, p.target);
+        assertEquals(20, p.minutes);
+        assertEquals(1, p.periodHours);
+        assertEquals(at(16, 20), p.startedAtMillis);
+        assertEquals(at(17, 0), p.releaseAtMillis);
+    }
+
+    @Test
+    public void decisionLibreDiceCuantoFaltaParaAgotarse() {
+        rule(VIDEO, true, new LimitSpec(20, 1));
+        phoneRule(true, new LimitSpec(30, 1));
+        env.use(CHAT, at(16, 0), at(16, 15));
+        env.use(VIDEO, at(16, 15), at(16, 27));
+        env.now = at(16, 27);
+
+        BlockDecisionEngine.Decision d = engine.decide(VIDEO);
+
+        // App: 12 de 20 (faltan 8). Movil: 27 de 30 (faltan 3) -> el que antes se agota.
+        assertFalse(d.block);
+        assertEquals(TimeUnit.MINUTES.toMillis(3), d.untilExhaustedMillis);
+        // Sin regla aplicable no hay agotamiento previsto.
+        assertEquals(-1L, engine.decide(DIALER).untilExhaustedMillis);
+    }
+
+    @Test
+    public void reglaPorEmpezarArmaTemporizador() {
+        scheduledRule(VIDEO, RuleSpec.ALL_DAYS, 9 * 60, 17 * 60, new LimitSpec(20, 1));
+        env.now = at(8, 50);
+
+        BlockDecisionEngine.Decision d = engine.decide(VIDEO);
+
+        // La regla aun no cuenta: nada se agota, pero hay que volver a mirar al empezar (09:00).
+        assertFalse(d.block);
+        assertEquals(TimeUnit.MINUTES.toMillis(10), d.untilExhaustedMillis);
+
+        // La memoria de 20 s no salta ese reinicio: a las 08:50:15 faltan 9 min 45 s.
+        env.now = at(8, 50, 15);
+        assertEquals(TimeUnit.SECONDS.toMillis(585), engine.decide(VIDEO).untilExhaustedMillis);
+
+        // Al empezar la ventana con la app ya agotada (uso previo dentro del horario no existe;
+        // se usa dentro de la ventana) se tapa.
+        env.use(VIDEO, at(9, 0), at(9, 25));
+        env.now = at(9, 25);
+        assertTrue(engine.decide(VIDEO).block);
+    }
+
+    @Test
+    public void diaPorEmpezarArmaTemporizador() {
+        // Hoy es miercoles; la regla solo cubre el jueves 09:00-17:00.
+        scheduledRule(VIDEO, 1 << 3, 9 * 60, 17 * 60, new LimitSpec(20, 1));
+        env.now = at(16, 0);
+
+        BlockDecisionEngine.Decision d = engine.decide(VIDEO);
+
+        long thursday9 = LocalDateTime.of(2026, 12, 3, 9, 0).atZone(MADRID).toInstant().toEpochMilli();
+        assertFalse(d.block);
+        assertEquals(thursday9 - at(16, 0), d.untilExhaustedMillis);
+    }
+
+    @Test
+    public void reglaSinInicioProximoSigueSinTemporizador() {
+        // Regla sin ningun dia: nunca va a empezar.
+        scheduledRule(VIDEO, 0, 9 * 60, 17 * 60, new LimitSpec(20, 1));
+        env.now = at(8, 50);
+
+        assertEquals(-1L, engine.decide(VIDEO).untilExhaustedMillis);
+    }
+
+    @Test
+    public void pausaDeAppSinInstantBlockSeIgnora() {
+        rule(VIDEO, true, new LimitSpec(20, 1));
+        env.use(VIDEO, at(16, 0), at(16, 20));
+        env.now = at(16, 20);
+        assertTrue(engine.decide(VIDEO).block);
+
+        // El usuario apaga "bloquear al llegar al limite": la app queda libre al instante.
+        instantBlock.remove(VIDEO);
+        publish();
+        env.now = at(16, 30);
+        assertFalse(engine.decide(VIDEO).block);
+
+        // Si lo vuelve a encender dentro del mismo tramo, la pausa guardada sigue vigente.
+        instantBlock.add(VIDEO);
+        publish();
+        assertTrue(engine.decide(VIDEO).block);
+    }
+
+    @Test
+    public void pausaDelMovilNoDependeDelInstantBlockDeLaApp() {
+        phoneRule(true, new LimitSpec(30, 1));
+        env.use(CHAT, at(16, 0), at(16, 30));
+        env.now = at(16, 30);
+        assertTrue(engine.decide(VIDEO).block);
+
+        removeRule(PHONE);
+        env.now = at(16, 40);
+        BlockDecisionEngine.Decision d = engine.decide(VIDEO);
+        assertTrue(d.block);
+        assertEquals(LimitEvaluator.Source.PHONE, d.scope);
+    }
+
+    @Test
+    public void usoEnMemoria_respondeVentanasYSumaElMovilSinExentos() {
+        Map<String, List<long[]>> intervals = new HashMap<>();
+        intervals.put(VIDEO, Collections.singletonList(new long[]{at(16, 0), at(16, 30)}));
+        intervals.put(DIALER, Collections.singletonList(new long[]{at(16, 10), at(16, 20)}));
+        intervals.put(CHAT, Collections.singletonList(new long[]{at(15, 50), at(16, 5)}));
+        UsageSource usage = new BlockDecisionEngine.IntervalUsage(intervals, at(0, 0), at(16, 30),
+                Collections.singleton(DIALER));
+
+        assertEquals(TimeUnit.MINUTES.toMillis(10),
+                usage.foregroundMillis(VIDEO, at(16, 20), at(17, 0)));
+        assertEquals(TimeUnit.MINUTES.toMillis(5),
+                usage.foregroundMillis(CHAT, at(16, 0), at(17, 0)));
+        assertEquals(TimeUnit.MINUTES.toMillis(35),
+                usage.foregroundMillis(PHONE, at(16, 0), at(17, 0)));
+        // Fuera de la ventana consultada no hay datos.
+        assertEquals(0L, usage.foregroundMillis(VIDEO, at(16, 30), at(17, 0)));
+    }
+
     // ---- helpers
+
+    private static long at(int hour, int minute) {
+        return at(hour, minute, 0);
+    }
+
+    private static long at(int hour, int minute, int second) {
+        return LocalDateTime.of(2026, 12, 2, hour, minute, second)
+                .atZone(MADRID).toInstant().toEpochMilli();
+    }
 
     private void allow(String... packages) {
         engine.setFocusExemptPackages(FocusAllowlist.focusExemptPackages(SYSTEM_EXEMPT,
                 Arrays.asList(packages)));
     }
 
-    private void limit(String pkg, int minutes) {
-        AppRule rule = new AppRule(pkg, true);
-        rule.dailyLimitMinutes = minutes;
-        rule.enforceAtLimit = true;
-        engine.setEnforcedRules(Collections.singletonList(rule));
+    // Limite diario de antes: regla de 24 horas con el interruptor "bloquear al llegar" encendido.
+    private void dailyLimit(String pkg, int minutes) {
+        rule(pkg, true, new LimitSpec(minutes, 24));
+    }
+
+    private void rule(String pkg, boolean instant, LimitSpec... limits) {
+        rules.put(pkg, RuleSpec.of(pkg, limits));
+        if (instant) instantBlock.add(pkg);
+        else instantBlock.remove(pkg);
+        publish();
+    }
+
+    private void scheduledRule(String pkg, int days, int start, int end, LimitSpec... limits) {
+        rules.put(pkg, RuleSpec.of(pkg, limits).withSchedule(days, start, end));
+        instantBlock.add(pkg);
+        publish();
+    }
+
+    private void phoneRule(boolean enabled, LimitSpec... limits) {
+        rules.put(PHONE, RuleSpec.of(PHONE, limits).withEnabled(enabled));
+        publish();
+    }
+
+    private void removeRule(String pkg) {
+        rules.remove(pkg);
+        publish();
+    }
+
+    private void publish() {
+        engine.setRules(new ArrayList<>(rules.values()));
+        engine.setInstantBlockPackages(new HashSet<>(instantBlock));
+    }
+
+    private static final class FakeClock implements LimitClock {
+        private final FakeEnv env;
+
+        FakeClock(FakeEnv env) {
+            this.env = env;
+        }
+
+        @Override
+        public long nowMillis() {
+            return env.now;
+        }
+
+        @Override
+        public ZoneId zone() {
+            return MADRID;
+        }
+    }
+
+    private static final class FakePauses implements BlockDecisionEngine.PauseStore {
+        final List<BlockDecisionEngine.Pause> rows = new ArrayList<>();
+
+        @Override
+        public BlockDecisionEngine.Pause current(String target, long nowMillis) {
+            BlockDecisionEngine.Pause best = null;
+            for (BlockDecisionEngine.Pause p : rows) {
+                if (p.target.equals(target) && p.releaseAtMillis > nowMillis
+                        && (best == null || p.releaseAtMillis > best.releaseAtMillis)) {
+                    best = p;
+                }
+            }
+            return best;
+        }
+
+        @Override
+        public void record(BlockDecisionEngine.Pause pause) {
+            rows.add(pause);
+        }
+
+        @Override
+        public int countSince(String target, long fromMillis) {
+            int n = 0;
+            for (BlockDecisionEngine.Pause p : rows) {
+                if (p.target.equals(target) && p.startedAtMillis >= fromMillis) n++;
+            }
+            return n;
+        }
     }
 
     private static final class FakeEnv implements BlockDecisionEngine.Env {
         boolean focus;
         boolean enforcement = true;
-        final Map<String, Long> usage = new HashMap<>();
+        long now;
+        int snapshots;
+        final FakePauses pauses = new FakePauses();
+        final Map<String, List<long[]>> intervals = new HashMap<>();
+        private final FakeClock clock = new FakeClock(this);
+
+        FakeEnv(long now) {
+            this.now = now;
+        }
+
+        void use(String pkg, long from, long to) {
+            List<long[]> list = intervals.get(pkg);
+            if (list == null) {
+                list = new ArrayList<>();
+                intervals.put(pkg, list);
+            }
+            list.add(new long[]{from, to});
+        }
 
         @Override
         public boolean isFocusBlockActive() {
@@ -196,9 +760,20 @@ public class BlockDecisionEngineTest {
         }
 
         @Override
-        public long usageTodayMillis(String packageName) {
-            Long v = usage.get(packageName);
-            return v == null ? 0L : v;
+        public LimitClock clock() {
+            return clock;
+        }
+
+        @Override
+        public UsageSource usageSnapshot(long fromMillis, long toMillis, Set<String> phoneExempt) {
+            snapshots++;
+            return new BlockDecisionEngine.IntervalUsage(intervals, fromMillis, toMillis,
+                    phoneExempt);
+        }
+
+        @Override
+        public BlockDecisionEngine.PauseStore pauses() {
+            return pauses;
         }
     }
 }

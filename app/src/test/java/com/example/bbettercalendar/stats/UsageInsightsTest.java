@@ -8,6 +8,8 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
+import com.example.bbettercalendar.limits.DailyLimit;
+
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
@@ -38,11 +40,8 @@ public class UsageInsightsTest {
         return m;
     }
 
-    private static AppRule rule(String pkg, int limit, ZonedDateTime since) {
-        AppRule r = new AppRule(pkg, true);
-        r.dailyLimitMinutes = limit;
-        r.limitSinceMillis = since == null ? 0 : since.toInstant().toEpochMilli();
-        return r;
+    private static DailyLimit rule(String pkg, int limit, ZonedDateTime since) {
+        return new DailyLimit(pkg, limit, since == null ? 0 : since.toInstant().toEpochMilli());
     }
 
     private static UsageInsights.AppAverage find(List<UsageInsights.AppAverage> l, String pkg) {
@@ -63,7 +62,7 @@ public class UsageInsightsTest {
                 TODAY, UTC));
         assertNull(UsageInsights.focusVsPhone(new HashMap<LocalDate, Integer>(), new HashMap<LocalDate, Integer>()));
         assertTrue(UsageInsights.suggested(Collections.<UsageInsights.AppAverage>emptyList(),
-                Collections.<AppRule>emptyList()).isEmpty());
+                Collections.<DailyLimit>emptyList()).isEmpty());
         assertTrue(UsageInsights.topN(Collections.<UsageInsights.AppAverage>emptyList(), 5).isEmpty());
     }
 
@@ -134,7 +133,7 @@ public class UsageInsightsTest {
         rows.add(row(d, "alsoLimited", 85));
         rows.add(row(d, "fourth", 80)); // sin límite y con > 30 min, pero 4.º por uso
         rows.add(row(d, "low", 29));
-        List<AppRule> rules = new ArrayList<>();
+        List<DailyLimit> rules = new ArrayList<>();
         rules.add(rule("limited", 60, TODAY.minusDays(9).atTime(9, 0).atZone(UTC)));
         rules.add(rule("alsoLimited", 45, TODAY.minusDays(9).atTime(9, 0).atZone(UTC)));
         List<UsageInsights.AppAverage> sug = UsageInsights.suggested(
@@ -148,12 +147,12 @@ public class UsageInsightsTest {
         List<AppUsageDaily> rows = new ArrayList<>();
         rows.add(row(TODAY.minusDays(1), "low", 29));
         assertTrue(UsageInsights.suggested(UsageInsights.dailyAverages(rows, null, TODAY, 7),
-                Collections.<AppRule>emptyList()).isEmpty());
+                Collections.<DailyLimit>emptyList()).isEmpty());
     }
 
     @Test
     public void beforeAfterWithTooFewDaysOnEachSideIsNull() {
-        AppRule r = rule(A, 30, ZonedDateTime.of(2026, 10, 10, 12, 0, 0, 0, UTC));
+        DailyLimit r = rule(A, 30, ZonedDateTime.of(2026, 10, 10, 12, 0, 0, 0, UTC));
         List<AppUsageDaily> rows = new ArrayList<>();
         rows.add(row(LocalDate.of(2026, 10, 8), A, 60));
         rows.add(row(LocalDate.of(2026, 10, 9), A, 60)); // solo 2 días antes
@@ -173,7 +172,7 @@ public class UsageInsightsTest {
 
     @Test
     public void beforeAfterAveragesBothSidesAndRecoversTheDifference() {
-        AppRule r = rule(A, 30, ZonedDateTime.of(2026, 10, 10, 12, 0, 0, 0, UTC));
+        DailyLimit r = rule(A, 30, ZonedDateTime.of(2026, 10, 10, 12, 0, 0, 0, UTC));
         List<AppUsageDaily> rows = new ArrayList<>();
         for (int d = 3; d <= 9; d++) {
             rows.add(row(LocalDate.of(2026, 10, d), A, 60));
@@ -194,7 +193,7 @@ public class UsageInsightsTest {
 
     @Test
     public void beforeAfterWorseAfterwardsRecoversNothing() {
-        AppRule r = rule(A, 30, ZonedDateTime.of(2026, 10, 10, 12, 0, 0, 0, UTC));
+        DailyLimit r = rule(A, 30, ZonedDateTime.of(2026, 10, 10, 12, 0, 0, 0, UTC));
         List<AppUsageDaily> rows = new ArrayList<>();
         for (int d = 5; d <= 9; d++) {
             rows.add(row(LocalDate.of(2026, 10, d), A, 20));

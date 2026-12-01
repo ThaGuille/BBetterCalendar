@@ -3,7 +3,6 @@ package com.example.bbettercalendar.usage.limits;
 import android.content.Context;
 import android.content.SharedPreferences;
 
-import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
@@ -13,16 +12,15 @@ import javax.inject.Singleton;
 
 import dagger.hilt.android.qualifiers.ApplicationContext;
 
-// Marca "ya avisado / ya notificado hoy" por paquete, sin columna nueva en app_rule (regla #6):
-// cada marca guarda la fecha ISO en que se disparó y sólo cuenta si coincide con hoy, así que las
-// marcas de días anteriores quedan ignoradas solas. clearIfNewDay() además las barre físicamente
-// para que el fichero de preferencias no crezca sin límite.
+// Marcas de "ya avisado" por limite y tramo, sin columna nueva en la base de datos (regla #6): una
+// entrada por tipo de aviso, ambito y periodo cuyo valor es el INICIO del tramo en que se avisó. La
+// marca sólo cuenta si el tramo coincide, así que al empezar el tramo siguiente el aviso vuelve a
+// tocar solo, y la clave no crece (una entrada por limite). prune() barre las de tramos viejos y las
+// del formato anterior (cadenas con la fecha de hoy).
 @Singleton
-public class WarnedTodayStore {
+public class WarnedTodayStore implements LimitWarnPlanner.Marks {
 
     private static final String PREFS_NAME = "usage_limit_warned";
-    private static final String WARN_PREFIX = "warn_";
-    private static final String REACHED_PREFIX = "reached_";
 
     private final SharedPreferences prefs;
 
@@ -31,29 +29,25 @@ public class WarnedTodayStore {
         this.prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
     }
 
-    public boolean hasWarned(String packageName) {
-        return today().equals(prefs.getString(WARN_PREFIX + packageName, null));
+    @Override
+    public boolean has(LimitWarnPlanner.Kind kind, String target, int periodHours,
+                       long tramoStartMillis) {
+        Object stored = prefs.getAll().get(key(kind, target, periodHours));
+        return stored instanceof Long && (Long) stored == tramoStartMillis;
     }
 
-    public void markWarned(String packageName) {
-        prefs.edit().putString(WARN_PREFIX + packageName, today()).apply();
+    @Override
+    public void mark(LimitWarnPlanner.Kind kind, String target, int periodHours,
+                     long tramoStartMillis) {
+        prefs.edit().putLong(key(kind, target, periodHours), tramoStartMillis).apply();
     }
 
-    public boolean hasReached(String packageName) {
-        return today().equals(prefs.getString(REACHED_PREFIX + packageName, null));
-    }
-
-    public void markReached(String packageName) {
-        prefs.edit().putString(REACHED_PREFIX + packageName, today()).apply();
-    }
-
-    // Elimina las marcas de días anteriores a hoy (llamarlo antes de cada chequeo).
-    public void clearIfNewDay() {
-        String today = today();
+    // Elimina las marcas cuyo tramo empezó antes de cutoffMillis (y las del formato anterior).
+    public void prune(long cutoffMillis) {
         Set<String> stale = new HashSet<>();
         for (Map.Entry<String, ?> entry : prefs.getAll().entrySet()) {
             Object value = entry.getValue();
-            if (value instanceof String && !today.equals(value)) {
+            if (!(value instanceof Long) || (Long) value < cutoffMillis) {
                 stale.add(entry.getKey());
             }
         }
@@ -65,7 +59,7 @@ public class WarnedTodayStore {
         editor.apply();
     }
 
-    private static String today() {
-        return LocalDate.now().toString();
+    private static String key(LimitWarnPlanner.Kind kind, String target, int periodHours) {
+        return kind.name().toLowerCase(java.util.Locale.ROOT) + "|" + target + "|" + periodHours;
     }
 }

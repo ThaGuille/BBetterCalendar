@@ -22,6 +22,8 @@ import com.example.bbettercalendar.stats.AppUsageDaily;
 import com.example.bbettercalendar.stats.AppUsageDailyDAO;
 import com.example.bbettercalendar.usage.UsageAccess;
 import com.example.bbettercalendar.usage.UsageStatsRepository;
+import com.example.bbettercalendar.limits.LimitClocks;
+import com.example.bbettercalendar.limits.data.LimitRulesRepository;
 import com.example.bbettercalendar.usage.limits.UsageLimitChecker;
 import com.example.bbettercalendar.usage.limits.UsageLimitScheduler;
 import com.example.bbettercalendar.usage.limits.WarnedTodayStore;
@@ -45,6 +47,7 @@ public class AppDetailViewModel extends AndroidViewModel {
     private final ExecutorService executor;
     private final ExecutorService dbWriteExecutor;
     private final AppRuleDAO appRuleDao;
+    private final LimitRulesRepository limitRules;
     private final AppUsageDailyDAO appUsageDao;
     private final UsageStatsRepository usageRepo;
     private final UsageLimitScheduler limitScheduler;
@@ -56,11 +59,12 @@ public class AppDetailViewModel extends AndroidViewModel {
 
     @Inject
     public AppDetailViewModel(@NonNull Application application, AppRuleDAO appRuleDao,
-                              AppUsageDailyDAO appUsageDao,
+                              AppUsageDailyDAO appUsageDao, LimitRulesRepository limitRules,
                               @IoExecutor ExecutorService executor,
                               @DbWriteExecutor ExecutorService dbWriteExecutor) {
         super(application);
         this.appRuleDao = appRuleDao;
+        this.limitRules = limitRules;
         this.appUsageDao = appUsageDao;
         this.executor = executor;
         this.dbWriteExecutor = dbWriteExecutor;
@@ -68,8 +72,8 @@ public class AppDetailViewModel extends AndroidViewModel {
         // Mismo montaje que ProgressViewModel: el cambio de limite evalua y rearma ya mismo.
         AlarmManager alarmManager = (AlarmManager) application.getSystemService(Context.ALARM_SERVICE);
         WarnedTodayStore warnedStore = new WarnedTodayStore(application);
-        limitScheduler = new UsageLimitScheduler(application, alarmManager, appRuleDao, warnedStore);
-        limitChecker = new UsageLimitChecker(application, appRuleDao, warnedStore,
+        limitScheduler = new UsageLimitScheduler(application, alarmManager, limitRules, appRuleDao);
+        limitChecker = new UsageLimitChecker(application, limitRules, appRuleDao, warnedStore,
                 new UsageLimitNotifier(application, new BBetterNotifier(application)));
     }
 
@@ -101,12 +105,16 @@ public class AppDetailViewModel extends AndroidViewModel {
     }
 
     /** Limite diario en minutos (0 = sin limite). */
-    public void setDailyLimit(int minutes) {
+    public void changeDailyLimit(int minutes) {
         final String pkg = packageName;
         if (pkg == null) return;
         dbWriteExecutor.execute(() -> {
-            // v15: el DAO también lleva limitSinceMillis (0 -> límite: ahora; límite -> 0: 0).
-            appRuleDao.setDailyLimit(pkg, minutes, System.currentTimeMillis());
+            // El limite diario es el limite de 24 h de la regla de la app (repositorio de reglas).
+            if (minutes > 0) {
+                limitRules.saveDailyLimit(pkg, minutes, LimitClocks.current());
+            } else {
+                limitRules.removeDailyLimit(pkg);
+            }
             // Sin limite no hay nada que hacer cumplir: se apaga el candado para no dejarlo
             // armado y mudo (la fila de Screen time lo mostraria activo sin efecto).
             if (minutes <= 0) appRuleDao.setEnforceAtLimit(pkg, false);
@@ -122,7 +130,7 @@ public class AppDetailViewModel extends AndroidViewModel {
         final String pkg = packageName;
         if (pkg == null) return;
         dbWriteExecutor.execute(() -> {
-            appRuleDao.setWarnBefore(pkg, minutes);
+            limitRules.setWarnBefore(pkg, minutes);
             executor.execute(() -> {
                 limitChecker.run();
                 compute();
@@ -196,8 +204,8 @@ public class AppDetailViewModel extends AndroidViewModel {
 
         AppRule rule = appRuleDao.getByPackage(pkg);
         boolean tracked = rule != null && rule.tracked;
-        int limit = rule == null ? 0 : rule.dailyLimitMinutes;
-        int warn = rule == null ? 5 : rule.warnBeforeMinutes;
+        int limit = limitRules.dailyLimitOf(pkg);
+        int warn = limitRules.warnBeforeMinutes(pkg);
         boolean enforce = rule != null && rule.enforceAtLimit;
 
         state.postValue(new AppDetailState(access, isMonth, tracked, limit, warn, enforce,

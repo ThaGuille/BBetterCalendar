@@ -7,13 +7,16 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.util.Log;
 
+import com.example.bbettercalendar.limits.LimitClock;
+import com.example.bbettercalendar.limits.LimitClocks;
+import com.example.bbettercalendar.limits.RuleSpec;
+import com.example.bbettercalendar.limits.data.LimitRulesRepository;
 import com.example.bbettercalendar.stats.AppRule;
 import com.example.bbettercalendar.stats.AppRuleDAO;
 
-import java.time.LocalDate;
-import java.time.ZoneId;
+import java.util.HashSet;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
+import java.util.Set;
 
 import javax.inject.Inject;
 import javax.inject.Singleton;
@@ -21,14 +24,13 @@ import javax.inject.Singleton;
 import dagger.hilt.android.qualifiers.ApplicationContext;
 
 // Arma/desarma el chequeo periódico de límites: una única alarma global auto-reprogramable, igual
-// patrón que EventReminderScheduler (exact-with-inexact-fallback). Sólo se arma mientras quede al
-// menos una app con límite que no haya disparado ya su notificación de "límite alcanzado" hoy
-// (ver design.md §1) — así el coste de batería queda acotado a periodos de uso activo.
+// patrón que EventReminderScheduler (exact-with-inexact-fallback). Sólo se arma mientras haya alguna
+// regla encendida con límites; la alarma siguiente es lo que llegue antes entre dentro de 5 min y el
+// final del tramo más cercano (lo decide LimitWarnPlanner).
 @Singleton
 public class UsageLimitScheduler {
 
     private static final String TAG = "UsageLimitScheduler";
-    private static final long CHECK_INTERVAL_MILLIS = TimeUnit.MINUTES.toMillis(5);
     private static final int REQUEST_CODE = 1;
 
     private static final String PREFS_NAME = "usage_limit_scheduler";
@@ -36,17 +38,17 @@ public class UsageLimitScheduler {
 
     private final Context appContext;
     private final AlarmManager alarmManager;
+    private final LimitRulesRepository rules;
     private final AppRuleDAO appRuleDao;
-    private final WarnedTodayStore warnedStore;
     private final SharedPreferences prefs;
 
     @Inject
     public UsageLimitScheduler(@ApplicationContext Context context, AlarmManager alarmManager,
-                                AppRuleDAO appRuleDao, WarnedTodayStore warnedStore) {
+                                LimitRulesRepository rules, AppRuleDAO appRuleDao) {
         this.appContext = context;
         this.alarmManager = alarmManager;
+        this.rules = rules;
         this.appRuleDao = appRuleDao;
-        this.warnedStore = warnedStore;
         this.prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
     }
 
@@ -64,22 +66,21 @@ public class UsageLimitScheduler {
     // hay un trigger futuro ya guardado — evita que llamadas frecuentes (p.ej.
     // ProgressFragment.onResume()) pospongan el chequeo indefinidamente y salten la ventana de aviso.
     public void arm() {
-        List<AppRule> limited = appRuleDao.getLimited();
-        if (limited.isEmpty()) {
+        Set<String> tracked = new HashSet<>();
+        for (AppRule r : appRuleDao.getTracked()) tracked.add(r.packageName);
+        List<RuleSpec> watched = LimitWarnPlanner.watched(rules.getAll(), tracked);
+        if (watched.isEmpty()) {
             disarm();
             return;
         }
         if (prefs.getLong(KEY_NEXT_TRIGGER_AT, 0L) > System.currentTimeMillis()) return;
 
-        // Si toda app con límite ya disparó "reached" hoy, no hace falta seguir sondeando cada 5
-        // min — pero tampoco desarmar del todo: sin un disparo futuro, el monitor de mañana sólo
-        // se reactivaría si el usuario reabre Progress o reinicia el dispositivo. Se deja una
-        // única alarma para la próxima medianoche local que reevalúe el día nuevo.
-        if (allReachedToday(limited)) {
-            scheduleAt(nextLocalMidnightMillis());
-        } else {
-            scheduleAt(System.currentTimeMillis() + CHECK_INTERVAL_MILLIS);
-        }
+        // La alarma es real (RTC) aunque el reloj de limites esté sustituido en depuración: se
+        // convierte la espera calculada en el reloj de limites a un instante del reloj del sistema.
+        LimitClock clock = LimitClocks.current();
+        long next = new LimitWarnPlanner(clock).nextAlarmMillis(watched);
+        long wait = Math.max(1_000L, next - clock.nowMillis());
+        scheduleAt(System.currentTimeMillis() + wait);
     }
 
     public void disarm() {
@@ -89,18 +90,6 @@ public class UsageLimitScheduler {
             pi.cancel();
         }
         prefs.edit().remove(KEY_NEXT_TRIGGER_AT).apply();
-    }
-
-    private boolean allReachedToday(List<AppRule> limited) {
-        for (AppRule rule : limited) {
-            if (!warnedStore.hasReached(rule.packageName)) return false;
-        }
-        return true;
-    }
-
-    private long nextLocalMidnightMillis() {
-        ZoneId zone = ZoneId.systemDefault();
-        return LocalDate.now(zone).plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli();
     }
 
     private void scheduleAt(long triggerAt) {

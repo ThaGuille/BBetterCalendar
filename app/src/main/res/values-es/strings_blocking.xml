@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bloqueo por tramos (F1): avisos de "quedan pocos minutos" y "agotado" por limite y tramo. -->
+<resources>
+    <string name="notif_limit_warn_title_app">Casi en tu límite de %1$s</string>
+    <string name="notif_limit_warn_title_phone">Casi en tu límite del móvil</string>
+    <plurals name="notif_limit_warn_body_day">
+        <item quantity="one">Te queda aproximadamente %1$d minuto hoy.</item>
+        <item quantity="other">Te quedan aproximadamente %1$d minutos hoy.</item>
+    </plurals>
+    <plurals name="notif_limit_warn_body_tramo">
+        <item quantity="one">Te queda aproximadamente %1$d minuto en este tramo.</item>
+        <item quantity="other">Te quedan aproximadamente %1$d minutos en este tramo.</item>
+    </plurals>
+
+    <string name="notif_limit_reached_title_app">Límite de %1$s alcanzado</string>
+    <string name="notif_limit_reached_title_phone">Límite del móvil alcanzado</string>
+    <string name="notif_limit_reached_body_day">Has llegado a tu límite de hoy. Vuelve mañana.</string>
+    <string name="notif_limit_reached_body_tramo">Has llegado a tu límite. Vuelves a las %1$s.</string>
+
+    <!-- Nota de la portada en pausa (D-B05): hora de vuelta, sin cuenta atras. -->
+    <string name="blocking_cover_back_at">Vuelve a las %1$s</string>
+    <string name="blocking_cover_back_tomorrow">Vuelve mañana</string>
+</resources>

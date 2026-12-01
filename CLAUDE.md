@@ -200,6 +200,7 @@ with e.g. "use the code-reviewer subagent".
 | `app/src/main/java/.../configuration/` | `Configuration` entity, `ConfigurationManager`, `SplashActivity`, Hilt modules |
 | `app/src/main/java/.../database/` | `AppDatabase` (v16, real migrations up to `MIGRATION_15_16` (`DBMigration.migration15To16(Context)`, with backfill and seeds) + destructive fallback; schema exported to `app/schemas/`), `DBConverter`, `DBMigration` (Application class) |
 | `app/src/main/java/.../stats/` | `Stats`, `DailyStat`, `FocusEvent`, `AppRule`, `ConsentRecord` entities + DAOs |
+| `app/src/main/java/.../devicecalendar/` | Phone calendar (read-only): `DeviceCalendarSource` (CalendarContract + ContentObserver), `DeviceCalendarRepository` (@Singleton, third source of `CalendarViewModel`), `DeviceCalendarPrefs` (SharedPreferences), `DeviceEvent`, `DeviceCalendar`, `DeviceEventTimes`; sheet UI in `ui/calendar/device/` (see `systems/calendar.md`) |
 | `app/src/main/java/.../usage/` | Usage measurement (`UsageStatsRepository`) + `limits/` (alarm-based warn pipeline) |
 | `app/src/main/java/.../blocking/` | Accessibility-service enforcement (cover overlay / bounce-to-home) |
 | `app/src/main/java/.../notifications/` | Channels, `BBetterNotifier`, permission gate + per-feature notifiers (`focus/`, `usage/`, `event/`, `project/`, `task/` = task-start notification: `TaskStartReceiver`, `TaskStartScheduler`) |

@@ -1,6 +1,6 @@
 # Calendario del móvil dentro de BBetter (lectura, escritura y extras)
 
-**Status:** proposed
+**Status:** in progress
 **Created:** 2026-12-01
 **Last updated:** 2026-12-01
 
@@ -209,3 +209,30 @@ Otras:
   evento creado en BBetter aparece en Google Calendar web; quitar y volver a añadir la cuenta
   conserva los vínculos por `externalSyncId`.
 - `./gradlew test lint` en verde.
+
+## Entrega 1 (solo lectura): qué cubrió y qué falta
+
+**Last updated:** 2026-12-01. Detalle técnico en `.claude/docs/systems/calendar.md` (sección «Phone calendar»).
+
+**Cubierto:** paquete `devicecalendar/` (lectura de `CalendarContract`, repositorio con `ContentObserver`,
+preferencias en SharedPreferences), tercera fuente en `CalendarViewModel` (`CalendarMerge`), franja «Todo el día»
+sin puntos ni minutos planificados, y conexión desde **una hoja sobre el calendario existente (sin pantalla ni
+destino nuevo)**, abierta con el botón de la fila superior o con la tarjeta de invitación descartable. Al conectar
+por primera vez **se marcan todos los calendarios del móvil**; uno que aparece después también se marca, y uno
+desmarcado sigue desmarcado. Tocar un evento del móvil no hace nada. La base de datos sigue en v16.
+
+**Falta (siguientes entregas):** columnas de vínculo en `CalendarEntry`, `LinkReconciler` y ocultar instancias
+vinculadas, ficha de evento (`EventLinker`), extras E1-E7, exportación (`DeviceCalendarWriter`, `WRITE_CALENDAR`).
+
+**Cambio de numeración:** la migración del vínculo pasa de v16 -> v17 a **v17 -> v18 (`MIGRATION_17_18`)**, porque
+Bloqueo por tramos ocupa v17. Donde la sección 1 y la sección 7 dicen v17 / `MIGRATION_16_17`, léase v18 /
+`MIGRATION_17_18`.
+
+**Reglas que ya se aplican:** 3 (sin doble aviso: BBetter no programa recordatorios de eventos del móvil) y 4 (sin
+permiso, todo como hoy; el permiso se pide solo al pulsar «Conectar»).
+
+### No verificado (solo en teléfono físico)
+- Cuenta de Google real con cumpleaños y festivos (calendarios de solo lectura, muchos eventos de día completo).
+- Calendarios de Outlook y Samsung.
+- Sincronización real: un evento creado o borrado en la nube aparece o desaparece sin abrir la hoja.
+- Cambio de zona horaria del teléfono con eventos de día completo (solo cubierto por `DeviceEventTimesTest`).

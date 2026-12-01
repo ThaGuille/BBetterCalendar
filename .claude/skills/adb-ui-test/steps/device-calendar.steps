@@ -1,0 +1,101 @@
+# Phone calendar, whole flow (calendario-movil-lectura): Month with the invite card and only BBetter's own items,
+# the phone-calendars sheet from calendarDeviceButton, Connect -> denied state, GRANT READ_CALENDAR, reopen the sheet
+# ('BB Seed' already ticked), Month on today with the «All day» band ('BB Seed Birthday') and 'BB Seed Meeting' at
+# 10:00, Week with both under today's header, untick -> both leave, tick -> both come back, tapping a row does nothing.
+# Needs the seed with the permission denied for good, run first inside the same emulator lease:
+#   python .claude/scripts/seed_device_calendar.py --deny
+# Run: python .claude/skills/adb-ui-test/scripts/bbadb.py run-steps .claude/skills/adb-ui-test/steps/device-calendar.steps --save device-calendar
+GRANT android.permission.POST_NOTIFICATIONS
+START .configuration.SplashActivity
+WAIT 8000
+# Wait for Home first: tapping the tab while the splash is still routing lands back on Home.
+ASSERT id=homePlayButton
+TAP id=navigation_calendar_month
+WAIT 3000
+ASSERT id=monthCalendarView
+ASSERT id=calendarDeviceButton
+TAP id=monthTodayButton
+WAIT 1500
+ASSERT id=dayDetailTitle
+# The invite card sits at the top of the day agenda, below the grid; no phone event shows yet.
+SWIPE 540 1400 540 500 300
+WAIT 800
+ASSERT id=deviceCalendarInvite
+ASSERT id=deviceCalendarInviteConnect
+ASSERT id=deviceCalendarInviteDismiss
+ABSENT id=agendaAllDayLabel
+ABSENT text=BB Seed Meeting
+ABSENT text=BB Seed Birthday
+SHOT device-calendar-1-invite
+SWIPE 540 600 540 1500 300
+WAIT 800
+# Open the sheet from the top row: not granted -> the one-sentence explanation and Connect.
+TAP id=calendarDeviceButton
+WAIT 2000
+ASSERT id=deviceCalendarsSheet
+ASSERT id=deviceCalendarConnect expect~=Connect|Conectar
+SHOT device-calendar-2-sheet
+# Connect: the system refuses without a dialog (user-fixed) -> the denied state with the settings button.
+TAP id=deviceCalendarConnect
+WAIT 3000
+ASSERT id=deviceCalendarDenied
+ASSERT id=deviceCalendarOpenSettings expect~=Open settings|Abrir ajustes
+SHOT device-calendar-3-denied
+# The permission is granted outside the app (like granting it in system settings), then the sheet is reopened.
+GRANT android.permission.READ_CALENDAR
+KEY KEYCODE_BACK
+WAIT 1000
+TAP id=calendarDeviceButton
+WAIT 2500
+ASSERT id=deviceCalendarCheck
+ASSERT id=deviceCalendarName expect~=BB Seed
+SHOT device-calendar-4-list
+# Dismiss the sheet with no tick step: Month on today already shows the band, the birthday and the 10:00 meeting.
+KEY KEYCODE_BACK
+WAIT 1500
+SWIPE 540 1400 540 500 300
+WAIT 800
+ASSERT id=agendaAllDayLabel expect~=All day|Todo el día
+ASSERT id=eventTitle expect~=BB Seed Birthday
+ASSERT id=eventMeta expect~=BB Seed
+TAP text=BB Seed Meeting
+SHOT device-calendar-5-month
+# Tapping a phone event does nothing (the app keeps running on the same screen).
+TAP text=BB Seed Birthday
+WAIT 800
+ASSERT id=dayDetailRecycler
+SWIPE 540 600 540 1500 300
+WAIT 800
+# Week: both under today's header.
+TAP id=calendarModeWeek
+WAIT 2000
+ASSERT id=weekAgendaRecycler
+ASSERT id=agendaAllDayLabel expect~=All day|Todo el día
+ASSERT id=eventTitle expect~=BB Seed Birthday
+TAP text=BB Seed Meeting
+SHOT device-calendar-6-week
+TAP text=BB Seed Birthday
+WAIT 800
+ASSERT id=weekAgendaRecycler
+# Untick the calendar in the sheet (Week has the same button): both leave the agenda.
+TAP id=calendarDeviceButton
+WAIT 2000
+TAP id=deviceCalendarCheck
+WAIT 1500
+KEY KEYCODE_BACK
+WAIT 1500
+ABSENT text=BB Seed Meeting
+ABSENT text=BB Seed Birthday
+ABSENT id=agendaAllDayLabel
+SHOT device-calendar-7-unticked
+# Tick it again: both come back.
+TAP id=calendarDeviceButton
+WAIT 2000
+TAP id=deviceCalendarCheck
+WAIT 1500
+KEY KEYCODE_BACK
+WAIT 1500
+TAP text=BB Seed Meeting
+ASSERT id=agendaAllDayLabel expect~=All day|Todo el día
+ASSERT id=eventTitle expect~=BB Seed Birthday
+SHOT device-calendar-8-ticked

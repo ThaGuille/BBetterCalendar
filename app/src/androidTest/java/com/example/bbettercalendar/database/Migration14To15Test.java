@@ -89,7 +89,7 @@ public class Migration14To15Test {
         // getWritableDatabase() corre la migración y la validación de esquema de Room: si el SQL no
         // coincide con las entidades lanza IllegalStateException ("Migration didn't properly handle").
         SupportSQLiteDatabase db = room.getOpenHelper().getWritableDatabase();
-        assertEquals(16, db.getVersion());
+        assertEquals(17, db.getVersion());
 
         // La tabla nueva funciona por su DAO (clave compuesta + suma por día).
         room.appUsageDailyDao().upsertAll(Arrays.asList(
@@ -186,7 +186,8 @@ public class Migration14To15Test {
     private void openV15() {
         // SIN fallbackToDestructiveMigration: una migración que falte o no cuadre lanza en vez de borrar.
         room = Room.databaseBuilder(context, AppDatabase.class, DB_NAME)
-                .addMigrations(DBMigration.MIGRATION_14_15, DBMigration.migration15To16(context))
+                .addMigrations(DBMigration.MIGRATION_14_15, DBMigration.migration15To16(context),
+                        DBMigration.migration16To17())
                 .allowMainThreadQueries()
                 .build();
     }

@@ -23,6 +23,10 @@ import com.example.bbettercalendar.stats.FocusEvent;
 import com.example.bbettercalendar.stats.FocusEventDAO;
 import com.example.bbettercalendar.stats.Stats;
 import com.example.bbettercalendar.stats.StatsDAO;
+import com.example.bbettercalendar.limits.data.LimitPauseEntity;
+import com.example.bbettercalendar.limits.data.LimitRuleEntity;
+import com.example.bbettercalendar.limits.data.LimitRulesDao;
+import com.example.bbettercalendar.limits.data.UsageLimitEntity;
 import com.example.bbettercalendar.projects.Project;
 import com.example.bbettercalendar.projects.ProjectDAO;
 import com.example.bbettercalendar.projects.ProjectSection;
@@ -34,8 +38,9 @@ import com.example.bbettercalendar.projects.TaskSubtaskDAO;
 
 @Database(entities = {CalendarEntry.class, Stats.class, Configuration.class, DailyStat.class,
         FocusEvent.class, AppRule.class, ConsentRecord.class, Project.class, AppUsageDaily.class,
-        ProjectSection.class, TaskSubtask.class, Tag.class},
-        version = 16)
+        ProjectSection.class, TaskSubtask.class, Tag.class, LimitRuleEntity.class,
+        UsageLimitEntity.class, LimitPauseEntity.class},
+        version = 17)
 @TypeConverters({DBConverter.class})
 public abstract class AppDatabase extends RoomDatabase {
 
@@ -53,6 +58,8 @@ public abstract class AppDatabase extends RoomDatabase {
     public abstract ProjectSectionDAO projectSectionDao();
     public abstract TaskSubtaskDAO taskSubtaskDao();
     public abstract TagDAO tagDao();
+    // bloqueo-por-tramos (DB v17): reglas, limites y pausas; solo las usa LimitRulesRepository
+    public abstract LimitRulesDao limitRulesDao();
 
     // Esto sirve para que solo haya una instancia de la base de datos -> la borra y la vuelve a crear.
     // Package-private (spec di-threading-consolidation): la única puerta de entrada es
@@ -81,7 +88,7 @@ public abstract class AppDatabase extends RoomDatabase {
                         DBMigration.MIGRATION_9_10, DBMigration.MIGRATION_10_11,
                         DBMigration.MIGRATION_11_12, DBMigration.MIGRATION_12_13,
                         DBMigration.MIGRATION_13_14, DBMigration.MIGRATION_14_15,
-                        DBMigration.migration15To16(app))
+                        DBMigration.migration15To16(app), DBMigration.migration16To17())
                 .addCallback(DBMigration.seedCallback(app));
     }
 }

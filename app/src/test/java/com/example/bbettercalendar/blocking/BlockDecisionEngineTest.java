@@ -530,6 +530,83 @@ public class BlockDecisionEngineTest {
     }
 
     @Test
+    public void reglaPorEmpezarArmaTemporizador() {
+        scheduledRule(VIDEO, RuleSpec.ALL_DAYS, 9 * 60, 17 * 60, new LimitSpec(20, 1));
+        env.now = at(8, 50);
+
+        BlockDecisionEngine.Decision d = engine.decide(VIDEO);
+
+        // La regla aun no cuenta: nada se agota, pero hay que volver a mirar al empezar (09:00).
+        assertFalse(d.block);
+        assertEquals(TimeUnit.MINUTES.toMillis(10), d.untilExhaustedMillis);
+
+        // La memoria de 20 s no salta ese reinicio: a las 08:50:15 faltan 9 min 45 s.
+        env.now = at(8, 50, 15);
+        assertEquals(TimeUnit.SECONDS.toMillis(585), engine.decide(VIDEO).untilExhaustedMillis);
+
+        // Al empezar la ventana con la app ya agotada (uso previo dentro del horario no existe;
+        // se usa dentro de la ventana) se tapa.
+        env.use(VIDEO, at(9, 0), at(9, 25));
+        env.now = at(9, 25);
+        assertTrue(engine.decide(VIDEO).block);
+    }
+
+    @Test
+    public void diaPorEmpezarArmaTemporizador() {
+        // Hoy es miercoles; la regla solo cubre el jueves 09:00-17:00.
+        scheduledRule(VIDEO, 1 << 3, 9 * 60, 17 * 60, new LimitSpec(20, 1));
+        env.now = at(16, 0);
+
+        BlockDecisionEngine.Decision d = engine.decide(VIDEO);
+
+        long thursday9 = LocalDateTime.of(2026, 12, 3, 9, 0).atZone(MADRID).toInstant().toEpochMilli();
+        assertFalse(d.block);
+        assertEquals(thursday9 - at(16, 0), d.untilExhaustedMillis);
+    }
+
+    @Test
+    public void reglaSinInicioProximoSigueSinTemporizador() {
+        // Regla sin ningun dia: nunca va a empezar.
+        scheduledRule(VIDEO, 0, 9 * 60, 17 * 60, new LimitSpec(20, 1));
+        env.now = at(8, 50);
+
+        assertEquals(-1L, engine.decide(VIDEO).untilExhaustedMillis);
+    }
+
+    @Test
+    public void pausaDeAppSinInstantBlockSeIgnora() {
+        rule(VIDEO, true, new LimitSpec(20, 1));
+        env.use(VIDEO, at(16, 0), at(16, 20));
+        env.now = at(16, 20);
+        assertTrue(engine.decide(VIDEO).block);
+
+        // El usuario apaga "bloquear al llegar al limite": la app queda libre al instante.
+        instantBlock.remove(VIDEO);
+        publish();
+        env.now = at(16, 30);
+        assertFalse(engine.decide(VIDEO).block);
+
+        // Si lo vuelve a encender dentro del mismo tramo, la pausa guardada sigue vigente.
+        instantBlock.add(VIDEO);
+        publish();
+        assertTrue(engine.decide(VIDEO).block);
+    }
+
+    @Test
+    public void pausaDelMovilNoDependeDelInstantBlockDeLaApp() {
+        phoneRule(true, new LimitSpec(30, 1));
+        env.use(CHAT, at(16, 0), at(16, 30));
+        env.now = at(16, 30);
+        assertTrue(engine.decide(VIDEO).block);
+
+        removeRule(PHONE);
+        env.now = at(16, 40);
+        BlockDecisionEngine.Decision d = engine.decide(VIDEO);
+        assertTrue(d.block);
+        assertEquals(LimitEvaluator.Source.PHONE, d.scope);
+    }
+
+    @Test
     public void usoEnMemoria_respondeVentanasYSumaElMovilSinExentos() {
         Map<String, List<long[]>> intervals = new HashMap<>();
         intervals.put(VIDEO, Collections.singletonList(new long[]{at(16, 0), at(16, 30)}));
@@ -573,6 +650,12 @@ public class BlockDecisionEngineTest {
         rules.put(pkg, RuleSpec.of(pkg, limits));
         if (instant) instantBlock.add(pkg);
         else instantBlock.remove(pkg);
+        publish();
+    }
+
+    private void scheduledRule(String pkg, int days, int start, int end, LimitSpec... limits) {
+        rules.put(pkg, RuleSpec.of(pkg, limits).withSchedule(days, start, end));
+        instantBlock.add(pkg);
         publish();
     }
 

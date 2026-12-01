@@ -19,6 +19,10 @@ public final class LimitSteps {
         for (int m = 5; m <= max; m += (m < 60 ? 5 : 15)) {
             steps.add(m);
         }
+        // El maximo del tramo siempre se puede elegir, aunque no caiga en un paso de 15.
+        if (steps.isEmpty() || steps.get(steps.size() - 1) < max) {
+            steps.add(max);
+        }
         return steps;
     }
 

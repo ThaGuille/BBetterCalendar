@@ -13,6 +13,8 @@ import androidx.lifecycle.MutableLiveData;
 
 import com.example.bbettercalendar.blocking.FocusAllowlist;
 import com.example.bbettercalendar.database.IoExecutor;
+import com.example.bbettercalendar.limits.DailyLimit;
+import com.example.bbettercalendar.limits.data.LimitRulesRepository;
 import com.example.bbettercalendar.stats.AppRule;
 import com.example.bbettercalendar.stats.AppRuleDAO;
 import com.example.bbettercalendar.stats.AppUsageDaily;
@@ -61,6 +63,7 @@ public class ScreenTimeViewModel extends AndroidViewModel {
     private final MutableLiveData<ScreenTimeState> state = new MutableLiveData<>();
     private final ExecutorService executor;
     private final AppRuleDAO appRuleDao;
+    private final LimitRulesRepository limitRules;
     private final AppUsageDailyDAO appUsageDao;
     private final ConsentRecordDAO consentRecordDao;
     private final UsageStatsRepository usageRepo;
@@ -73,9 +76,10 @@ public class ScreenTimeViewModel extends AndroidViewModel {
     @Inject
     public ScreenTimeViewModel(@NonNull Application application, AppRuleDAO appRuleDao,
                                AppUsageDailyDAO appUsageDao, ConsentRecordDAO consentRecordDao,
-                               @IoExecutor ExecutorService executor) {
+                               LimitRulesRepository limitRules, @IoExecutor ExecutorService executor) {
         super(application);
         this.appRuleDao = appRuleDao;
+        this.limitRules = limitRules;
         this.appUsageDao = appUsageDao;
         this.consentRecordDao = consentRecordDao;
         this.executor = executor;
@@ -180,6 +184,10 @@ public class ScreenTimeViewModel extends AndroidViewModel {
         List<AppRule> rules = appRuleDao.getAll();
         Map<String, AppRule> ruleByPkg = new HashMap<>();
         for (AppRule r : rules) ruleByPkg.put(r.packageName, r);
+        // Limite diario y su fecha de inicio: salen de las reglas (limite de 24 h).
+        List<DailyLimit> dailyLimits = limitRules.getDailyLimits();
+        Map<String, DailyLimit> limitByPkg = new HashMap<>();
+        for (DailyLimit l : dailyLimits) limitByPkg.put(l.target(), l);
 
         List<UsageInsights.AppAverage> averages = UsageInsights.dailyAverages(rows, live, today, range);
         if (averages.isEmpty()) {
@@ -198,19 +206,19 @@ public class ScreenTimeViewModel extends AndroidViewModel {
 
         // Uso por app: top N + las seguidas que no entren.
         Set<String> suggested = new HashSet<>();
-        for (UsageInsights.AppAverage a : UsageInsights.suggested(averages, rules)) {
+        for (UsageInsights.AppAverage a : UsageInsights.suggested(averages, dailyLimits)) {
             suggested.add(a.packageName);
         }
         Set<String> shown = new HashSet<>();
         List<ScreenTimeState.AppRow> apps = new ArrayList<>();
         for (UsageInsights.AppAverage a : UsageInsights.topN(averages, TOP_APPS)) {
             shown.add(a.packageName);
-            apps.add(row(a.packageName, (float) a.averageMinutes, ruleByPkg.get(a.packageName),
+            apps.add(row(a.packageName, (float) a.averageMinutes, ruleByPkg.get(a.packageName), limitByPkg.get(a.packageName),
                     suggested.contains(a.packageName)));
         }
         for (AppRule r : appRuleDao.getTracked()) {
             if (shown.add(r.packageName)) {
-                apps.add(row(r.packageName, 0f, r, false));
+                apps.add(row(r.packageName, 0f, r, limitByPkg.get(r.packageName), false));
             }
         }
         Collections.sort(apps, (x, y) -> Float.compare(y.avgMinutes, x.avgMinutes));
@@ -278,10 +286,12 @@ public class ScreenTimeViewModel extends AndroidViewModel {
         // Antes y despues del limite.
         List<ScreenTimeState.BeforeAfterRow> ba = new ArrayList<>();
         float recovered = 0f;
-        for (AppRule r : appRuleDao.getLimited()) {
-            UsageInsights.BeforeAfter result = UsageInsights.beforeAfter(rows, live, r, today, zone);
+        for (DailyLimit l : dailyLimits) {
+            AppRule tr = ruleByPkg.get(l.target());
+            if (tr == null || !tr.tracked) continue;
+            UsageInsights.BeforeAfter result = UsageInsights.beforeAfter(rows, live, l, today, zone);
             if (result == null) continue;
-            ba.add(new ScreenTimeState.BeforeAfterRow(usageRepo.labelFor(r.packageName),
+            ba.add(new ScreenTimeState.BeforeAfterRow(usageRepo.labelFor(l.target()),
                     (float) result.beforeAverage, (float) result.afterAverage));
             if (result.improved()) recovered += (float) (result.beforeAverage - result.afterAverage);
         }
@@ -291,10 +301,11 @@ public class ScreenTimeViewModel extends AndroidViewModel {
                 FocusAllowlist.get(getApplication()).size()));
     }
 
-    private ScreenTimeState.AppRow row(String pkg, float avg, AppRule rule, boolean suggested) {
-        boolean limited = rule != null && rule.tracked && rule.dailyLimitMinutes > 0;
+    private ScreenTimeState.AppRow row(String pkg, float avg, AppRule rule, DailyLimit limit,
+                                       boolean suggested) {
+        boolean limited = rule != null && rule.tracked && limit != null && limit.minutes() > 0;
         return new ScreenTimeState.AppRow(pkg, usageRepo.labelFor(pkg), avg,
-                limited ? rule.dailyLimitMinutes : 0,
+                limited ? limit.minutes() : 0,
                 limited && rule.enforceAtLimit, suggested);
     }
 

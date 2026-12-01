@@ -1,4 +1,4 @@
-"""Seed realistic demo data into the app database (debug / emulator only). Schema v16.
+"""Seed realistic demo data into the app database (debug / emulator only). Schema v17.
 
 What it seeds (all dates are RELATIVE TO TODAY, in the device's local time zone):
   * focus_event   90 days of sessions (+ some fails) at realistic local hours: morning peak 9-11
@@ -21,8 +21,11 @@ What it seeds (all dates are RELATIVE TO TODAY, in the device's local time zone)
   * tag           the 8 default task tags / project areas of projects/TagSeeds.java, inserted only when
                   missing (the app seeds them itself, in the phone's language); tag rows are never deleted.
   * app_usage_daily  30 full days (ending yesterday) for 6 packages present on the device.
-  * app_rule      the same 6 packages tracked; 2 with a daily limit and limitSinceMillis = 10 days ago
-                  (usage drops after that day, so "before / after the limit" has something to show).
+  * app_rule      the same 6 packages tracked (legacy limit fields stay 0: v17 reads the limits from limit_rule).
+  * limit_rule / usage_limit
+                  v17 rules: 2 apps with a daily (24 h) limit and createdAtMillis = 10 days ago (usage drops
+                  after that day, so "before / after the limit" has something to show) plus the @phone rule,
+                  OFF, 30 min every hour (what the migration seeds). limit_pause is emptied.
 It first CLEARS the rows it seeds (focus_event, daily_stat, app_usage_daily, project, their sections,
 the project tasks with their subtasks and the occurrences generated from them, and the app_rule rows of
 the seeded packages), so it can be run again and again. The schema is never touched.
@@ -39,9 +42,9 @@ Usage (Windows or Linux; `adb` on PATH, or ANDROID_HOME/ANDROID_SDK_ROOT set):
   python .claude/scripts/seed_progress_db.py --device --empty [--serial S]
       Same flow but only clears the seeded tables (the empty-state screens). Prints 'device empty ok'.
   python .claude/scripts/seed_progress_db.py --self-test
-      Offline: builds a temp database from app/schemas/com.example.bbettercalendar.database.AppDatabase/16.json,
+      Offline: builds a temp database from app/schemas/com.example.bbettercalendar.database.AppDatabase/17.json,
       seeds it twice, checks the fixtures and prints
-      'self-test ok: project=4 sections=5 tags=8 tasks=<n> focus_event=<n> app_usage_daily=<n> app_rule_limited=2'.
+      'self-test ok: project=4 sections=5 tags=8 tasks=<n> focus_event=<n> app_usage_daily=<n> limit_rule=3 usage_limit=3'.
   python .claude/scripts/seed_progress_db.py [--db FILE] [--empty]
       Works on a PULLED copy of the database (default ./eventDB; the app must be stopped).
 """
@@ -59,8 +62,8 @@ import time
 
 APP_ID = "io.github.thaguille.bbettercalendar"
 SPLASH = APP_ID + "/com.example.bbettercalendar.configuration.SplashActivity"
-SCHEMA_16 = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "app", "schemas",
-                         "com.example.bbettercalendar.database.AppDatabase", "16.json")
+SCHEMA_17 = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "app", "schemas",
+                         "com.example.bbettercalendar.database.AppDatabase", "17.json")
 SESSION_DAYS = 90
 USAGE_DAYS = 30
 LIMIT_SINCE_DAYS_AGO = 10
@@ -177,6 +180,11 @@ def clear_seeded(c, packages, delete_reunion=False):
     if delete_reunion:
         c.execute("DELETE FROM calendarEntry WHERE projectId = 0 AND title = 'Reunion'")
     c.executemany("DELETE FROM app_rule WHERE packageName = ?", [(p,) for p in packages])
+    if has_table(c, "limit_rule"):
+        targets = [(p,) for p in packages] + [("@phone",)]
+        c.executemany("DELETE FROM limit_rule WHERE target = ?", targets)
+        c.executemany("DELETE FROM usage_limit WHERE target = ?", targets)
+        c.executemany("DELETE FROM limit_pause WHERE target = ?", targets)
 
 
 def insert_task(c, title, project_id, done, completed_ms, start_ms, target=0, section_id=0, priority=0, tag_id=0,
@@ -322,8 +330,15 @@ def seed(c, packages, tz, now, rng, delete_reunion=False):
     for i, pkg in enumerate(packages):
         limit = LIMITED.get(i, 0)
         c.execute("INSERT OR REPLACE INTO app_rule(packageName,tracked,dailyLimitMinutes,warnBeforeMinutes,"
-                  "instantBlock,blockedToday,blockStyle,limitSinceMillis) VALUES(?,1,?,5,0,0,0,?)",
-                  (pkg, limit, since if limit else 0))
+                  "instantBlock,blockedToday,blockStyle,limitSinceMillis) VALUES(?,1,0,5,0,0,0,0)", (pkg,))
+        if limit:
+            c.execute("INSERT INTO limit_rule(target,enabled,warnBeforeMinutes,daysMask,startMinute,endMinute,"
+                      "createdAtMillis) VALUES(?,1,5,127,0,1440,?)", (pkg, since))
+            c.execute("INSERT INTO usage_limit(target,minutes,periodHours) VALUES(?,?,24)", (pkg, limit))
+    # The phone rule the v16 -> v17 migration seeds: off, 30 minutes every hour.
+    c.execute("INSERT INTO limit_rule(target,enabled,warnBeforeMinutes,daysMask,startMinute,endMinute,"
+              "createdAtMillis) VALUES('@phone',0,5,127,0,1440,?)", (ms(now),))
+    c.execute("INSERT INTO usage_limit(target,minutes,periodHours) VALUES('@phone',30,1)")
 
     # ---- 90 days of sessions
     for back in range(SESSION_DAYS - 1, -1, -1):
@@ -377,7 +392,8 @@ def counts(c):
         "tasks": q("SELECT COUNT(*) FROM calendarEntry WHERE projectId != 0"),
         "focus_event": q("SELECT COUNT(*) FROM focus_event"),
         "app_usage_daily": q("SELECT COUNT(*) FROM app_usage_daily"),
-        "app_rule_limited": q("SELECT COUNT(*) FROM app_rule WHERE dailyLimitMinutes > 0 AND limitSinceMillis > 0"),
+        "limit_rule": q("SELECT COUNT(*) FROM limit_rule"),
+        "usage_limit": q("SELECT COUNT(*) FROM usage_limit"),
     }
 
 
@@ -390,7 +406,7 @@ def finish(c):
 
 # --------------------------------------------------------------------------- self-test
 def build_from_schema(path):
-    with open(SCHEMA_16, encoding="utf-8") as f:
+    with open(SCHEMA_17, encoding="utf-8") as f:
         db = json.load(f)["database"]
     c = sqlite3.connect(path)
     for e in db["entities"]:
@@ -487,7 +503,8 @@ def self_test():
             return 1
         ok = (n["project"] == 4 and n["sections"] == 5 and n["tags"] == 8 and 25 <= n["tasks"] <= 35
               and n["focus_event"] >= 100
-              and n["app_usage_daily"] == USAGE_DAYS * len(FALLBACK_PACKAGES) and n["app_rule_limited"] == 2)
+              and n["app_usage_daily"] == USAGE_DAYS * len(FALLBACK_PACKAGES) and n["limit_rule"] == 3
+              and n["usage_limit"] == 3)
         if not ok:
             print("self-test FAILED: %r" % n)
             return 1
@@ -496,8 +513,9 @@ def self_test():
             print("self-test FAILED: fixtures: %s" % "; ".join(problems))
             return 1
         print("self-test ok: project=%d sections=%d tags=%d tasks=%d focus_event=%d app_usage_daily=%d "
-              "app_rule_limited=%d" % (n["project"], n["sections"], n["tags"], n["tasks"], n["focus_event"],
-                                       n["app_usage_daily"], n["app_rule_limited"]))
+              "limit_rule=%d usage_limit=%d" % (n["project"], n["sections"], n["tags"], n["tasks"],
+                                                 n["focus_event"], n["app_usage_daily"], n["limit_rule"],
+                                                 n["usage_limit"]))
         c.close()
         return 0
     finally:
@@ -601,7 +619,7 @@ def device_run(serial, empty):
         dev.shell("am force-stop " + APP_ID)
     tmp = tempfile.mkdtemp(prefix="bb-seed-")
     try:
-        with open(SCHEMA_16, encoding="utf-8") as f:
+        with open(SCHEMA_17, encoding="utf-8") as f:
             want = json.load(f)["database"]["version"]
         # A database older than the build (an emulator booted from an older snapshot keeps the old app's data):
         # the app migrates it the first time it opens, so it is opened once before seeding.
@@ -629,9 +647,9 @@ def device_run(serial, empty):
             tz = dev.timezone()
             n = seed(c, packages, tz, dt.datetime.now(tz), random.Random(15), reunion)
             msg = ("device seed ok: project=%d sections=%d tags=%d tasks=%d focus_event=%d app_usage_daily=%d "
-                   "app_rule_limited=%d apps=%s"
+                   "limit_rule=%d usage_limit=%d apps=%s"
                    % (n["project"], n["sections"], n["tags"], n["tasks"], n["focus_event"], n["app_usage_daily"],
-                      n["app_rule_limited"], ",".join(packages)))
+                      n["limit_rule"], n["usage_limit"], ",".join(packages)))
         finish(c)
         for stale in ("eventDB-wal", "eventDB-shm"):
             p = os.path.join(tmp, stale)
@@ -650,7 +668,7 @@ def device_run(serial, empty):
 
 # --------------------------------------------------------------------------- main
 def main():
-    ap = argparse.ArgumentParser(description="Seed demo data (schema v16). See the module docstring.")
+    ap = argparse.ArgumentParser(description="Seed demo data (schema v17). See the module docstring.")
     ap.add_argument("--device", action="store_true", help="seed the emulator in one command")
     ap.add_argument("--serial", help="adb serial (default: $ANDROID_SERIAL, else the only emulator)")
     ap.add_argument("--empty", action="store_true", help="only clear the seeded tables")

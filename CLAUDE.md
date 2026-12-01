@@ -198,7 +198,7 @@ with e.g. "use the code-reviewer subagent".
 | `app/src/main/java/.../ui/` | MVVM screens: `home/`, `focus/`, `calendar/`, `progress/`, `screentime/`, `projects/` (subpackages `quickadd/`, `editor/`, `form/`, `tags/`, `picker/`, `agenda/`, `list/`); `common/` = reusable widgets (`widget/`), the chart kit (`chart/`: `ChartStyler` + hand-drawn chart views) and motion (`motion/`: `Motion`, `ScreenTransitions`) |
 | `app/src/main/java/.../calendarEntries/` | `CalendarEntry` entity + `EventBuilder`, `AddEventActivity` |
 | `app/src/main/java/.../configuration/` | `Configuration` entity, `ConfigurationManager`, `SplashActivity`, Hilt modules |
-| `app/src/main/java/.../database/` | `AppDatabase` (v16, real migrations up to `MIGRATION_15_16` (`DBMigration.migration15To16(Context)`, with backfill and seeds) + destructive fallback; schema exported to `app/schemas/`), `DBConverter`, `DBMigration` (Application class) |
+| `app/src/main/java/.../database/` | `AppDatabase` (v17, real migrations up to `MIGRATION_16_17` (`DBMigration.migration16To17()`, backfills `limit_rule` / `usage_limit` from `app_rule`, seeds the `@phone` rule; before it `MIGRATION_15_16`, `DBMigration.migration15To16(Context)`) + destructive fallback; schema exported to `app/schemas/`), `DBConverter`, `DBMigration` (Application class) |
 | `app/src/main/java/.../stats/` | `Stats`, `DailyStat`, `FocusEvent`, `AppRule`, `ConsentRecord` entities + DAOs |
 | `app/src/main/java/.../usage/` | Usage measurement (`UsageStatsRepository`) + `limits/` (alarm-based warn pipeline) |
 | `app/src/main/java/.../blocking/` | Accessibility-service enforcement (cover overlay / bounce-to-home) |

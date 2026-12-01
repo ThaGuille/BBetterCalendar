@@ -1,6 +1,6 @@
 # Bloqueo F1 — Motor y datos
 
-Status: proposed
+Status: in progress
 Created: 2026-12-01
 Last updated: 2026-12-01
 
@@ -128,12 +128,15 @@ Ocho. Cada parte: implementar, sus comprobaciones en **una sola invocación de G
 
 ## No verificado
 
-Lo que solo se puede comprobar en el móvil físico. El usuario lo prueba antes de empezar F2.
+Lo que solo se puede comprobar en el movil fisico. El usuario lo prueba antes de empezar F2. En el emulador solo se comprobo el cierre: compila con lint, los tests JVM pasan, la pasada de humo recorre la app sin cierres y los ganchos de adb crean una regla de 1 minuto cada hora y cargan los escenarios `reglas` y `real`. La ventana de una hora no se prueba en el emulador (R9).
 
-1. Con una regla de 1 minuto cada hora creada por `adb`: usar la app un minuto seguido y ver que la portada aparece **sin salir de la app**.
+1. Con una regla de 1 minuto cada hora creada por `adb` (`LIMITS_RULE`, ver `app-limits.md`): usar la app un minuto seguido y ver que la portada aparece **sin salir de la app**, con la nota "Vuelve a las HH:00".
 2. Que a la hora en punto siguiente la app se abre con normalidad, sin tocar nada.
-3. Con el límite del móvil encendido por `adb` y agotado: que una llamada entrante se ve y se puede contestar, y que las apps siempre permitidas se abren.
-4. Que tras reiniciar el móvil con una pausa en curso, la app sigue en pausa hasta su hora.
-5. Que el aviso de «quedan 5 minutos» llega una vez por tramo y no se repite.
-6. Que la batería no se resiente con el límite del móvil encendido durante un día normal.
-7. Que el límite diario que ya tenía puesto sigue funcionando tras actualizar.
+3. Con el limite del movil encendido por `adb` y agotado: que una llamada entrante se ve y se puede contestar, y que las apps siempre permitidas se abren.
+4. Que tras reiniciar el movil con una pausa en curso, la app sigue en pausa hasta su hora.
+5. Que el aviso de "quedan 5 minutos" llega una vez por tramo y no se repite.
+6. Que la bateria no se resiente con el limite del movil encendido durante un dia normal.
+7. Que el limite diario que ya tenia puesto sigue funcionando tras actualizar.
+8. Consultas a `UsageStatsRepository`: la pasada de humo del cierre **no las cuenta** (no hay contador ni log en el repositorio), asi que cuantas hace una pasada real queda sin medir. Por diseno es como mucho una por decision y una por intervalo distinto en cada aviso; el usuario lo vigila con el uso normal (bateria y fluidez al cambiar de app) o con `adb shell dumpsys usagestats` si quiere cifrarlo.
+9. Que el temporizador de cierre no se retrasa con la pantalla apagada de forma que tape de mas, y que cerrar la app sin salir de ella la deja libre.
+10. El resto de avisos menores esta en `bloqueo-f1/notes/avisos.md`.

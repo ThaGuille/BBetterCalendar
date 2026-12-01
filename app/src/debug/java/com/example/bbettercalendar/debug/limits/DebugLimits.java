@@ -1,4 +1,4 @@
-package com.example.bbettercalendar.debug.limits;
+package com.example.bbettercalendar.debug;
 
 import com.example.bbettercalendar.limits.LimitClocks;
 import com.example.bbettercalendar.limits.LimitSpec;
@@ -14,10 +14,10 @@ import java.time.ZoneId;
  * puntos de sustitucion (reloj y fuente de uso) y el repositorio de reglas: nunca el motor ni el
  * servicio. Cada operacion devuelve la linea que el receptor escribe en logcat (etiqueta BBDebugLimits).
  */
-final class DebugLimits {
+public final class DebugLimits {
 
     /** Puente P-01: una regla de app solo pausa con app_rule seguida y con instantBlock = 1. */
-    interface AppBridge {
+    public interface AppBridge {
         void markTrackedAndEnforced(String packageName);
     }
 
@@ -25,7 +25,7 @@ final class DebugLimits {
     }
 
     /** Carga un escenario fijo, o "real" para volver al reloj y al uso reales. */
-    static String loadScenario(String name, LimitRulesRepository repo, AppBridge bridge, ZoneId zone) {
+    public static String loadScenario(String name, LimitRulesRepository repo, AppBridge bridge, ZoneId zone) {
         if (LimitScenarios.REAL.equals(name)) {
             LimitClocks.reset();
             UsageSources.reset();
@@ -52,7 +52,7 @@ final class DebugLimits {
      * Crea (o reemplaza con un solo limite) la regla real de un ambito, o la quita. Para una app tambien
      * la marca seguida y con instantBlock = 1, para que pause con el puente P-01.
      */
-    static String ruleCommand(String target, int minutes, int periodHours, boolean remove,
+    public static String ruleCommand(String target, int minutes, int periodHours, boolean remove,
                               LimitRulesRepository repo, AppBridge bridge) {
         if (target == null || target.isEmpty()) return "rule rejected: no target";
         String t = "phone".equals(target) ? RuleSpec.PHONE : target;

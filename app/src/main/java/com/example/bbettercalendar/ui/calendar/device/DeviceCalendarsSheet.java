@@ -6,6 +6,7 @@ import android.content.DialogInterface;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.provider.Settings;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -45,11 +46,17 @@ public class DeviceCalendarsSheet extends BottomSheetDialogFragment {
     private View listGroup;
     private View listEmpty;
 
+    // Estado de la peticion en curso, leido justo antes de lanzarla.
+    private boolean rationaleBefore;
+    private long requestedAt;
+
     private final ActivityResultLauncher<String> permissionLauncher = registerForActivityResult(
             new ActivityResultContracts.RequestPermission(), granted -> {
-                // Pedido y rechazado sin que el sistema vaya a volver a preguntar = denegado para siempre.
-                boolean permanent = !granted
-                        && !shouldShowRequestPermissionRationale(Manifest.permission.READ_CALENDAR);
+                // Denegado para siempre solo si el sistema ya no vuelve a preguntar (decision pura).
+                boolean permanent = DeviceCalendarsViewModel.isPermanentDenial(granted,
+                        rationaleBefore,
+                        shouldShowRequestPermissionRationale(Manifest.permission.READ_CALENDAR),
+                        SystemClock.elapsedRealtime() - requestedAt);
                 viewModel.onPermissionResult(granted, permanent);
             });
 
@@ -72,7 +79,12 @@ public class DeviceCalendarsSheet extends BottomSheetDialogFragment {
         listEmpty = view.findViewById(R.id.deviceCalendarListEmpty);
 
         view.findViewById(R.id.deviceCalendarConnect).setOnClickListener(
-                v -> permissionLauncher.launch(Manifest.permission.READ_CALENDAR));
+                v -> {
+                    rationaleBefore =
+                            shouldShowRequestPermissionRationale(Manifest.permission.READ_CALENDAR);
+                    requestedAt = SystemClock.elapsedRealtime();
+                    permissionLauncher.launch(Manifest.permission.READ_CALENDAR);
+                });
         view.findViewById(R.id.deviceCalendarOpenSettings).setOnClickListener(v -> openAppSettings());
 
         adapter = new DeviceCalendarAdapter(viewModel::setCalendarVisible);

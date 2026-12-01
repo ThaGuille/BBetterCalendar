@@ -15,6 +15,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
+import java.util.concurrent.atomic.AtomicLong;
 
 import javax.inject.Inject;
 
@@ -48,6 +49,11 @@ public class DeviceCalendarsViewModel extends ViewModel {
     private final DeviceCalendarRepository repository;
     private final ExecutorService executor;
     private final MutableLiveData<State> state = new MutableLiveData<>();
+    // Numero de cada publish, tomado al empezar; solo se publica el ultimo tomado (como la
+    // generacion de DeviceCalendarRepository): uno viejo que termina tarde no pisa a uno nuevo.
+    private final AtomicLong publishSeq = new AtomicLong();
+    private final Object postLock = new Object();
+    private long lastPosted;
     // Solo se escribe desde el hilo principal (resultado de la peticion de permiso).
     private volatile boolean deniedForGood;
     // Ultimo permiso visto: pasar de no concedido a concedido (tambien desde los ajustes del sistema)
@@ -73,7 +79,27 @@ public class DeviceCalendarsViewModel extends ViewModel {
         executor.execute(this::publish);
     }
 
+    /**
+     * Una peticion que vuelve antes de esto no ha podido mostrar un dialogo (el sistema la rechaza
+     * de golpe cuando ya no pregunta); una persona tarda mas en contestar.
+     */
+    static final long IMMEDIATE_MS = 250;
+
+    /**
+     * Denegado para siempre solo cuando el sistema ya no mostraria el dialogo: no concedido y la
+     * explicacion (shouldShowRequestPermissionRationale) era true antes de pedir y false despues, o
+     * la peticion volvio de golpe sin dialogo (marca user-fixed). Un primer dialogo cerrado con
+     * atras o tocando fuera (rationale false antes y despues, tras un rato) no es permanente.
+     */
+    public static boolean isPermanentDenial(boolean granted, boolean rationaleBefore,
+                                            boolean rationaleAfter, long elapsedMs) {
+        if (granted) return false;
+        if (rationaleBefore && !rationaleAfter) return true;
+        return elapsedMs < IMMEDIATE_MS;
+    }
+
     private void publish() {
+        long seq = publishSeq.incrementAndGet();
         boolean granted = source.hasPermission();
         if (granted && !wasGranted) repository.refresh();
         wasGranted = granted;
@@ -88,7 +114,12 @@ public class DeviceCalendarsViewModel extends ViewModel {
             }
         }
         boolean invite = !granted && !prefs.isInviteDismissed();
-        state.postValue(new State(granted, !granted && deniedForGood, rows, invite));
+        State snapshot = new State(granted, !granted && deniedForGood, rows, invite);
+        synchronized (postLock) {
+            if (seq <= lastPosted) return;
+            lastPosted = seq;
+            state.postValue(snapshot);
+        }
     }
 
     /** Resultado de la peticion de READ_CALENDAR; `permanent` = el sistema ya no vuelve a preguntar. */

@@ -1,4 +1,4 @@
-package com.example.bbettercalendar.debug;
+package com.example.bbettercalendar.debug.limits;
 
 import com.example.bbettercalendar.limits.LimitClocks;
 import com.example.bbettercalendar.limits.LimitSpec;

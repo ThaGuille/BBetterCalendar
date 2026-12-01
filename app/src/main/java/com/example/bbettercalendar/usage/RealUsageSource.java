@@ -1,5 +1,9 @@
 package com.example.bbettercalendar.usage;
 
+import com.example.bbettercalendar.limits.LimitClocks;
+
+import java.time.Instant;
+import java.time.ZoneId;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
@@ -17,6 +21,21 @@ public final class RealUsageSource implements UsageSource {
     /** Consulta cara al sistema: milisegundos en primer plano por paquete en [begin, end). */
     public interface Query {
         Map<String, Long> foregroundMillis(long begin, long end);
+
+        /**
+         * Igual, pero recorriendo los eventos desde walkFrom (<= begin) y recortando a
+         * [begin, end): asi cuenta la sesion abierta antes de begin. Por defecto ignora walkFrom.
+         */
+        default Map<String, Long> foregroundMillis(long walkFrom, long begin, long end) {
+            return foregroundMillis(begin, end);
+        }
+    }
+
+    /** Inicio del dia local anterior al instante dado (si es medianoche, el del dia anterior). */
+    private static long walkStart(long fromMillis) {
+        ZoneId zone = LimitClocks.current().zone();
+        return Instant.ofEpochMilli(fromMillis - 1).atZone(zone).toLocalDate()
+                .atStartOfDay(zone).toInstant().toEpochMilli();
     }
 
     private final Query query;
@@ -38,7 +57,7 @@ public final class RealUsageSource implements UsageSource {
         Map<String, Long> out = new HashMap<>();
         if (scopes.isEmpty()) return out;
         Map<String, Long> perPackage = toMillis > fromMillis
-                ? query.foregroundMillis(fromMillis, toMillis) : null;
+                ? query.foregroundMillis(walkStart(fromMillis), fromMillis, toMillis) : null;
         Set<String> skip = null;
         for (String scope : scopes) {
             long sum = 0L;

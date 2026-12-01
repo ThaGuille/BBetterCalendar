@@ -40,8 +40,15 @@ public final class UsageStatsRepository {
     // Milisegundos en primer plano por paquete dentro de [begin, end). Excluye nuestro propio
     // paquete. Mapa vacío si no hay acceso/eventos.
     public Map<String, Long> foregroundMillis(long begin, long end) {
+        return foregroundMillis(begin, begin, end);
+    }
+
+    // Igual, pero el flujo de eventos se recorre desde walkFrom (<= begin) para no perder el
+    // intervalo cuyo primer plano empezo antes de begin; el resultado se recorta a [begin, end).
+    public Map<String, Long> foregroundMillis(long walkFrom, long begin, long end) {
         final Map<String, Long> totals = new HashMap<>();
-        walkIntervals(begin, end, (pkg, start, stop) -> addInterval(totals, pkg, start, stop, begin, end));
+        walkIntervals(Math.min(walkFrom, begin), end,
+                (pkg, start, stop) -> addInterval(totals, pkg, start, stop, begin, end));
         totals.remove(ownPackage);
         return totals;
     }

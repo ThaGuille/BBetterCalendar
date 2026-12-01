@@ -140,6 +140,59 @@ public class UsageSourceTest {
         assertEquals(0L, evaluator.evaluate(outside, src.forScope("a")).limits().get(0).usedMillis());
     }
 
+    /** Como el sistema: solo entrega los eventos desde el inicio del recorrido; recorta a [begin, end). */
+    private static final class SystemLikeQuery implements RealUsageSource.Query {
+        final List<ForegroundIntervals.Event> events;
+        final long now;
+        int calls;
+
+        SystemLikeQuery(long now, ForegroundIntervals.Event... events) {
+            this.now = now;
+            this.events = Arrays.asList(events);
+        }
+
+        @Override
+        public Map<String, Long> foregroundMillis(long begin, long end) {
+            return foregroundMillis(begin, begin, end);
+        }
+
+        @Override
+        public Map<String, Long> foregroundMillis(long walkFrom, long begin, long end) {
+            calls++;
+            List<ForegroundIntervals.Event> seen = new java.util.ArrayList<>();
+            for (ForegroundIntervals.Event e : events) {
+                if (e.time >= walkFrom && e.time < end) seen.add(e);
+            }
+            return ForegroundIntervals.totals(seen, begin, end, now);
+        }
+    }
+
+    @Test
+    public void sesionAbiertaAntesDelTramo() {
+        LimitClocks.override(fixed(at(10, 30)));
+        // abierta a las 09:50 y aun delante a las 10:30: en el tramo 10:00-11:00 lleva 30 min
+        SystemLikeQuery q = new SystemLikeQuery(at(10, 30), fg("a", at(9, 50)));
+        RealUsageSource src = new RealUsageSource(q, Collections::emptySet);
+        assertEquals(30 * MIN, src.foregroundMillis("a", at(10, 0), at(11, 0)));
+        assertEquals(1, q.calls);
+    }
+
+    @Test
+    public void sesionAbiertaAntesDelTramoMovil() {
+        LimitClocks.override(fixed(at(10, 30)));
+        SystemLikeQuery q = new SystemLikeQuery(at(10, 30),
+                fg("a", at(9, 50)), bg("a", at(10, 10)),
+                fg("launcher", at(10, 10)), bg("launcher", at(10, 15)),
+                fg("b", at(10, 15)));
+        RealUsageSource src = new RealUsageSource(q, () -> set("launcher"));
+        Map<String, Long> m = src.foregroundMillis(Arrays.asList("a", UsageSource.PHONE),
+                at(10, 0), at(11, 0));
+        assertEquals(10 * MIN, (long) m.get("a"));
+        // movil: a 10 min + b 15 min, sin el launcher
+        assertEquals(25 * MIN, (long) m.get(UsageSource.PHONE));
+        assertEquals(1, q.calls);
+    }
+
     @Test
     public void unaSolaConsulta() {
         FakeQuery q = new FakeQuery(at(16, 50), fg("a", at(16, 0)), bg("a", at(16, 10)),

@@ -1,0 +1,862 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bloqueo por tramos</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap">
+<style>
+/* Layout: columna de lectura; cada bloque de diseño es una fila de maquetas a tamaño real, con sus notas al lado. */
+:root {
+  color-scheme: dark;
+  --bg: #0b1512; --panel: #111f1b; --line: #24382f; --fg: #d6e6df; --muted: #9fb0a7;
+  --accent: #9bd3b5; --accent-ink: #0e4832; --mark: #8fa8d8; --warn: #e8796b;
+  --font-display: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+  --font-body: Inter, "Segoe UI", system-ui, sans-serif;
+  /* Paleta real de la app (palette.xml). Las maquetas no cambian con el tema. */
+  --a-bg: #081612; --a-low: #101e1a; --a-card: #14221e; --a-raised: #1f2d28; --a-high: #293833; --a-outline: #2e453b;
+  --a-pill: #2c4c47; --a-sage: #7fb69a; --a-sage-b: #9bd3b5; --a-sage-d: #5b9377; --a-on-sage: #0e4832;
+  --a-fg: #d6e6df; --a-muted: #c0c9c2; --a-grey: #8a938c; --a-amber: #e5a93c; --a-honey: #fabc4a;
+  --a-ember: #e8796b; --a-dusk: #8fa8d8; --a-seafoam: #abcec7;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) { color-scheme: light; --bg: #f1f5f2; --panel: #ffffff; --line: #d3ddd7; --fg: #12201b; --muted: #55655d; --accent: #2f6b52; --accent-ink: #ffffff; --mark: #3f5fa6; --warn: #b3402f; }
+}
+:root[data-theme="light"] { color-scheme: light; --bg: #f1f5f2; --panel: #ffffff; --line: #d3ddd7; --fg: #12201b; --muted: #55655d; --accent: #2f6b52; --accent-ink: #ffffff; --mark: #3f5fa6; --warn: #b3402f; }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.55; }
+.wrap { max-width: 1120px; margin: 0 auto; padding-block: 40px 72px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 60px; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; line-height: 1.15; }
+h1 { font-size: clamp(30px, 5vw, 44px); font-weight: 700; letter-spacing: -0.01em; }
+h2 { font-size: 24px; font-weight: 600; }
+h3 { font-size: 16px; font-weight: 600; }
+p { margin: 0; max-width: 68ch; }
+a { color: var(--accent); }
+code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 0.9em; color: var(--muted); }
+.lede { font-size: 17px; color: var(--muted); }
+.eyebrow { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); font-weight: 600; }
+.wrap > section { display: flex; flex-direction: column; gap: 22px; }
+.head { display: flex; flex-direction: column; gap: 8px; }
+.muted { color: var(--muted); }
+.tag { font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; padding: 2px 8px; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+
+.status { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px 40px; }
+.pg-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; }
+.pg-list li { padding: 9px 0; border-bottom: 1px solid var(--line); }
+.pg-list li b { font-weight: 600; }
+.pg-list li span { color: var(--muted); }
+
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px 24px; align-items: start; }
+.states { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 32px; }
+.state { display: flex; gap: 18px; align-items: center; min-width: 0; }
+.state .frame { margin: 0; flex: 0 1 320px; min-width: 0; }
+.state p { flex: 1 1 150px; font-size: 14px; color: var(--muted); }
+.opt { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.opt-title { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-height: 26px; }
+.opt > p { font-size: 14px; color: var(--muted); }
+
+.tbl { overflow-x: auto; }
+.tbl table { border-collapse: collapse; width: 100%; min-width: 640px; font-size: 14px; }
+.tbl th { text-align: left; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line); }
+.tbl td { padding: 11px 16px 11px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.tbl td:first-child { font-weight: 600; white-space: nowrap; }
+.tbl td.dim { color: var(--muted); }
+
+.decisions { margin: 0; padding: 0; list-style: none; counter-reset: d; display: flex; flex-direction: column; }
+.decisions li { counter-increment: d; display: grid; grid-template-columns: 34px 1fr; gap: 4px 8px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.decisions li::before { content: counter(d); font-family: var(--font-display); font-size: 20px; font-weight: 600; color: var(--muted); grid-row: span 2; }
+.decisions b { font-weight: 600; }
+.decisions .r { color: var(--muted); font-size: 14px; }
+.decisions .r strong { color: var(--accent); font-weight: 600; }
+.src li { font-size: 14px; }
+.src .tag { margin-left: 6px; }
+
+/* ===== Maqueta de móvil (estilo real de la app) ===== */
+.phone, .frame { width: 100%; max-width: 320px; margin: 0 auto; border: 1px solid var(--a-outline); background: var(--a-bg); color: var(--a-fg);
+  display: flex; flex-direction: column; font-family: var(--font-display); font-size: 12px; line-height: 1.35; position: relative;
+  box-shadow: 0 18px 40px -22px rgba(0,0,0,.55); font-variant-numeric: tabular-nums; }
+.phone { border-radius: 32px; overflow: hidden; }
+.frame { border-radius: 26px; padding: 12px; gap: 10px; }
+.phone.fix { height: 660px; }
+.phone.mini { height: 372px; }
+.sbar { height: 28px; flex: none; padding: 0 18px; display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--a-grey); }
+.sbar .sys { display: flex; gap: 5px; align-items: center; }
+.body { flex: 1; min-height: 0; padding: 4px 14px 14px; display: flex; flex-direction: column; gap: 10px; }
+.top { display: flex; align-items: center; gap: 8px; min-height: 36px; }
+.top .t { font-size: 21px; font-weight: 700; flex: 1; }
+svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+svg.i.s { width: 14px; height: 14px; }
+svg.i.xs { width: 12px; height: 12px; }
+.card { background: var(--a-card); border: 1px solid rgba(214,230,223,.05); border-radius: 22px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.card.scope { border-color: var(--a-sage-d); background: linear-gradient(180deg, #1a2d27, #14221e 60%); }
+.card.flush { padding: 4px 14px; gap: 0; }
+.card.soon { background: none; border: 1px dashed var(--a-outline); padding: 10px 12px; }
+.rw { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.gr { flex: 1; min-width: 0; }
+.ttl { font-weight: 600; font-size: 13px; }
+.cap { color: var(--a-muted); font-size: 11px; }
+.cap.dim { color: var(--a-grey); }
+.red, .cap.red { color: var(--a-ember); }
+.val { color: var(--a-muted); font-size: 11.5px; white-space: nowrap; }
+.lnk { color: var(--a-sage-b); font-weight: 600; font-size: 12px; background: none; border: 0; padding: 0; font-family: inherit; cursor: pointer; }
+.lnk.del { color: var(--a-ember); }
+.sech { display: flex; justify-content: space-between; align-items: baseline; font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--a-grey); font-weight: 600; padding: 8px 4px 0; }
+.sech .act { text-transform: none; letter-spacing: 0; font-size: 12px; color: var(--a-sage-b); }
+.hair { height: 1px; background: rgba(192,201,194,.12); }
+.app { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; font-weight: 700; font-size: 12px; color: var(--a-bg); flex: none; }
+.app.sm { width: 22px; height: 22px; border-radius: 7px; font-size: 10px; }
+.a-ig { background: var(--a-dusk); } .a-tt { background: var(--a-ember); } .a-yt { background: var(--a-honey); } .a-g { background: var(--a-sage-d); } .a-x { background: var(--a-seafoam); } .a-n { background: var(--a-muted); }
+.tile { width: 30px; height: 30px; border-radius: 9px; background: var(--a-raised); display: grid; place-items: center; color: var(--a-fg); flex: none; }
+.tile.sage { color: var(--a-sage-b); } .tile.amber { color: var(--a-amber); } .tile.off { color: var(--a-grey); }
+.sw { width: 38px; height: 22px; border-radius: 11px; background: var(--a-sage); position: relative; flex: none; }
+.sw::after { content: ""; position: absolute; right: 3px; top: 3px; width: 16px; height: 16px; border-radius: 8px; background: var(--a-on-sage); }
+.sw.off { background: var(--a-high); }
+.sw.off::after { right: auto; left: 3px; background: var(--a-grey); }
+.btn { height: 42px; border-radius: 21px; background: var(--a-sage); color: var(--a-on-sage); font-weight: 600; font-size: 13px; display: flex; align-items: center; justify-content: center; gap: 6px; flex: none; }
+.btn.ghost { background: none; border: 1px solid var(--a-outline); color: var(--a-sage-b); }
+.btn.amber { background: var(--a-amber); color: var(--a-bg); }
+.btn.sm { height: 30px; padding: 0 14px; font-size: 12px; }
+.btn.tone { background: var(--a-pill); color: var(--a-fg); }
+.stat { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.stat .n { font-size: 16px; font-weight: 700; line-height: 1.1; white-space: nowrap; }
+.stat .n small { font-size: 11.5px; font-weight: 600; margin: 0 3px 0 2px; }
+.cols { display: flex; gap: 8px; }
+.cols > * { flex: 1; min-width: 0; }
+.cols.div > * + * { border-left: 1px solid rgba(192,201,194,.12); padding-left: 10px; }
+.inset { background: var(--a-raised); border-radius: 14px; padding: 4px 12px; }
+/* selector segmentado de Progreso */
+.seg { display: flex; background: var(--a-bg); border-radius: 99px; padding: 4px; }
+.seg button { flex: 1; font: inherit; font-size: 12px; font-weight: 600; color: var(--a-muted); background: none; border: 0; border-radius: 99px; padding: 7px 2px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--a-sage); color: var(--a-on-sage); }
+/* menos y más */
+.stp { display: flex; align-items: center; gap: 4px; }
+.stp button { width: 26px; height: 26px; border-radius: 13px; border: 0; background: var(--a-high); color: var(--a-sage-b); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; display: grid; place-items: center; flex: none; }
+.stp .v { min-width: 56px; text-align: center; font-size: 16px; font-weight: 700; white-space: nowrap; }
+.stp .v small { font-size: 11px; font-weight: 600; color: var(--a-muted); margin-left: 3px; }
+button:focus-visible { outline: 2px solid var(--a-honey); outline-offset: 2px; }
+/* fila de ajustes */
+.rowi { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 0; }
+.ed .rowi { min-height: 38px; padding: 5px 0; }
+.rowi + .rowi { border-top: 1px solid rgba(192,201,194,.12); }
+/* botón con forma de campo */
+.field { display: flex; align-items: center; gap: 6px; background: var(--a-raised); border-radius: 12px; padding: 7px 10px; border: 0; color: inherit; font: inherit; width: 100%; cursor: pointer; text-align: left; min-width: 0; }
+.field .stat { flex: 1; }
+.field .cap { font-size: 10px; white-space: nowrap; }
+.field .ttl { font-size: 12.5px; }
+.field svg { color: var(--a-sage-b); }
+/* límites: un texto y una barra por cada uno */
+.lims { display: flex; flex-direction: column; gap: 9px; }
+.lim { display: flex; flex-direction: column; gap: 5px; }
+.lt { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.lr { color: var(--a-muted); font-size: 11px; }
+.lv { font-weight: 700; font-size: 12px; white-space: nowrap; display: flex; align-items: center; gap: 4px; }
+.lv small { font-weight: 500; font-size: 10.5px; color: var(--a-grey); }
+.lbar { height: 6px; border-radius: 3px; background: var(--a-raised); overflow: hidden; }
+.lbar i { display: block; height: 100%; border-radius: 6px; background: var(--a-sage); transition: width .18s; }
+.lbar.out i { background: var(--a-ember); }
+.lims.hero { gap: 12px; }
+.lims.hero .lim { gap: 6px; }
+.lims.hero .lr { font-size: 13px; color: var(--a-fg); font-weight: 600; }
+.lims.hero .lv { font-size: 15px; }
+.lims.hero .lv small { font-size: 11px; }
+.lims.hero .lbar { height: 10px; border-radius: 5px; background: var(--a-high); }
+.lims.off .lr, .lims.off .lv { color: var(--a-grey); }
+.lims.off .lbar i { background: var(--a-grey); opacity: .6; }
+.notif .lbar, .widget .lbar { background: var(--a-high); }
+/* fila de app */
+.arow { display: flex; gap: 10px; align-items: flex-start; }
+.acol { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
+.acol > .rw { min-height: 30px; }
+.pause { font-size: 10.5px; font-weight: 600; color: var(--a-ember); margin-left: 6px; }
+/* edición en la propia tarjeta */
+.edit { display: flex; flex-direction: column; gap: 8px; }
+.edit[hidden] { display: none; }
+.ed { display: flex; flex-direction: column; gap: 8px; }
+.ed .lh { padding: 8px 0 0; }
+.ed .inset { padding: 4px 10px; }
+.ed .rowi .ttl, .lr { white-space: nowrap; }
+.addl { background: none; border: 1px dashed var(--a-outline); border-radius: 12px; color: var(--a-sage-b); font: inherit; font-weight: 600; font-size: 12px; padding: 8px; cursor: pointer; width: 100%; }
+.note { font-size: 10.5px; color: var(--a-honey); }
+/* nav */
+.nav { height: 60px; flex: none; background: var(--a-low); border-top: 1px solid var(--a-raised); display: flex; }
+.nav div { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 9.5px; color: var(--a-grey); }
+.nav div span { width: 44px; height: 24px; border-radius: 12px; display: grid; place-items: center; }
+.nav div.on { color: var(--a-fg); font-weight: 600; } .nav div.on span { background: var(--a-pill); }
+/* hoja inferior */
+.dimmed { opacity: .38; pointer-events: none; }
+.scrim { position: absolute; inset: 0; background: rgba(8,22,18,.55); }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; max-height: calc(100% - 44px); overflow-y: auto; background: var(--a-card); border-radius: 26px 26px 0 0; padding: 8px 14px 16px; display: flex; flex-direction: column; gap: 10px; border-top: 1px solid rgba(214,230,223,.1); box-shadow: 0 -12px 30px rgba(0,0,0,.45); }
+.sheet.tall { top: 44px; }
+.grab { width: 36px; height: 4px; border-radius: 2px; background: var(--a-outline); align-self: center; flex: none; }
+.pick { display: flex; gap: 4px; justify-content: space-between; }
+.pk { background: none; border: 0; padding: 4px 2px; color: var(--a-muted); font: inherit; font-size: 9.5px; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; min-width: 0; flex: 1; border-radius: 10px; }
+.pk .app { width: 36px; height: 36px; border-radius: 11px; font-size: 13px; position: relative; outline: 2px solid transparent; outline-offset: 2px; }
+.pk[aria-pressed="true"] { color: var(--a-fg); font-weight: 600; }
+.pk[aria-pressed="true"] .app { outline-color: var(--a-sage-b); }
+.pk[aria-pressed="true"] .app::after { content: "✓"; position: absolute; right: -6px; bottom: -6px; width: 15px; height: 15px; border-radius: 8px; background: var(--a-sage-b); color: var(--a-on-sage); font-size: 9px; display: grid; place-items: center; border: 2px solid var(--a-card); }
+.pk .more { background: var(--a-raised); color: var(--a-fg); }
+.days { display: flex; gap: 4px; }
+.days button { width: 24px; height: 24px; border-radius: 12px; border: 0; background: var(--a-high); color: var(--a-muted); font: inherit; font-size: 10px; font-weight: 600; cursor: pointer; padding: 0; }
+.days button[aria-pressed="true"] { background: var(--a-sage); color: var(--a-on-sage); }
+/* portada */
+.cover { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 0 22px 18px; text-align: center; }
+.lockc { width: 104px; height: 104px; border-radius: 52px; border: 3px solid var(--a-sage-d); display: grid; place-items: center; color: var(--a-sage-b); background: radial-gradient(circle, rgba(127,182,154,.16), rgba(127,182,154,0) 70%); }
+.cover .big { font-size: 20px; font-weight: 700; }
+.cover .when { font-size: 15px; color: var(--a-sage-b); font-weight: 600; }
+/* fuera de la app */
+.feed { flex: 1; padding: 6px 14px; display: flex; flex-direction: column; gap: 10px; position: relative; }
+.feed .ph { background: var(--a-card); border-radius: 12px; }
+.notif { background: var(--a-raised); border-radius: 18px; padding: 12px 14px; display: flex; flex-direction: column; gap: 7px; }
+.sico { min-width: 15px; height: 15px; border-radius: 4px; border: 1.5px solid var(--a-muted); color: var(--a-muted); font-size: 9px; font-weight: 700; display: grid; place-items: center; padding: 0 2px; }
+.sico.plain { border: 0; }
+.wgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; padding: 10px 16px; }
+.wgrid .ic { aspect-ratio: 1; border-radius: 14px; background: var(--a-raised); }
+.widget { background: var(--a-card); border: 1px solid var(--a-outline); border-radius: 20px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.widget.w2 { grid-column: span 2; }
+.widget.w4 { grid-column: span 4; gap: 8px; }
+
+@media (max-width: 880px) { .grid3, .states { grid-template-columns: 1fr; } .wrap { gap: 46px; } .state { flex-direction: column; align-items: stretch; } .state .frame { margin: 0 auto; flex: none; } .state p { flex: none; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body style="margin:0">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7"/><path d="M12 13.5V10M10 3.5h4"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 18l5-6 4 3 7-9"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7.5a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9.5" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="9" r="3.2"/><path d="M3 19c.6-3.2 3-5 6-5s5.400 1.800 6 5M16 6.200a3 3 0 0 1 0 5.600M18 14.500c1.700.700 2.700 2.200 3 4.500"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.500 2"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M3 9.500a13 13 0 0 1 18 0M6.500 13a8 8 0 0 1 11 0M10 16.500a3 3 0 0 1 4 0"/></symbol>
+  <symbol id="i-batt" viewBox="0 0 24 24"><rect x="3" y="8" width="16" height="9" rx="2"/><path d="M21.500 11v3"/></symbol>
+</defs></svg>
+
+<div class="wrap">
+
+  <header class="head">
+    <span class="eyebrow">BBetter · nueva función · diseño final</span>
+    <h1>Bloqueo por tramos</h1>
+    <p class="lede">La referencia para el plan y la implementación. Una pestaña, hasta dos límites por regla, y casi todo se cambia sin salir de ella.</p>
+  </header>
+
+  <section>
+    <div class="status">
+      <div>
+        <h3>Qué cambia en esta versión</h3>
+        <ul class="pg-list">
+          <li><b>Dos límites como máximo por regla.</b> <span>Por ejemplo 30 min cada hora y 3 h al día.</span></li>
+          <li><b>La notificación fija viene encendida.</b></li>
+          <li><b>Botones de menos y más, más pequeños.</b></li>
+          <li><b>La portada del móvil entero</b> <span>ya no lleva «Todo el móvil» arriba.</span></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Decidido</h3>
+        <ul class="pg-list">
+          <li><b>Quinta pestaña «Bloqueo»,</b> <span>y Progreso se queda sin nada de bloqueo.</span></li>
+          <li><b>Dos ámbitos:</b> <span>todo el móvil arriba, en su tarjeta; las apps debajo, en lista.</span></li>
+          <li><b>Barra que se llena</b> <span>para el tramo en curso. Sin historial.</span></li>
+          <li><b>Sin pantalla de editor:</b> <span>la fila se abre; crear y lo avanzado, en una hoja.</span></li>
+          <li><b>Minutos y horas con botones de menos y más,</b> <span>de momento.</span></li>
+          <li><b>«Llevas», no «te quedan»,</b> <span>salvo en los últimos 5 minutos.</span></li>
+          <li><b>Portada con candado,</b> <span>tres cifras y botón de pomodoro.</span></li>
+          <li><b>Fuera de la app:</b> <span>notificación fija con número, y widget. La burbuja, más adelante.</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="s-screen">
+    <div class="head">
+      <h2>La pestaña Bloqueo</h2>
+      <p class="muted">Son las 16:42. Toca «Editar» en la primera maqueta: los límites se cambian, se añaden y se quitan dentro de la tarjeta.</p>
+    </div>
+    <div class="grid3">
+
+      <div class="opt">
+        <div class="opt-title"><h3>Con reglas puestas</h3></div>
+        <div class="phone" id="m-tab">
+          <div class="sbar"><span class="sys">16:42 <span class="sico" data-b="num"></span></span><span class="sys"><svg class="i s"><use href="#i-wifi"/></svg><svg class="i s"><use href="#i-batt"/></svg></span></div>
+          <div class="body">
+            <div class="top"><span class="t">Bloqueo</span></div>
+            <div class="sech"><span>Todo el móvil</span></div>
+            <div class="card scope">
+              <div class="rw"><span class="tile sage"><svg class="i"><use href="#i-phone"/></svg></span>
+                <div class="gr"><div class="ttl">Todo el móvil</div><div class="cap">Todas las apps cuentan juntas</div></div><span class="sw"></span></div>
+              <div data-lines="ph" data-size="hero"></div>
+              <div class="edit" data-open="ph" hidden>
+                <div class="hair"></div>
+                <div data-ed="ph" data-ctx="a"></div>
+                <div class="rw"><span class="lnk gr">Más opciones</span><span class="cap dim">Se guarda solo</span></div>
+              </div>
+              <div class="cols">
+                <div class="field"><div class="stat"><span class="cap">Siempre permitidas</span><span class="ttl">4 apps</span></div><svg class="i s" style="color:var(--a-grey)"><use href="#i-chev"/></svg></div>
+                <button type="button" class="field" id="ph-edit" data-a="open:ph" aria-expanded="false"><div class="stat"><span class="cap">Límites</span><span class="ttl" data-b="ph.edit"></span></div><svg class="i s"><use href="#i-pen"/></svg></button>
+              </div>
+            </div>
+            <div class="sech"><span>Por app</span><span class="act">+ Añadir</span></div>
+            <div class="card">
+              <div class="arow"><span class="app a-ig">I</span><div class="acol">
+                <div class="rw"><span class="ttl gr">Instagram<span data-state="ig"></span></span><svg class="i s" style="color:var(--a-grey)"><use href="#i-down"/></svg></div>
+                <div data-lines="ig"></div></div></div>
+              <div class="hair"></div>
+              <div class="arow"><span class="app a-tt">T</span><div class="acol">
+                <div class="rw"><span class="ttl gr">TikTok<span class="pause">En pausa</span></span><svg class="i s" style="color:var(--a-grey)"><use href="#i-down"/></svg></div>
+                <div data-lines data-lim="20:1" data-use="20,52"></div></div></div>
+              <div class="hair"></div>
+              <div class="arow"><span class="app a-yt">Y</span><div class="acol">
+                <div class="rw"><span class="ttl gr">YouTube</span><svg class="i s" style="color:var(--a-grey)"><use href="#i-down"/></svg></div>
+                <div data-lines data-lim="60:24" data-use="6,21"></div></div></div>
+            </div>
+            <div class="sech"><span>Más</span></div>
+            <div class="card flush">
+              <div class="rowi"><span class="tile amber"><svg class="i"><use href="#i-shield"/></svg></span><div class="gr"><div class="ttl">Escudo de enfoque</div><div class="cap">Bloquea todo durante un pomodoro</div></div><span class="sw"></span></div>
+              <div class="rowi"><span class="tile"><svg class="i"><use href="#i-bell"/></svg></span><div class="gr"><div class="ttl">Uso en la barra de arriba</div><div class="cap">Notificación fija con los minutos</div></div><span class="sw"></span></div>
+            </div>
+            <div class="cols">
+              <div class="card soon"><div class="rw"><svg class="i" style="color:var(--a-grey)"><use href="#i-grid"/></svg><div class="gr"><div class="ttl">Plantillas</div><div class="cap dim">Pronto</div></div></div></div>
+              <div class="card soon"><div class="rw"><svg class="i" style="color:var(--a-grey)"><use href="#i-users"/></svg><div class="gr"><div class="ttl">Con amigos</div><div class="cap dim">Pronto</div></div></div></div>
+            </div>
+          </div>
+          <div class="nav" data-nav="4"></div>
+        </div>
+      </div>
+
+      <div class="opt">
+        <div class="opt-title"><h3>El primer día</h3></div>
+        <div class="phone" id="m-first">
+          <div class="sbar"><span>16:42</span><span class="sys"><svg class="i s"><use href="#i-wifi"/></svg><svg class="i s"><use href="#i-batt"/></svg></span></div>
+          <div class="body">
+            <div class="top"><span class="t">Bloqueo</span></div>
+            <div class="sech"><span>Todo el móvil</span></div>
+            <div class="card">
+              <div class="rw"><span class="tile off"><svg class="i"><use href="#i-phone"/></svg></span>
+                <div class="gr"><div class="ttl">Todo el móvil</div><div class="cap">Apagado</div></div><span class="sw off"></span></div>
+              <div data-lines data-lim="30:1" data-use="18,134" data-size="hero" data-off></div>
+              <div class="cap dim">Así contaría ahora mismo. Hoy llevas 2 h 14 m.</div>
+              <div class="cols">
+                <div class="field"><div class="stat"><span class="cap">Siempre permitidas</span><span class="ttl">4 apps</span></div><svg class="i s" style="color:var(--a-grey)"><use href="#i-chev"/></svg></div>
+                <div class="field"><div class="stat"><span class="cap">Límites</span><span class="ttl">Editar</span></div><svg class="i s"><use href="#i-pen"/></svg></div>
+              </div>
+            </div>
+            <div class="sech"><span>Por app</span><span class="act">+ Añadir</span></div>
+            <div class="card">
+              <div class="cap">Lo que más has usado hoy</div>
+              <div class="rw"><span class="app a-ig">I</span><div class="gr"><div class="ttl">Instagram</div><div class="cap">Hoy 1 h 12 m</div></div><span class="btn sm tone">Limitar</span></div>
+              <div class="hair"></div>
+              <div class="rw"><span class="app a-tt">T</span><div class="gr"><div class="ttl">TikTok</div><div class="cap">Hoy 52 min</div></div><span class="btn sm tone">Limitar</span></div>
+              <div class="hair"></div>
+              <div class="rw"><span class="app a-yt">Y</span><div class="gr"><div class="ttl">YouTube</div><div class="cap">Hoy 21 min</div></div><span class="btn sm tone">Limitar</span></div>
+            </div>
+            <div class="sech"><span>Más</span></div>
+            <div class="card flush">
+              <div class="rowi"><span class="tile amber"><svg class="i"><use href="#i-shield"/></svg></span><div class="gr"><div class="ttl">Escudo de enfoque</div><div class="cap">Bloquea todo durante un pomodoro</div></div><span class="sw"></span></div>
+              <div class="rowi"><span class="tile"><svg class="i"><use href="#i-bell"/></svg></span><div class="gr"><div class="ttl">Uso en la barra de arriba</div><div class="cap">Notificación fija con los minutos</div></div><span class="sw"></span></div>
+            </div>
+          </div>
+          <div class="nav" data-nav="4"></div>
+        </div>
+      </div>
+
+      <div class="opt">
+        <h3>Cómo se lee</h3>
+        <ul class="pg-list">
+          <li><b>Un límite, una línea:</b> <span>a la izquierda la regla, a la derecha lo que llevas, debajo la barra.</span></li>
+          <li><b>Dos límites se apilan,</b> <span>el del tramo corto encima. Vale igual para el móvil que para una app.</span></li>
+          <li><b>El móvil entero</b> <span>es la única tarjeta con borde verde e interruptor. Las apps son filas.</span></li>
+          <li><b>El primer día</b> <span>la tarjeta ya enseña 30 min cada hora, en gris, con lo que llevarías. Encenderla es un toque y se puede editar antes.</span></li>
+          <li><b>«Limitar»</b> <span>crea la regla de 20 min cada hora para esa app y abre la fila.</span></li>
+          <li><b>La flecha de cada fila</b> <span>la abre para editar.</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="head">
+      <h3>Los estados de una regla</h3>
+    </div>
+    <div class="states" id="m-states">
+      <div class="state">
+        <div class="frame"><div class="card"><div class="arow"><span class="app a-ig">I</span><div class="acol">
+          <div class="rw"><span class="ttl gr">Instagram</span></div>
+          <div data-lines data-lim="20:1" data-use="12,41"></div></div></div></div></div>
+        <p><b style="color:var(--fg)">Con margen.</b> Dice lo que llevas.</p>
+      </div>
+      <div class="state">
+        <div class="frame"><div class="card"><div class="arow"><span class="app a-ig">I</span><div class="acol">
+          <div class="rw"><span class="ttl gr">Instagram</span></div>
+          <div data-lines data-lim="20:1" data-use="16,45"></div></div></div></div></div>
+        <p><b style="color:var(--fg)">Últimos 5 minutos.</b> Pasa a «quedan», y salta el aviso.</p>
+      </div>
+      <div class="state">
+        <div class="frame"><div class="card"><div class="arow"><span class="app a-ig">I</span><div class="acol">
+          <div class="rw"><span class="ttl gr">Instagram<span class="pause">En pausa</span></span></div>
+          <div data-lines data-lim="20:1" data-use="20,49"></div></div></div></div></div>
+        <p><b style="color:var(--fg)">En pausa.</b> Candado y la hora a la que vuelve.</p>
+      </div>
+      <div class="state">
+        <div class="frame"><div class="card"><div class="arow"><span class="app a-ig">I</span><div class="acol">
+          <div class="rw"><span class="ttl gr">Instagram<span class="pause">En pausa</span></span></div>
+          <div data-lines data-lim="20:1;60:24" data-use="4,60"></div></div></div></div></div>
+        <p><b style="color:var(--fg)">Dos límites, el del día agotado.</b> Basta uno para pausar.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="s-why">
+    <div class="head">
+      <h2>Lo que llevas, no lo que te queda</h2>
+      <p class="muted">Nadie ha medido exactamente esto en un bloqueador de apps. Lo que hay es evidencia cercana, y apunta en una dirección.</p>
+    </div>
+    <div class="status">
+      <div>
+        <h3>Lo que dicen los estudios</h3>
+        <ul class="pg-list">
+          <li><b>Ver lo gastado cambia la conducta; ver lo bueno, no.</b> <span>En TimeAware (8 semanas, 24 personas) solo mejoró quien veía su tiempo en distracciones. También acabó más estresado.</span></li>
+          <li><b>Tu intuición del Pomodoro es correcta para metas.</b> <span>Cerca del final, mirar lo que falta empuja a terminar. Aquí terminar es gastar el tiempo, así que «te quedan 8 min» invita a usarlos. Esta última frase es mi lectura, no del estudio.</span></li>
+          <li><b>En una espera, la cuenta atrás frustra más</b> <span>que ver lo transcurrido, y no enseñar nada es lo peor (425 personas, 2026). Una espera con final conocido se lleva mejor.</span></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Cómo queda aplicado</h3>
+        <ul class="pg-list">
+          <li><b>Con margen:</b> <span>«llevas 12 min» y la barra se llena.</span></li>
+          <li><b>Últimos 5 minutos:</b> <span>«quedan 4 min». Ahí sí sirve, para cerrar lo que estés haciendo.</span></li>
+          <li><b>En pausa:</b> <span>la hora a la que vuelve, fija. Quito el «faltan 7 min» de la portada.</span></li>
+          <li><b>Una excepción:</b> <span>el número junto a la hora son minutos que quedan. Una cifra sola no se entiende de otra forma.</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="s-edit">
+    <div class="head">
+      <h2>Cambiar y crear reglas</h2>
+      <p class="muted">Tres pantallas, con hasta dos límites por regla. Los controles funcionan: prueba a añadir un límite o a quitarlo.</p>
+    </div>
+    <div class="grid3">
+
+      <div class="opt">
+        <div class="opt-title"><h3>1 · Cambiar: la fila se abre</h3></div>
+        <div class="phone" id="m-row-open">
+          <div class="sbar"><span>16:42</span><span class="sys"><svg class="i s"><use href="#i-wifi"/></svg><svg class="i s"><use href="#i-batt"/></svg></span></div>
+          <div class="body">
+            <div class="top"><span class="t">Bloqueo</span></div>
+            <div class="sech"><span>Por app</span><span class="act">+ Añadir</span></div>
+            <div class="card">
+              <div class="arow"><span class="app a-ig">I</span><div class="acol">
+                <div class="rw"><span class="ttl gr">Instagram<span data-state="ig"></span></span><svg class="i s" style="color:var(--a-sage-b);transform:rotate(180deg)"><use href="#i-down"/></svg></div>
+                <div data-lines="ig"></div></div></div>
+              <div class="edit">
+                <div data-ed="ig" data-ctx="b"></div>
+                <div class="rw"><span class="lnk gr">Más opciones</span><span class="lnk del">Quitar regla</span></div>
+              </div>
+              <div class="hair"></div>
+              <div class="arow"><span class="app a-tt">T</span><div class="acol">
+                <div class="rw"><span class="ttl gr">TikTok<span class="pause">En pausa</span></span><svg class="i s" style="color:var(--a-grey)"><use href="#i-down"/></svg></div>
+                <div data-lines data-lim="20:1" data-use="20,52"></div></div></div>
+            </div>
+          </div>
+          <div class="nav" data-nav="4"></div>
+        </div>
+        <p>Cada límite es un bloque con sus dos selectores. Se guarda solo. La tarjeta de «Todo el móvil» se edita igual.</p>
+      </div>
+
+      <div class="opt">
+        <div class="opt-title"><h3>2 · Crear: una hoja</h3></div>
+        <div class="phone fix" id="m-sheet">
+          <div class="sbar"><span>16:42</span><span class="sys"><svg class="i s"><use href="#i-wifi"/></svg><svg class="i s"><use href="#i-batt"/></svg></span></div>
+          <div class="body dimmed" data-bg></div>
+          <div class="scrim"></div>
+          <div class="sheet">
+            <span class="grab"></span>
+            <div class="rw"><span class="ttl gr" style="font-size:16px">Nueva regla</span><span class="btn sm">Guardar</span></div>
+            <div class="pick" role="group" aria-label="Apps">
+              <button type="button" class="pk" id="pk-ig" data-a="tog" aria-pressed="true"><span class="app a-ig">I</span>Instagram</button>
+              <button type="button" class="pk" id="pk-tt" data-a="tog" aria-pressed="true"><span class="app a-tt">T</span>TikTok</button>
+              <button type="button" class="pk" id="pk-yt" data-a="tog" aria-pressed="false"><span class="app a-yt">Y</span>YouTube</button>
+              <button type="button" class="pk" id="pk-x" data-a="tog" aria-pressed="false"><span class="app a-x">X</span>X</button>
+              <button type="button" class="pk" id="pk-more" aria-pressed="false"><span class="app more"><svg class="i s"><use href="#i-grid"/></svg></span>Todas</button>
+            </div>
+            <div class="seg" role="group" aria-label="Plantilla">
+              <button type="button" id="tpl-30" data-a="tpl:30" data-tpl="30">Suave</button>
+              <button type="button" id="tpl-20" data-a="tpl:20" data-tpl="20">Equilibrada</button>
+              <button type="button" id="tpl-10" data-a="tpl:10" data-tpl="10">Estricta</button>
+            </div>
+            <div data-ed="nw" data-ctx="c"></div>
+            <div class="rw" style="min-height:28px"><span class="lnk gr">Más opciones</span><span class="cap dim">Días, horario, aviso</span><svg class="i s" style="color:var(--a-grey)"><use href="#i-down"/></svg></div>
+          </div>
+        </div>
+        <p>«+ Añadir» sube esta hoja. Eliges apps y, si no tocas nada más, la plantilla marcada pone los números.</p>
+      </div>
+
+      <div class="opt">
+        <div class="opt-title"><h3>3 · Más opciones: la hoja, estirada</h3></div>
+        <div class="phone fix" id="m-sheet-more">
+          <div class="sbar"><span>16:42</span><span class="sys"><svg class="i s"><use href="#i-wifi"/></svg><svg class="i s"><use href="#i-batt"/></svg></span></div>
+          <div class="body dimmed" data-bg></div>
+          <div class="scrim"></div>
+          <div class="sheet tall">
+            <span class="grab"></span>
+            <div class="rw"><span class="ttl gr" style="font-size:16px">Nueva regla</span><span class="btn sm">Guardar</span></div>
+            <div class="rw"><span class="app sm a-ig">I</span><span class="app sm a-tt">T</span><span class="ttl gr">2 apps</span><span class="lnk">Cambiar</span></div>
+            <div data-ed="nw" data-ctx="d"></div>
+            <div class="sech" style="padding-top:2px"><span>Más opciones</span></div>
+            <div class="inset">
+              <div class="rowi"><svg class="i" style="color:var(--a-muted)"><use href="#i-cal"/></svg><div class="gr"><div class="ttl">Días</div></div>
+                <div class="days" role="group" aria-label="Días">
+                  <button type="button" id="dy-1" data-a="tog" aria-pressed="true">L</button><button type="button" id="dy-2" data-a="tog" aria-pressed="true">M</button><button type="button" id="dy-3" data-a="tog" aria-pressed="true">X</button><button type="button" id="dy-4" data-a="tog" aria-pressed="true">J</button><button type="button" id="dy-5" data-a="tog" aria-pressed="true">V</button><button type="button" id="dy-6" data-a="tog" aria-pressed="false">S</button><button type="button" id="dy-7" data-a="tog" aria-pressed="false">D</button>
+                </div></div>
+              <div class="rowi"><svg class="i" style="color:var(--a-muted)"><use href="#i-clock"/></svg><div class="gr"><div class="ttl">Horario</div></div><span class="val">Todo el día</span><svg class="i s" style="color:var(--a-grey)"><use href="#i-chev"/></svg></div>
+              <div class="rowi"><svg class="i" style="color:var(--a-muted)"><use href="#i-bell"/></svg><div class="gr"><div class="ttl">Avisar antes</div></div><span class="val">5 min</span><svg class="i s" style="color:var(--a-grey)"><use href="#i-chev"/></svg></div>
+            </div>
+            <div class="card soon" style="padding:2px 12px;gap:0">
+              <div class="rowi"><svg class="i" style="color:var(--a-grey)"><use href="#i-users"/></svg><div class="gr"><div class="ttl">Hacerlo con amigos</div></div><span class="val">Pronto</span></div>
+              <div class="rowi"><svg class="i" style="color:var(--a-grey)"><use href="#i-grid"/></svg><div class="gr"><div class="ttl">Guardar como plantilla</div></div><span class="val">Pronto</span></div>
+            </div>
+          </div>
+        </div>
+        <p>Días, horario y aviso valen para toda la regla, no para cada límite. Lo futuro será una fila más aquí.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="s-cover">
+    <div class="head">
+      <h2>La portada del candado</h2>
+      <p class="muted">Dice qué límite se ha agotado y a qué hora vuelve. Sin cuenta atrás.</p>
+    </div>
+    <div class="grid3">
+      <div class="opt">
+        <div class="opt-title"><h3>Una app</h3></div>
+        <div class="phone fix" id="m-cover-app">
+          <div class="sbar"><span>16:53</span><span class="sys"><svg class="i s"><use href="#i-wifi"/></svg><svg class="i s"><use href="#i-batt"/></svg></span></div>
+          <div class="cover">
+            <div class="rw"><span class="app a-ig">I</span><span class="ttl">Instagram</span></div>
+            <div class="lockc"><svg class="i" style="width:40px;height:40px"><use href="#i-lock"/></svg></div>
+            <div class="big">Tiempo agotado</div>
+            <div class="cap" style="font-size:13px">Has usado tus 20 min de esta hora</div>
+            <div class="when">Vuelve a las 17:00</div>
+            <div class="card" style="width:100%;text-align:left">
+              <div class="cols div">
+                <div class="stat"><span class="cap">Esta hora</span><span class="n">20<small>/ 20 m</small></span></div>
+                <div class="stat"><span class="cap">Hoy</span><span class="n">49<small>/ 60 m</small></span></div>
+                <div class="stat"><span class="cap">Bloqueos</span><span class="n">2</span></div>
+              </div>
+            </div>
+            <div class="btn amber" style="width:100%"><svg class="i"><use href="#i-timer"/></svg>Empezar un pomodoro</div>
+            <div class="btn ghost" style="width:100%">Cerrar</div>
+          </div>
+        </div>
+      </div>
+      <div class="opt">
+        <div class="opt-title"><h3>Todo el móvil</h3></div>
+        <div class="phone fix" id="m-cover-phone">
+          <div class="sbar"><span>16:53</span><span class="sys"><svg class="i s"><use href="#i-wifi"/></svg><svg class="i s"><use href="#i-batt"/></svg></span></div>
+          <div class="cover">
+            <div class="lockc"><svg class="i" style="width:40px;height:40px"><use href="#i-lock"/></svg></div>
+            <div class="big">Móvil en pausa</div>
+            <div class="cap" style="font-size:13px">Has usado tus 30 min de esta hora</div>
+            <div class="when">Vuelve a las 17:00</div>
+            <div class="card" style="width:100%;text-align:left">
+              <div class="cols div">
+                <div class="stat"><span class="cap">Esta hora</span><span class="n">30<small>/ 30 m</small></span></div>
+                <div class="stat"><span class="cap">Hoy</span><span class="n">2<small>h</small>26<small>/ 3 h</small></span></div>
+                <div class="stat"><span class="cap">Bloqueos</span><span class="n">3</span></div>
+              </div>
+            </div>
+            <div class="card" style="width:100%;text-align:left;gap:8px">
+              <span class="cap">Siguen abiertas</span>
+              <div class="rw"><span class="app a-g">T</span><span class="app a-x">M</span><span class="app a-n">S</span><span class="app a-ig">C</span></div>
+            </div>
+            <div class="btn amber" style="width:100%"><svg class="i"><use href="#i-timer"/></svg>Empezar un pomodoro</div>
+          </div>
+        </div>
+      </div>
+      <div class="opt">
+        <h3>Qué lleva</h3>
+        <ul class="pg-list">
+          <li><b>El candado,</b> <span>grande.</span></li>
+          <li><b>Qué límite ha saltado:</b> <span>«tus 20 min de esta hora» o «tu hora de hoy».</span></li>
+          <li><b>Cuándo vuelve:</b> <span>«a las 17:00», o «mañana» si es el límite del día.</span></li>
+          <li><b>Tres cifras:</b> <span>el tramo, el día (con su límite si lo hay) y las veces que has llegado al tope hoy.</span></li>
+          <li><b>«Empezar un pomodoro»,</b> <span>en ámbar como todo lo de enfoque.</span></li>
+          <li><b>En la del móvil entero</b> <span>no hay cabecera arriba: el título pasa a «Móvil en pausa» y aparecen las apps siempre permitidas, que se abren al tocarlas.</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="s-out">
+    <div class="head">
+      <h2>Ver el uso sin abrir BBetter</h2>
+      <p class="muted">La notificación y el widget pequeño enseñan el límite que esté más cerca de agotarse, sea del móvil o de una app.</p>
+    </div>
+    <div class="grid3">
+      <div class="opt">
+        <div class="opt-title"><h3>Notificación, con margen</h3></div>
+        <div class="phone mini" id="m-notif">
+          <div class="sbar"><span class="sys">16:50 <span class="sico">8</span></span><span class="sys"><svg class="i s"><use href="#i-wifi"/></svg><svg class="i s"><use href="#i-batt"/></svg></span></div>
+          <div class="feed">
+            <div class="notif">
+              <div class="cap dim">BBetter · Bloqueo</div>
+              <div class="ttl">Instagram · llevas 12 de 20 min</div>
+              <div class="lbar"><i style="width:60%"></i></div>
+              <div class="cap">Esta hora · hoy 41 min de 1 h</div>
+            </div>
+            <div class="ph" style="height:56px;opacity:.5"></div><div class="ph" style="height:56px;opacity:.3"></div>
+          </div>
+        </div>
+        <p>El número junto a la hora son los minutos que quedan. Es el icono de la propia notificación.</p>
+      </div>
+      <div class="opt">
+        <div class="opt-title"><h3>Notificación, en pausa</h3></div>
+        <div class="phone mini" id="m-notif-paused">
+          <div class="sbar"><span class="sys">16:53 <span class="sico plain"><svg class="i s"><use href="#i-lock"/></svg></span></span><span class="sys"><svg class="i s"><use href="#i-wifi"/></svg><svg class="i s"><use href="#i-batt"/></svg></span></div>
+          <div class="feed">
+            <div class="notif">
+              <div class="cap dim">BBetter · Bloqueo</div>
+              <div class="ttl">Instagram en pausa hasta las 17:00</div>
+              <div class="lbar out"><i style="width:100%"></i></div>
+              <div class="cap">Esta hora 20 de 20 min · hoy 49 min de 1 h</div>
+            </div>
+            <div class="ph" style="height:56px;opacity:.5"></div><div class="ph" style="height:56px;opacity:.3"></div>
+          </div>
+        </div>
+        <p>Al agotarse, el número se cambia por un candado.</p>
+      </div>
+      <div class="opt">
+        <div class="opt-title"><h3>Widget, pequeño y grande</h3></div>
+        <div class="phone mini" id="m-widget">
+          <div class="sbar"><span>16:50</span><span class="sys"><svg class="i s"><use href="#i-wifi"/></svg><svg class="i s"><use href="#i-batt"/></svg></span></div>
+          <div class="wgrid">
+            <div class="widget w2"><span class="cap">Instagram · esta hora</span><span class="ttl" style="font-size:17px;font-weight:700;line-height:1.1">12 <span class="cap">de 20 min</span></span><div class="lbar"><i style="width:60%"></i></div></div>
+            <div class="ic"></div><div class="ic"></div>
+            <div class="widget w4">
+              <div class="rw"><span class="ttl gr">Bloqueo</span><span class="cap">Hoy 2 h 14 m</span></div>
+              <div class="rw"><span class="tile sage" style="width:22px;height:22px;border-radius:7px"><svg class="i s"><use href="#i-phone"/></svg></span><div class="gr"><div class="lbar"><i style="width:60%"></i></div></div><span class="ttl" style="min-width:52px;text-align:right">18 / 30</span></div>
+              <div class="rw"><span class="app sm a-ig">I</span><div class="gr"><div class="lbar"><i style="width:60%"></i></div></div><span class="ttl" style="min-width:52px;text-align:right">12 / 20</span></div>
+              <div class="rw"><span class="app sm a-tt">T</span><div class="gr"><div class="lbar out"><i style="width:100%"></i></div></div><span class="ttl red" style="min-width:52px;text-align:right">17:00</span></div>
+            </div>
+            <div class="ic"></div><div class="ic"></div><div class="ic"></div><div class="ic"></div>
+          </div>
+        </div>
+        <p>El pequeño, un límite. El grande, una barra por regla. Android lo refresca cada varios minutos, no al segundo.</p>
+      </div>
+    </div>
+    <ul class="pg-list">
+      <li><b>Viene encendida.</b> <span>Se apaga desde Bloqueo, con el interruptor «Uso en la barra de arriba». Solo aparece mientras haya alguna regla activa.</span></li>
+      <li><b>Se puede descartar deslizando</b> <span>desde Android 14. Vuelve a salir en el siguiente tramo.</span></li>
+      <li><b>El número junto a la hora hay que probarlo en un móvil real,</b> <span>como primer paso de esa parte.</span> <span>Va en un solo color, caben dos cifras y Android lo esconde si hay muchas notificaciones. Si falla, el icono sería un candado fijo y los minutos se leerían al desplegar.</span></li>
+    </ul>
+  </section>
+
+  <section id="s-rules">
+    <div class="head">
+      <h2>Reglas de comportamiento</h2>
+      <p class="muted">Lo que las maquetas no enseñan y el plan necesita.</p>
+    </div>
+    <div class="tbl">
+      <table>
+        <thead><tr><th>Tema</th><th>Regla</th></tr></thead>
+        <tbody>
+          <tr><td>Qué es una regla</td><td>Un ámbito (todo el móvil, o una app) con uno o dos límites. Dos como máximo.</td></tr>
+          <tr><td>Qué es un límite</td><td>Minutos de uso por tramo. Tramos de 1, 2, 3, 4, 6, 8 o 12 horas, o de 1 día. Empiezan en punto, contando desde las 00:00.</td></tr>
+          <tr><td>Varios límites</td><td>No se repite el mismo tramo dentro de una regla. Si el largo no permite más que el corto, el editor avisa pero deja guardar.</td></tr>
+          <tr><td>Cuándo pausa</td><td>En cuanto se agota cualquiera de los límites. Vuelve cuando termina ese tramo y no queda otro agotado.</td></tr>
+          <tr><td>Móvil y app a la vez</td><td>Manda el que se agote antes. La portada dice cuál ha sido.</td></tr>
+          <tr><td>Todo el móvil</td><td>Cuentan todas las apps menos las siempre permitidas. Esa lista empieza con Teléfono, Mensajes, Mapas y BBetter.</td></tr>
+          <tr><td>Editar en pausa</td><td>Se puede, pero el cambio entra en el siguiente tramo.</td></tr>
+          <tr><td>Valores por defecto</td><td>Móvil: 30 min cada hora, apagado. App: 20 min cada hora. Aviso 5 min antes. Segundo límite al añadirlo: 3 h al día en el móvil, 1 h al día en una app. Notificación fija: encendida.</td></tr>
+          <tr><td>Menos y más</td><td>Pasos de 5 min hasta una hora y de 15 min a partir de ahí. Tocando la cifra se escribe a mano. Los botones se ven pequeños, pero su zona táctil sigue siendo de 48 dp.</td></tr>
+          <tr><td>Qué texto sale</td><td>Con margen, «llevas 12 min». En los últimos 5 minutos, «quedan 4 min». En pausa, candado y «hasta las 17:00» o «hasta mañana».</td></tr>
+          <tr><td>Límite diario actual</td><td>El límite por día que ya existe en Tiempo de pantalla pasa a ser un límite «al día» de esa app. Nadie pierde sus reglas.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="head">
+      <h3>Qué toca en el código</h3>
+    </div>
+    <div class="tbl">
+      <table>
+        <thead><tr><th>Pieza</th><th>Hoy</th><th>Cambio</th></tr></thead>
+        <tbody>
+          <tr><td>Barra, menos y más, selector</td><td class="dim"><code>LimitBarView</code>, <code>StepperView</code>, <code>SegmentedControlView</code></td><td>Se reutilizan.</td></tr>
+          <tr><td>Reglas</td><td class="dim"><code>AppRule</code> con un solo límite al día</td><td>Tabla nueva de límites y migración real de la base de datos, de la 16 a la 17.</td></tr>
+          <tr><td>Decisión de bloqueo</td><td class="dim"><code>BlockDecisionEngine</code> bloquea hasta medianoche</td><td>Bloquea por tramo, con varios límites, y se suelta solo.</td></tr>
+          <tr><td>Servicio de accesibilidad</td><td class="dim">Solo actúa al cambiar de ventana</td><td>Necesita un temporizador para tapar la app cuando el tiempo se agota estando dentro.</td></tr>
+          <tr><td>Portada</td><td class="dim"><code>view_block_cover</code></td><td>Texto por límite, tres cifras, botón de pomodoro, variante de móvil entero.</td></tr>
+          <tr><td>Navegación</td><td class="dim">Cuatro pestañas</td><td>Quinta pestaña. Progreso pierde el escudo y la tarjeta «Tus apps».</td></tr>
+          <tr><td>Nuevo</td><td class="dim">—</td><td>Hoja de regla, notificación fija, widget.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <div class="head"><h2>Confirmado el 1 de diciembre</h2></div>
+    <ul class="pg-list">
+      <li><b>Textos:</b> <span>«llevas» con margen, «quedan» en los últimos 5 minutos, y en pausa solo la hora de vuelta.</span></li>
+      <li><b>Dos límites como máximo por regla,</b> <span>con los valores por defecto de la tabla.</span></li>
+      <li><b>Pasos de 5 min hasta una hora</b> <span>y de 15 min a partir de ahí.</span></li>
+      <li><b>El número junto a la hora</b> <span>se prueba en un móvil real como primer paso de la entrega de «fuera de la app». Si no se ve bien, candado fijo y minutos al desplegar.</span></li>
+    </ul>
+    <p class="muted">Aparcado: la burbuja flotante, y revisar el selector de minutos y horas cuando haya algo mejor que los botones.</p>
+  </section>
+
+  <section>
+    <div class="head"><h2>Fuentes</h2></div>
+    <ul class="pg-list src">
+      <li><a href="https://www.microsoft.com/en-us/research/?p=337619">TimeAware, CHI 2016</a>: enseñar el tiempo en distracciones mejoró la productividad; enseñar el productivo, no.<span class="tag">verificado · resumen</span></li>
+      <li><a href="https://www.psu.edu/news/research/story/professor-studies-how-apps-can-affect-productivity">Penn State sobre TimeAware</a>: quien veía lo negativo acabó más estresado.<span class="tag">verificado · nota de prensa</span></li>
+      <li><a href="https://ideas.repec.org/a/oup/jconrs/doi10.1086-663827.html">Koo y Fishbach, 2012</a>: al principio motiva mirar lo hecho, cerca del final lo que falta.<span class="tag">verificado · resumen</span></li>
+      <li><a href="https://arxiv.org/html/2602.04138v1">Counting the Wait, 2026</a>: en una espera, el tiempo restante frustra más que el transcurrido; sin reloj es peor.<span class="tag">verificado · resumen</span></li>
+      <li><a href="https://davidmaister.com/?p=747">Maister, 1985</a>: una espera con final conocido se hace más corta que una incierta.<span class="tag">verificado</span></li>
+      <li><a href="https://arxiv.org/html/2011.14825">App Limits Bar, CHI 2020</a>: una barra de progreso del límite, visible durante el uso.<span class="tag">verificado · resumen</span></li>
+      <li><a href="https://developer.android.com/about/versions/14/behavior-changes-all">Android 14</a>: las notificaciones fijas se pueden descartar.<span class="tag">verificado · 30 nov</span></li>
+      <li><a href="https://support.google.com/googleplay/android-developer/answer/10964491">Google Play, API de accesibilidad</a>: exige aviso destacado y declaración.<span class="tag">verificado · 30 nov</span></li>
+      <li>Piezas y comportamiento actual de la app.<span class="tag">verificado · código del repo</span></li>
+      <li>Icono de notificación con un número; refresco lento de los widgets.<span class="tag">de memoria · falta probarlo</span></li>
+    </ul>
+  </section>
+</div>
+
+<script>
+(function () {
+  /* ---- piezas repetidas ---- */
+  var NAV = [['i-timer', 'Inicio'], ['i-chart', 'Progreso'], ['i-cal', 'Calendario'], ['i-folder', 'Proyectos'], ['i-lock', 'Bloqueo']];
+  document.querySelectorAll('[data-nav]').forEach(function (el) {
+    var on = +el.getAttribute('data-nav');
+    el.innerHTML = NAV.map(function (n, i) {
+      return '<div' + (i === on ? ' class="on"' : '') + '><span><svg class="i"><use href="#' + n[0] + '"/></svg></span>' + n[1] + '</div>';
+    }).join('');
+  });
+  /* fondo atenuado detrás de las hojas */
+  document.querySelectorAll('[data-bg]').forEach(function (el) {
+    el.innerHTML = '<div class="top"><span class="t">Bloqueo</span></div>'
+      + '<div class="sech"><span>Todo el móvil</span></div>'
+      + '<div class="card scope"><div class="rw"><span class="tile sage"><svg class="i"><use href="#i-phone"/></svg></span><div class="gr"><div class="ttl">Todo el móvil</div><div class="cap">Todas las apps cuentan juntas</div></div><span class="sw"></span></div><div class="lbar"><i style="width:60%"></i></div></div>'
+      + '<div class="sech"><span>Por app</span><span class="act">+ Añadir</span></div>'
+      + '<div class="card"><div class="rw"><span class="app a-yt">Y</span><div class="gr"><div class="ttl">YouTube</div><div class="cap">1 h al día</div></div></div><div class="lbar"><i style="width:35%"></i></div></div>';
+  });
+
+  /* ---- estado compartido: una regla = lista de límites {min, hrs} ---- */
+  var HRS = [1, 2, 3, 4, 6, 8, 12, 24], MAX = 2;
+  var st = {
+    ph: { limits: [{ min: 30, hrs: 1 }, { min: 180, hrs: 24 }] },
+    ig: { limits: [{ min: 20, hrs: 1 }, { min: 60, hrs: 24 }] },
+    nw: { limits: [{ min: 20, hrs: 1 }] }
+  };
+  var open = { ph: false };
+  var USE = { ph: [18, 134], ig: [12, 41], nw: [0, 0] };          /* minutos: esta hora, hoy */
+  var ADD = { 1: 20, 2: 40, 3: 45, 4: 60, 6: 90, 8: 120, 12: 150, 24: 60 };
+
+  function fmt(m) { return m < 60 ? m + ' min' : (m % 60 === 0 ? (m / 60) + ' h' : Math.floor(m / 60) + ' h ' + (m % 60) + ' m'); }
+  function parts(m) { return m < 60 ? m + '<small>min</small>' : (m % 60 === 0 ? (m / 60) + '<small>h</small>' : Math.floor(m / 60) + '<small>h</small>' + (m % 60) + '<small>m</small>'); }
+  function per(h) { return h === 1 ? 'cada hora' : (h === 24 ? 'al día' : 'cada ' + h + ' horas'); }
+  function until(h) { if (h === 24) return 'hasta mañana'; var n = (Math.floor(16 / h) + 1) * h; return 'hasta las ' + (n >= 24 ? '00:00' : n + ':00'); }
+  function usedIn(use, h) { return h === 1 ? use[0] : (h === 24 ? use[1] : Math.min(use[1], use[0] + (h - 1) * 8)); }
+  function sorted(limits) { return limits.slice().sort(function (a, b) { return a.hrs - b.hrs; }); }
+  function clamp(l) { l.min = Math.max(5, Math.min(l.hrs * 60 - 5, l.min)); }
+
+  /* un texto y una barra por límite */
+  function lines(el) {
+    var key = el.getAttribute('data-lines'), limits, use;
+    if (key) { limits = st[key].limits; use = USE[key]; }
+    else {
+      limits = el.getAttribute('data-lim').split(';').map(function (s) { var p = s.split(':'); return { min: +p[0], hrs: +p[1] }; });
+      use = el.getAttribute('data-use').split(',').map(Number);
+    }
+    var off = el.hasAttribute('data-off'), html = '';
+    sorted(limits).forEach(function (l) {
+      var u = Math.min(l.min, usedIn(use, l.hrs)), left = l.min - u, out = left <= 0 && !off, v;
+      if (out) v = '<span class="lv red"><svg class="i xs"><use href="#i-lock"/></svg>' + until(l.hrs) + '</span>';
+      else if (left <= 5 && !off) v = '<span class="lv"><small>quedan</small>' + fmt(left) + '</span>';
+      else v = '<span class="lv"><small>' + (off ? 'llevarías' : 'llevas') + '</small>' + fmt(u) + '</span>';
+      html += '<div class="lim"><div class="lt"><span class="lr">' + fmt(l.min) + ' ' + per(l.hrs) + '</span>' + v + '</div>'
+        + '<div class="lbar' + (out ? ' out' : '') + '"><i style="width:' + (u / l.min * 100) + '%"></i></div></div>';
+    });
+    el.className = 'lims' + (el.getAttribute('data-size') === 'hero' ? ' hero' : '') + (off ? ' off' : '');
+    el.innerHTML = html;
+  }
+  function paused(key) {
+    return st[key].limits.some(function (l) { return usedIn(USE[key], l.hrs) >= l.min; });
+  }
+
+  /* editor: un bloque por límite */
+  function editor(el) {
+    var key = el.getAttribute('data-ed'), ctx = el.getAttribute('data-ctx'), limits = st[key].limits, html = '';
+    limits.forEach(function (l, i) {
+      var id = ctx + '-' + key + '-' + i;
+      html += '<div class="inset">'
+        + (limits.length > 1 ? '<div class="rw lh"><span class="cap gr">Límite ' + (i + 1) + '</span><button type="button" class="lnk del" id="' + id + '-rm" data-a="rm:' + key + ':' + i + '">Quitar</button></div>' : '')
+        + '<div class="rowi"><div class="gr"><div class="ttl">Tiempo de uso</div></div><div class="stp">'
+        + '<button type="button" id="' + id + '-md" data-a="min:' + key + ':' + i + ':-1" aria-label="Menos tiempo">−</button><span class="v">' + parts(l.min) + '</span>'
+        + '<button type="button" id="' + id + '-mu" data-a="min:' + key + ':' + i + ':1" aria-label="Más tiempo">+</button></div></div>'
+        + '<div class="rowi"><div class="gr"><div class="ttl">Cada</div></div><div class="stp">'
+        + '<button type="button" id="' + id + '-hd" data-a="hrs:' + key + ':' + i + ':-1" aria-label="Tramo más corto">−</button><span class="v">' + (l.hrs === 24 ? '1<small>día</small>' : l.hrs + '<small>h</small>') + '</span>'
+        + '<button type="button" id="' + id + '-hu" data-a="hrs:' + key + ':' + i + ':1" aria-label="Tramo más largo">+</button></div></div></div>';
+    });
+    var s = sorted(limits), odd = false;
+    for (var i = 1; i < s.length; i++) if (s[i].min <= s[i - 1].min) odd = true;
+    if (odd) html += '<div class="note">El límite del tramo largo no permite más que el del corto.</div>';
+    if (limits.length < MAX) html += '<button type="button" class="addl" id="' + ctx + '-' + key + '-add" data-a="add:' + key + '">+ Añadir otro límite</button>';
+    el.className = 'ed';
+    el.innerHTML = html;
+  }
+
+  function render() {
+    var focus = document.activeElement && document.activeElement.id;
+    var lefts = [];
+    ['ph', 'ig'].forEach(function (k) { st[k].limits.forEach(function (l) { lefts.push(Math.max(0, l.min - usedIn(USE[k], l.hrs))); }); });
+    var bind = { num: Math.min.apply(null, lefts), 'ph.edit': open.ph ? 'Cerrar' : 'Editar' };
+    document.querySelectorAll('[data-b]').forEach(function (el) { el.innerHTML = bind[el.getAttribute('data-b')]; });
+    document.querySelectorAll('[data-lines]').forEach(lines);
+    document.querySelectorAll('[data-ed]').forEach(editor);
+    document.querySelectorAll('[data-state]').forEach(function (el) { el.innerHTML = paused(el.getAttribute('data-state')) ? '<span class="pause">En pausa</span>' : ''; });
+    document.querySelectorAll('[data-open]').forEach(function (el) { el.hidden = !open[el.getAttribute('data-open')]; });
+    document.getElementById('ph-edit').setAttribute('aria-expanded', open.ph);
+    var nw = st.nw.limits, key = nw.length === 1 && nw[0].hrs === 1 ? String(nw[0].min) : '';
+    document.querySelectorAll('[data-tpl]').forEach(function (el) { el.setAttribute('aria-pressed', el.getAttribute('data-tpl') === key); });
+    if (focus) { var f = document.getElementById(focus); if (f) f.focus(); }
+  }
+
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-a]'); if (!t) return;
+    var a = t.getAttribute('data-a').split(':'), limits = st[a[1]] && st[a[1]].limits, l = limits && limits[+a[2]], d = +a[3];
+    switch (a[0]) {
+      case 'tog': t.setAttribute('aria-pressed', t.getAttribute('aria-pressed') !== 'true'); return;
+      case 'open': open[a[1]] = !open[a[1]]; break;
+      case 'tpl': st.nw.limits = [{ min: +a[1], hrs: 1 }]; break;
+      case 'min':
+        l.min += d > 0 ? (l.min >= 60 ? 15 : 5) : -(l.min > 60 ? 15 : 5); clamp(l); break;
+      case 'hrs':
+        var i = HRS.indexOf(l.hrs) + d;
+        while (i >= 0 && i < HRS.length && limits.some(function (o) { return o !== l && o.hrs === HRS[i]; })) i += d;
+        if (i >= 0 && i < HRS.length) { l.hrs = HRS[i]; clamp(l); }
+        break;
+      case 'rm': limits.splice(+a[2], 1); break;
+      case 'add':
+        var h = [24, 4, 2, 1, 3, 6, 8, 12].filter(function (x) { return !limits.some(function (o) { return o.hrs === x; }); })[0];
+        limits.push({ min: h === 24 && a[1] === 'ph' ? 180 : ADD[h], hrs: h });
+        break;
+    }
+    render();
+  });
+  render();
+})();
+</script>
+</body>
+</html>

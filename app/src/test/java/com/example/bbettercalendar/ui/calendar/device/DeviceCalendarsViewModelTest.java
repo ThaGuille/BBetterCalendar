@@ -106,6 +106,18 @@ public class DeviceCalendarsViewModelTest {
     }
 
     @Test
+    public void rejectionWithoutDialogOnASlowDeviceIsStillPermanent() {
+        // --deny en el emulador: el viaje al sistema tarda ~330 ms aunque no haya dialogo.
+        assertTrue(DeviceCalendarsViewModel.isPermanentDenial(false, false, false, 400));
+        assertTrue(DeviceCalendarsViewModel.isPermanentDenial(false, false, false, 900));
+    }
+
+    @Test
+    public void dismissedDialogAfterTwoSecondsIsNotPermanent() {
+        assertFalse(DeviceCalendarsViewModel.isPermanentDenial(false, false, false, 2_000));
+    }
+
+    @Test
     public void grantedIsNeverPermanentAndRationaleStillTrueIsNot() {
         assertFalse(DeviceCalendarsViewModel.isPermanentDenial(true, true, false, 10));
         assertFalse(DeviceCalendarsViewModel.isPermanentDenial(false, true, true, 4_000));

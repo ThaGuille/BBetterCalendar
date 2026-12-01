@@ -81,9 +81,10 @@ public class DeviceCalendarsViewModel extends ViewModel {
 
     /**
      * Una peticion que vuelve antes de esto no ha podido mostrar un dialogo (el sistema la rechaza
-     * de golpe cuando ya no pregunta); una persona tarda mas en contestar.
+     * de golpe cuando ya no pregunta); una persona tarda mas en contestar. El viaje al sistema sin
+     * dialogo tarda unos 330 ms en el emulador (medido), asi que el limite deja margen de sobra.
      */
-    static final long IMMEDIATE_MS = 250;
+    static final long IMMEDIATE_MS = 1500;
 
     /**
      * Denegado para siempre solo cuando el sistema ya no mostraria el dialogo: no concedido y la

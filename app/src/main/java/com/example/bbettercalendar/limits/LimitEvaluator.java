@@ -104,7 +104,13 @@ public final class LimitEvaluator {
         } else {
             status = LimitState.Status.CON_MARGEN;
         }
-        return new LimitState(limit, tramo, used, status);
+        return new LimitState(limit, tramo, used, status, releaseAt(rule, tramo, zone));
+    }
+
+    /** Vuelta de un limite agotado: fin del tramo recortado al fin del horario de la regla. */
+    private static long releaseAt(RuleSpec rule, Tramo tramo, ZoneId zone) {
+        LocalDate day = Instant.ofEpochMilli(tramo.startMillis()).atZone(zone).toLocalDate();
+        return Math.min(tramo.endMillis(), minuteOfDayToMillis(day, rule.endMinute(), zone));
     }
 
     /** Uso del tramo recortado a dias y horario de la regla (P-05: lo de fuera no cuenta). */

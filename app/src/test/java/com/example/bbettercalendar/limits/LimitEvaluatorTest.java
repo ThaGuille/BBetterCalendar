@@ -343,4 +343,33 @@ public class LimitEvaluatorTest {
         assertEquals(20, d.limit().limit().minutes());
         assertEquals(1, d.limit().limit().periodHours());
     }
+
+    // ---------- hora de vuelta recortada al horario (P-05) ----------
+
+    @Test
+    public void vueltaRecortadaAlFinDelHorario() {
+        RuleSpec rule = RuleSpec.of(APP, lim(60, 24)).withSchedule(RuleSpec.ALL_DAYS, 9 * 60, 17 * 60);
+        FakeUsage u = new FakeUsage().add(at(2026, 12, 2, 15, 0), at(2026, 12, 2, 16, 0));
+        LimitEvaluator ev = new LimitEvaluator(new FakeClock(at(2026, 12, 2, 16, 0)));
+        LimitState s = ev.evaluate(rule, u).limits().get(0);
+        assertTrue(s.isExhausted());
+        assertEquals(at(2026, 12, 2, 17, 0), s.releaseAtMillis());
+    }
+
+    @Test
+    public void vueltaConHorarioCompletoNoCambia() {
+        FakeUsage u = new FakeUsage().endingAt(now, 60);
+        LimitState s = single(RuleSpec.of(APP, lim(60, 24)), u);
+        assertTrue(s.isExhausted());
+        assertEquals(at(2026, 12, 3, 0, 0), s.releaseAtMillis());
+    }
+
+    @Test
+    public void vueltaCortaNoSeAlarga() {
+        RuleSpec rule = RuleSpec.of(APP, lim(20, 1)).withSchedule(RuleSpec.ALL_DAYS, 9 * 60, 20 * 60);
+        FakeUsage u = new FakeUsage().endingAt(now, 20);
+        LimitState s = single(rule, u);
+        assertTrue(s.isExhausted());
+        assertEquals(at(2026, 12, 2, 17, 0), s.releaseAtMillis());
+    }
 }

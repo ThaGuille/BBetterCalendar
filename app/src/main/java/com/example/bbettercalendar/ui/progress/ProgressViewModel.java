@@ -35,7 +35,7 @@ import com.example.bbettercalendar.stats.StatsDAO;
 import com.example.bbettercalendar.usage.UsageAccess;
 import com.example.bbettercalendar.usage.UsageStatsRepository;
 import com.example.bbettercalendar.usage.limits.UsageLimitScheduler;
-import com.example.bbettercalendar.usage.limits.WarnedTodayStore;
+import com.example.bbettercalendar.limits.data.LimitRulesRepository;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -98,6 +98,7 @@ public class ProgressViewModel extends AndroidViewModel {
                               AppUsageDailyDAO appUsageDao,
                               ProjectsRepository projectsRepository,
                               CalendarEntryDAO calendarEntryDao, FocusInsightsRepository insights,
+                              LimitRulesRepository limitRules,
                               @IoExecutor ExecutorService executorService) {
         super(application);
         mText = new MutableLiveData<>();
@@ -117,8 +118,7 @@ public class ProgressViewModel extends AndroidViewModel {
         this.appUsageDao = appUsageDao;
         usageRepo = new UsageStatsRepository(application);
         AlarmManager alarmManager = (AlarmManager) application.getSystemService(Context.ALARM_SERVICE);
-        WarnedTodayStore warnedStore = new WarnedTodayStore(application);
-        usageLimitScheduler = new UsageLimitScheduler(application, alarmManager, appRuleDao, warnedStore);
+        usageLimitScheduler = new UsageLimitScheduler(application, alarmManager, limitRules);
         this.executorService = executorService;
 
         // La composición en sí es en memoria (dos listas ya cargadas), así que va en el hilo

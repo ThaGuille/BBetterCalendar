@@ -1,17 +1,25 @@
 package com.example.bbettercalendar.usage.limits;
 
 import android.content.Context;
+import android.view.inputmethod.InputMethodInfo;
+import android.view.inputmethod.InputMethodManager;
 
+import com.example.bbettercalendar.blocking.ExemptPackages;
+import com.example.bbettercalendar.blocking.FocusAllowlist;
+import com.example.bbettercalendar.limits.LimitClock;
+import com.example.bbettercalendar.limits.LimitClocks;
+import com.example.bbettercalendar.limits.RuleSpec;
+import com.example.bbettercalendar.limits.data.LimitRulesRepository;
 import com.example.bbettercalendar.notifications.usage.UsageLimitNotifier;
-import com.example.bbettercalendar.stats.AppRule;
-import com.example.bbettercalendar.stats.AppRuleDAO;
+import com.example.bbettercalendar.usage.RealUsageSource;
+import com.example.bbettercalendar.usage.UsageSource;
+import com.example.bbettercalendar.usage.UsageSources;
 import com.example.bbettercalendar.usage.UsageStatsRepository;
 
-import java.time.LocalDate;
-import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
-import java.util.concurrent.TimeUnit;
+import java.util.Set;
 
 import javax.inject.Inject;
 import javax.inject.Singleton;
@@ -19,57 +27,74 @@ import javax.inject.Singleton;
 import dagger.hilt.android.qualifiers.ApplicationContext;
 
 // El núcleo del chequeo periódico (regla #3: llamado siempre desde el executor del receiver).
-// Para cada app seguida con límite: compara el uso de HOY (desde medianoche) contra
-// limite-warnBefore y contra el límite, y dispara como mucho un aviso + una notificación de
-// límite por app y día (de-dup vía WarnedTodayStore).
+// Lee las reglas del repositorio, deja que LimitWarnPlanner decida qué avisar (una consulta de uso
+// por tick y por intervalo) y envía como mucho un aviso "antes" y uno "agotado" por límite y tramo
+// (de-dup vía WarnedTodayStore, marcas por ámbito, periodo e inicio de tramo).
 @Singleton
 public class UsageLimitChecker {
 
-    private final AppRuleDAO appRuleDao;
+    private static final long PRUNE_AFTER_MILLIS = 2 * 24 * 3_600_000L;
+
+    private final Context appContext;
+    private final LimitRulesRepository rules;
     private final UsageStatsRepository usageRepo;
     private final WarnedTodayStore warnedStore;
     private final UsageLimitNotifier notifier;
 
     @Inject
-    public UsageLimitChecker(@ApplicationContext Context context, AppRuleDAO appRuleDao,
+    public UsageLimitChecker(@ApplicationContext Context context, LimitRulesRepository rules,
                               WarnedTodayStore warnedStore, UsageLimitNotifier notifier) {
-        this.appRuleDao = appRuleDao;
+        this.appContext = context;
+        this.rules = rules;
         this.usageRepo = new UsageStatsRepository(context);
         this.warnedStore = warnedStore;
         this.notifier = notifier;
     }
 
     public void run() {
-        warnedStore.clearIfNewDay();
+        List<RuleSpec> watched = LimitWarnPlanner.watched(rules.getAll());
+        if (watched.isEmpty()) return;
 
-        List<AppRule> limited = appRuleDao.getLimited();
-        if (limited.isEmpty()) return;
+        LimitClock clock = LimitClocks.current();
+        warnedStore.prune(clock.nowMillis() - PRUNE_AFTER_MILLIS);
 
-        ZoneId zone = ZoneId.systemDefault();
-        long begin = LocalDate.now().atStartOfDay(zone).toInstant().toEpochMilli();
-        long end = System.currentTimeMillis();
-        Map<String, Long> foreground = usageRepo.foregroundMillis(begin, end);
+        UsageSource real = new RealUsageSource(usageRepo::foregroundMillis, this::phoneExempt);
+        LimitWarnPlanner.Plan plan = new LimitWarnPlanner(clock)
+                .plan(watched, UsageSources.current(real), warnedStore);
 
-        for (AppRule rule : limited) {
-            Long usedMillis = foreground.get(rule.packageName);
-            long usedMinutes = TimeUnit.MILLISECONDS.toMinutes(usedMillis == null ? 0L : usedMillis);
+        for (LimitWarnPlanner.Warning w : plan.warnings()) {
+            boolean phone = UsageSource.PHONE.equals(w.target());
+            String label = phone ? "" : usageRepo.labelFor(w.target());
+            if (w.kind() == LimitWarnPlanner.Kind.REACHED) {
+                notifier.reached(w.target(), label, w.limit().periodHours(), w.releaseAtMillis(),
+                        w.returnsTomorrow());
+            } else {
+                notifier.warn(w.target(), label, w.minutesLeft(), w.limit().periodHours());
+            }
+            warnedStore.mark(w.kind(), w.target(), w.limit().periodHours(), w.tramo().startMillis());
+        }
+    }
 
-            // Sólo hay una ventana de aviso previo con sentido si el límite es más largo que el
-            // propio lead time (rule.dailyLimitMinutes > rule.warnBeforeMinutes); si no, el umbral
-            // de aviso caería a <= 0 y el aviso dispararía de inmediato con 0 minutos de uso.
-            boolean hasWarnWindow = rule.dailyLimitMinutes > rule.warnBeforeMinutes;
-            if (usedMinutes >= rule.dailyLimitMinutes) {
-                if (!warnedStore.hasReached(rule.packageName)) {
-                    notifier.reached(rule.packageName, usageRepo.labelFor(rule.packageName));
-                    warnedStore.markReached(rule.packageName);
-                }
-            } else if (hasWarnWindow && usedMinutes >= rule.dailyLimitMinutes - rule.warnBeforeMinutes) {
-                if (!warnedStore.hasWarned(rule.packageName)) {
-                    int minutesLeft = (int) (rule.dailyLimitMinutes - usedMinutes);
-                    notifier.warn(rule.packageName, usageRepo.labelFor(rule.packageName), minutesLeft);
-                    warnedStore.markWarned(rule.packageName);
+    // Exentos del móvil (P-02): BBetter, lanzador, asistente, teclados, interfaz del sistema,
+    // marcador y llamada, y la lista de siempre permitidas.
+    private Set<String> phoneExempt() {
+        List<String> keyboards = new ArrayList<>();
+        try {
+            InputMethodManager imm = (InputMethodManager) appContext.getSystemService(
+                    Context.INPUT_METHOD_SERVICE);
+            if (imm != null) {
+                for (InputMethodInfo info : imm.getInputMethodList()) {
+                    keyboards.add(info.getPackageName());
                 }
             }
+        } catch (RuntimeException ignored) {
+            // Sin acceso a los teclados: sólo se eximen los demás.
         }
+        return new HashSet<>(ExemptPackages.phoneExempt(
+                appContext.getPackageName(),
+                ExemptPackages.resolveHomeAndAssist(appContext),
+                keyboards,
+                ExemptPackages.resolveDialerAndCallScreens(appContext),
+                FocusAllowlist.get(appContext)));
     }
 }

@@ -64,7 +64,9 @@ public class DeviceCalendarRepository {
         if (!source.hasPermission()) return Collections.emptyList();
         Set<Long> current = new HashSet<>();
         for (DeviceCalendar c : source.calendars()) current.add(c.id);
-        prefs.syncCalendars(current);
+        // Una lectura fallida (cursor nulo, SecurityException) llega como lista vacia: no se
+        // reconcilia con ella o se borrarian los calendarios conocidos y los desmarcados.
+        if (!current.isEmpty()) prefs.syncCalendars(current);
         Set<Long> visible = prefs.getVisibleCalendarIds();
         if (visible.isEmpty()) return Collections.emptyList();
         List<DeviceEvent> events = source.instancesBetween(start, end, visible);

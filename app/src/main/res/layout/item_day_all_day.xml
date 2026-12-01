@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Franja "Todo el dia" al principio de la agenda de un dia: rotulo sobre los eventos de dia completo. -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/agendaAllDayLabel"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingStart="@dimen/spacing_md"
+    android:paddingTop="@dimen/spacing_sm"
+    android:paddingEnd="@dimen/spacing_md"
+    android:paddingBottom="@dimen/spacing_xs"
+    android:text="@string/calendar_agenda_all_day"
+    android:textAppearance="@style/TextAppearance.BBetter.Caption" />

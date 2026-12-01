@@ -15,20 +15,26 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.bbettercalendar.R;
 import com.example.bbettercalendar.ui.calendar.domain.CalendarItem;
+import com.example.bbettercalendar.ui.calendar.domain.DeviceRef;
+import com.example.bbettercalendar.ui.calendar.domain.WeekAgenda;
 
 import java.text.SimpleDateFormat;
+import java.time.LocalDate;
 import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
-public class DayDetailAdapter extends RecyclerView.Adapter<DayDetailAdapter.VH> {
+public class DayDetailAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
+
+    private static final int TYPE_ALL_DAY = 0;
+    private static final int TYPE_ITEM = 1;
 
     public interface OnItemClickListener {
         void onItemClick(CalendarItem item);
     }
 
-    private List<CalendarItem> items = Collections.emptyList();
+    private List<WeekAgenda.Row> rows = Collections.emptyList();
     private OnItemClickListener listener;
     private final SimpleDateFormat timeFormat = new SimpleDateFormat("HH:mm", Locale.getDefault());
 
@@ -37,31 +43,54 @@ public class DayDetailAdapter extends RecyclerView.Adapter<DayDetailAdapter.VH> 
     }
 
     public void submitList(@NonNull List<CalendarItem> newItems) {
-        this.items = newItems;
+        // Franja "Todo el dia" + sus eventos, luego los que tienen hora (mismas filas que Semana).
+        this.rows = WeekAgenda.dayRows(LocalDate.now(), newItems);
         notifyDataSetChanged();
+    }
+
+    @Override
+    public int getItemViewType(int position) {
+        return rows.get(position).kind == WeekAgenda.Kind.ALL_DAY ? TYPE_ALL_DAY : TYPE_ITEM;
     }
 
     @NonNull
     @Override
-    public VH onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+    public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+        if (viewType == TYPE_ALL_DAY) return createAllDay(parent);
         return VH.create(parent);
     }
 
     @Override
-    public void onBindViewHolder(@NonNull VH holder, int position) {
-        holder.bind(items.get(position), timeFormat, listener);
+    public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
+        WeekAgenda.Row row = rows.get(position);
+        if (holder instanceof VH && row.item != null) {
+            ((VH) holder).bind(row.item, timeFormat, listener);
+        }
     }
 
     @Override
     public int getItemCount() {
-        return items.size();
+        return rows.size();
     }
 
-    /** "Evento · 2 h": tipo + duración (sin duración, sólo el tipo). */
+    /** Rotulo "Todo el dia" (item_day_all_day); lo usan Mes y Semana. */
+    static RecyclerView.ViewHolder createAllDay(@NonNull ViewGroup parent) {
+        return new RecyclerView.ViewHolder(LayoutInflater.from(parent.getContext())
+                .inflate(R.layout.item_day_all_day, parent, false)) {};
+    }
+
+    /**
+     * "Evento · 2 h": tipo + duración (sin duración, sólo el tipo). Un evento del móvil lleva el
+     * nombre de su calendario en lugar del tipo; el de día completo no muestra duración.
+     */
     static String metaFor(Context ctx, CalendarItem item) {
         String type = typeLabel(ctx, item.getType());
+        DeviceRef device = item.getDevice();
+        if (device != null && device.calendarName != null && !device.calendarName.isEmpty()) {
+            type = device.calendarName;
+        }
         long minutes = item.durationMinutes();
-        if (minutes <= 0) return type;
+        if (item.isAllDay() || minutes <= 0) return type;
         return ctx.getString(R.string.calendar_agenda_meta, type, formatDuration(ctx, minutes));
     }
 
@@ -118,7 +147,7 @@ public class DayDetailAdapter extends RecyclerView.Adapter<DayDetailAdapter.VH> 
             meta.setText(metaFor(ctx, item));
             meta.setTextColor(ContextCompat.getColor(ctx,
                     deadline ? R.color.calendar_item_deadline : R.color.bb_on_surface_muted));
-            time.setText(deadline ? "" : timeFormat.format(new Date(item.getStartMillis())));
+            time.setText(deadline || item.isAllDay() ? "" : timeFormat.format(new Date(item.getStartMillis())));
             ViewCompat.setBackgroundTintList(swatch, ColorStateList.valueOf(item.getColorArgb()));
             itemView.setOnClickListener(v -> {
                 if (listener != null) listener.onItemClick(item);

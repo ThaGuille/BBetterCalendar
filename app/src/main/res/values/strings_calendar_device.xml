@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Calendarios del movil: hoja de conexion sobre el calendario y tarjeta de invitacion. -->
+<resources>
+    <string name="calendar_device_button_desc">Phone calendars</string>
+    <string name="calendar_device_sheet_title">Phone calendars</string>
+    <string name="calendar_device_connect_message">Give BBetter permission to read your calendar and the events from your phone calendars show here, in the usual calendar. Untick the ones you do not want.</string>
+    <string name="calendar_device_connect">Connect</string>
+    <string name="calendar_device_denied_message">Calendar access is turned off for BBetter. Allow it in the app settings to see your phone events here.</string>
+    <string name="calendar_device_open_settings">Open settings</string>
+    <string name="calendar_device_list_hint">Tick the calendars you want to see in Month and Week.</string>
+    <string name="calendar_device_list_empty">No calendars found on this phone.</string>
+    <string name="calendar_device_invite_title">See your phone events here</string>
+    <string name="calendar_device_invite_message">Connect your phone calendars and they show in this calendar with the rest.</string>
+    <string name="calendar_device_invite_connect">Connect</string>
+    <string name="calendar_device_invite_dismiss">Not now</string>
+</resources>

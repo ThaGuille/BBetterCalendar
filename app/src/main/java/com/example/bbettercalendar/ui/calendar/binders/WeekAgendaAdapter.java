@@ -32,6 +32,7 @@ public class WeekAgendaAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
     private static final int TYPE_HEADER = 0;
     private static final int TYPE_ITEM = 1;
     private static final int TYPE_EMPTY = 2;
+    private static final int TYPE_ALL_DAY = 3;
 
     private List<WeekAgenda.Row> rows = Collections.emptyList();
     private Map<LocalDate, Integer> focusMinutesByDate = Collections.emptyMap();
@@ -57,6 +58,7 @@ public class WeekAgendaAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
         switch (rows.get(position).kind) {
             case HEADER: return TYPE_HEADER;
             case ITEM: return TYPE_ITEM;
+            case ALL_DAY: return TYPE_ALL_DAY;
             case EMPTY:
             default: return TYPE_EMPTY;
         }
@@ -68,6 +70,9 @@ public class WeekAgendaAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
         LayoutInflater inflater = LayoutInflater.from(parent.getContext());
         if (viewType == TYPE_HEADER) {
             return new HeaderVH(inflater.inflate(R.layout.item_week_agenda_header, parent, false));
+        }
+        if (viewType == TYPE_ALL_DAY) {
+            return DayDetailAdapter.createAllDay(parent);
         }
         if (viewType == TYPE_ITEM) {
             return DayDetailAdapter.VH.create(parent);

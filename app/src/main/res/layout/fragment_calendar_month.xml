@@ -187,6 +187,8 @@
                     app:tint="@color/bb_on_primary" />
             </LinearLayout>
 
+            <include layout="@layout/view_device_calendar_invite" />
+
             <com.example.bbettercalendar.ui.common.widget.EmptyStateView
                 android:id="@+id/dayDetailEmptyText"
                 android:layout_width="match_parent"

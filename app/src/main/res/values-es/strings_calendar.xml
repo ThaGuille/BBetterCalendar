@@ -30,4 +30,6 @@
     <string name="calendar_week_focus">%s de enfoque</string>
     <string name="calendar_week_prev">Semana anterior</string>
     <string name="calendar_week_next">Semana siguiente</string>
+    <!-- Franja de la agenda con los eventos de dia completo del calendario del movil. -->
+    <string name="calendar_agenda_all_day">Todo el día</string>
 </resources>

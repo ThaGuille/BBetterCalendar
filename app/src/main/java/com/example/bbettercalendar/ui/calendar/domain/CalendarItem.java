@@ -17,8 +17,14 @@ public class CalendarItem {
     private final long endMillis;
     private final int colorArgb;
     private final Type type;
+    /** Solo para elementos que vienen del calendario del movil; null en el resto. */
+    private final DeviceRef device;
 
     public CalendarItem(int id, String title, String description, long startMillis, long endMillis, int colorArgb, Type type) {
+        this(id, title, description, startMillis, endMillis, colorArgb, type, null);
+    }
+
+    public CalendarItem(int id, String title, String description, long startMillis, long endMillis, int colorArgb, Type type, DeviceRef device) {
         this.id = id;
         this.title = title;
         this.description = description;
@@ -26,6 +32,7 @@ public class CalendarItem {
         this.endMillis = endMillis;
         this.colorArgb = colorArgb;
         this.type = type;
+        this.device = device;
     }
 
     public int getId() { return id; }
@@ -35,6 +42,10 @@ public class CalendarItem {
     public long getEndMillis() { return endMillis; }
     public int getColorArgb() { return colorArgb; }
     public Type getType() { return type; }
+    public DeviceRef getDevice() { return device; }
+
+    /** True solo para un evento del movil de dia completo. */
+    public boolean isAllDay() { return device != null && device.allDay; }
 
     public boolean isMultiDay() {
         if (endMillis <= startMillis) return false;

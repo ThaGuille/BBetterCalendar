@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_device_button_desc">Calendarios del móvil</string>
+    <string name="calendar_device_sheet_title">Calendarios del móvil</string>
+    <string name="calendar_device_connect_message">Da permiso a BBetter para leer tu calendario y los eventos de los calendarios del móvil aparecen aquí, en el calendario de siempre. Desmarca los que no quieras.</string>
+    <string name="calendar_device_connect">Conectar</string>
+    <string name="calendar_device_denied_message">El acceso al calendario está desactivado para BBetter. Permítelo en los ajustes de la app para ver aquí los eventos del móvil.</string>
+    <string name="calendar_device_open_settings">Abrir ajustes</string>
+    <string name="calendar_device_list_hint">Marca los calendarios que quieres ver en Mes y Semana.</string>
+    <string name="calendar_device_list_empty">No se han encontrado calendarios en este móvil.</string>
+    <string name="calendar_device_invite_title">Ve aquí los eventos de tu móvil</string>
+    <string name="calendar_device_invite_message">Conecta los calendarios del móvil y aparecen en este calendario junto al resto.</string>
+    <string name="calendar_device_invite_connect">Conectar</string>
+    <string name="calendar_device_invite_dismiss">Ahora no</string>
+</resources>

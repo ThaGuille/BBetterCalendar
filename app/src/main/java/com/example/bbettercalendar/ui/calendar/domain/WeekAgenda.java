@@ -17,7 +17,7 @@ public final class WeekAgenda {
 
     public static final int DAYS = 7;
 
-    public enum Kind { HEADER, ITEM, EMPTY }
+    public enum Kind { HEADER, ALL_DAY, ITEM, EMPTY }
 
     public static final class Row {
         @NonNull public final Kind kind;
@@ -45,8 +45,31 @@ public final class WeekAgenda {
             if (items == null || items.isEmpty()) {
                 out.add(new Row(Kind.EMPTY, day, null));
             } else {
-                for (CalendarItem item : items) out.add(new Row(Kind.ITEM, day, item));
+                out.addAll(dayRows(day, items));
             }
+        }
+        return out;
+    }
+
+    /**
+     * Rows of one day without header or EMPTY: an ALL_DAY row when it has all-day items, those
+     * items, then the timed ones (each group keeps the order of {@code items}).
+     */
+    @NonNull
+    public static List<Row> dayRows(@NonNull LocalDate day, @Nullable List<CalendarItem> items) {
+        List<Row> out = new ArrayList<>();
+        if (items == null) return out;
+        boolean any = false;
+        for (CalendarItem item : items) {
+            if (!item.isAllDay()) continue;
+            if (!any) {
+                out.add(new Row(Kind.ALL_DAY, day, null));
+                any = true;
+            }
+            out.add(new Row(Kind.ITEM, day, item));
+        }
+        for (CalendarItem item : items) {
+            if (!item.isAllDay()) out.add(new Row(Kind.ITEM, day, item));
         }
         return out;
     }

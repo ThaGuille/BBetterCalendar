@@ -72,8 +72,8 @@ public class AppDetailViewModel extends AndroidViewModel {
         // Mismo montaje que ProgressViewModel: el cambio de limite evalua y rearma ya mismo.
         AlarmManager alarmManager = (AlarmManager) application.getSystemService(Context.ALARM_SERVICE);
         WarnedTodayStore warnedStore = new WarnedTodayStore(application);
-        limitScheduler = new UsageLimitScheduler(application, alarmManager, limitRules);
-        limitChecker = new UsageLimitChecker(application, limitRules, warnedStore,
+        limitScheduler = new UsageLimitScheduler(application, alarmManager, limitRules, appRuleDao);
+        limitChecker = new UsageLimitChecker(application, limitRules, appRuleDao, warnedStore,
                 new UsageLimitNotifier(application, new BBetterNotifier(application)));
     }
 

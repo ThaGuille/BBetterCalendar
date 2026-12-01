@@ -318,4 +318,40 @@ public class LimitWarnPlannerTest {
         assertEquals(at(18, 0), new LimitWarnPlanner(clock).nextAlarmMillis(
                 rules(RuleSpec.of(APP, new LimitSpec(30, 2)))));
     }
+
+    @Test
+    public void noAvisaAppSinSeguimiento() {
+        List<RuleSpec> all = rules(RuleSpec.of(APP, new LimitSpec(20, 1)),
+                RuleSpec.of("com.example.seguida", new LimitSpec(20, 1)));
+        Set<String> tracked = new HashSet<>(Collections.singletonList("com.example.seguida"));
+        List<RuleSpec> watched = LimitWarnPlanner.watched(all, tracked);
+        assertEquals(1, watched.size());
+        assertEquals("com.example.seguida", watched.get(0).target());
+        // Agotada la app sin seguimiento: con la seleccion no sale ningun aviso suyo.
+        FakeClock clock = new FakeClock(at(16, 25));
+        FakeSource usage = new FakeSource().add(APP, at(16, 0), at(16, 25));
+        assertTrue(tick(clock, watched, usage, new MemoryMarks()).warnings().isEmpty());
+        // Sin conjunto de seguidos no se vigila ninguna app.
+        assertTrue(LimitWarnPlanner.watched(all, Collections.<String>emptySet()).isEmpty());
+    }
+
+    @Test
+    public void movilSiempreVigilado() {
+        RuleSpec phone = RuleSpec.of(UsageSource.PHONE, new LimitSpec(30, 1));
+        assertEquals(1, LimitWarnPlanner.watched(rules(phone), Collections.<String>emptySet()).size());
+        assertTrue(LimitWarnPlanner.watched(rules(phone.withEnabled(false)),
+                Collections.<String>emptySet()).isEmpty());
+    }
+
+    @Test
+    public void siguienteAlarmaIgnoraAppSinSeguimiento() {
+        FakeClock clock = new FakeClock(at(16, 42));
+        LimitWarnPlanner planner = new LimitWarnPlanner(clock);
+        List<RuleSpec> all = rules(RuleSpec.of(APP, new LimitSpec(20, 1)));
+        // Solo esa regla y sin seguimiento: nada que vigilar (el planificador desarma).
+        assertEquals(0L, planner.nextAlarmMillis(
+                LimitWarnPlanner.watched(all, Collections.<String>emptySet())));
+        assertEquals(at(16, 47), planner.nextAlarmMillis(
+                LimitWarnPlanner.watched(all, new HashSet<>(Collections.singletonList(APP)))));
+    }
 }

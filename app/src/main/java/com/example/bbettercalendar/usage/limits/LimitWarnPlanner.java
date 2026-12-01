@@ -125,6 +125,22 @@ public final class LimitWarnPlanner {
     }
 
     /**
+     * Reglas que hay que vigilar con el conjunto de paquetes seguidos: como {@link #watched(List)},
+     * pero una regla de app solo cuenta si su app esta seguida (una app con limite conservado tras
+     * "Dejar de seguir" no avisa ni mantiene armada la alarma). La regla del movil no depende de
+     * ningun paquete y se vigila siempre que este encendida.
+     */
+    public static List<RuleSpec> watched(List<RuleSpec> rules, Set<String> trackedPackages) {
+        List<RuleSpec> out = new ArrayList<>();
+        for (RuleSpec r : watched(rules)) {
+            if (r.isPhone() || (trackedPackages != null && trackedPackages.contains(r.target()))) {
+                out.add(r);
+            }
+        }
+        return out;
+    }
+
+    /**
      * Proxima alarma: lo que llegue antes entre ahora + 5 min y el final del tramo mas cercano de
      * cualquier limite vigilado. 0 si no hay nada que vigilar.
      */

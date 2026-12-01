@@ -11,6 +11,8 @@ import com.example.bbettercalendar.limits.LimitClocks;
 import com.example.bbettercalendar.limits.RuleSpec;
 import com.example.bbettercalendar.limits.data.LimitRulesRepository;
 import com.example.bbettercalendar.notifications.usage.UsageLimitNotifier;
+import com.example.bbettercalendar.stats.AppRule;
+import com.example.bbettercalendar.stats.AppRuleDAO;
 import com.example.bbettercalendar.usage.RealUsageSource;
 import com.example.bbettercalendar.usage.UsageSource;
 import com.example.bbettercalendar.usage.UsageSources;
@@ -37,22 +39,24 @@ public class UsageLimitChecker {
 
     private final Context appContext;
     private final LimitRulesRepository rules;
+    private final AppRuleDAO appRuleDao;
     private final UsageStatsRepository usageRepo;
     private final WarnedTodayStore warnedStore;
     private final UsageLimitNotifier notifier;
 
     @Inject
     public UsageLimitChecker(@ApplicationContext Context context, LimitRulesRepository rules,
-                              WarnedTodayStore warnedStore, UsageLimitNotifier notifier) {
+                              AppRuleDAO appRuleDao, WarnedTodayStore warnedStore, UsageLimitNotifier notifier) {
         this.appContext = context;
         this.rules = rules;
+        this.appRuleDao = appRuleDao;
         this.usageRepo = new UsageStatsRepository(context);
         this.warnedStore = warnedStore;
         this.notifier = notifier;
     }
 
     public void run() {
-        List<RuleSpec> watched = LimitWarnPlanner.watched(rules.getAll());
+        List<RuleSpec> watched = LimitWarnPlanner.watched(rules.getAll(), trackedPackages());
         if (watched.isEmpty()) return;
 
         LimitClock clock = LimitClocks.current();
@@ -83,6 +87,12 @@ public class UsageLimitChecker {
             }
             warnedStore.mark(w.kind(), w.target(), w.limit().periodHours(), w.tramo().startMillis());
         }
+    }
+
+    private Set<String> trackedPackages() {
+        Set<String> out = new HashSet<>();
+        for (AppRule r : appRuleDao.getTracked()) out.add(r.packageName);
+        return out;
     }
 
     // Exentos del móvil (P-02): BBetter, lanzador, asistente, teclados, interfaz del sistema,

@@ -121,7 +121,7 @@ public class ProgressViewModel extends AndroidViewModel {
         this.appUsageDao = appUsageDao;
         usageRepo = new UsageStatsRepository(application);
         AlarmManager alarmManager = (AlarmManager) application.getSystemService(Context.ALARM_SERVICE);
-        usageLimitScheduler = new UsageLimitScheduler(application, alarmManager, limitRules);
+        usageLimitScheduler = new UsageLimitScheduler(application, alarmManager, limitRules, appRuleDao);
         this.executorService = executorService;
 
         // La composición en sí es en memoria (dos listas ya cargadas), así que va en el hilo

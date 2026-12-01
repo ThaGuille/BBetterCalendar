@@ -79,7 +79,7 @@ public class DBMigration extends Application {
     private void armUsageLimitScheduler() {
         ioExecutor.execute(() -> {
             AlarmManager alarmManager = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
-            new UsageLimitScheduler(this, alarmManager, limitRules).arm();
+            new UsageLimitScheduler(this, alarmManager, limitRules, appRuleDao).arm();
             com.example.bbettercalendar.notifications.nudge.DailyNudgeScheduler.rescheduleAll(this);
         });
     }

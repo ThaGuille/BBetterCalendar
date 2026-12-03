@@ -190,6 +190,37 @@ public class LimitWarnPlannerTest {
         assertTrue(plan.warnings().get(0).returnsTomorrow());
     }
 
+    // ---- F1 de la revision: "agotado" dice la misma vuelta que la portada (recortada al horario)
+
+    @Test
+    public void avisoAgotadoVuelveAlFinalDelHorarioSiEsAnteriorAlFinalDelTramo() {
+        // Horario 08:00-17:30; limite de 20 min por hora agotado a las 17:21: vuelve a las 17:30.
+        List<RuleSpec> rules = rules(RuleSpec.of(APP, new LimitSpec(20, 1))
+                .withSchedule(RuleSpec.ALL_DAYS, 8 * 60, 17 * 60 + 30));
+        FakeClock clock = new FakeClock(at(17, 21));
+        FakeSource usage = new FakeSource().add(APP, at(17, 0), at(17, 21));
+
+        LimitWarnPlanner.Plan plan = tick(clock, rules, usage, new MemoryMarks());
+
+        assertEquals(1, plan.warnings().size());
+        assertEquals(at(17, 30), plan.warnings().get(0).releaseAtMillis());
+        assertFalse(plan.warnings().get(0).returnsTomorrow());
+    }
+
+    @Test
+    public void avisoAgotadoDeLimiteDe24hConHorarioVuelveAlFinalDelHorarioNoManana() {
+        List<RuleSpec> rules = rules(RuleSpec.of(APP, new LimitSpec(60, 24))
+                .withSchedule(RuleSpec.ALL_DAYS, 8 * 60, 17 * 60 + 30));
+        FakeClock clock = new FakeClock(at(12, 0));
+        FakeSource usage = new FakeSource().add(APP, at(10, 0), at(11, 0));
+
+        LimitWarnPlanner.Plan plan = tick(clock, rules, usage, new MemoryMarks());
+
+        assertEquals(1, plan.warnings().size());
+        assertEquals(at(17, 30), plan.warnings().get(0).releaseAtMillis());
+        assertFalse(plan.warnings().get(0).returnsTomorrow());
+    }
+
     @Test
     public void seRepitenEnElTramoSiguiente() {
         List<RuleSpec> rules = rules(RuleSpec.of(APP, new LimitSpec(20, 1)));

@@ -9,6 +9,7 @@ import com.example.bbettercalendar.limits.RuleState;
 import com.example.bbettercalendar.limits.Tramo;
 import com.example.bbettercalendar.usage.UsageSource;
 
+import java.time.Instant;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -46,16 +47,18 @@ public final class LimitWarnPlanner {
         private final LimitSpec limit;
         private final Tramo tramo;
         private final int minutesLeft;
-        private final boolean lastOfDay;
+        private final long releaseAtMillis;
+        private final boolean returnsTomorrow;
 
         Warning(Kind kind, String target, LimitSpec limit, Tramo tramo, int minutesLeft,
-                boolean lastOfDay) {
+                long releaseAtMillis, boolean returnsTomorrow) {
             this.kind = kind;
             this.target = target;
             this.limit = limit;
             this.tramo = tramo;
             this.minutesLeft = minutesLeft;
-            this.lastOfDay = lastOfDay;
+            this.releaseAtMillis = releaseAtMillis;
+            this.returnsTomorrow = returnsTomorrow;
         }
 
         public Kind kind() {
@@ -79,14 +82,17 @@ public final class LimitWarnPlanner {
             return minutesLeft;
         }
 
-        /** Hora de vuelta si esta agotado: el final del tramo. */
+        /**
+         * Hora de vuelta si esta agotado: la del limite (LimitState.releaseAtMillis), el final del
+         * tramo recortado al final del horario de la regla; la misma que la portada.
+         */
         public long releaseAtMillis() {
-            return tramo.endMillis();
+            return releaseAtMillis;
         }
 
-        /** True si el tramo acaba a medianoche (vuelve manana). */
+        /** True si la vuelta cae otro dia local que ahora (como CoverNote en la portada). */
         public boolean returnsTomorrow() {
-            return lastOfDay;
+            return returnsTomorrow;
         }
     }
 
@@ -214,14 +220,15 @@ public final class LimitWarnPlanner {
                         return v == null ? 0L : v;
                     });
             for (LimitState ls : state.limits()) {
-                Warning w = warningFor(rule, ls, zone, marks);
+                Warning w = warningFor(rule, ls, now, zone, marks);
                 if (w != null) warnings.add(w);
             }
         }
         return new Plan(warnings, nextAlarmMillis(allRules));
     }
 
-    private static Warning warningFor(RuleSpec rule, LimitState ls, ZoneId zone, Marks marks) {
+    private static Warning warningFor(RuleSpec rule, LimitState ls, long now, ZoneId zone,
+                                      Marks marks) {
         LimitSpec limit = ls.limit();
         Tramo tramo = ls.tramo();
         switch (ls.status()) {
@@ -229,8 +236,10 @@ public final class LimitWarnPlanner {
                 if (marks.has(Kind.REACHED, rule.target(), limit.periodHours(), tramo.startMillis())) {
                     return null;
                 }
-                return new Warning(Kind.REACHED, rule.target(), limit, tramo, 0,
-                        tramo.isLastOfDay(zone));
+                long release = ls.releaseAtMillis();
+                boolean tomorrow = Instant.ofEpochMilli(release).atZone(zone).toLocalDate()
+                        .isAfter(Instant.ofEpochMilli(now).atZone(zone).toLocalDate());
+                return new Warning(Kind.REACHED, rule.target(), limit, tramo, 0, release, tomorrow);
             case INACTIVO:
                 return null;
             default:
@@ -245,6 +254,7 @@ public final class LimitWarnPlanner {
             return null;
         }
         int left = (int) Math.max(1L, (ls.remainingMillis() + 59_999L) / 60_000L);
-        return new Warning(Kind.BEFORE, rule.target(), limit, tramo, left, tramo.isLastOfDay(zone));
+        return new Warning(Kind.BEFORE, rule.target(), limit, tramo, left, tramo.endMillis(),
+                tramo.isLastOfDay(zone));
     }
 }

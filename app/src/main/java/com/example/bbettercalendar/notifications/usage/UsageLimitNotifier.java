@@ -62,7 +62,7 @@ public class UsageLimitNotifier {
                 ? appContext.getString(R.string.notif_limit_reached_title_phone)
                 : appContext.getString(R.string.notif_limit_reached_title_app, label);
         String body;
-        if (periodHours >= 24 || returnsTomorrow) {
+        if (returnsTomorrow) {
             body = appContext.getString(R.string.notif_limit_reached_body_day);
         } else {
             String time = DateFormat.getTimeFormat(appContext).format(new Date(releaseAtMillis));

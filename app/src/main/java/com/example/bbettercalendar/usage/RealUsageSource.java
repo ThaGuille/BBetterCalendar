@@ -33,7 +33,11 @@ public final class RealUsageSource implements UsageSource {
 
     /** Inicio del dia local anterior al instante dado (si es medianoche, el del dia anterior). */
     private static long walkStart(long fromMillis) {
-        ZoneId zone = LimitClocks.current().zone();
+        return walkStart(LimitClocks.current().zone(), fromMillis);
+    }
+
+    /** Igual, con la zona dada (la del reloj del llamador). */
+    public static long walkStart(ZoneId zone, long fromMillis) {
         return Instant.ofEpochMilli(fromMillis - 1).atZone(zone).toLocalDate()
                 .atStartOfDay(zone).toInstant().toEpochMilli();
     }

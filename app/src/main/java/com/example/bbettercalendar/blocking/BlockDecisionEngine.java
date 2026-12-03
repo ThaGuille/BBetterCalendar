@@ -12,6 +12,8 @@ import com.example.bbettercalendar.limits.RuleState;
 import com.example.bbettercalendar.limits.Tramo;
 import com.example.bbettercalendar.limits.data.LimitPauseEntity;
 import com.example.bbettercalendar.limits.data.LimitRulesRepository;
+import com.example.bbettercalendar.usage.ForegroundIntervals;
+import com.example.bbettercalendar.usage.RealUsageSource;
 import com.example.bbettercalendar.usage.UsageSource;
 import com.example.bbettercalendar.usage.UsageSources;
 import com.example.bbettercalendar.usage.UsageStatsRepository;
@@ -420,6 +422,29 @@ public class BlockDecisionEngine {
         }
     }
 
+    // Recorrido de intervalos de primer plano de [begin, end) (UsageStatsRepository en la app real).
+    interface IntervalWalker {
+        void walk(long begin, long end, ForegroundIntervals.Sink sink);
+    }
+
+    // Instantanea de uso de [fromMillis, toMillis): una sola consulta. Se recorre desde antes de
+    // fromMillis (como RealUsageSource) para no perder la sesion abierta antes de esa hora; los
+    // intervalos van sin recortar y IntervalUsage los recorta a [fromMillis, toMillis).
+    static UsageSource snapshotFrom(IntervalWalker walker, final String own, ZoneId zone,
+                                    long fromMillis, long toMillis, Set<String> phoneExempt) {
+        final Map<String, List<long[]>> intervals = new HashMap<>();
+        walker.walk(RealUsageSource.walkStart(zone, fromMillis), toMillis, (pkg, start, stop) -> {
+            if (own.equals(pkg)) return;
+            List<long[]> list = intervals.get(pkg);
+            if (list == null) {
+                list = new ArrayList<>();
+                intervals.put(pkg, list);
+            }
+            list.add(new long[]{start, stop});
+        });
+        return new IntervalUsage(intervals, fromMillis, toMillis, phoneExempt);
+    }
+
     // Fuente de uso en memoria: intervalos de primer plano por paquete de UNA consulta, recortados
     // a [fromMillis, toMillis). Responde cualquier ventana sin volver a consultar. @phone suma
     // todos los paquetes salvo los exentos.
@@ -502,18 +527,8 @@ public class BlockDecisionEngine {
         public UsageSource usageSnapshot(long fromMillis, long toMillis, Set<String> phoneExempt) {
             UsageSource debug = UsageSources.current(null);
             if (debug != null) return debug;
-            final Map<String, List<long[]>> intervals = new HashMap<>();
-            final String own = appContext.getPackageName();
-            usageRepo.forEachForegroundInterval(fromMillis, toMillis, (pkg, start, stop) -> {
-                if (own.equals(pkg)) return;
-                List<long[]> list = intervals.get(pkg);
-                if (list == null) {
-                    list = new ArrayList<>();
-                    intervals.put(pkg, list);
-                }
-                list.add(new long[]{start, stop});
-            });
-            return new IntervalUsage(intervals, fromMillis, toMillis, phoneExempt);
+            return snapshotFrom(usageRepo::forEachForegroundInterval,
+                    appContext.getPackageName(), clock().zone(), fromMillis, toMillis, phoneExempt);
         }
 
         @Override

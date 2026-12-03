@@ -659,6 +659,58 @@ public class BlockDecisionEngineTest {
         publish();
     }
 
+    // ---- snapshot de uso (F1 de la revision): la sesion abierta antes de medianoche cuenta desde 00:00
+
+    // Sistema falso: devuelve solo lo que cae en la ventana recorrida, como queryEvents; la sesion
+    // abierta antes de `begin` solo aparece si se recorre desde antes de su apertura.
+    private static BlockDecisionEngine.IntervalWalker systemWith(
+            final String pkg, final long openedAt, final long closedAt) {
+        return (begin, end, sink) -> {
+            if (begin <= openedAt) sink.onInterval(pkg, openedAt, Math.min(closedAt, end));
+        };
+    }
+
+    @Test
+    public void snapshot_sessionOpenedBeforeMidnight_countsItsPartSinceMidnight() {
+        long midnight = at(0, 0);
+        long now = at(0, 30);
+        long opened = at(0, 0) - TimeUnit.MINUTES.toMillis(40);
+
+        com.example.bbettercalendar.usage.UsageSource usage = BlockDecisionEngine.snapshotFrom(
+                systemWith(VIDEO, opened, Long.MAX_VALUE), OWN, MADRID, midnight, now,
+                Collections.<String>emptySet());
+
+        // Solo cuenta lo de hoy (00:00..00:30), no los 40 min de ayer.
+        assertEquals(TimeUnit.MINUTES.toMillis(30), usage.foregroundMillis(VIDEO, midnight, now));
+    }
+
+    @Test
+    public void snapshot_phoneScopeAlsoCountsTheSessionOpenedBeforeMidnight() {
+        long midnight = at(0, 0);
+        long now = at(0, 30);
+        long opened = midnight - TimeUnit.MINUTES.toMillis(5);
+
+        com.example.bbettercalendar.usage.UsageSource usage = BlockDecisionEngine.snapshotFrom(
+                systemWith(CHAT, opened, Long.MAX_VALUE), OWN, MADRID, midnight, now,
+                Collections.<String>emptySet());
+
+        assertEquals(TimeUnit.MINUTES.toMillis(30), usage.foregroundMillis(PHONE, midnight, now));
+    }
+
+    @Test
+    public void snapshot_sessionClosedBeforeMidnight_countsNothingToday() {
+        long midnight = at(0, 0);
+        long now = at(0, 30);
+
+        com.example.bbettercalendar.usage.UsageSource usage = BlockDecisionEngine.snapshotFrom(
+                systemWith(VIDEO, midnight - TimeUnit.MINUTES.toMillis(40),
+                        midnight - TimeUnit.MINUTES.toMillis(10)),
+                OWN, MADRID, midnight, now, Collections.<String>emptySet());
+
+        assertEquals(0L, usage.foregroundMillis(VIDEO, midnight, now));
+        assertEquals(0L, usage.foregroundMillis(PHONE, midnight, now));
+    }
+
     private void phoneRule(boolean enabled, LimitSpec... limits) {
         rules.put(PHONE, RuleSpec.of(PHONE, limits).withEnabled(enabled));
         publish();

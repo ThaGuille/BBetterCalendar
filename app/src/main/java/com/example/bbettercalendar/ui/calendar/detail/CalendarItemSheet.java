@@ -183,7 +183,10 @@ public class CalendarItemSheet extends BottomSheetDialogFragment {
         bindingDone = false;
 
         rows.removeAllViews();
-        addRow(R.drawable.ic_calendar_empty_24, R.color.bb_on_surface_muted, whenText(ctx, entry, task));
+        // Una tarea sin día (de un proyecto) puede llegar aquí por su fecha límite: no tiene «cuándo».
+        if (entry.getStartMillis() > 0L) {
+            addRow(R.drawable.ic_calendar_empty_24, R.color.bb_on_surface_muted, whenText(ctx, entry, task));
+        }
         if (task) {
             int minutes = EntryFormRules.durationMinutes(entry.getDuration());
             if (entry.getTargetMinutes() > 0) {

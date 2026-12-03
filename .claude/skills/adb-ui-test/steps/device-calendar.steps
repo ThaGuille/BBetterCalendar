@@ -1,7 +1,7 @@
 # Phone calendar, whole flow (calendario-movil-lectura): Month with the invite card and only BBetter's own items,
 # the phone-calendars sheet from calendarDeviceButton, Connect -> denied state, GRANT READ_CALENDAR, reopen the sheet
 # ('BB Seed' already ticked), Month on today with the «All day» band ('BB Seed Birthday') and 'BB Seed Meeting' at
-# 10:00, Week with both under today's header, untick -> both leave, tick -> both come back, tapping a row does nothing.
+# 10:00, Week with both under today's header, untick -> both leave, tick -> both come back, tapping a row opens its read-only detail sheet.
 # Needs the seed with the permission denied for good, run first inside the same emulator lease:
 #   python .claude/scripts/seed_device_calendar.py --deny
 # Run: python .claude/skills/adb-ui-test/scripts/bbadb.py run-steps .claude/skills/adb-ui-test/steps/device-calendar.steps --save device-calendar
@@ -59,9 +59,19 @@ ASSERT id=agendaAllDayLabel expect~=All day|Todo el día
 ASSERT id=eventTitle expect~=BB Seed Birthday
 ASSERT id=eventMeta expect~=BB Seed
 TAP text=BB Seed Meeting
+WAIT 1500
+ASSERT id=calendarItemSheet
+ASSERT id=calendarItemOpenExternal
+KEY KEYCODE_BACK
+WAIT 1200
 SHOT device-calendar-5-month
-# Tapping a phone event does nothing (the app keeps running on the same screen).
+# Tapping a phone event opens its read-only detail sheet (closed again with back).
 TAP text=BB Seed Birthday
+WAIT 1500
+ASSERT id=calendarItemSheet
+ASSERT id=calendarItemOpenExternal
+KEY KEYCODE_BACK
+WAIT 1200
 WAIT 800
 ASSERT id=dayDetailRecycler
 SWIPE 540 600 540 1500 300
@@ -69,12 +79,25 @@ WAIT 800
 # Week: both under today's header.
 TAP id=calendarModeWeek
 WAIT 2000
+# The week agenda lists Monday first: «Today» scrolls it to today's rows whatever the weekday.
+TAP id=weekTodayButton
+WAIT 1200
 ASSERT id=weekAgendaRecycler
 ASSERT id=agendaAllDayLabel expect~=All day|Todo el día
 ASSERT id=eventTitle expect~=BB Seed Birthday
 TAP text=BB Seed Meeting
+WAIT 1500
+ASSERT id=calendarItemSheet
+ASSERT id=calendarItemOpenExternal
+KEY KEYCODE_BACK
+WAIT 1200
 SHOT device-calendar-6-week
 TAP text=BB Seed Birthday
+WAIT 1500
+ASSERT id=calendarItemSheet
+ASSERT id=calendarItemOpenExternal
+KEY KEYCODE_BACK
+WAIT 1200
 WAIT 800
 ASSERT id=weekAgendaRecycler
 # Untick the calendar in the sheet (Week has the same button): both leave the agenda.
@@ -96,6 +119,11 @@ WAIT 1500
 KEY KEYCODE_BACK
 WAIT 1500
 TAP text=BB Seed Meeting
+WAIT 1500
+ASSERT id=calendarItemSheet
+ASSERT id=calendarItemOpenExternal
+KEY KEYCODE_BACK
+WAIT 1200
 ASSERT id=agendaAllDayLabel expect~=All day|Todo el día
 ASSERT id=eventTitle expect~=BB Seed Birthday
 SHOT device-calendar-8-ticked

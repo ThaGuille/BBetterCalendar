@@ -49,6 +49,11 @@ WAIT 1500
 SWIPE 540 1400 540 500 300
 WAIT 800
 TAP text=BB Seed Meeting
+WAIT 1500
+ASSERT id=calendarItemSheet
+ASSERT id=calendarItemOpenExternal
+KEY KEYCODE_BACK
+WAIT 1200
 SHOT device-calendar-connect-month
 # Untick the calendar: its events leave today's agenda at once.
 SWIPE 540 600 540 1500 300
@@ -75,6 +80,11 @@ WAIT 1500
 SWIPE 540 1400 540 500 300
 WAIT 800
 TAP text=BB Seed Meeting
+WAIT 1500
+ASSERT id=calendarItemSheet
+ASSERT id=calendarItemOpenExternal
+KEY KEYCODE_BACK
+WAIT 1200
 # Week has the same button and opens the same sheet.
 SWIPE 540 600 540 1500 300
 WAIT 800

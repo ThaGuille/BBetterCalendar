@@ -18,4 +18,5 @@
     <string name="form_headline_edit_task">Editar tarea</string>
     <string name="form_edit_missing">Este elemento ya no existe.</string>
     <string name="form_repeat_series_note">%1$s · parte de una serie</string>
+    <string name="form_edit_failed">No se han podido guardar los cambios. Inténtalo de nuevo.</string>
 </resources>

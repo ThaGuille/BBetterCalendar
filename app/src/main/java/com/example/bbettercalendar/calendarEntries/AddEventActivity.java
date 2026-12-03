@@ -36,6 +36,7 @@ import com.example.bbettercalendar.popups.RepetitionOptions;
 import com.example.bbettercalendar.popups.RepetitionPopup;
 import com.example.bbettercalendar.popups.RepetitionSpec;
 import com.example.bbettercalendar.projects.TaskAlarms;
+import com.example.bbettercalendar.projects.TransactionRunner;
 import com.example.bbettercalendar.ui.common.InsetsHelper;
 import com.example.bbettercalendar.ui.common.motion.Motion;
 import com.example.bbettercalendar.ui.common.widget.SegmentedControlView;
@@ -73,6 +74,7 @@ public class AddEventActivity extends AppCompatActivity implements OnToolBarList
         OnPopupListener<Object>, View.OnClickListener {
 
     @Inject TaskAlarms taskAlarms;
+    @Inject TransactionRunner transaction;
     @Inject @IoExecutor ExecutorService ioExecutor;
 
     public static final int CLOSE_AND_SAVE = 1;
@@ -151,6 +153,9 @@ public class AddEventActivity extends AppCompatActivity implements OnToolBarList
     // Minutos de duración de la tarea (0 = ninguna) y su fecha límite (0 = sin fecha).
     private int durationMinutes;
     private long deadlineMillis;
+    // Edición: la duración que enseñaba el formulario al abrir, y si la tarea no tenía día.
+    private int loadedDurationMinutes;
+    private boolean undated;
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
@@ -363,6 +368,7 @@ public class AddEventActivity extends AppCompatActivity implements OnToolBarList
             now.add(Calendar.DAY_OF_MONTH, daysFromToday);
             formStart.set(now.get(Calendar.YEAR), now.get(Calendar.MONTH), now.get(Calendar.DAY_OF_MONTH));
         }
+        undated = false;
         formEnd.setTimeInMillis(formStart.getTimeInMillis() + duration);
         renderForm();
     }
@@ -370,8 +376,9 @@ public class AddEventActivity extends AppCompatActivity implements OnToolBarList
     /** Pinta fechas, horas, duración y fecha límite, el error de fin anterior al inicio y "Guardar". */
     private void renderForm() {
         if (startDateView == null || formStart == null) return;
-        startDateView.setText(formatDate(formStart.getTimeInMillis()));
-        startTimeView.setText(formatTime(formStart));
+        startDateView.setText(undated ? getString(R.string.form_deadline_none)
+                : formatDate(formStart.getTimeInMillis()));
+        startTimeView.setText(undated ? "" : formatTime(formStart));
         boolean hasEnd = endDateView != null && endTimeView != null;
         if (hasEnd) {
             endDateView.setText(formatDate(formEnd.getTimeInMillis()));
@@ -386,10 +393,12 @@ public class AddEventActivity extends AppCompatActivity implements OnToolBarList
             durationValueView.setText(durationMinutes > 0 ? PickerLabels.durationLabel(durationMinutes) : "");
         }
         if (deadlineValueView != null) {
-            // Una serie nueva no lleva fecha límite (es un instante; cada ocurrencia la heredaría).
-            boolean allowed = repetitionLocked || repetitionSpec == null || !repetitionSpec.repeats();
-            if (!allowed) deadlineMillis = 0L;
-            boolean has = deadlineMillis > 0L;
+            // Una tarea NUEVA que se repite se guarda como plantilla, y una serie no lleva fecha
+            // límite (es un instante; cada ocurrencia la heredaría): la fila se apaga, pero el valor
+            // elegido se conserva por si se quita «Repetir». Al editar, la fila es una ocurrencia y
+            // sí puede tenerla.
+            boolean allowed = editEntryId != 0 || repetitionSpec == null || !repetitionSpec.repeats();
+            boolean has = allowed && deadlineMillis > 0L;
             deadlineValueView.setText(has ? formatDate(deadlineMillis) : getString(R.string.form_deadline_none));
             deadlineClearView.setVisibility(has ? View.VISIBLE : View.GONE);
             deadlineArrowView.setVisibility(has ? View.GONE : View.VISIBLE);
@@ -454,11 +463,16 @@ public class AddEventActivity extends AppCompatActivity implements OnToolBarList
 
     private void applyExisting(CalendarEntry entry, @Nullable CalendarEntry template) {
         projectId = entry.getProjectId();
-        long start = entry.getStartMillis() > 0L ? entry.getStartMillis() : System.currentTimeMillis();
+        // Una tarea sin día (de un proyecto; llega aquí por su fecha límite) sigue sin día mientras
+        // no se le elija uno: el formulario enseña «Sin fecha» y al guardar no se lo inventa.
+        undated = entry.getStartMillis() <= 0L;
+        long start = undated ? formStart.getTimeInMillis() : entry.getStartMillis();
         formStart.setTimeInMillis(start);
         formEnd.setTimeInMillis(Math.max(start, entry.getEndMillis()));
         durationMinutes = EntryFormRules.durationMinutes(entry.getDuration());
         if (durationMinutes == 0) durationMinutes = Math.max(0, entry.getTargetMinutes());
+        // Lo que el formulario enseña al abrir: si al guardar sigue igual, duración y meta no se tocan.
+        loadedDurationMinutes = durationMinutes;
         deadlineMillis = entry.getDeadlineMillis();
 
         eventBuilder.setEventDescription(entry.getDescription());
@@ -493,95 +507,125 @@ public class AddEventActivity extends AppCompatActivity implements OnToolBarList
         final String description = eventBuilder.getEventDescription();
         final Calendar start = (Calendar) formStart.clone();
         final Calendar end = (Calendar) formEnd.clone();
+        final boolean keepUndated = undated;
         final int minutes = durationMinutes;
+        final boolean durationTouched = durationMinutes != loadedDurationMinutes;
         final long deadline = deadlineMillis;
         final boolean[] formNotifications = eventBuilder.getEventNotifications().clone();
         final RepetitionSpec spec = repetitionLocked ? RepetitionSpec.none() : repetitionSpec;
         saveButton.setEnabled(false);
         ioExecutor.execute(() -> {
+            boolean saved = false;
             try {
-                CalendarEntry existing = calendarEntryDAO.getEventById(editEntryId);
-                if (existing == null) return;
-                CalendarEntry.EventBuilder builder = new CalendarEntry.EventBuilder()
-                        .setEventId(existing.getId())
-                        .setEventType(existing.getType())
-                        .setEventTitle(title)
-                        .setEventDescription(description)
-                        .setEventStartDayAndHour(start)
-                        .setEventNotifications(EntryFormRules.mergeNotifications(
-                                formNotifications, existing.getNotifications()))
-                        .setEventProjectId(existing.getProjectId())
-                        .setEventRepetition(existing.getRepetition())
-                        .setEventRepetitionInterval(existing.getRepetitionInterval())
-                        .setEventRepetitionDays(existing.getRepetitionDays())
-                        .setEventIsTemplate(existing.isTemplate())
-                        .setEventTemplateId(existing.getTemplateId())
-                        .setEventIsDone(existing.isDone())
-                        .setEventHiddenInCalendar(existing.isHiddenInCalendar())
-                        .copyTaskFieldsFrom(existing);
-                if (existing.getType() == TYPE_TASK) {
-                    int oldMinutes = EntryFormRules.durationMinutes(existing.getDuration());
-                    builder.setEventDuration(minutes * 60_000)
-                            .setEventTargetMinutes(EntryFormRules.targetAfterEdit(
-                                    oldMinutes, existing.getTargetMinutes(), minutes))
-                            .setEventDeadlineMillis(deadline);
-                } else {
-                    builder.setEventEndDayAndHour(end)
-                            .setEventDuration(existing.getDuration())
-                            .setEventTargetMinutes(existing.getTargetMinutes());
-                }
-                CalendarEntry entry = builder.build();
-                entry.setMaterializedUntilMillis(existing.getMaterializedUntilMillis());
-                entry.setDismissed(existing.isDismissed());
-                entry.setCompletedAtMillis(existing.getCompletedAtMillis());
-
-                // Una tarea suelta a la que ahora se le pone «Repetir»: nace su serie. Esta fila es la
-                // primera ocurrencia; la plantilla arranca justo después de ella (marca de agua).
-                int newTemplateId = 0;
-                CalendarEntry oldTemplate = existing.getTemplateId() != 0
-                        ? calendarEntryDAO.getEventById(existing.getTemplateId()) : null;
-                boolean inLiveSeries = existing.isTemplate() || (oldTemplate != null
-                        && oldTemplate.isTemplate()
-                        && oldTemplate.getRepetition() != RepetitionOptions.NONE);
-                boolean startsSeries = existing.getType() == TYPE_TASK && spec.repeats()
-                        && !inLiveSeries;
-                if (startsSeries) {
-                    CalendarEntry template = new CalendarEntry.EventBuilder()
-                            .setEventType(TYPE_TASK)
-                            .setEventTitle(entry.getTitle())
-                            .setEventDescription(entry.getDescription())
-                            .setEventStartDayAndHour((Calendar) start.clone())
-                            .setEventDuration(entry.getDuration())
-                            .setEventTargetMinutes(entry.getTargetMinutes())
-                            .setEventNotifications(Arrays.copyOf(entry.getNotifications(),
-                                    entry.getNotifications().length))
-                            .setEventProjectId(entry.getProjectId())
-                            .copyTaskFieldsFrom(entry)
-                            .setCompletionNote(null)
-                            .setEventRepetition(spec.repetition)
-                            .setEventRepetitionInterval(spec.interval)
-                            .setEventRepetitionDays(spec.daysMask)
-                            .setEventHiddenInCalendar(spec.hidesFromCalendar())
-                            .setEventIsTemplate(true)
-                            .build();
-                    template.setMaterializedUntilMillis(entry.getStartMillis());
-                    newTemplateId = (int) calendarEntryDAO.insert(template);
-                    entry.setTemplateId(newTemplateId);
-                    entry.setHiddenInCalendar(spec.hidesFromCalendar());
-                }
-                calendarEntryDAO.update(entry);
-                taskAlarms.onTaskSaved(entry);
-                if (newTemplateId != 0) {
-                    new RecurrenceMaterializer(getApplicationContext(), calendarEntryDAO)
-                            .materializeTemplate(newTemplateId);
-                }
+                saved = writeEdit(title, description, start, end, keepUndated, minutes,
+                        durationTouched, deadline, formNotifications, spec);
             } catch (Exception e) {
                 Log.e(TAG, "edit failed for entry " + editEntryId, e);
-            } finally {
+            }
+            final boolean ok = saved;
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                if (!ok) {
+                    // No se cierra como si se hubiera guardado: el formulario sigue con lo escrito.
+                    Toast.makeText(this, R.string.form_edit_failed, Toast.LENGTH_SHORT).show();
+                    renderForm();
+                    return;
+                }
                 setResult(Activity.RESULT_OK, new Intent());
                 finish();
-            }
+            });
         });
+    }
+
+    // La escritura de saveEdit, fuera del hilo principal. false si la fila ya no existe.
+    private boolean writeEdit(String title, String description, Calendar start, Calendar end,
+                              boolean keepUndated, int minutes, boolean durationTouched,
+                              long deadline, boolean[] formNotifications, RepetitionSpec spec) {
+        CalendarEntry existing = calendarEntryDAO.getEventById(editEntryId);
+        if (existing == null) return false;
+        boolean task = existing.getType() == TYPE_TASK;
+        CalendarEntry.EventBuilder builder = new CalendarEntry.EventBuilder()
+                .setEventId(existing.getId())
+                .setEventType(existing.getType())
+                .setEventTitle(title)
+                .setEventDescription(description)
+                .setEventNotifications(EntryFormRules.mergeNotifications(
+                        formNotifications, existing.getNotifications()))
+                .setEventProjectId(existing.getProjectId())
+                .setEventRepetition(existing.getRepetition())
+                .setEventRepetitionInterval(existing.getRepetitionInterval())
+                .setEventRepetitionDays(existing.getRepetitionDays())
+                .setEventIsTemplate(existing.isTemplate())
+                .setEventTemplateId(existing.getTemplateId())
+                .setEventIsDone(existing.isDone())
+                .setEventHiddenInCalendar(existing.isHiddenInCalendar())
+                .copyTaskFieldsFrom(existing);
+        // Sin día y sin haberle elegido uno: sigue sin día (startMillis 0, fuera del calendario).
+        boolean datedNow = !(task && keepUndated);
+        if (datedNow) {
+            builder.setEventStartDayAndHour(start);
+            // Una tarea que no tenía día y ahora lo tiene pasa a pintarse en el calendario.
+            if (existing.getStartMillis() <= 0L) builder.setEventHiddenInCalendar(false);
+        }
+        if (task) {
+            // Duración sin tocar: la fila conserva la suya y su meta tal cual (una tarea de Inicio
+            // tiene meta sin duración; una de proyecto, duración sin meta). Tocada: las dos a la vez.
+            builder.setEventDuration(durationTouched ? minutes * 60_000 : existing.getDuration())
+                    .setEventTargetMinutes(durationTouched ? minutes : existing.getTargetMinutes())
+                    .setEventDeadlineMillis(deadline);
+        } else {
+            builder.setEventEndDayAndHour(end)
+                    .setEventDuration(existing.getDuration())
+                    .setEventTargetMinutes(existing.getTargetMinutes());
+        }
+        final CalendarEntry entry = builder.build();
+        entry.setMaterializedUntilMillis(existing.getMaterializedUntilMillis());
+        entry.setDismissed(existing.isDismissed());
+        entry.setCompletedAtMillis(existing.getCompletedAtMillis());
+
+        // Una tarea suelta a la que ahora se le pone «Repetir»: nace su serie. Esta fila es la
+        // primera ocurrencia (conserva su visibilidad y su fecha límite); la plantilla arranca justo
+        // después de ella (marca de agua) y lleva la visibilidad elegida para el resto de la serie.
+        CalendarEntry oldTemplate = existing.getTemplateId() != 0
+                ? calendarEntryDAO.getEventById(existing.getTemplateId()) : null;
+        boolean inLiveSeries = existing.isTemplate() || (oldTemplate != null
+                && oldTemplate.isTemplate()
+                && oldTemplate.getRepetition() != RepetitionOptions.NONE);
+        final boolean startsSeries = task && datedNow && spec.repeats() && !inLiveSeries;
+        final int[] newTemplateId = {0};
+        // Plantilla y fila en una transacción: si la fila no se escribe, no queda una serie huérfana.
+        transaction.run(() -> {
+            if (startsSeries) {
+                CalendarEntry template = new CalendarEntry.EventBuilder()
+                        .setEventType(TYPE_TASK)
+                        .setEventTitle(entry.getTitle())
+                        .setEventDescription(entry.getDescription())
+                        .setEventStartDayAndHour((Calendar) start.clone())
+                        .setEventDuration(entry.getDuration())
+                        .setEventTargetMinutes(entry.getTargetMinutes())
+                        .setEventNotifications(Arrays.copyOf(entry.getNotifications(),
+                                entry.getNotifications().length))
+                        .setEventProjectId(entry.getProjectId())
+                        .copyTaskFieldsFrom(entry)
+                        .setCompletionNote(null)
+                        .setEventRepetition(spec.repetition)
+                        .setEventRepetitionInterval(spec.interval)
+                        .setEventRepetitionDays(spec.daysMask)
+                        .setEventHiddenInCalendar(spec.hidesFromCalendar())
+                        .setEventIsTemplate(true)
+                        .build();
+                template.setMaterializedUntilMillis(entry.getStartMillis());
+                newTemplateId[0] = (int) calendarEntryDAO.insert(template);
+                entry.setTemplateId(newTemplateId[0]);
+            }
+            calendarEntryDAO.update(entry);
+        });
+        taskAlarms.onTaskSaved(entry);
+        if (newTemplateId[0] != 0) {
+            new RecurrenceMaterializer(getApplicationContext(), calendarEntryDAO)
+                    .materializeTemplate(newTemplateId[0]);
+        }
+        return true;
     }
 
     private void saveAndQuit(){
@@ -712,6 +756,7 @@ public class AddEventActivity extends AppCompatActivity implements OnToolBarList
             target.set(Calendar.HOUR_OF_DAY, picker.getHour());
             target.set(Calendar.MINUTE, picker.getMinute());
             if (type == START) {
+                undated = false;
                 formEnd.setTimeInMillis(formStart.getTimeInMillis() + duration);
             }
             renderForm();
@@ -750,6 +795,7 @@ public class AddEventActivity extends AppCompatActivity implements OnToolBarList
             day.setTimeInMillis(PickerLabels.pickerSelectionToDay(selection, zone));
             target.set(day.get(Calendar.YEAR), day.get(Calendar.MONTH), day.get(Calendar.DAY_OF_MONTH));
             if (type == START) {
+                undated = false;
                 // El fin acompaña al inicio conservando la duración.
                 formEnd.setTimeInMillis(formStart.getTimeInMillis() + duration);
             }

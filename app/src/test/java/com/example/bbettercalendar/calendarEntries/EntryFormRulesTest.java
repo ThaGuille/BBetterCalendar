@@ -89,18 +89,6 @@ public class EntryFormRulesTest {
         assertEquals(0, EntryFormRules.durationMinutes(-5L));
     }
 
-    @Test
-    public void alEditar_laMetaSoloCambiaSiCambiaLaDuracion() {
-        // Tarea de proyecto con duración y sin pomodoro: tocar otra cosa no le pone meta.
-        assertEquals(0, EntryFormRules.targetAfterEdit(50, 0, 50));
-        // Misma duración: conserva la meta que tenía.
-        assertEquals(50, EntryFormRules.targetAfterEdit(50, 50, 50));
-        // Duración nueva: la meta es la duración nueva (0 = sin meta).
-        assertEquals(25, EntryFormRules.targetAfterEdit(50, 50, 25));
-        assertEquals(0, EntryFormRules.targetAfterEdit(50, 50, 0));
-        assertEquals(90, EntryFormRules.targetAfterEdit(0, 0, 90));
-    }
-
     // ---- avisos ----
 
     @Test

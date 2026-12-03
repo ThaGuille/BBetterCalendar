@@ -121,8 +121,13 @@ public class BootReceiver extends BroadcastReceiver {
                 if (dueTasks != null) {
                     for (CalendarEntry task : dueTasks) {
                         if (task.getProjectId() != 0) {
-                            Integer status = calendarEntryDAO.getProjectStatus(task.getProjectId());
-                            if (status == null || status != Project.STATUS_ACTIVE) continue;
+                            Boolean active = activeProject.get(task.getProjectId());
+                            if (active == null) {
+                                Integer status = calendarEntryDAO.getProjectStatus(task.getProjectId());
+                                active = status != null && status == Project.STATUS_ACTIVE;
+                                activeProject.put(task.getProjectId(), active);
+                            }
+                            if (!active) continue;
                         }
                         taskDeadlineScheduler.schedule(task);
                     }

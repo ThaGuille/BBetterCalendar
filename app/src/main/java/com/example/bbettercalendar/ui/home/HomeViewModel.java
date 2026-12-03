@@ -108,6 +108,8 @@ public class HomeViewModel extends AndroidViewModel {
     private final LiveData<List<Project>> projects;
     private final SocialRepository socialRepository;
     private final EventReminderScheduler eventReminderScheduler;
+    // Avisos de la fecha límite de una tarea (DB v18): siguen a hecha / pendiente / retirada.
+    private final com.example.bbettercalendar.notifications.task.TaskDeadlineScheduler taskDeadlineScheduler;
     // [ahora, ahora + 7 días]: se re-ancla en refreshToday() (onResume) para que "Next up" no se
     // quede en un evento que ya empezó.
     private final MutableLiveData<long[]> nextUpRange = new MutableLiveData<>();
@@ -118,6 +120,7 @@ public class HomeViewModel extends AndroidViewModel {
                          CalendarEntryDAO calendarEntryDao, ConfigurationManager configManager,
                          FocusAttributionRepository focusAttributionRepository,
                          EventReminderScheduler eventReminderScheduler,
+                         com.example.bbettercalendar.notifications.task.TaskDeadlineScheduler taskDeadlineScheduler,
                          FocusSessionRepository focusSessionRepository,
                          FocusInsightsRepository focusInsightsRepository,
                          ProjectDAO projectDao,
@@ -130,6 +133,7 @@ public class HomeViewModel extends AndroidViewModel {
                          @DbWriteExecutor ExecutorService dbWriteExecutor) {
         super(application);
         this.eventReminderScheduler = eventReminderScheduler;
+        this.taskDeadlineScheduler = taskDeadlineScheduler;
         this.socialPrefs = socialPrefs;
         // Sin cuenta habilitada (release) el perfil no se observa: solo manda el nombre local.
         this.profileState = SocialFeature.isAccountEnabled() ? profileRepository.observeMine() : null;
@@ -373,8 +377,10 @@ public class HomeViewModel extends AndroidViewModel {
             // Recordatorios: hecha -> fuera; desmarcada -> se reprograman los que sigan en el futuro.
             if (done) {
                 eventReminderScheduler.cancelFor(fresh);
+                taskDeadlineScheduler.cancel(fresh);
             } else if (!fresh.isTemplate()) {
                 eventReminderScheduler.scheduleFor(fresh);
+                taskDeadlineScheduler.schedule(fresh);
             }
         });
     }
@@ -425,6 +431,7 @@ public class HomeViewModel extends AndroidViewModel {
                     fresh.setDismissed(true);
                     calendarEntryDao.update(fresh);
                     eventReminderScheduler.cancelFor(fresh);
+                    taskDeadlineScheduler.cancel(fresh);
                 }
             }
         });

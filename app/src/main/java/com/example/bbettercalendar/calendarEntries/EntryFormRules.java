@@ -74,14 +74,6 @@ public final class EntryFormRules {
     }
 
     /**
-     * La meta de Focus tras editar una tarea: si la duración no cambia se conserva la que tenía (una
-     * tarea de un proyecto puede tener duración sin pomodoro); si cambia, la meta es la duración nueva.
-     */
-    public static int targetAfterEdit(int oldDurationMinutes, int oldTargetMinutes, int newDurationMinutes) {
-        return newDurationMinutes == oldDurationMinutes ? oldTargetMinutes : newDurationMinutes;
-    }
-
-    /**
      * Los avisos que se guardan al editar: los que marca el formulario (sus 7 offsets) y, intactos, los
      * slots que el formulario no enseña (el «A la hora» de las tareas de proyecto, índice 7).
      */

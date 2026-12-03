@@ -49,6 +49,10 @@ public class CalendarItemViewModel extends ViewModel {
     private final ExecutorService executor;
     private MediatorLiveData<Detail> detail;
     private int entryId;
+    // emitted: solo en el hilo principal (observer de Room). lastPosted: bajo postLock.
+    private long emitted;
+    private long lastPosted;
+    private final Object postLock = new Object();
 
     @Inject
     public CalendarItemViewModel(CalendarEntryDAO dao, ProjectDAO projectDao,
@@ -64,8 +68,19 @@ public class CalendarItemViewModel extends ViewModel {
         if (detail == null) {
             entryId = id;
             MediatorLiveData<Detail> out = new MediatorLiveData<>();
-            out.addSource(dao.observeEventById(id),
-                    entry -> executor.execute(() -> out.postValue(build(entry))));
+            out.addSource(dao.observeEventById(id), entry -> {
+                // Cada emisión toma su número; solo se publica la más reciente (el executor tiene
+                // varios hilos: una lectura vieja que acaba tarde no pisa a una nueva).
+                final long seq = ++emitted;
+                executor.execute(() -> {
+                    Detail built = build(entry);
+                    synchronized (postLock) {
+                        if (seq <= lastPosted) return;
+                        lastPosted = seq;
+                        out.postValue(built);
+                    }
+                });
+            });
             detail = out;
         }
         return detail;

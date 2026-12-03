@@ -33,9 +33,22 @@ public class FocusAttributionRepository {
     private final EventReminderScheduler eventReminderScheduler;
     private final MutableLiveData<String> autoCompletedTaskTitle = new MutableLiveData<>();
 
+    // Avisos de la fecha límite (DB v18); null en los tests JVM que no los ejercitan.
+    private final com.example.bbettercalendar.notifications.task.TaskDeadlineScheduler taskDeadlineScheduler;
+
     @Inject
     public FocusAttributionRepository(FocusEventDAO focusEventDao, CalendarEntryDAO calendarEntryDao,
+                                      EventReminderScheduler eventReminderScheduler,
+                                      com.example.bbettercalendar.notifications.task.TaskDeadlineScheduler taskDeadlineScheduler) {
+        this.eventReminderScheduler = eventReminderScheduler;
+        this.focusEventDao = focusEventDao;
+        this.calendarEntryDao = calendarEntryDao;
+        this.taskDeadlineScheduler = taskDeadlineScheduler;
+    }
+
+    public FocusAttributionRepository(FocusEventDAO focusEventDao, CalendarEntryDAO calendarEntryDao,
                                       EventReminderScheduler eventReminderScheduler) {
+        this.taskDeadlineScheduler = null;
         this.eventReminderScheduler = eventReminderScheduler;
         this.focusEventDao = focusEventDao;
         this.calendarEntryDao = calendarEntryDao;
@@ -165,6 +178,7 @@ public class FocusAttributionRepository {
             CompletionStamp.apply(entry, true, System.currentTimeMillis());
             calendarEntryDao.update(entry);
             eventReminderScheduler.cancelFor(entry);
+            if (taskDeadlineScheduler != null) taskDeadlineScheduler.cancel(entry);
             autoCompletedTaskTitle.postValue(entry.getTitle());
         }
     }

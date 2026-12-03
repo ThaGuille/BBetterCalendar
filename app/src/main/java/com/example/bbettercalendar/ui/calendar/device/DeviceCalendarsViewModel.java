@@ -110,7 +110,9 @@ public class DeviceCalendarsViewModel extends ViewModel {
             Set<Long> ids = new HashSet<>();
             for (DeviceCalendar c : calendars) ids.add(c.id);
             synchronized (prefs) {
-                prefs.syncCalendars(ids);
+                // Lectura fallida (cursor nulo, SecurityException) = vacio: no se reconcilia con ella
+                // o se borrarian los calendarios conocidos y los desmarcados (como el repositorio).
+                if (!ids.isEmpty()) prefs.syncCalendars(ids);
                 rows = DeviceCalendarRow.build(calendars, prefs.getVisibleCalendarIds());
             }
         }

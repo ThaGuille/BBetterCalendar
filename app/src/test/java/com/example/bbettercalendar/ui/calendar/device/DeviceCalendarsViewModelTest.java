@@ -5,6 +5,8 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import androidx.arch.core.executor.ArchTaskExecutor;
@@ -186,5 +188,31 @@ public class DeviceCalendarsViewModelTest {
             if (r.type == DeviceCalendarRow.TYPE_CALENDAR && r.checked) checked++;
         }
         assertEquals(2, checked);
+    }
+
+    // ---- (c) una lectura fallida no reconcilia (F2 de la revision) -------------------------
+
+    @Test
+    public void failedCalendarReadDoesNotSyncPrefsWithAnEmptySet() {
+        // Cursor nulo o SecurityException: calendars() devuelve vacio aunque haya calendarios.
+        when(source.calendars()).thenReturn(Collections.<DeviceCalendar>emptyList());
+
+        vm.reload();
+        executor.runAll();
+
+        verify(prefs, never()).syncCalendars(org.mockito.ArgumentMatchers.anySet());
+    }
+
+    @Test
+    public void failedReadAfterAGoodOneKeepsReconcilingOnlyTheGoodOne() {
+        when(source.calendars()).thenReturn(Arrays.asList(cal(1)), Collections.<DeviceCalendar>emptyList());
+
+        vm.reload();
+        vm.reload();
+        executor.runAll();
+
+        verify(prefs, org.mockito.Mockito.times(1))
+                .syncCalendars(new HashSet<>(Arrays.asList(1L)));
+        verify(prefs, never()).syncCalendars(Collections.<Long>emptySet());
     }
 }

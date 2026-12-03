@@ -142,7 +142,7 @@ cd .claude\skills\adb-ui-test\scripts
 ```
 
 Recordings are flat text under `recordings/<scenario>.log` (epoch-ms `\t` STEP). The
-grammar (START / GRANT / CLEAR / TAP / TYPE / KEY / SWIPE / WAIT / ASSERT / SHOT) is
+grammar (START / GRANT / CLEAR / TAP / TYPE / KEY / SWIPE / WAIT / ASSERT / ABSENT / SHOT) is
 documented in [`scripts/_steps.ps1`](scripts/_steps.ps1). `SHOT <label>` (recorder flag
 `-Shot <label>`) drops a visual-checkpoint PNG into `captures/` — include it in a flow only
 when that scenario renders a chart you need to eyeball.
@@ -167,7 +167,8 @@ Adjust the file and rerun it whole; do not go back to one command per step.
 ## Replay defaults (fast mode)
 
 - No recorded pacing: `--min-settle 0 --max-settle 0`. Restore the old pacing with `--min-settle 400 --max-settle 4000`.
-- `WAIT n` right before a `TAP`/`ASSERT` is a cap, not a sleep: the next step polls for its node up to n ms.
+- `WAIT n` right before a `TAP`/`ASSERT`/`ABSENT` is a cap, not a sleep: the next step polls for its node up to n ms.
+- `ABSENT id=<res-id>` / `ABSENT text=<text>` passes when the node is NOT on screen (proves a row vanished); it always takes a fresh dump, and a failed dump counts as a failure, never as absent.
 - `START` runs `am force-stop` before `am start`, so a walk does not depend on the previous install or state.
 - Every START (replay, record, run-steps) force-stops the app first, so a mid-walk START loses the in-memory state. To relaunch with extras, keep the app state in the database or start a separate walk.
 - `ASSERT ... expect~=` is a case-insensitive substring match with `a|b` alternation (e.g. `expect~=Evento|Event`), so a recording survives the emulator language. A literal `|` in an expected text is therefore an alternation separator and cannot be asserted as text. Decision kept because the AVD runs in English.

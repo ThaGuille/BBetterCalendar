@@ -47,6 +47,11 @@
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="geo" />
         </intent>
+        <!-- Limite del movil: ExemptPackages.resolveDialerAndCallScreens busca los servicios de
+             llamada en curso (InCallService) para no tapar la pantalla de una llamada. -->
+        <intent>
+            <action android:name="android.telecom.InCallService" />
+        </intent>
     </queries>
 
     <application

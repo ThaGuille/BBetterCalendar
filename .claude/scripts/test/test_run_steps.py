@@ -130,6 +130,17 @@ with tempfile.TemporaryDirectory() as tmp:
           and lines[-1].startswith('run-steps: 3/4 steps ok in '), out)
     check('captures: the failure and the later SHOT', taken == ['bad-fail-2', 'never'], taken)
 
+    print('== ABSENT (run-steps)')
+    code, out = run(steps_file('abs_ok.steps', 'ASSERT id=a\nABSENT id=gone\n'), ['a'])
+    check('ABSENT of a node that is not there passes', code == 0 and 'ABSENT ok: id=gone' in out
+          and out.strip().splitlines()[-1].startswith('run-steps: 2/2 steps ok'), out)
+    code, out = run(steps_file('abs_bad.steps', 'ABSENT id=a\nSHOT never\n'), ['a'])
+    check('ABSENT of a node that is there fails and stops the run', code == 1 and 'ABSENT failed, still on screen' in out
+          and 'SHOT never' not in out and out.strip().splitlines()[-1].startswith('run-steps: 0/2 steps ok'), out)
+    code, out = run(steps_file('abs_cap.steps', 'WAIT 2000\nABSENT id=a\n'), ['a'])
+    check('WAIT before ABSENT is a cap (polled up to 2 s, not slept), then the step fails',
+          code == 1 and 'cap for the next ABSENT (not slept)' in out and abs(sum(sleeps) - 2.0) < 1e-6, (code, sleeps, out))
+
     print('== the app crashes')
     crash = 'FATAL EXCEPTION: main\nProcess: ' + bbadb.PKG + ', PID: 1\n'
     code, out = run(good, ['a', 'b'], crash_log=crash)

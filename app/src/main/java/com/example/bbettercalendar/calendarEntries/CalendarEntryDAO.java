@@ -37,6 +37,11 @@ public interface CalendarEntryDAO {
     @Query("SELECT * FROM CalendarEntry WHERE id = :id")
     CalendarEntry getEventById(int id);
 
+    // Hoja de detalle del Calendario: la fila viva, para que marcarla, editarla o borrarla desde
+    // cualquier sitio se vea al momento (null cuando la fila deja de existir).
+    @Query("SELECT * FROM CalendarEntry WHERE id = :id")
+    LiveData<CalendarEntry> observeEventById(int id);
+
     @Query("SELECT * FROM CalendarEntry WHERE limitDate = :date")
     List<CalendarEntry> getEventsByDate(String date);
 
@@ -74,6 +79,19 @@ public interface CalendarEntryDAO {
             "(endMillis BETWEEN :startMillis AND :endMillis) OR " +
             "(startMillis <= :startMillis AND endMillis >= :endMillis)) AND " + NOT_IN_ARCHIVED_PROJECT)
     LiveData<List<CalendarEntry>> getVisibleEventsBetween(long startMillis, long endMillis);
+
+    // Fechas límite de tarea que caen en el rango (DB v18): el Calendario las pinta como entregas,
+    // igual que las de los proyectos. Solo tareas vivas (sin hacer, no plantillas, no retiradas); a
+    // propósito SIN el filtro hiddenInCalendar: una tarea que no se pinta en su día sí marca su entrega.
+    @Query("SELECT * FROM CalendarEntry WHERE type = 2 AND isDone = 0 AND isTemplate = 0 " +
+            "AND isDismissed = 0 AND deadlineMillis BETWEEN :startMillis AND :endMillis AND " +
+            NOT_IN_ARCHIVED_PROJECT + " ORDER BY deadlineMillis ASC")
+    LiveData<List<CalendarEntry>> observeTaskDeadlinesBetween(long startMillis, long endMillis);
+
+    // Re-armado de los avisos de fecha límite tras un reinicio (BootReceiver).
+    @Query("SELECT * FROM CalendarEntry WHERE type = 2 AND isDone = 0 AND isTemplate = 0 " +
+            "AND isDismissed = 0 AND deadlineMillis > :nowMillis")
+    List<CalendarEntry> getTasksWithDeadlineAfter(long nowMillis);
 
     // Tareas (type = 2 = TYPE_TASK) sin completar anteriores a un instante — sección
     // "older uncompleted" de la lista de tareas de Home. startMillis > 0 excluye filas

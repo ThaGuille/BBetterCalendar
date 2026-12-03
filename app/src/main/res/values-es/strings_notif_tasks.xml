@@ -11,4 +11,8 @@
     <string name="notif_task_start_block">Bloqueo al empezar</string>
     <string name="notif_task_start_action_start">Empezar</string>
     <string name="notif_task_start_action_snooze">En 10 min</string>
+
+    <string name="notif_task_deadline_default_title">Fecha límite de la tarea</string>
+    <string name="notif_task_deadline_body_tomorrow">Vence mañana</string>
+    <string name="notif_task_deadline_body_today">Vence hoy</string>
 </resources>

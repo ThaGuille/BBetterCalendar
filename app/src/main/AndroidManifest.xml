@@ -197,6 +197,11 @@
             android:name=".notifications.task.TaskStartReceiver"
             android:exported="false" />
 
+        <!-- Avisos de la fecha límite de una tarea (víspera y el día, a las 9:00). -->
+        <receiver
+            android:name=".notifications.task.TaskDeadlineReceiver"
+            android:exported="false" />
+
         <receiver
             android:name=".notifications.event.BootReceiver"
             android:exported="true">

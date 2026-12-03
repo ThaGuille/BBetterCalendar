@@ -38,8 +38,10 @@ public class DescriptionPopup extends BottomSheetDialogFragment {
         view.findViewById(R.id.okButton).setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                if (!descriptionText.getText().toString().isEmpty()) {
-                    text = descriptionText.getText().toString();
+                // Tambien vacio: asi se puede borrar una descripcion que ya existia (edicion).
+                String typed = descriptionText.getText().toString();
+                if (!typed.isEmpty() || (text != null && !text.isEmpty())) {
+                    text = typed;
                     listener.OnClosePopup(popupType, text);
                 }
                 dismiss();
@@ -47,6 +49,11 @@ public class DescriptionPopup extends BottomSheetDialogFragment {
         });
 
         return view;
+    }
+
+    /** Texto con el que abre (la descripcion que la entrada ya tiene, al editarla). */
+    public void setInitialText(@Nullable String initial) {
+        this.text = initial;
     }
 
     public void setOnPopupListener(OnPopupListener listener) {

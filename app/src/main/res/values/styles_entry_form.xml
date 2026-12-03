@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Formulario de evento / tarea del Calendario (AddEventActivity). -->
+<resources>
+    <!-- Chip de duración: como Widget.BBetter.Chip, pero el seleccionado va en el ámbar de Focus
+         (la duración de una tarea es su meta de pomodoro). 48dp de alto: área de toque completa. -->
+    <style name="Widget.BBetter.Chip.Focus">
+        <item name="chipMinHeight">@dimen/form_chip_height</item>
+        <item name="chipBackgroundColor">@color/bb_focus_chip_bg</item>
+        <item name="chipStrokeColor">@color/bb_focus_chip_stroke</item>
+        <item name="android:textColor">@color/bb_focus_chip_text</item>
+        <item name="android:checkable">true</item>
+    </style>
+</resources>

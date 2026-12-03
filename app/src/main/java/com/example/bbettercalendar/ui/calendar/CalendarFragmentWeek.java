@@ -22,6 +22,7 @@ import com.example.bbettercalendar.R;
 import com.example.bbettercalendar.calendarEntries.AddEventActivity;
 import com.example.bbettercalendar.databinding.FragmentCalendarWeekBinding;
 import com.example.bbettercalendar.ui.calendar.binders.WeekAgendaAdapter;
+import com.example.bbettercalendar.ui.calendar.detail.CalendarItemSheet;
 import com.example.bbettercalendar.ui.calendar.binders.WeekStripDayBinder;
 import com.example.bbettercalendar.ui.calendar.domain.CalendarItem;
 import com.example.bbettercalendar.ui.calendar.domain.DayPlan;
@@ -115,7 +116,6 @@ public class CalendarFragmentWeek extends Fragment implements View.OnClickListen
 
     private void setupAgenda() {
         agendaAdapter = new WeekAgendaAdapter();
-        // Igual que en Mes: sólo las entregas de proyecto llevan a algún sitio (su proyecto).
         agendaAdapter.setOnItemClickListener(this::onAgendaItemClick);
         agendaLayout = new LinearLayoutManager(getContext());
         binding.weekAgendaRecycler.setLayoutManager(agendaLayout);
@@ -230,10 +230,14 @@ public class CalendarFragmentWeek extends Fragment implements View.OnClickListen
         agendaAdapter.submit(rows, focusMinutes, viewModel.isFocusLayerVisible());
     }
 
-    // El calendario pinta la entrega pero no la edita: tocarla lleva al detalle del proyecto.
+    // Igual que en Mes: una fila abre su detalle (CalendarItemSheet), salvo la entrega de un proyecto,
+    // que el calendario pinta pero no edita: lleva a su proyecto.
     private void onAgendaItemClick(CalendarItem item) {
         int projectId = ProjectDeadlineItemMapper.projectIdOf(item);
-        if (projectId <= 0) return;
+        if (projectId <= 0) {
+            CalendarItemSheet.show(getChildFragmentManager(), item);
+            return;
+        }
         Bundle args = new Bundle();
         args.putInt("projectId", projectId);
         Navigation.findNavController(requireActivity(), R.id.nav_host_fragment_activity_main)

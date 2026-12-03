@@ -16,6 +16,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.bbettercalendar.R;
 import com.example.bbettercalendar.ui.calendar.domain.CalendarItem;
 import com.example.bbettercalendar.ui.calendar.domain.DeviceRef;
+import com.example.bbettercalendar.ui.calendar.domain.TaskDeadlineItemMapper;
 import com.example.bbettercalendar.ui.calendar.domain.WeekAgenda;
 
 import java.text.SimpleDateFormat;
@@ -85,6 +86,10 @@ public class DayDetailAdapter extends RecyclerView.Adapter<RecyclerView.ViewHold
      */
     static String metaFor(Context ctx, CalendarItem item) {
         String type = typeLabel(ctx, item.getType());
+        // La entrega de una tarea se distingue de la de un proyecto en el texto (la marca es la misma).
+        if (TaskDeadlineItemMapper.isTaskDeadline(item)) {
+            type = ctx.getString(R.string.calendar_task_deadline);
+        }
         DeviceRef device = item.getDevice();
         if (device != null && device.calendarName != null && !device.calendarName.isEmpty()) {
             type = device.calendarName;

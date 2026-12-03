@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Formulario de evento / tarea del Calendario (AddEventActivity). -->
+<resources>
+    <dimen name="form_chip_height">40dp</dimen>
+    <!-- Acción al final de una fila (quitar la fecha límite / flecha): área de toque de 48dp. -->
+    <dimen name="form_row_action_size">48dp</dimen>
+    <dimen name="form_focus_glow_radius">150dp</dimen>
+</resources>

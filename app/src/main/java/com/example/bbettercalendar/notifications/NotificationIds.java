@@ -14,6 +14,8 @@ package com.example.bbettercalendar.notifications;
  *   70_000 + projectId*10 + i  deadlines de proyecto
  *   80_001..80_019  avisos diarios y resumen semanal (este plan)
  *   100_000 + entryId*10 + i  recordatorios de eventos / tareas
+ *   8_000_000 + entryId       aviso de empezar una tarea (TaskStartIds)
+ *   9_000_000 + entryId*10 + i  avisos de la fecha límite de una tarea (TaskDeadlineScheduler)
  *
  * Request codes ocupados (PendingIntent.getBroadcast / getActivity):
  *   entryId*10 + i              alarmas de recordatorio de entrada
@@ -22,6 +24,8 @@ package com.example.bbettercalendar.notifications;
  *   1_000_000 + entryId*10 + i  acción «Hecho» de un recordatorio
  *   2_000_000 + entryId*10 + i  acción «Posponer» de un recordatorio
  *   3_000_000 + entryId*10 + i  alarma pospuesta de un recordatorio
+ *   4_000_000 .. 7_000_000 + entryId(*10 + i)  aviso de empezar una tarea (TaskStartIds)
+ *   9_000_000 + entryId*10 + i  alarmas de la fecha límite de una tarea (TaskDeadlineScheduler)
  *
  * Techo: los espacios son disjuntos por desplazamiento, no por construcción. entryId*10 + i
  * alcanza 500_000 (deadlines) con entryId = 50_000, 900_001 con 90_000 y 1_000_000 con 100_000.

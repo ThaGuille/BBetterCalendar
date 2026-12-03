@@ -24,6 +24,7 @@ import com.example.bbettercalendar.calendarEntries.AddEventActivity;
 import com.example.bbettercalendar.databinding.FragmentCalendarMonthBinding;
 import com.example.bbettercalendar.ui.calendar.binders.DayDetailAdapter;
 import com.example.bbettercalendar.ui.calendar.binders.MonthDayBinder;
+import com.example.bbettercalendar.ui.calendar.detail.CalendarItemSheet;
 import com.example.bbettercalendar.ui.calendar.device.DeviceCalendarsSheet;
 import com.example.bbettercalendar.ui.calendar.device.DeviceCalendarsViewModel;
 import com.example.bbettercalendar.ui.calendar.domain.CalendarItem;
@@ -236,20 +237,22 @@ public class CalendarFragmentMonth extends Fragment implements View.OnClickListe
 
     private void setupDayDetail() {
         dayDetailAdapter = new DayDetailAdapter();
-        // Hasta ahora nadie ponía este listener: la lista del día era inerte. Se cablea SÓLO para
-        // los deadlines de proyecto (spec project-deadlines-progress) -- los demás tipos conservan
-        // el no-op de siempre, así que esto es una adición pura, no un cambio de comportamiento.
         dayDetailAdapter.setOnItemClickListener(this::onDayDetailItemClick);
         binding.dayDetailRecycler.setLayoutManager(new LinearLayoutManager(getContext()));
         binding.dayDetailRecycler.setAdapter(dayDetailAdapter);
         refreshDayDetail();
     }
 
-    // El calendario pinta el deadline pero NO lo edita (principio "un hecho, un dueño" del
-    // roadmap): tocarlo lleva al detalle del proyecto, que es donde se cambia.
+    // Tocar una fila de la agenda abre su detalle (CalendarItemSheet): un evento o una tarea se ven,
+    // se editan y se borran ahí; un evento del móvil se ve y se abre en su app. La entrega de un
+    // proyecto es la excepción: el calendario la pinta pero NO la edita (principio "un hecho, un
+    // dueño" del roadmap), así que lleva al proyecto, que es donde se cambia.
     private void onDayDetailItemClick(CalendarItem item) {
         int projectId = ProjectDeadlineItemMapper.projectIdOf(item);
-        if (projectId <= 0) return;
+        if (projectId <= 0) {
+            CalendarItemSheet.show(getChildFragmentManager(), item);
+            return;
+        }
         Bundle args = new Bundle();
         args.putInt("projectId", projectId);
         Navigation.findNavController(requireActivity(), R.id.nav_host_fragment_activity_main)

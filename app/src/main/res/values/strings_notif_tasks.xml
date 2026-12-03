@@ -11,4 +11,9 @@
     <string name="notif_task_start_block">Block on start</string>
     <string name="notif_task_start_action_start">Start</string>
     <string name="notif_task_start_action_snooze">In 10 min</string>
+
+    <!-- Task deadline (DB v18): the day before and on the day, 9:00. -->
+    <string name="notif_task_deadline_default_title">Task deadline</string>
+    <string name="notif_task_deadline_body_tomorrow">Due tomorrow</string>
+    <string name="notif_task_deadline_body_today">Due today</string>
 </resources>

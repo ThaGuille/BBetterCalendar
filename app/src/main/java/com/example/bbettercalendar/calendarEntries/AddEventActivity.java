@@ -1,46 +1,32 @@
 package com.example.bbettercalendar.calendarEntries;
 
 import android.app.Activity;
-import android.app.DatePickerDialog;
-import android.app.TimePickerDialog;
 import android.content.Intent;
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
-import android.util.Log;
-import android.view.LayoutInflater;
 import android.text.Editable;
 import android.text.TextWatcher;
+import android.text.format.DateFormat;
 import android.text.format.DateUtils;
+import android.util.Log;
+import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.Button;
-import android.widget.CompoundButton;
-import android.widget.DatePicker;
 import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
-import android.widget.NumberPicker;
 import android.widget.TextView;
-import android.widget.TimePicker;
 import android.widget.Toast;
-import android.widget.ToggleButton;
-
-import androidx.appcompat.widget.Toolbar;
 
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.widget.Toolbar;
 
-import com.example.bbettercalendar.MainActivity;
 import com.example.bbettercalendar.R;
-import com.example.bbettercalendar.configuration.Configuration;
 import com.example.bbettercalendar.database.IoExecutor;
-import com.example.bbettercalendar.databinding.ActivityCreateEventBinding;
-import com.example.bbettercalendar.helpers.FormatHelper;
 import com.example.bbettercalendar.helpers.OnToolBarListener;
 import com.example.bbettercalendar.helpers.ToolbarHelper;
 import com.example.bbettercalendar.notifications.NotificationOffsets;
 import com.example.bbettercalendar.notifications.NotificationPrefs;
-import com.example.bbettercalendar.notifications.event.EventReminderScheduler;
 import com.example.bbettercalendar.popups.DescriptionPopup;
 import com.example.bbettercalendar.popups.NotificationsPopup;
 import com.example.bbettercalendar.popups.OnNotificationsPopupListener;
@@ -49,31 +35,45 @@ import com.example.bbettercalendar.popups.PopupHelper;
 import com.example.bbettercalendar.popups.RepetitionOptions;
 import com.example.bbettercalendar.popups.RepetitionPopup;
 import com.example.bbettercalendar.popups.RepetitionSpec;
+import com.example.bbettercalendar.projects.TaskAlarms;
 import com.example.bbettercalendar.ui.common.InsetsHelper;
 import com.example.bbettercalendar.ui.common.motion.Motion;
 import com.example.bbettercalendar.ui.common.widget.SegmentedControlView;
-import com.google.android.material.textfield.TextInputEditText;
+import com.example.bbettercalendar.ui.projects.picker.PickerLabels;
+import com.google.android.material.chip.Chip;
+import com.google.android.material.datepicker.MaterialDatePicker;
+import com.google.android.material.timepicker.MaterialTimePicker;
+import com.google.android.material.timepicker.TimeFormat;
+
+import java.text.SimpleDateFormat;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Calendar;
+import java.util.List;
+import java.util.Locale;
+import java.util.TimeZone;
+import java.util.concurrent.ExecutorService;
 
 import javax.inject.Inject;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
-import java.text.DateFormat;
-import java.text.SimpleDateFormat;
-import java.util.ArrayList;
-import java.util.Calendar;
-import java.util.List;
-import java.util.Locale;
-import java.util.concurrent.ExecutorService;
-
-
+/**
+ * Formulario del Calendario para crear o EDITAR un evento o una tarea. Cambia de layout según el
+ * tipo. Con {@link #EXTRA_ENTRY_ID} abre una entrada que ya existe: la carga fuera del hilo
+ * principal, rellena el formulario y al guardar reescribe esa misma fila conservando lo que el
+ * formulario no enseña (proyecto, serie, prioridad, etiqueta, sección, nota al completar...).
+ *
+ * <p>Tareas: día, hora de empezar y fecha límite tienen cada uno su fila; la duración es la meta de
+ * Focus de la tarea y se elige con los valores del temporizador ({@link EntryFormRules}).
+ */
 @AndroidEntryPoint
-public class AddEventActivity extends AppCompatActivity implements OnToolBarListener, OnNotificationsPopupListener, OnPopupListener<Object>,
-        NumberPicker.OnValueChangeListener, View.OnClickListener{
+public class AddEventActivity extends AppCompatActivity implements OnToolBarListener, OnNotificationsPopupListener,
+        OnPopupListener<Object>, View.OnClickListener {
 
-    @Inject EventReminderScheduler eventReminderScheduler;
+    @Inject TaskAlarms taskAlarms;
     @Inject @IoExecutor ExecutorService ioExecutor;
-
 
     public static final int CLOSE_AND_SAVE = 1;
     public static final int CLOSE = 2;
@@ -90,29 +90,37 @@ public class AddEventActivity extends AppCompatActivity implements OnToolBarList
     // Proyecto dueño del item cuando se llega aquí desde el "More options" del quick-add de un
     // proyecto (spec projects-mvp): sin esto la tarea se guardaba suelta, fuera del proyecto.
     public static final String EXTRA_PROJECT_ID = "project_id";
+    // Modo edición: id de la fila a editar (el tipo viaja en "entry", como en el alta).
+    public static final String EXTRA_ENTRY_ID = "edit_entry_id";
     private final String TAG = "AddEventActivityTag";
+
+    private static final int[] DURATION_CHIP_IDS = {
+            R.id.task_duration_none, R.id.task_duration_25, R.id.task_duration_50,
+            R.id.task_duration_90, R.id.task_duration_120
+    };
 
     private boolean[] createdNotificationLayouts = new boolean[7];
     private View[] createdNotificationViews = new View[7];
     private int indexLayout=0;
 
-    private ActivityCreateEventBinding binding;
     private ToolbarHelper toolbarHelper;
     @Inject CalendarEntryDAO calendarEntryDAO;
-    private Handler handler;
-    private Runnable runnableMinutes;
-    private Runnable runnableHours;
 
     private CalendarEntry.EventBuilder eventBuilder;
     // Recurrencia elegida en el RepetitionPopup (spec tasks-recurrence). Sólo aplica a TYPE_TASK.
     private RepetitionSpec repetitionSpec = RepetitionSpec.none();
-    private Calendar localCalendar = Calendar.getInstance();
     private NotificationsPopup notificationsPopup = new NotificationsPopup();
     private RepetitionPopup repetitionPopup = new RepetitionPopup();
     private DescriptionPopup descriptionPopup = new DescriptionPopup();
     private int layoutType;
     // 0 = alta normal; si no, el proyecto al que pertenece la entrada creada.
     private int projectId = 0;
+    // 0 = alta; si no, la fila que se está editando.
+    private int editEntryId = 0;
+    // Edición: la fila ya está cargada en el formulario (hasta entonces no se puede guardar).
+    private boolean editLoaded;
+    // Edición de una ocurrencia de una serie: «Repetir» se enseña pero no se cambia desde aquí.
+    private boolean repetitionLocked;
 
     private EditText titleView;
     private TextView descriptionView;
@@ -124,20 +132,25 @@ public class AddEventActivity extends AppCompatActivity implements OnToolBarList
     private LinearLayout repetitionView = null;
     private TextView repetitionTextView = null;
     private LinearLayout descriptionLayout = null;
-    private NumberPicker numberPickerMinutesView;
-    private NumberPicker numberPickerHoursView;
-    private LinearLayout createEntryLinearLayout;
     private LinearLayout optionsCard;
     private SegmentedControlView formTypeSelector;
     private Button saveButton;
     private TextView formErrorView;
+    // Tarea: duración (= meta de Focus) y fecha límite.
+    private final Chip[] durationChips = new Chip[DURATION_CHIP_IDS.length];
+    private Chip durationOtherChip;
+    private TextView durationValueView;
+    private TextView deadlineValueView;
+    private View deadlineRowView;
+    private View deadlineClearView;
+    private View deadlineArrowView;
     // u14: fecha y hora del formulario (la fuente de verdad); el builder las recibe al guardar.
     // Un evento nuevo dura 1 h por defecto, asi la fila "Termina" nunca esta vacia.
     private Calendar formStart;
     private Calendar formEnd;
-
-    //private boolean[] notifications = new boolean[5];
-
+    // Minutos de duración de la tarea (0 = ninguna) y su fecha límite (0 = sin fecha).
+    private int durationMinutes;
+    private long deadlineMillis;
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
@@ -147,33 +160,19 @@ public class AddEventActivity extends AppCompatActivity implements OnToolBarList
 
         Intent intent = getIntent();
         layoutType = intent.getIntExtra("entry", TYPE_EVENT); //todo algo esta mal con esto
+        editEntryId = intent.getIntExtra(EXTRA_ENTRY_ID, 0);
 
-        // Apply preselected date (e.g. from "Add for this day" in the month view)
-        // before initializeComponents() reads localCalendar to populate the date fields.
+        // El día preseleccionado (p. ej. "+" de un día del mes) llega a medianoche: el formulario
+        // nace con una hora útil (EntryFormRules.defaultStart), no con las 00:00.
         long preselectedMillis = intent.getLongExtra(EXTRA_PRESELECTED_DATE_MILLIS, -1L);
-        if (preselectedMillis > 0L) {
-            localCalendar.setTimeInMillis(preselectedMillis);
-        }
-        localCalendar.set(Calendar.SECOND, 0);
-        localCalendar.set(Calendar.MILLISECOND, 0);
-        formStart = (Calendar) localCalendar.clone();
-        formEnd = (Calendar) localCalendar.clone();
+        formStart = Calendar.getInstance();
+        formStart.setTimeInMillis(EntryFormRules.defaultStart(preselectedMillis,
+                System.currentTimeMillis(), TimeZone.getDefault()));
+        formEnd = (Calendar) formStart.clone();
         formEnd.add(Calendar.HOUR_OF_DAY, 1);
         // Cargar el layout adecuado
-        switch (layoutType) {
-            case TYPE_EVENT:
-                setContentView(R.layout.activity_create_event);
-                break;
-            case TYPE_TASK:
-                setContentView(R.layout.activity_create_task);
-                break;
-            case TYPE_NOTIFICATION:
-                setContentView(R.layout.activity_create_event); //todo cambiar a layout de notificaciones
-                break;
-            default:
-                setContentView(R.layout.activity_create_event);
-                break;
-        }
+        setContentView(layoutType == TYPE_TASK ? R.layout.activity_create_task
+                : R.layout.activity_create_event); //todo layout propio de recordatorios
 
         InsetsHelper.applyToContent(this);
 
@@ -184,68 +183,20 @@ public class AddEventActivity extends AppCompatActivity implements OnToolBarList
         initializeComponents(layoutType);
 
         projectId = intent.getIntExtra(EXTRA_PROJECT_ID, 0);
-        applyDefaultReminder();
-
-        String prefillTitle = intent.getStringExtra(EXTRA_PREFILL_TITLE);
-        if (prefillTitle != null && !prefillTitle.isEmpty() && titleView != null) {
-            titleView.setText(prefillTitle);
-        }
-
-        //binding = ActivityCreateEventBinding.inflate(getLayoutInflater());
-        //setContentView(binding.getRoot();
-
-        /**Button btnSaveEvent = findViewById(R.id.btnSaveEvent);
-        ImageButton btnClose = findViewById(R.id.btnClose);
-        Toolbar toolbar = findViewById(R.id.toolbar_close_or_save);
-
-        setSupportActionBar(toolbar);**/
 
         notificationsPopup.setOnNotificationsPopupListener(this);
         repetitionPopup.setOnPopupListener(this);
         descriptionPopup.setOnPopupListener(this);
 
-        handler = new Handler(Looper.getMainLooper());
-
-        // Configurar valores mínimos y máximos
-
-        // Configurar un array de valores a mostrar
-
-    }
-
-    @Override
-    public void onValueChange(NumberPicker picker, int oldVal, int newVal) {
-        // Remover cualquier llamada pendiente a runnable
-        if (picker == numberPickerMinutesView) {
-            handler.removeCallbacks(runnableMinutes);
-
-            // Crear un nuevo runnable
-            runnableMinutes = new Runnable() {
-                @Override
-                public void run() {
-                    // Hacer algo cuando el usuario se detiene
-                    String[] displayedValues = numberPickerMinutesView.getDisplayedValues();
-                    String selectedValue = displayedValues[newVal];
-                    // Por ejemplo, puedes mostrar el valor seleccionado en un Toast
-                    Toast.makeText(getApplication(), getString(R.string.picker_selected_format, selectedValue), Toast.LENGTH_SHORT).show();
-                }
-            };
-
-            // Ejecutar el runnable con un retraso de 500 ms
-            handler.postDelayed(runnableMinutes, 1000);
+        if (editEntryId != 0) {
+            loadForEdit();
+            return;
         }
-        else if (picker == numberPickerHoursView) {
-            handler.removeCallbacks(runnableHours);
 
-            runnableHours = new Runnable() {
-                @Override
-                public void run() {
-                    String[] displayedValues = numberPickerHoursView.getDisplayedValues();
-                    String selectedValue = displayedValues[newVal];
-                    Toast.makeText(getApplication(), getString(R.string.picker_selected_format, selectedValue), Toast.LENGTH_SHORT).show();
-                }
-            };
-
-            handler.postDelayed(runnableHours, 1000);
+        applyDefaultReminder();
+        String prefillTitle = intent.getStringExtra(EXTRA_PREFILL_TITLE);
+        if (prefillTitle != null && !prefillTitle.isEmpty() && titleView != null) {
+            titleView.setText(prefillTitle);
         }
     }
 
@@ -266,38 +217,6 @@ public class AddEventActivity extends AppCompatActivity implements OnToolBarList
         toolbarHelper.setToolbarElements(toolbarElements);
         // Aquí puedes inicializar componentes comunes y específicos de cada layout
         switch (layoutType) {
-            case TYPE_EVENT:
-                titleView = findViewById(R.id.event_title);
-                descriptionView = findViewById(R.id.event_description);
-                startDateView = findViewById(R.id.event_start_date);
-                startTimeView = findViewById(R.id.event_start_hour);
-                endDateView = findViewById(R.id.event_end_date);
-                endTimeView = findViewById(R.id.event_end_hour);
-                notificationsView = findViewById(R.id.event_notification_1);
-                numberPickerMinutesView = null;
-                numberPickerHoursView = null;
-                repetitionView = null;
-                repetitionTextView = null;
-                descriptionLayout = findViewById(R.id.event_description_layout);
-                createEntryLinearLayout = findViewById(R.id.create_event_linear_layout);
-                optionsCard = findViewById(R.id.options_card);
-
-                startTimeView.setOnClickListener(this);
-                endTimeView.setOnClickListener(this);
-                endDateView.setOnClickListener(this);
-                startDateView.setOnClickListener(this);
-                notificationsView.setOnClickListener(this);
-                descriptionLayout.setOnClickListener(this);
-                // Position inside options_card where new notification rows are inserted:
-                // 0=event_notifications_layout, 1=divider, 2=event_description_layout.
-                // Insert at 1 so injected rows sit between the notifications row and the divider.
-                indexLayout=1;
-
-                eventBuilder.setEventType(TYPE_EVENT);
-
-                toolbarTitle.setText(R.string.event);
-
-                break;
             case TYPE_TASK:
                 // Position inside options_card where new notification rows are inserted:
                 // 0=task_repetition_layout, 1=divider, 2=task_notifications_layout,
@@ -316,37 +235,85 @@ public class AddEventActivity extends AppCompatActivity implements OnToolBarList
                 repetitionTextView = findViewById(R.id.task_repetition_text);
                 repetitionTextView.setText(RepetitionOptions.labelResIdFor(eventBuilder.getEventRepetition()));
                 descriptionLayout = findViewById(R.id.task_description_layout);
-                createEntryLinearLayout = findViewById(R.id.create_task_linear_layout);
                 optionsCard = findViewById(R.id.options_card);
-                numberPickerMinutesView = findViewById(R.id.number_picker_minutes);
-                numberPickerHoursView = findViewById(R.id.number_picker_hours);
 
-                startTimeView.setOnClickListener(this);
-                startDateView.setOnClickListener(this);
+                // La fila entera abre su selector, no solo el valor.
+                findViewById(R.id.task_start_date_layout).setOnClickListener(v -> openDatePicker(START));
+                findViewById(R.id.task_start_hour_layout).setOnClickListener(v -> openHourPicker(START));
                 notificationsView.setOnClickListener(this);
                 repetitionView.setOnClickListener(this);
                 descriptionLayout.setOnClickListener(this);
-
-                String[] displayedValuesMinutes = {"00", "55", "50", "45", "40", "35", "30", "25", "20", "15", "10", "05"};
-                numberPickerMinutesView.setMinValue(0);
-                numberPickerMinutesView.setMaxValue(displayedValuesMinutes.length - 1);
-                numberPickerMinutesView.setDisplayedValues(displayedValuesMinutes);
-                numberPickerMinutesView.setOnValueChangedListener(this);
-
-                String[] displayedValuesHours = {"00", "24", "20", "16", "12", "11", "10", "09", "08", "07", "06", "05", "04", "03", "02", "01"};
-                numberPickerHoursView.setMinValue(0);
-                numberPickerHoursView.setMaxValue(displayedValuesHours.length - 1);
-                numberPickerHoursView.setDisplayedValues(displayedValuesHours);
-                numberPickerHoursView.setOnValueChangedListener(this);
+                setUpTaskDuration();
+                setUpTaskDeadline();
                 toolbarTitle.setText(R.string.task);
-                
+
                 eventBuilder.setEventType(TYPE_TASK);
                 break;
-            case TYPE_NOTIFICATION:
-                // Inicializar componentes específicos del layout 3
+            case TYPE_EVENT:
+            default:
+                titleView = findViewById(R.id.event_title);
+                descriptionView = findViewById(R.id.event_description);
+                startDateView = findViewById(R.id.event_start_date);
+                startTimeView = findViewById(R.id.event_start_hour);
+                endDateView = findViewById(R.id.event_end_date);
+                endTimeView = findViewById(R.id.event_end_hour);
+                notificationsView = findViewById(R.id.event_notification_1);
+                repetitionView = null;
+                repetitionTextView = null;
+                descriptionLayout = findViewById(R.id.event_description_layout);
+                optionsCard = findViewById(R.id.options_card);
+                durationValueView = null;
+                deadlineValueView = null;
+
+                startTimeView.setOnClickListener(this);
+                endTimeView.setOnClickListener(this);
+                endDateView.setOnClickListener(this);
+                startDateView.setOnClickListener(this);
+                notificationsView.setOnClickListener(this);
+                descriptionLayout.setOnClickListener(this);
+                // Position inside options_card where new notification rows are inserted:
+                // 0=event_notifications_layout, 1=divider, 2=event_description_layout.
+                // Insert at 1 so injected rows sit between the notifications row and the divider.
+                indexLayout=1;
+
+                eventBuilder.setEventType(TYPE_EVENT);
+
+                toolbarTitle.setText(R.string.event);
+
                 break;
         }
         setUpFormChrome();
+    }
+
+    /** Chips de duración: los valores del temporizador de Focus y «Otra» (mismo selector que la hora). */
+    private void setUpTaskDuration() {
+        durationValueView = findViewById(R.id.task_duration_value);
+        for (int i = 0; i < DURATION_CHIP_IDS.length; i++) {
+            final int minutes = EntryFormRules.DURATION_PRESETS[i];
+            durationChips[i] = findViewById(DURATION_CHIP_IDS[i]);
+            if (minutes > 0) durationChips[i].setText(PickerLabels.durationLabel(minutes));
+            durationChips[i].setOnClickListener(v -> {
+                durationMinutes = minutes;
+                renderForm();
+            });
+        }
+        durationOtherChip = findViewById(R.id.task_duration_other);
+        durationOtherChip.setOnClickListener(v -> {
+            renderForm(); // el toque lo marcó: hasta que se elija un valor sigue como estaba
+            openDurationPicker();
+        });
+    }
+
+    private void setUpTaskDeadline() {
+        deadlineValueView = findViewById(R.id.task_deadline_value);
+        deadlineClearView = findViewById(R.id.task_deadline_clear);
+        deadlineArrowView = findViewById(R.id.task_deadline_arrow);
+        deadlineRowView = findViewById(R.id.task_deadline_layout);
+        deadlineRowView.setOnClickListener(v -> openDeadlinePicker());
+        deadlineClearView.setOnClickListener(v -> {
+            deadlineMillis = 0L;
+            renderForm();
+        });
     }
 
     /** u14: selector con píldora, atajos de fecha, error en línea y "Guardar" según el validador. */
@@ -363,6 +330,12 @@ public class AddEventActivity extends AppCompatActivity implements OnToolBarList
                 if (!isFinishing() && target != layoutType) switchLayout(target);
             }, delay);
         });
+        if (editEntryId != 0) {
+            // Al editar no se cambia de tipo: una tarea no se convierte en evento ni al revés.
+            formTypeSelector.setVisibility(View.GONE);
+            ((TextView) findViewById(R.id.form_headline)).setText(layoutType == TYPE_TASK
+                    ? R.string.form_headline_edit_task : R.string.form_headline_edit_event);
+        }
 
         formErrorView = findViewById(R.id.form_error);
         findViewById(R.id.form_shortcut_today).setOnClickListener(v -> applyShortcut(0));
@@ -394,15 +367,34 @@ public class AddEventActivity extends AppCompatActivity implements OnToolBarList
         renderForm();
     }
 
-    /** Pinta fechas y horas, muestra el error de fin anterior al inicio y habilita "Guardar". */
+    /** Pinta fechas, horas, duración y fecha límite, el error de fin anterior al inicio y "Guardar". */
     private void renderForm() {
         if (startDateView == null || formStart == null) return;
-        startDateView.setText(formatDate(formStart));
+        startDateView.setText(formatDate(formStart.getTimeInMillis()));
         startTimeView.setText(formatTime(formStart));
         boolean hasEnd = endDateView != null && endTimeView != null;
         if (hasEnd) {
-            endDateView.setText(formatDate(formEnd));
+            endDateView.setText(formatDate(formEnd.getTimeInMillis()));
             endTimeView.setText(formatTime(formEnd));
+        }
+        if (durationValueView != null) {
+            boolean preset = EntryFormRules.isDurationPreset(durationMinutes);
+            for (int i = 0; i < durationChips.length; i++) {
+                durationChips[i].setChecked(durationMinutes == EntryFormRules.DURATION_PRESETS[i]);
+            }
+            durationOtherChip.setChecked(!preset);
+            durationValueView.setText(durationMinutes > 0 ? PickerLabels.durationLabel(durationMinutes) : "");
+        }
+        if (deadlineValueView != null) {
+            // Una serie nueva no lleva fecha límite (es un instante; cada ocurrencia la heredaría).
+            boolean allowed = repetitionLocked || repetitionSpec == null || !repetitionSpec.repeats();
+            if (!allowed) deadlineMillis = 0L;
+            boolean has = deadlineMillis > 0L;
+            deadlineValueView.setText(has ? formatDate(deadlineMillis) : getString(R.string.form_deadline_none));
+            deadlineClearView.setVisibility(has ? View.VISIBLE : View.GONE);
+            deadlineArrowView.setVisibility(has ? View.GONE : View.VISIBLE);
+            deadlineRowView.setEnabled(allowed);
+            deadlineRowView.setAlpha(allowed ? 1f : 0.4f);
         }
         EventFormValidator.Result result = EventFormValidator.validate(
                 titleView != null ? titleView.getText().toString() : "",
@@ -411,13 +403,14 @@ public class AddEventActivity extends AppCompatActivity implements OnToolBarList
             formErrorView.setVisibility(result.endBeforeStart ? View.VISIBLE : View.GONE);
         }
         if (saveButton != null) {
-            saveButton.setEnabled(result.canSave());
-            saveButton.setAlpha(result.canSave() ? 1f : 0.4f);
+            boolean canSave = result.canSave() && (editEntryId == 0 || editLoaded);
+            saveButton.setEnabled(canSave);
+            saveButton.setAlpha(canSave ? 1f : 0.4f);
         }
     }
 
-    private String formatDate(Calendar c) {
-        return DateUtils.formatDateTime(this, c.getTimeInMillis(),
+    private String formatDate(long millis) {
+        return DateUtils.formatDateTime(this, millis,
                 DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_SHOW_WEEKDAY | DateUtils.FORMAT_ABBREV_ALL);
     }
 
@@ -438,28 +431,181 @@ public class AddEventActivity extends AppCompatActivity implements OnToolBarList
         OnSetNotifications(defaults);
     }
 
+    // ---- Edición ----
+
+    // Lee la fila (y la plantilla de su serie, si la tiene) fuera del hilo principal y rellena el
+    // formulario. Si la fila ya no existe, avisa y cierra.
+    private void loadForEdit() {
+        ioExecutor.execute(() -> {
+            CalendarEntry entry = calendarEntryDAO.getEventById(editEntryId);
+            CalendarEntry template = entry != null && entry.getTemplateId() != 0
+                    ? calendarEntryDAO.getEventById(entry.getTemplateId()) : null;
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                if (entry == null) {
+                    Toast.makeText(this, R.string.form_edit_missing, Toast.LENGTH_SHORT).show();
+                    quit();
+                    return;
+                }
+                applyExisting(entry, template);
+            });
+        });
+    }
+
+    private void applyExisting(CalendarEntry entry, @Nullable CalendarEntry template) {
+        projectId = entry.getProjectId();
+        long start = entry.getStartMillis() > 0L ? entry.getStartMillis() : System.currentTimeMillis();
+        formStart.setTimeInMillis(start);
+        formEnd.setTimeInMillis(Math.max(start, entry.getEndMillis()));
+        durationMinutes = EntryFormRules.durationMinutes(entry.getDuration());
+        if (durationMinutes == 0) durationMinutes = Math.max(0, entry.getTargetMinutes());
+        deadlineMillis = entry.getDeadlineMillis();
+
+        eventBuilder.setEventDescription(entry.getDescription());
+        if (entry.getDescription() != null) descriptionView.setText(entry.getDescription());
+        descriptionPopup.setInitialText(entry.getDescription());
+        OnSetNotifications(NotificationsPopup.copyToSeven(entry.getNotifications()));
+
+        if (repetitionTextView != null) {
+            boolean inSeries = entry.isTemplate() || (template != null && template.isTemplate()
+                    && template.getRepetition() != RepetitionOptions.NONE);
+            if (inSeries) {
+                // Una ocurrencia se edita sola; su «Repetir» es de la serie y aquí solo se enseña.
+                CalendarEntry series = entry.isTemplate() ? entry : template;
+                RepetitionSpec spec = new RepetitionSpec(series.getRepetition(),
+                        Math.max(1, series.getRepetitionInterval()), series.getRepetitionDays());
+                repetitionTextView.setText(getString(R.string.form_repeat_series_note, spec.describe(this)));
+                repetitionLocked = true;
+                repetitionView.setEnabled(false);
+                repetitionView.setAlpha(0.6f);
+            }
+        }
+        editLoaded = true;
+        titleView.setText(entry.getTitle());
+        titleView.setSelection(titleView.getText().length());
+        renderForm();
+    }
+
+    // Reescribe la fila editada. Lo que el formulario no enseña se conserva de la fila tal y como
+    // está AHORA en la BD (se relee en el executor): proyecto, serie, hecho, prioridad, etiqueta...
+    private void saveEdit() {
+        final String title = titleView.getText().toString();
+        final String description = eventBuilder.getEventDescription();
+        final Calendar start = (Calendar) formStart.clone();
+        final Calendar end = (Calendar) formEnd.clone();
+        final int minutes = durationMinutes;
+        final long deadline = deadlineMillis;
+        final boolean[] formNotifications = eventBuilder.getEventNotifications().clone();
+        final RepetitionSpec spec = repetitionLocked ? RepetitionSpec.none() : repetitionSpec;
+        saveButton.setEnabled(false);
+        ioExecutor.execute(() -> {
+            try {
+                CalendarEntry existing = calendarEntryDAO.getEventById(editEntryId);
+                if (existing == null) return;
+                CalendarEntry.EventBuilder builder = new CalendarEntry.EventBuilder()
+                        .setEventId(existing.getId())
+                        .setEventType(existing.getType())
+                        .setEventTitle(title)
+                        .setEventDescription(description)
+                        .setEventStartDayAndHour(start)
+                        .setEventNotifications(EntryFormRules.mergeNotifications(
+                                formNotifications, existing.getNotifications()))
+                        .setEventProjectId(existing.getProjectId())
+                        .setEventRepetition(existing.getRepetition())
+                        .setEventRepetitionInterval(existing.getRepetitionInterval())
+                        .setEventRepetitionDays(existing.getRepetitionDays())
+                        .setEventIsTemplate(existing.isTemplate())
+                        .setEventTemplateId(existing.getTemplateId())
+                        .setEventIsDone(existing.isDone())
+                        .setEventHiddenInCalendar(existing.isHiddenInCalendar())
+                        .copyTaskFieldsFrom(existing);
+                if (existing.getType() == TYPE_TASK) {
+                    int oldMinutes = EntryFormRules.durationMinutes(existing.getDuration());
+                    builder.setEventDuration(minutes * 60_000)
+                            .setEventTargetMinutes(EntryFormRules.targetAfterEdit(
+                                    oldMinutes, existing.getTargetMinutes(), minutes))
+                            .setEventDeadlineMillis(deadline);
+                } else {
+                    builder.setEventEndDayAndHour(end)
+                            .setEventDuration(existing.getDuration())
+                            .setEventTargetMinutes(existing.getTargetMinutes());
+                }
+                CalendarEntry entry = builder.build();
+                entry.setMaterializedUntilMillis(existing.getMaterializedUntilMillis());
+                entry.setDismissed(existing.isDismissed());
+                entry.setCompletedAtMillis(existing.getCompletedAtMillis());
+
+                // Una tarea suelta a la que ahora se le pone «Repetir»: nace su serie. Esta fila es la
+                // primera ocurrencia; la plantilla arranca justo después de ella (marca de agua).
+                int newTemplateId = 0;
+                CalendarEntry oldTemplate = existing.getTemplateId() != 0
+                        ? calendarEntryDAO.getEventById(existing.getTemplateId()) : null;
+                boolean inLiveSeries = existing.isTemplate() || (oldTemplate != null
+                        && oldTemplate.isTemplate()
+                        && oldTemplate.getRepetition() != RepetitionOptions.NONE);
+                boolean startsSeries = existing.getType() == TYPE_TASK && spec.repeats()
+                        && !inLiveSeries;
+                if (startsSeries) {
+                    CalendarEntry template = new CalendarEntry.EventBuilder()
+                            .setEventType(TYPE_TASK)
+                            .setEventTitle(entry.getTitle())
+                            .setEventDescription(entry.getDescription())
+                            .setEventStartDayAndHour((Calendar) start.clone())
+                            .setEventDuration(entry.getDuration())
+                            .setEventTargetMinutes(entry.getTargetMinutes())
+                            .setEventNotifications(Arrays.copyOf(entry.getNotifications(),
+                                    entry.getNotifications().length))
+                            .setEventProjectId(entry.getProjectId())
+                            .copyTaskFieldsFrom(entry)
+                            .setCompletionNote(null)
+                            .setEventRepetition(spec.repetition)
+                            .setEventRepetitionInterval(spec.interval)
+                            .setEventRepetitionDays(spec.daysMask)
+                            .setEventHiddenInCalendar(spec.hidesFromCalendar())
+                            .setEventIsTemplate(true)
+                            .build();
+                    template.setMaterializedUntilMillis(entry.getStartMillis());
+                    newTemplateId = (int) calendarEntryDAO.insert(template);
+                    entry.setTemplateId(newTemplateId);
+                    entry.setHiddenInCalendar(spec.hidesFromCalendar());
+                }
+                calendarEntryDAO.update(entry);
+                taskAlarms.onTaskSaved(entry);
+                if (newTemplateId != 0) {
+                    new RecurrenceMaterializer(getApplicationContext(), calendarEntryDAO)
+                            .materializeTemplate(newTemplateId);
+                }
+            } catch (Exception e) {
+                Log.e(TAG, "edit failed for entry " + editEntryId, e);
+            } finally {
+                setResult(Activity.RESULT_OK, new Intent());
+                finish();
+            }
+        });
+    }
+
     private void saveAndQuit(){
+        if (editEntryId != 0) {
+            if (editLoaded) saveEdit();
+            return;
+        }
         eventBuilder.setEventTitle(titleView.getText().toString());
         if (projectId != 0) {
             eventBuilder.setEventProjectId(projectId);
         }
-        //eventBuilder.setEventDescription(editDescription.getText().toString());
 
-        // Si el usuario nunca abrió el date picker el builder no tiene fecha y startMillis
-        // quedaría a 0 — invisible para todas las queries por rango (mes del calendario y
-        // lista de Home). Por defecto: la fecha que ya muestra el formulario (localCalendar,
-        // preseleccionada o "ahora").
+        // La fecha y hora que muestra el formulario son las que se guardan: sin ellas startMillis
+        // quedaría a 0 — invisible para todas las queries por rango (mes del calendario y Home).
         eventBuilder.setEventStartDayAndHour((Calendar) formStart.clone());
         if (layoutType == TYPE_EVENT) {
             eventBuilder.setEventEndDayAndHour((Calendar) formEnd.clone());
         }
 
         if(layoutType==AddEventActivity.TYPE_TASK){
-            if(numberPickerMinutesView.getValue()!=0 || numberPickerHoursView.getValue()!=0) {
-                int hour = Integer.parseInt ((numberPickerHoursView.getDisplayedValues())[numberPickerHoursView.getValue()]);
-                int minute = Integer.parseInt ((numberPickerMinutesView.getDisplayedValues())[numberPickerMinutesView.getValue()]);
-                eventBuilder.setEventDuration(minute * 60000 + hour * 3600000);
-            }
+            // La duración de una tarea es su meta de Focus (como en el quick-add de Home): al
+            // cumplirla enfocando, la tarea se completa sola.
+            eventBuilder.setEventDuration(durationMinutes * 60_000);
+            eventBuilder.setEventTargetMinutes(durationMinutes);
             // Recurrencia (spec tasks-recurrence): una tarea que se repite se guarda como PLANTILLA;
             // sus ocurrencias (con sus propios recordatorios) las crea el materializador, no esta fila.
             if (repetitionSpec != null && repetitionSpec.repeats()) {
@@ -470,13 +616,16 @@ public class AddEventActivity extends AppCompatActivity implements OnToolBarList
                 // La plantilla lleva el flag; las ocurrencias lo heredan en el materializador
                 // (spec recurrence-calendar-visibility).
                 eventBuilder.setEventHiddenInCalendar(repetitionSpec.hidesFromCalendar());
+                // Una fecha límite es un instante: una serie no la lleva (cada ocurrencia la heredaría).
+                eventBuilder.setEventDeadlineMillis(0L);
+            } else {
+                eventBuilder.setEventDeadlineMillis(deadlineMillis);
             }
         }
-        /**Gson gson = new Gson();
-        String jsonEvent = gson.toJson(event);**/
 
         CalendarEntry calendarEntry = eventBuilder.build();
         boolean isTemplate = calendarEntry.isTemplate();
+        saveButton.setEnabled(false);
         ioExecutor.execute(() -> {
             try {
                 long rowId = calendarEntryDAO.insert(calendarEntry);
@@ -485,7 +634,8 @@ public class AddEventActivity extends AppCompatActivity implements OnToolBarList
                     new RecurrenceMaterializer(getApplicationContext(), calendarEntryDAO)
                             .materializeTemplate((int) rowId);
                 } else {
-                    eventReminderScheduler.scheduleFor(calendarEntry);
+                    // Recordatorios y, si la tiene, avisos de la fecha límite.
+                    taskAlarms.onTaskSaved(calendarEntry);
                 }
             }catch (Exception e){
                 Log.i(TAG, "evento fallido -> " + calendarEntry.getTitle());
@@ -513,6 +663,7 @@ public class AddEventActivity extends AppCompatActivity implements OnToolBarList
     }
 
     private void openRepetitionPicker(){
+        if (repetitionLocked) return;
         repetitionPopup.setInitialSpec(repetitionSpec);
         repetitionPopup.show(getSupportFragmentManager(), "popup_tag");
     }
@@ -529,6 +680,7 @@ public class AddEventActivity extends AppCompatActivity implements OnToolBarList
                     if (repetitionTextView != null) {
                         repetitionTextView.setText(repetitionSpec.describe(this));
                     }
+                    renderForm();
                     break;
                 case PopupHelper.DESCRIPTION_POPUP:
                     String description = (String) value;
@@ -545,46 +697,93 @@ public class AddEventActivity extends AppCompatActivity implements OnToolBarList
     public void OnClosePopup(int type) {
     }
 
+    // ---- Selectores (los de Material, como en Proyectos): hora, duración «Otra», día y fecha límite ----
+
     private void openHourPicker(int type){
         final Calendar target = type == START ? formStart : formEnd;
-        TimePickerDialog timePickerDialog = new TimePickerDialog(this, R.style.Theme_BBetter_PickerDialog,
-                (view, hourOfDay, minute) -> {
-                    Log.i(TAG, "onTimeSet: " + hourOfDay + ":" + minute);
-                    long duration = Math.max(0L, formEnd.getTimeInMillis() - formStart.getTimeInMillis());
-                    target.set(Calendar.HOUR_OF_DAY, hourOfDay);
-                    target.set(Calendar.MINUTE, minute);
-                    if (type == START) {
-                        formEnd.setTimeInMillis(formStart.getTimeInMillis() + duration);
-                    }
-                    renderForm();
-                }, target.get(Calendar.HOUR_OF_DAY), target.get(Calendar.MINUTE), true);
-        timePickerDialog.show();
+        MaterialTimePicker picker = new MaterialTimePicker.Builder()
+                .setTimeFormat(DateFormat.is24HourFormat(this) ? TimeFormat.CLOCK_24H : TimeFormat.CLOCK_12H)
+                .setHour(target.get(Calendar.HOUR_OF_DAY))
+                .setMinute(target.get(Calendar.MINUTE))
+                .setTitleText(type == START ? R.string.form_time_dialog_title : R.string.form_ends)
+                .build();
+        picker.addOnPositiveButtonClickListener(v -> {
+            long duration = Math.max(0L, formEnd.getTimeInMillis() - formStart.getTimeInMillis());
+            target.set(Calendar.HOUR_OF_DAY, picker.getHour());
+            target.set(Calendar.MINUTE, picker.getMinute());
+            if (type == START) {
+                formEnd.setTimeInMillis(formStart.getTimeInMillis() + duration);
+            }
+            renderForm();
+        });
+        picker.show(getSupportFragmentManager(), "form_time");
+    }
+
+    // «Otra» duración: el mismo selector que la hora, en horas : minutos y con teclado.
+    private void openDurationPicker() {
+        int current = durationMinutes > 0 ? durationMinutes : 60;
+        MaterialTimePicker picker = new MaterialTimePicker.Builder()
+                .setTimeFormat(TimeFormat.CLOCK_24H)
+                .setInputMode(MaterialTimePicker.INPUT_MODE_KEYBOARD)
+                .setHour(Math.min(23, current / 60))
+                .setMinute(current % 60)
+                .setTitleText(R.string.form_duration_dialog_title)
+                .build();
+        picker.addOnPositiveButtonClickListener(v -> {
+            durationMinutes = Math.min(EntryFormRules.MAX_DURATION_MINUTES,
+                    picker.getHour() * 60 + picker.getMinute());
+            renderForm();
+        });
+        picker.show(getSupportFragmentManager(), "form_duration");
     }
 
     private void openDatePicker(int type){
         final Calendar target = type == START ? formStart : formEnd;
-        DatePickerDialog datePickerDialog = new DatePickerDialog(this, R.style.Theme_BBetter_PickerDialog,
-                (view, year, month, dayOfMonth) -> {
-                    Log.i(TAG, "onDateSet: " + dayOfMonth + "/" + month + "/" + year);
-                    long duration = Math.max(0L, formEnd.getTimeInMillis() - formStart.getTimeInMillis());
-                    target.set(year, month, dayOfMonth);
-                    if (type == START) {
-                        // El fin acompaña al inicio conservando la duración.
-                        formEnd.setTimeInMillis(formStart.getTimeInMillis() + duration);
-                    }
-                    renderForm();
-                }, target.get(Calendar.YEAR), target.get(Calendar.MONTH), target.get(Calendar.DAY_OF_MONTH));
-        datePickerDialog.show();
+        final ZoneId zone = ZoneId.systemDefault();
+        MaterialDatePicker<Long> picker = MaterialDatePicker.Builder.datePicker()
+                .setTitleText(type == START ? R.string.form_date_dialog_title : R.string.form_ends)
+                .setSelection(PickerLabels.dayToPickerSelection(target.getTimeInMillis(), zone))
+                .build();
+        picker.addOnPositiveButtonClickListener(selection -> {
+            long duration = Math.max(0L, formEnd.getTimeInMillis() - formStart.getTimeInMillis());
+            Calendar day = Calendar.getInstance();
+            day.setTimeInMillis(PickerLabels.pickerSelectionToDay(selection, zone));
+            target.set(day.get(Calendar.YEAR), day.get(Calendar.MONTH), day.get(Calendar.DAY_OF_MONTH));
+            if (type == START) {
+                // El fin acompaña al inicio conservando la duración.
+                formEnd.setTimeInMillis(formStart.getTimeInMillis() + duration);
+            }
+            renderForm();
+        });
+        picker.show(getSupportFragmentManager(), "form_date");
+    }
+
+    // Fecha límite: un día (se guarda a las 23:59 de ese día). Parte del día de la tarea.
+    private void openDeadlinePicker() {
+        final ZoneId zone = ZoneId.systemDefault();
+        long base = deadlineMillis > 0L ? deadlineMillis : formStart.getTimeInMillis();
+        MaterialDatePicker<Long> picker = MaterialDatePicker.Builder.datePicker()
+                .setTitleText(R.string.form_deadline_dialog_title)
+                .setSelection(PickerLabels.dayToPickerSelection(base, zone))
+                .build();
+        picker.addOnPositiveButtonClickListener(selection -> {
+            deadlineMillis = EntryFormRules.deadlineOfDay(
+                    PickerLabels.pickerSelectionToDay(selection, zone), TimeZone.getDefault());
+            renderForm();
+        });
+        picker.show(getSupportFragmentManager(), "form_deadline");
     }
 
     //Retorno del popup NotificationsPopup, guarda las notificaciones y coloca sus nuevas vistas
     @Override
     public void OnSetNotifications(boolean[] notificationsArray) {
         int countNotifications=0;
+        // El formulario solo maneja sus 7 offsets (una tarea de proyecto puede traer un slot más).
+        int count = Math.min(notificationsArray.length, createdNotificationLayouts.length);
 
         // Quita los chips de lo que ya no esta marcado, para que la pantalla refleje lo que se guarda.
         for(int i=0;i<createdNotificationLayouts.length;i++){
-            boolean wanted = i < notificationsArray.length && notificationsArray[i];
+            boolean wanted = i < count && notificationsArray[i];
             if(!wanted && createdNotificationLayouts[i]){
                 createdNotificationLayouts[i]=false;
                 if(createdNotificationViews[i]!=null) optionsCard.removeView(createdNotificationViews[i]);
@@ -592,7 +791,7 @@ public class AddEventActivity extends AppCompatActivity implements OnToolBarList
             }
         }
 
-        for(int i=0;i<notificationsArray.length;i++){
+        for(int i=0;i<count;i++){
             if(notificationsArray[i]){
                 if(createdNotificationLayouts[i]==false) {
                     createdNotificationLayouts[i] = true;
@@ -601,7 +800,7 @@ public class AddEventActivity extends AppCompatActivity implements OnToolBarList
                 countNotifications++;
             }
         }
-        eventBuilder.setEventNotifications(notificationsArray.clone());
+        eventBuilder.setEventNotifications(NotificationsPopup.copyToSeven(notificationsArray));
     }
 
     private void addNotificationLayout(int indexNotification, int indexLayout){
@@ -639,9 +838,9 @@ public class AddEventActivity extends AppCompatActivity implements OnToolBarList
     @Override
     public void onClick(View view) {
         int id = view.getId();
-        if (id == R.id.event_start_date || id == R.id.task_start_date) {
+        if (id == R.id.event_start_date) {
             openDatePicker(START);
-        } else if (id == R.id.event_start_hour || id == R.id.task_start_hour) {
+        } else if (id == R.id.event_start_hour) {
             openHourPicker(START);
         } else if (id == R.id.event_end_date) {
             openDatePicker(END);

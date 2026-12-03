@@ -190,4 +190,82 @@ public class ProjectTaskSeriesTest {
         }
         assertTrue(after.size() > before.size());
     }
+
+    // ---- Calendar detail sheet: "this and the following ones" ----
+
+    @Test
+    public void deletingThisAndTheFollowingOnesEndsTheSeriesAndKeepsWhatCameBefore() {
+        save(weeklyDraft());
+        CalendarEntry template = onlyTemplate();
+        List<CalendarEntry> before = table.occurrencesOf(template.getId());
+        CalendarEntry first = before.get(0);
+        CalendarEntry second = before.get(1);
+
+        repo.deleteSeriesFrom(second.getId());
+
+        List<CalendarEntry> after = table.occurrencesOf(template.getId());
+        assertEquals("only what came before stays", 1, after.size());
+        assertEquals(first.getId(), after.get(0).getId());
+        assertEquals("the series stops repeating", RepetitionOptions.NONE,
+                table.rows.get(template.getId()).getRepetition());
+        new RecurrenceMaterializer(table.dao, mock(EventReminderScheduler.class), mock(TaskStartAlarm.class))
+                .materializeAll();
+        assertEquals("an ended series is not refilled", 1, table.occurrencesOf(template.getId()).size());
+    }
+
+    @Test
+    public void deletingThisAndTheFollowingOnesKeepsTheOccurrencesAlreadyDone() {
+        save(weeklyDraft());
+        CalendarEntry template = onlyTemplate();
+        List<CalendarEntry> before = table.occurrencesOf(template.getId());
+        CalendarEntry doneLater = before.get(3);
+        doneLater.setDone(true);
+
+        repo.deleteSeriesFrom(before.get(1).getId());
+
+        List<CalendarEntry> after = table.occurrencesOf(template.getId());
+        assertEquals(2, after.size());
+        assertEquals(before.get(0).getId(), after.get(0).getId());
+        assertEquals(doneLater.getId(), after.get(1).getId());
+    }
+
+    @Test
+    public void deletingThisAndTheFollowingOnesOfAPlainTaskOnlyDeletesIt() {
+        TaskDraft d = weeklyDraft();
+        d.setRepeat(TaskDraft.Repeat.NONE);
+        int id = save(d);
+
+        repo.deleteSeriesFrom(id);
+
+        assertFalse(table.rows.containsKey(id));
+        assertTrue(table.where(CalendarEntry::isTemplate).isEmpty());
+    }
+
+    // ---- task deadline (DB v18): set in the Calendar form, kept by the project editor ----
+
+    @Test
+    public void savingFromTheProjectEditorKeepsTheDeadlineSetInTheCalendar() {
+        TaskDraft d = weeklyDraft();
+        d.setRepeat(TaskDraft.Repeat.NONE);
+        int id = save(d);
+        long deadline = table.rows.get(id).getStartMillis() + 3 * DAY;
+        table.rows.get(id).setDeadlineMillis(deadline);
+
+        TaskDraft edit = editorDraftOf(id);
+        edit.title = "Regar el huerto y el jardin";
+        save(edit);
+
+        assertEquals("Regar el huerto y el jardin", table.rows.get(id).getTitle());
+        assertEquals(deadline, table.rows.get(id).getDeadlineMillis());
+    }
+
+    @Test
+    public void theOccurrencesOfASeriesDoNotInheritADeadline() {
+        save(weeklyDraft());
+        CalendarEntry template = onlyTemplate();
+        for (CalendarEntry o : table.occurrencesOf(template.getId())) {
+            assertEquals(0L, o.getDeadlineMillis());
+        }
+        assertEquals(0L, template.getDeadlineMillis());
+    }
 }

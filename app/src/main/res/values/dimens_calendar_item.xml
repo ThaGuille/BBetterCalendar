@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hoja de detalle de un elemento del calendario (CalendarItemSheet). -->
+<resources>
+    <dimen name="calendar_item_icon">20dp</dimen>
+    <!-- Baja el icono para que quede centrado con la primera línea del texto. -->
+    <dimen name="calendar_item_icon_top">2dp</dimen>
+    <!-- Icono + separación: donde empieza el texto de una fila (y el título junto a la casilla). -->
+    <dimen name="calendar_item_row_inset">36dp</dimen>
+    <dimen name="calendar_item_type_dot">8dp</dimen>
+</resources>

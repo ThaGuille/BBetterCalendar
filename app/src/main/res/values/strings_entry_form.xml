@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Event / task form of the Calendar (AddEventActivity): task rows, Focus duration, deadline, edit mode. -->
+<resources>
+    <string name="form_day">Day</string>
+    <string name="form_time_dialog_title">Start time</string>
+    <string name="form_date_dialog_title">Day</string>
+
+    <!-- Duration of a task = its Focus goal. -->
+    <string name="form_duration_none">None</string>
+    <string name="form_duration_other">Other</string>
+    <string name="form_duration_hint">Its Focus goal: when you reach it, the task completes itself.</string>
+    <string name="form_duration_dialog_title">Duration (hours : minutes)</string>
+
+    <string name="form_deadline">Deadline</string>
+    <string name="form_deadline_none">No date</string>
+    <string name="form_deadline_clear">Remove the deadline</string>
+    <string name="form_deadline_dialog_title">Deadline</string>
+
+    <!-- Edit mode -->
+    <string name="form_headline_edit_event">Edit event</string>
+    <string name="form_headline_edit_task">Edit task</string>
+    <string name="form_edit_missing">This item no longer exists.</string>
+    <string name="form_repeat_series_note">%1$s · part of a series</string>
+</resources>

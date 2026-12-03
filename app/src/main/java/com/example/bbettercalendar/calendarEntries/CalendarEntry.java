@@ -91,6 +91,14 @@ public class CalendarEntry {
     private boolean blockOnFocus;
     private String completionNote;
 
+    // calendario-items-pulido (DB v18): fecha límite de una TAREA (epoch millis, las 23:59 del día
+    // elegido); 0 = sin fecha límite. Se pinta en el Calendario como entrega (TaskDeadlineItemMapper)
+    // y avisa antes (TaskDeadlineScheduler). NO va en copyTaskFieldsFrom: es un instante absoluto,
+    // las ocurrencias de una serie no lo heredan; quien reescribe una fila existente lo conserva
+    // a mano (AddEventActivity, ProjectTasksRepository.buildEntry).
+    @ColumnInfo(defaultValue = "0")
+    private long deadlineMillis;
+
     // Transitorio (no persistido): nº de ocurrencias atrasadas que una fila colapsada representa
     // en la sección de atrasadas de Home. 0 = fila normal (tarea suelta o no colapsada).
     @Ignore
@@ -178,6 +186,8 @@ public class CalendarEntry {
     public void setBlockOnFocus(boolean blockOnFocus) {this.blockOnFocus = blockOnFocus;}
     public String getCompletionNote() {return completionNote;}
     public void setCompletionNote(String completionNote) {this.completionNote = completionNote;}
+    public long getDeadlineMillis() {return deadlineMillis;}
+    public void setDeadlineMillis(long deadlineMillis) {this.deadlineMillis = deadlineMillis;}
 
     public static class EventBuilder implements Serializable {
         private int id;
@@ -203,6 +213,7 @@ public class CalendarEntry {
         private int sectionId;
         private boolean blockOnFocus;
         private String completionNote;
+        private long deadlineMillis;
 
         public EventBuilder(){}  //hacer constructor con lo mínimo obligatiorio (title, description, limitDate)
 
@@ -360,6 +371,13 @@ public class CalendarEntry {
         }
         public String getCompletionNote() {return completionNote;}
 
+        /** Fecha límite de la tarea (epoch millis); 0 = ninguna. No la copia copyTaskFieldsFrom. */
+        public EventBuilder setEventDeadlineMillis(long deadlineMillis) {
+            this.deadlineMillis = Math.max(0L, deadlineMillis);
+            return this;
+        }
+        public long getEventDeadlineMillis() {return deadlineMillis;}
+
         /**
          * Copia en este builder los cinco campos de tarea de la v16 (prioridad, etiqueta, sección,
          * bloqueo al enfocar y nota al completar) de {@code source}. Lo usa toda copia de una fila
@@ -406,6 +424,7 @@ public class CalendarEntry {
         this.sectionId = builder.sectionId;
         this.blockOnFocus = builder.blockOnFocus;
         this.completionNote = builder.completionNote;
+        this.deadlineMillis = builder.deadlineMillis;
     }
     public CalendarEntry(){}
 }

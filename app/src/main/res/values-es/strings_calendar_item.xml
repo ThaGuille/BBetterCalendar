@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_task_deadline">Entrega de tarea</string>
+
+    <string name="calendar_item_edit">Editar</string>
+    <string name="calendar_item_delete">Borrar</string>
+    <string name="calendar_item_done_desc">Hecha</string>
+    <string name="calendar_item_open_external">Abrir en la app de calendario</string>
+    <string name="calendar_item_phone_note">Del calendario de tu móvil. BBetter solo lo muestra: cámbialo en tu app de calendario.</string>
+    <string name="calendar_item_no_app">Ninguna app de calendario ha podido abrir este evento.</string>
+
+    <string name="calendar_item_focus_goal">Meta de Focus: %1$s</string>
+    <string name="calendar_item_duration">Duración: %1$s</string>
+    <string name="calendar_item_due_overdue">Venció el %1$s</string>
+    <string name="calendar_item_due_today">Vence hoy</string>
+    <string name="calendar_item_due_tomorrow">Vence mañana</string>
+    <plurals name="calendar_item_due_later">
+        <item quantity="one">Vence el %2$s · en %1$d día</item>
+        <item quantity="many">Vence el %2$s · en %1$d días</item>
+        <item quantity="other">Vence el %2$s · en %1$d días</item>
+    </plurals>
+    <string name="calendar_item_reminder_at_time">A la hora de empezar</string>
+
+    <string name="calendar_item_delete_task_title">¿Borrar esta tarea?</string>
+    <string name="calendar_item_delete_event_title">¿Borrar este evento?</string>
+    <string name="calendar_item_delete_message">No se puede deshacer.</string>
+    <string name="calendar_item_delete_confirm">Borrar</string>
+    <string name="calendar_item_delete_cancel">Cancelar</string>
+    <string name="calendar_item_delete_series_title">Borrar una tarea que se repite</string>
+    <string name="calendar_item_delete_series_one">Solo esta</string>
+    <string name="calendar_item_delete_series_following">Esta y las siguientes</string>
+</resources>

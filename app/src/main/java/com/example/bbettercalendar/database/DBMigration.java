@@ -315,6 +315,15 @@ public class DBMigration extends Application {
         insertPhoneRule(database, nowMillis);
     }
 
+    // calendario-items-pulido (DB v18): fecha límite de las tareas. Aditiva (ADD COLUMN ... NOT NULL
+    // DEFAULT 0) -> no se pierde ninguna fila (regla #6); 0 = sin fecha límite, así que no hay relleno.
+    static final Migration MIGRATION_17_18 = new Migration(17, 18) {
+        @Override
+        public void migrate(SupportSQLiteDatabase database) {
+            database.execSQL("ALTER TABLE calendarEntry ADD COLUMN deadlineMillis INTEGER NOT NULL DEFAULT 0");
+        }
+    };
+
     // La regla de todo el movil (D-B13): apagada, 30 minutos cada hora. Migracion 16 -> 17 y base nueva.
     static void insertPhoneRule(SupportSQLiteDatabase database, long nowMillis) {
         database.execSQL("INSERT OR IGNORE INTO limit_rule (target, enabled, warnBeforeMinutes, daysMask, "

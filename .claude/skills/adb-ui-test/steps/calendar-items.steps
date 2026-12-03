@@ -1,0 +1,127 @@
+# Calendar items (calendario-items-pulido): the phone calendars sheet (capped height, Done always in view), the task
+# form (day / start / deadline rows, Focus duration chips), the detail sheet of an agenda row (done, edit, delete) for a
+# task, an event and a phone event, and the deadline mark of a task. Everything happens on TODAY (the day the Month view
+# opens on), so nothing depends on the weekday, the date or the hour.
+# Needs the phone calendar seed with the permission granted, run first inside the same emulator lease:
+#   python .claude/scripts/seed_device_calendar.py --grant
+# Run: python .claude/skills/adb-ui-test/scripts/bbadb.py run-steps .claude/skills/adb-ui-test/steps/calendar-items.steps --save calendar-items
+GRANT android.permission.POST_NOTIFICATIONS
+START .configuration.SplashActivity
+WAIT 5000
+ASSERT id=homeCycleChip
+TAP id=navigation_calendar_month
+WAIT 3000
+ASSERT id=monthCalendarView
+# 1. Phone calendars sheet: it never reaches the top, the count and the Done button are in view.
+TAP id=calendarDeviceButton
+WAIT 2500
+ASSERT id=deviceCalendarsSheet
+ASSERT id=deviceCalendarsCount
+ASSERT id=deviceCalendarCheck
+ASSERT id=deviceCalendarDone expect~=Done|Listo
+SHOT calendar-items-phone-sheet
+TAP id=deviceCalendarDone
+WAIT 1200
+ABSENT id=deviceCalendarsSheet
+# 2. Task form for today: its own rows for day, start and deadline; duration chips.
+SWIPE 540 1400 540 500 300
+WAIT 800
+TAP id=calendarAddEventButton
+WAIT 2500
+ASSERT id=task_start_date_layout
+ASSERT id=task_start_hour_layout
+ASSERT id=task_deadline_value expect~=No date|Sin fecha
+ASSERT id=task_duration_none
+TAP id=task_title
+TYPE BBWalkTask
+KEY KEYCODE_BACK
+WAIT 800
+TAP id=task_duration_50
+WAIT 500
+ASSERT id=task_duration_value expect~=50 min
+# Deadline: the picker opens on the task's day (today); OK keeps it.
+TAP id=task_deadline_layout
+WAIT 1500
+TAP id=confirm_button
+WAIT 1000
+ASSERT id=task_deadline_clear
+SHOT calendar-items-task-form
+TAP id=btnSaveEvent
+WAIT 2500
+ASSERT id=monthCalendarView
+# 3. Detail sheet of the task: Focus goal, deadline today, done, edit.
+TAP text=BBWalkTask
+WAIT 2000
+ASSERT id=calendarItemSheet
+ASSERT id=calendarItemTitle expect~=BBWalkTask
+ASSERT id=calendarItemDoneTouch
+ASSERT id=calendarItemEdit expect~=Edit|Editar
+SHOT calendar-items-task-detail
+TAP id=calendarItemDoneTouch
+WAIT 1500
+TAP id=calendarItemDoneTouch
+WAIT 1500
+TAP id=calendarItemEdit
+WAIT 2500
+ASSERT id=form_headline expect~=Edit task|Editar tarea
+ASSERT id=task_title expect~=BBWalkTask
+ASSERT id=task_duration_value expect~=50 min
+ASSERT id=task_deadline_clear
+TAP id=task_duration_25
+WAIT 500
+SHOT calendar-items-task-edit
+TAP id=btnSaveEvent
+WAIT 2500
+ASSERT id=monthCalendarView
+# 4. A phone event is read-only: no edit, it opens in the calendar app.
+TAP text=BB Seed Meeting
+WAIT 2000
+ASSERT id=calendarItemSheet
+ASSERT id=calendarItemOpenExternal
+SHOT calendar-items-phone-detail
+KEY KEYCODE_BACK
+WAIT 1200
+ABSENT id=calendarItemSheet
+# 5. The edit was saved; delete the task from its sheet.
+TAP text=BBWalkTask
+WAIT 2000
+ASSERT id=calendarItemSheet
+TAP id=calendarItemDelete
+WAIT 1500
+TAP id=button1
+WAIT 2000
+ABSENT id=calendarItemSheet
+ASSERT id=monthCalendarView
+# 6. An event: create, open, edit, delete.
+TAP id=calendarAddEventButton
+WAIT 2500
+TAP text=Event|Evento
+WAIT 1500
+ASSERT id=event_title
+TAP id=event_title
+TYPE BBWalkEvent
+KEY KEYCODE_BACK
+WAIT 800
+TAP id=btnSaveEvent
+WAIT 2500
+ASSERT id=monthCalendarView
+TAP text=BBWalkEvent
+WAIT 2000
+ASSERT id=calendarItemSheet
+ABSENT id=calendarItemOpenExternal
+SHOT calendar-items-event-detail
+TAP id=calendarItemEdit
+WAIT 2500
+ASSERT id=form_headline expect~=Edit event|Editar evento
+ASSERT id=event_title expect~=BBWalkEvent
+TAP id=btnSaveEvent
+WAIT 2500
+TAP text=BBWalkEvent
+WAIT 2000
+TAP id=calendarItemDelete
+WAIT 1500
+TAP id=button1
+WAIT 2000
+ABSENT id=calendarItemSheet
+ASSERT id=monthCalendarView
+SHOT calendar-items-end

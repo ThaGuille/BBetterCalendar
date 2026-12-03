@@ -26,6 +26,7 @@ import com.example.bbettercalendar.ui.calendar.domain.CalendarItemMapper;
 import com.example.bbettercalendar.ui.calendar.domain.CalendarMerge;
 import com.example.bbettercalendar.ui.calendar.domain.DeviceEventItemMapper;
 import com.example.bbettercalendar.ui.calendar.domain.ProjectDeadlineItemMapper;
+import com.example.bbettercalendar.ui.calendar.domain.TaskDeadlineItemMapper;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -84,9 +85,10 @@ public class CalendarViewModel extends AndroidViewModel {
     }
 
     /**
-     * El calendario pinta TRES fuentes (spec project-deadlines-progress + calendario-del-movil): las
-     * entradas del rango, los deadlines de los proyectos activos que caen dentro y los eventos del
-     * calendario del movil. Las dos primeras son LiveData de Room, así que cada una se invalida sola
+     * El calendario pinta CUATRO fuentes (spec project-deadlines-progress + calendario-del-movil +
+     * fechas límite de tarea): las entradas del rango, los deadlines de los proyectos activos que caen
+     * dentro, las fechas límite de las tareas sin hacer y los eventos del calendario del movil. Las de
+     * la BD son LiveData de Room, así que cada una se invalida sola
      * -- editar un deadline en la pestaña Projects repinta el calendario sin ningún refresh() (ver el
      * invariante de invalidación en data-model.md). La del movil la consulta DeviceCalendarRepository
      * en su executor (sin permiso, vacía: el calendario queda como antes) y se repinta con los cambios
@@ -102,9 +104,15 @@ public class CalendarViewModel extends AndroidViewModel {
                 projectDao.observeDeadlinesBetween(r.startMillis, r.endMillis);
         LiveData<List<DeviceEvent>> phoneEvents =
                 deviceCalendar.observeEvents(r.startMillis, r.endMillis);
+        // Fechas límite de tarea (DB v18): se pintan como entregas, igual que las de proyecto.
+        LiveData<List<CalendarEntry>> taskDeadlines =
+                dao.observeTaskDeadlinesBetween(r.startMillis, r.endMillis);
 
         MediatorLiveData<List<CalendarItem>> merged = new MediatorLiveData<>();
         final List<CalendarItem> entryItems = new ArrayList<>();
+        final List<CalendarItem> projectDeadlineItems = new ArrayList<>();
+        final List<CalendarItem> taskDeadlineItems = new ArrayList<>();
+        // Las dos clases de entrega, juntas, para CalendarMerge.
         final List<CalendarItem> deadlineItems = new ArrayList<>();
         final List<CalendarItem> deviceItems = new ArrayList<>();
 
@@ -116,10 +124,23 @@ public class CalendarViewModel extends AndroidViewModel {
             merged.setValue(CalendarMerge.merge(entryItems, deadlineItems, deviceItems));
         });
         merged.addSource(deadlines, list -> {
+            projectDeadlineItems.clear();
+            projectDeadlineItems.addAll(ProjectDeadlineItemMapper.toItems(list, getApplication()));
             deadlineItems.clear();
-            deadlineItems.addAll(ProjectDeadlineItemMapper.toItems(list, getApplication()));
+            deadlineItems.addAll(projectDeadlineItems);
+            deadlineItems.addAll(taskDeadlineItems);
             merged.setValue(CalendarMerge.merge(entryItems, deadlineItems, deviceItems));
         });
+        if (taskDeadlines != null) {
+            merged.addSource(taskDeadlines, list -> {
+                taskDeadlineItems.clear();
+                taskDeadlineItems.addAll(TaskDeadlineItemMapper.toItems(list, getApplication()));
+                deadlineItems.clear();
+                deadlineItems.addAll(projectDeadlineItems);
+                deadlineItems.addAll(taskDeadlineItems);
+                merged.setValue(CalendarMerge.merge(entryItems, deadlineItems, deviceItems));
+            });
+        }
         merged.addSource(phoneEvents, list -> {
             deviceItems.clear();
             deviceItems.addAll(DeviceEventItemMapper.toItems(list, getApplication()));

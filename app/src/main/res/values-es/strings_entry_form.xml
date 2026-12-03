@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="form_day">Día</string>
+    <string name="form_time_dialog_title">Hora de inicio</string>
+    <string name="form_date_dialog_title">Día</string>
+
+    <string name="form_duration_none">Ninguna</string>
+    <string name="form_duration_other">Otra</string>
+    <string name="form_duration_hint">Su meta de Focus: al cumplirla, la tarea se completa sola.</string>
+    <string name="form_duration_dialog_title">Duración (horas : minutos)</string>
+
+    <string name="form_deadline">Fecha límite</string>
+    <string name="form_deadline_none">Sin fecha</string>
+    <string name="form_deadline_clear">Quitar la fecha límite</string>
+    <string name="form_deadline_dialog_title">Fecha límite</string>
+
+    <string name="form_headline_edit_event">Editar evento</string>
+    <string name="form_headline_edit_task">Editar tarea</string>
+    <string name="form_edit_missing">Este elemento ya no existe.</string>
+    <string name="form_repeat_series_note">%1$s · parte de una serie</string>
+</resources>

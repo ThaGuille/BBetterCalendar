@@ -82,7 +82,7 @@ public class Migration16To17Test {
         long before = System.currentTimeMillis();
         openV17();
         SupportSQLiteDatabase db = room.getOpenHelper().getWritableDatabase();
-        assertEquals(17, db.getVersion());
+        assertEquals(18, db.getVersion());
 
         LimitRuleEntity limited = room.limitRulesDao().getRule("com.limited");
         assertTrue(limited.enabled);
@@ -135,7 +135,7 @@ public class Migration16To17Test {
     public void instalacionLimpiaTieneLaReglaDelMovilApagada() {
         room = AppDatabase.builder(context, FRESH_DB_NAME).allowMainThreadQueries().build();
         SupportSQLiteDatabase db = room.getOpenHelper().getWritableDatabase();
-        assertEquals(17, db.getVersion());
+        assertEquals(18, db.getVersion());
         assertPhoneRuleOff();
         assertEquals(1, room.limitRulesDao().getRules().size());
     }
@@ -156,7 +156,8 @@ public class Migration16To17Test {
     private void openV17() {
         // SIN fallbackToDestructiveMigration: una migracion que falte o no cuadre lanza en vez de borrar.
         room = Room.databaseBuilder(context, AppDatabase.class, DB_NAME)
-                .addMigrations(DBMigration.migration16To17())
+                .addMigrations(DBMigration.migration16To17(),
+                        DBMigration.MIGRATION_17_18)
                 .allowMainThreadQueries()
                 .build();
     }

@@ -35,6 +35,7 @@ public class BootReceiver extends BroadcastReceiver {
     @Inject ProjectDAO projectDao;
     @Inject ProjectDeadlineScheduler projectDeadlineScheduler;
     @Inject TaskStartScheduler taskStartScheduler;
+    @Inject com.example.bbettercalendar.notifications.task.TaskDeadlineScheduler taskDeadlineScheduler;
     @Inject @IoExecutor ExecutorService IO;
 
     @Override
@@ -113,6 +114,18 @@ public class BootReceiver extends BroadcastReceiver {
                         projectDeadlineScheduler.scheduleFor(project);
                     }
                     Log.i(TAG, "Rescheduled deadlines for " + projects.size() + " active projects");
+                }
+
+                // Fechas límite de tarea (DB v18): mismas reglas que el resto, nada en proyectos cerrados.
+                List<CalendarEntry> dueTasks = calendarEntryDAO.getTasksWithDeadlineAfter(now);
+                if (dueTasks != null) {
+                    for (CalendarEntry task : dueTasks) {
+                        if (task.getProjectId() != 0) {
+                            Integer status = calendarEntryDAO.getProjectStatus(task.getProjectId());
+                            if (status == null || status != Project.STATUS_ACTIVE) continue;
+                        }
+                        taskDeadlineScheduler.schedule(task);
+                    }
                 }
 
                 // next_trigger_at guardado sigue en el futuro tras reinicio/actualización pero la

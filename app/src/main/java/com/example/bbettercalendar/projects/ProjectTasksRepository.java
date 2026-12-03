@@ -393,6 +393,8 @@ public class ProjectTasksRepository {
 
         if (existing != null) {
             builder.setEventId(existing.getId())
+                    // La fecha límite se pone en el formulario del Calendario; este editor no la toca.
+                    .setEventDeadlineMillis(existing.getDeadlineMillis())
                     .setEventRepetition(existing.getRepetition())
                     .setEventRepetitionInterval(existing.getRepetitionInterval())
                     .setEventRepetitionDays(existing.getRepetitionDays())
@@ -542,6 +544,45 @@ public class ProjectTasksRepository {
             transaction.run(() -> {
                 subtaskDao.deleteByEntry(entryId);
                 calendarEntryDao.delete(entry);
+            });
+        });
+    }
+
+    /**
+     * Borra una ocurrencia de una serie y termina la serie desde ella (hoja de detalle del Calendario,
+     * «Esta y las siguientes»): la plantilla deja de repetir y se borran sus ocurrencias sin hacer
+     * desde la de {@code entryId} (incluida). Las hechas y las anteriores se quedan. Si la tarea no es
+     * de ninguna serie, solo la borra.
+     */
+    public void deleteSeriesFrom(int entryId) {
+        dbWriteExecutor.execute(() -> {
+            subtasksBeforeCompletion.remove(entryId);
+            CalendarEntry entry = calendarEntryDao.getEventById(entryId);
+            if (entry == null) return;
+            List<CalendarEntry> doomed = new ArrayList<>();
+            doomed.add(entry);
+            CalendarEntry found = entry.getTemplateId() == 0
+                    ? null : calendarEntryDao.getEventById(entry.getTemplateId());
+            CalendarEntry template = found != null && found.isTemplate() ? found : null;
+            if (template != null) {
+                List<CalendarEntry> later = calendarEntryDao.getUndoneOccurrencesAfter(
+                        template.getId(), entry.getStartMillis());
+                if (later != null) {
+                    for (CalendarEntry e : later) {
+                        if (e.getId() != entryId) doomed.add(e);
+                    }
+                }
+            }
+            for (CalendarEntry e : doomed) taskAlarms.onTaskClosed(e);
+            transaction.run(() -> {
+                if (template != null) {
+                    template.setRepetition(RepetitionOptions.NONE);
+                    calendarEntryDao.update(template);
+                }
+                for (CalendarEntry e : doomed) {
+                    subtaskDao.deleteByEntry(e.getId());
+                    calendarEntryDao.delete(e);
+                }
             });
         });
     }

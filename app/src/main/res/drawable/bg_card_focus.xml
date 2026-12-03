@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tarjeta de duración del formulario de tareas: la tarjeta de siempre con el resplandor ámbar del
+     pomodoro (el mismo halo de Home, bb_glow_amber_*) entrando por la esquina superior derecha. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/bg_card_lit" />
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="@dimen/radius_card" />
+            <gradient
+                android:centerX="0.92"
+                android:centerY="0"
+                android:endColor="@color/bb_glow_amber_end"
+                android:gradientRadius="@dimen/form_focus_glow_radius"
+                android:startColor="@color/bb_glow_amber_start"
+                android:type="radial" />
+        </shape>
+    </item>
+</layer-list>

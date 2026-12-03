@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <dimen name="calendar_device_dot_size">12dp</dimen>
-    <dimen name="calendar_device_row_height">56dp</dimen>
+    <dimen name="calendar_device_row_height">48dp</dimen>
+    <!-- Casilla del color del calendario: cuadrado redondeado pequeno (como la de Google Calendar). -->
+    <dimen name="calendar_device_check_size">20dp</dimen>
+    <dimen name="calendar_device_check_radius">6dp</dimen>
+    <dimen name="calendar_device_check_stroke">2dp</dimen>
+    <dimen name="calendar_device_check_glyph_inset">3dp</dimen>
 </resources>

@@ -11,6 +11,7 @@ import android.provider.Settings;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.TextView;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
@@ -33,11 +34,15 @@ import dagger.hilt.android.AndroidEntryPoint;
  * una frase y «Conectar» (el permiso se pide solo al pulsarlo), denegado para siempre el acceso a
  * los ajustes de la app, y con permiso la lista de calendarios por cuenta con casilla. Observa con
  * getViewLifecycleOwner(); las casillas se guardan al momento (DeviceCalendarsViewModel).
+ * La hoja tiene un alto maximo (la lista se desplaza dentro) y siempre un boton de cierre a la
+ * vista: «Listo» con la lista, «Ahora no» sin permiso.
  */
 @AndroidEntryPoint
 public class DeviceCalendarsSheet extends BottomSheetDialogFragment {
 
     public static final String TAG = "deviceCalendarsSheet";
+    /** Alto maximo de la hoja, como fraccion de la pantalla. */
+    private static final float MAX_HEIGHT_FRACTION = 0.64f;
 
     private DeviceCalendarsViewModel viewModel;
     private DeviceCalendarAdapter adapter;
@@ -45,6 +50,9 @@ public class DeviceCalendarsSheet extends BottomSheetDialogFragment {
     private View deniedGroup;
     private View listGroup;
     private View listEmpty;
+    private View doneButton;
+    private View notNowButton;
+    private TextView countView;
 
     // Estado de la peticion en curso, leido justo antes de lanzarla.
     private boolean rationaleBefore;
@@ -86,6 +94,11 @@ public class DeviceCalendarsSheet extends BottomSheetDialogFragment {
                     permissionLauncher.launch(Manifest.permission.READ_CALENDAR);
                 });
         view.findViewById(R.id.deviceCalendarOpenSettings).setOnClickListener(v -> openAppSettings());
+        doneButton = view.findViewById(R.id.deviceCalendarDone);
+        notNowButton = view.findViewById(R.id.deviceCalendarNotNow);
+        countView = view.findViewById(R.id.deviceCalendarsCount);
+        doneButton.setOnClickListener(v -> dismiss());
+        notNowButton.setOnClickListener(v -> dismiss());
 
         adapter = new DeviceCalendarAdapter(viewModel::setCalendarVisible);
         RecyclerView list = view.findViewById(R.id.deviceCalendarList);
@@ -106,6 +119,11 @@ public class DeviceCalendarsSheet extends BottomSheetDialogFragment {
             BottomSheetBehavior<?> behavior = ((BottomSheetDialog) dialog).getBehavior();
             behavior.setSkipCollapsed(true);
             behavior.setState(BottomSheetBehavior.STATE_EXPANDED);
+            // Nunca hasta el tope: con muchos calendarios la hoja tapaba la pantalla entera y no se
+            // leia como una hoja que se baja. Con el tope, el calendario sigue viendose detras y la
+            // lista se desplaza dentro.
+            int screen = getResources().getDisplayMetrics().heightPixels;
+            behavior.setMaxHeight(Math.round(screen * MAX_HEIGHT_FRACTION));
         }
         return dialog;
     }
@@ -129,6 +147,17 @@ public class DeviceCalendarsSheet extends BottomSheetDialogFragment {
         deniedGroup.setVisibility(!state.granted && state.deniedForGood ? View.VISIBLE : View.GONE);
         connectGroup.setVisibility(!state.granted && !state.deniedForGood ? View.VISIBLE : View.GONE);
         listEmpty.setVisibility(state.granted && state.rows.isEmpty() ? View.VISIBLE : View.GONE);
+        doneButton.setVisibility(state.granted ? View.VISIBLE : View.GONE);
+        notNowButton.setVisibility(state.granted ? View.GONE : View.VISIBLE);
+        int total = 0;
+        int shown = 0;
+        for (DeviceCalendarRow row : state.rows) {
+            if (row.type != DeviceCalendarRow.TYPE_CALENDAR) continue;
+            total++;
+            if (row.checked) shown++;
+        }
+        countView.setVisibility(state.granted && total > 0 ? View.VISIBLE : View.GONE);
+        countView.setText(getString(R.string.calendar_device_count, shown, total));
         adapter.submitList(state.rows);
     }
 

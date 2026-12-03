@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Cabecera de cuenta en la hoja de calendarios del movil. -->
+<!-- Cabecera de cuenta en la hoja de calendarios del movil: rotulo pequeno y apagado, para que
+     agrupe sin competir con los nombres de los calendarios. -->
 <TextView xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/deviceCalendarAccount"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginTop="@dimen/spacing_md"
-    android:ellipsize="end"
-    android:maxLines="1"
-    android:textAppearance="@style/TextAppearance.BBetter.Label" />
+    android:ellipsize="middle"
+    android:paddingTop="@dimen/spacing_card_gap"
+    android:paddingBottom="@dimen/spacing_xs"
+    android:singleLine="true"
+    android:textAppearance="@style/TextAppearance.BBetter.Caption" />

@@ -29,8 +29,12 @@ WAIT 800
 TAP id=blockingPhoneEdit
 WAIT 1200
 ABSENT id=blockingPhoneLimits
-# 4. An app row: usage always shown, its limits open in place.
-SWIPE 540 1400 540 600 300
+# 4. An app row: usage always shown, its limits open in place. From the top, so the number of apps does not matter.
+SWIPE 540 600 540 1600 300
+WAIT 600
+SWIPE 540 600 540 1600 300
+WAIT 800
+SWIPE 540 1400 540 650 400
 WAIT 800
 ASSERT id=blockingRowUsage
 SHOT bq-tour-rows
@@ -47,7 +51,9 @@ KEY KEYCODE_BACK
 WAIT 2000
 ASSERT id=blockingScroll
 # 6. The sheet for a new rule and its options.
-SWIPE 540 700 540 1500 300
+SWIPE 540 600 540 1600 300
+WAIT 600
+SWIPE 540 600 540 1600 300
 WAIT 800
 TAP id=blockingAdd
 WAIT 2000

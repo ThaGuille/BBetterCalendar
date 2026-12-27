@@ -129,6 +129,9 @@ public class DeviceCalendarWriter {
             PhoneEventRow event = source.eventById(eventId);
             if (event == null || !event.isCopyOf(entry)) return false;
             if (event.recurring) {
+                // Sin _SYNC_ID (calendario local, o aun sin sincronizar) el proveedor no sabe a que serie
+                // pertenece la excepcion y esconde todas sus repeticiones: mejor dejar la serie como esta.
+                if (event.syncId == null) return false;
                 ContentValues cancel = new ContentValues();
                 cancel.put(CalendarContract.Events.ORIGINAL_INSTANCE_TIME, entry.getExternalBeginMillis());
                 cancel.put(CalendarContract.Events.STATUS, CalendarContract.Events.STATUS_CANCELED);

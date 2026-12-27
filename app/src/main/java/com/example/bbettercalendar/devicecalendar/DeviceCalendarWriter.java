@@ -109,7 +109,7 @@ public class DeviceCalendarWriter {
         if (!hasPermission() || !links.ensureLocal()) return false;
         try {
             PhoneEventRow event = source.eventById(before.getExternalEventId());
-            if (event == null || event.recurring) return false;
+            if (event == null || event.recurring || !event.isCopyOf(before)) return false;
             return context.getContentResolver().update(uri(before.getExternalEventId()), values,
                     null, null) > 0;
         } catch (DeviceCalendarSource.LookupException | RuntimeException e) {
@@ -127,7 +127,7 @@ public class DeviceCalendarWriter {
         if (!entry.isInPhone() || !hasPermission() || !links.ensureLocal()) return false;
         try {
             PhoneEventRow event = source.eventById(eventId);
-            if (event == null) return false;
+            if (event == null || !event.isCopyOf(entry)) return false;
             if (event.recurring) {
                 ContentValues cancel = new ContentValues();
                 cancel.put(CalendarContract.Events.ORIGINAL_INSTANCE_TIME, entry.getExternalBeginMillis());

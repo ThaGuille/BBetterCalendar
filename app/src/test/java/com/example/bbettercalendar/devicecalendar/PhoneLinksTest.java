@@ -7,6 +7,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.example.bbettercalendar.calendarEntries.AddEventActivity;
+import com.example.bbettercalendar.calendarEntries.CalendarEntry;
 import com.example.bbettercalendar.calendarEntries.CalendarEntryDAO;
 
 import org.junit.Test;
@@ -23,6 +25,19 @@ public class PhoneLinksTest {
         when(dao.forgetPhoneEventIds()).thenReturn(2);
         assertFalse(links.ensureLocal());
         verify(prefs).markLinksLocal();
+    }
+
+    @Test
+    public void unEventoAjenoConElMismoIdNoEsLaCopia() {
+        CalendarEntry mine = new CalendarEntry.EventBuilder().setEventId(1)
+                .setEventType(AddEventActivity.TYPE_EVENT).setEventTitle("Dentista")
+                .setExternalLink(40L, 1_000L, null, true).build();
+        assertTrue(new PhoneEventRow(40L, "s", "Dentista", "", 9_000L, 9_500L, false).isCopyOf(mine));
+        assertTrue(new PhoneEventRow(40L, null, "Medico", "", 1_000L, 1_500L, false).isCopyOf(mine));
+        assertFalse(new PhoneEventRow(40L, null, "Ajeno", "", 9_000L, 9_500L, false).isCopyOf(mine));
+        mine.setExternalSyncId("s");
+        assertTrue(new PhoneEventRow(40L, "s", "Medico", "", 9_000L, 9_500L, false).isCopyOf(mine));
+        assertFalse(new PhoneEventRow(40L, "otro", "Dentista", "", 1_000L, 1_500L, false).isCopyOf(mine));
     }
 
     @Test

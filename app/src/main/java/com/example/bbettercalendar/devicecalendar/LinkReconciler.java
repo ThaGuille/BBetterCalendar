@@ -88,7 +88,7 @@ public class LinkReconciler {
         PhoneEventRow event = source.eventById(eventId);
         if (event == null) return null;
         // Con ese id hay ahora otro evento (se borraron los datos del calendario del telefono).
-        if (syncId != null && event.syncId != null && !syncId.equals(event.syncId)) return null;
+        if (event.isAnotherThan(syncId)) return null;
         // Un evento suelto se ha podido mover a cualquier dia: vale lo que diga su fila.
         if (!event.recurring) return event;
         DeviceEvent allDayNear = null;

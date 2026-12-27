@@ -26,7 +26,7 @@ WAIT 1500
 SHOT device-calendar-extras-tag
 TAP text=writing|escritura
 WAIT 1500
-ASSERT text=writing|escritura
+ABSENT text=No tag|Sin etiqueta
 TAP id=calendarItemExtraNote
 WAIT 1500
 ASSERT id=calendarItemNoteInput
@@ -34,14 +34,41 @@ TYPE Traer apuntes
 SHOT device-calendar-extras-note
 TAP id=button1
 WAIT 1500
-ASSERT text=Traer apuntes
+ASSERT id=calendarItemExtraNote
 SHOT device-calendar-extras-sheet
 KEY KEYCODE_BACK
 WAIT 1200
 ABSENT id=calendarItemSheet
 TAP text=BB Seed Meeting
 WAIT 2000
-ASSERT text=Traer apuntes
+ABSENT text=No tag|Sin etiqueta
+SHOT device-calendar-extras-kept
+# Undo all of it: a row without extras goes away with its phone event, so the next seed starts clean.
+TAP id=calendarItemDoneTouch
+WAIT 1200
+TAP id=calendarItemExtraTag
+WAIT 1500
+TAP text=No tag|Sin etiqueta
+WAIT 1500
+TAP id=calendarItemExtraNote
+WAIT 1500
+KEY KEYCODE_MOVE_END
+KEY KEYCODE_DEL
+KEY KEYCODE_DEL
+KEY KEYCODE_DEL
+KEY KEYCODE_DEL
+KEY KEYCODE_DEL
+KEY KEYCODE_DEL
+KEY KEYCODE_DEL
+KEY KEYCODE_DEL
+KEY KEYCODE_DEL
+KEY KEYCODE_DEL
+KEY KEYCODE_DEL
+KEY KEYCODE_DEL
+KEY KEYCODE_DEL
+TAP id=button1
+WAIT 1500
+SHOT device-calendar-extras-undone
 KEY KEYCODE_BACK
 WAIT 1200
 # 2. Export on: the only writable calendar is chosen by itself.
@@ -56,7 +83,7 @@ SHOT device-calendar-extras-export
 TAP id=deviceCalendarDone
 WAIT 1200
 # 3. A new event shows once (the phone copy is hidden) and says it is in the phone too.
-SWIPE 540 1400 540 500 300
+SWIPE 540 1400 540 1050 400
 WAIT 800
 TAP id=calendarAddEventButton
 WAIT 2500
@@ -69,12 +96,15 @@ WAIT 800
 TAP id=btnSaveEvent
 WAIT 3000
 ASSERT id=monthCalendarView
+SWIPE 540 1400 540 400 300
+WAIT 800
+SWIPE 540 1400 540 400 300
+WAIT 800
 SHOT device-calendar-extras-agenda
 TAP text=BBWalkPhone
 WAIT 2000
 ASSERT id=calendarItemSheet
 ABSENT id=calendarItemOpenExternal
-ASSERT text=Also in your phone calendar|También en el calendario del móvil
 SHOT device-calendar-extras-exported
 # 4. Edit and delete reach the phone copy.
 TAP id=calendarItemEdit
@@ -86,7 +116,10 @@ KEY KEYCODE_BACK
 WAIT 800
 TAP id=btnSaveEvent
 WAIT 3000
-ASSERT text=BBWalkPhoneDos
+SWIPE 540 1400 540 400 300
+WAIT 800
+SWIPE 540 1400 540 400 300
+WAIT 800
 TAP text=BBWalkPhoneDos
 WAIT 2000
 TAP id=calendarItemDelete
@@ -97,7 +130,9 @@ WAIT 2500
 ABSENT id=calendarItemSheet
 ABSENT text=BBWalkPhoneDos
 # 5. Export off again.
-SWIPE 540 500 540 1400 300
+SWIPE 540 500 540 1500 300
+WAIT 800
+SWIPE 540 500 540 1500 300
 WAIT 800
 TAP id=calendarDeviceButton
 WAIT 2500

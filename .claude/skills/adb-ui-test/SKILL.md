@@ -179,7 +179,7 @@ Adjust the file and rerun it whole; do not go back to one command per step.
 ## Dump server (`bbadb.py`, both OSes)
 
 `bbadb.py` reads the screen through one process that stays open on the emulator (`scripts/ui-server/`), not with one
-`uiautomator dump` per step. Measured 2026-12-27, API 36: a dump 2762 ms -> 12 ms, same nodes; a 19-step walk 38.4 s -> 11.4 s.
+`uiautomator dump` per step. Measured 2026-12-27, API 36: a dump 2762 ms -> 12 ms, same nodes; a 19-step walk 38.4 s -> 11.4 s (22 steps: 37.5 s -> 9.3 s).
 
 - Prefer `python scripts/bbadb.py run-steps|replay` for whole walks, on Windows too. `replay.ps1` already goes through it; `find-node.ps1` and `bb-adb.ps1` start a new process per call and still use `uiautomator dump`.
 - It starts by itself and ends with the script. If it cannot start or dies, `bbadb.py` goes back to `uiautomator dump`; `BB_UI_SERVER=0` forces that.

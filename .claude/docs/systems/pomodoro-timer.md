@@ -1,6 +1,6 @@
 # System — Pomodoro timer (`ui/home/` + `notifications/focus/`)
 
-**Last verified:** 2026-11-25 (DB v16, mejora-visual u6, u13, u17, pomodoro-calendario-ui, rediseno-proyectos u16) · Code wins on conflict — if you find drift, fix this doc and bump the date.
+**Last verified:** 2026-12-28 (pausa limitada en modo bloqueo; DB v16, mejora-visual u6, u13, u17, pomodoro-calendario-ui, rediseno-proyectos u16) · Code wins on conflict — if you find drift, fix this doc and bump the date.
 
 The focus timer — the app's core feature. A pure 6-state machine (stopped/running/paused ×
 normal/rest, `ui/focus/FocusTimerStateMachine`) owned by an **activity-scoped**
@@ -84,11 +84,21 @@ to `navigation_focus`); the Focus screen (`FocusFragment`, u14) owns the running
   sesión". Penalizar también la cancelación explícita dejaría como única salida barata aguantar
   mirando la pantalla.
 - **El toggle 🚫 ya no se deshabilita mid-run** (antes `setEnabled(timer_state != TIMER_RUNNING)`).
-  Se puede armar y desarmar durante la sesión; como `FocusBlockState` se recalcula en cada
+  Se puede armar durante la sesión, pero desde 2026-12-28 no desarmar mientras bloquea una
+  concentración (ver «Pausa en modo bloqueo»); como `FocusBlockState` se recalcula en cada
   transición del ViewModel, armarlo con el timer corriendo bloquea al instante.
 - **`FocusSessionViewModel` is created by Home's `onCreateView`** (or Focus's, when it is opened first): its constructor reads `ConfigurationManager.getConfiguration()` on the main thread, which is only safe once the manager's async load landed — the same moment the old `HomeFragment` read it. Don't create it earlier in `MainActivity.onCreate`.
 - **`FocusEvent.TYPE_TASK` is reserved but never emitted** from this system (see `data-model.md`) — task attribution is expressed by `entryId` on an ordinary `TYPE_FOCUS` event, *not* by a new type; a bound session is still a real `TYPE_FOCUS`.
 - **`FocusTarget` is process-wide mutable static state** — binding persists across pomodoro cycles until auto-complete or an explicit unbind (banner tap). Nothing clears it when a bound task is deleted/completed by the ordinary checkbox (inert null-guarded no-op today; flagged follow-up). A large `targetMinutes` makes one bound "pomodoro" a single long countdown with no interposed breaks.
+
+## Pausa en modo bloqueo (2026-12-28)
+- **Regla.** Con el 🚫 armado y la accesibilidad concedida, una concentración se puede pausar **una vez**, como mucho `TaskFocusStarter.BLOCK_PAUSE_MILLIS` (5 min). Las apps se desbloquean durante la pausa (para una llamada o un mensaje). Al acabar, `advance()` reanuda solo: no es un fallo. Sin bloqueo efectivo, y en los descansos, la pausa sigue siendo libre.
+- **Dónde vive.** La máquina guarda `limitedPauseEndsAtMillis` (0 = sin gastar; se borra al empezar otra concentración; persiste en `bb_focus_limited_pause_ends_at`). `TaskFocusStarter.pause()` / `toggle()` deciden qué pausa toca: no llamar a `machine.pause()` / `machine.toggle()` desde el ViewModel, que se saltaría el límite.
+- **`isTicking()`, no `isRunning()`,** para el tick, la alarma y `advance()`: una pausa limitada también cuenta atrás.
+- **El 🚫 no se puede quitar** durante la concentración ni durante su pausa limitada (`isBlockModeLocked()`), ni desde Focus ni con el escudo de la pestaña Bloqueo: quitarlo y pausar se saltaría el límite. En descansos y parado, sí.
+- **Reanudar con el usuario en otra app** no genera evento de ventana: `BlockerAccessibilityService` escucha `FocusBlockState.observeActivation` y vuelve a decidir para la app que está delante. Lo mismo al acabar un descanso con auto-ciclo.
+- **Avisos** (solo con la app fuera, mismo id y ajuste que el fin de fase): `PAUSE_ENDING` cuando queda 1 min (lo publica el tick) y `PAUSE_OVER` al reanudar (alarma exacta, canal fuerte de inicio de ronda). La notificación fija cuenta atrás la pausa (`Mode.LIMITED_PAUSE`).
+- **Proceso muerto durante la pausa:** al restaurar, si ya venció, se reanuda desde ese momento; el tiempo muerto no cuenta como concentración.
 
 ## History
 

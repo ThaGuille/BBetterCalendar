@@ -34,7 +34,7 @@ public final class FocusPhaseEndNotifier {
         }
     }
 
-    static void post(@NonNull Context context, @NonNull FocusPhaseAlarm.Notice notice, int nextMinutes) {
+    public static void post(@NonNull Context context, @NonNull FocusPhaseAlarm.Notice notice, int nextMinutes) {
         Context app = context.getApplicationContext();
         if (!NotificationPrefs.from(app).isFocusPhaseEndEnabled()) {
             return;
@@ -59,6 +59,16 @@ public final class FocusPhaseEndNotifier {
                         Math.max(1, nextMinutes));
                 channel = NotificationChannels.CHANNEL_FOCUS_ROUND_START;
                 break;
+            case PAUSE_ENDING:
+                title = app.getString(R.string.notif_focus_pause_ending_title);
+                body = app.getString(R.string.notif_focus_pause_ending_body);
+                break;
+            case PAUSE_OVER:
+                // Como ROUND_STARTED: el tiempo ya corre sin que el usuario mire la app.
+                title = app.getString(R.string.notif_focus_pause_over_title);
+                body = app.getString(R.string.notif_focus_pause_over_body);
+                channel = NotificationChannels.CHANNEL_FOCUS_ROUND_START;
+                break;
             case SESSION_COMPLETE:
             default:
                 title = app.getString(R.string.notif_focus_phase_session_complete_title);
@@ -71,7 +81,8 @@ public final class FocusPhaseEndNotifier {
                 .body(body)
                 .contentIntent(openFocus(app, NotificationIds.FOCUS_PHASE_END))
                 .autoCancel(true);
-        if (notice == FocusPhaseAlarm.Notice.ROUND_STARTED) {
+        if (notice == FocusPhaseAlarm.Notice.ROUND_STARTED
+                || notice == FocusPhaseAlarm.Notice.PAUSE_OVER) {
             spec.vibrate(NotificationChannels.ROUND_START_VIBRATION)
                     .category(NotificationCompat.CATEGORY_ALARM);
         }

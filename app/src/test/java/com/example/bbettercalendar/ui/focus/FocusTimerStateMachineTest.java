@@ -837,12 +837,13 @@ public class FocusTimerStateMachineTest {
     }
 
     @Test
-    public void userDisarmDuringTheTask_isKeptWhenItEnds() {
+    public void userDisarmBetweenBlocksOfTheTask_isKeptWhenItEnds() {
         accessibilityOn = true;
         TaskFocusStarter starter = newStarter();
         starter.startTaskFocus(task(true));
 
-        starter.setBlockModeArmedByUser(false);
+        elapse(25 * MIN); // first block done: resting, the block mode can be turned off
+        assertTrue(starter.setBlockModeArmedByUser(false));
         machine.cancel();
         starter.onTaskSessionEnded();
 
@@ -913,5 +914,116 @@ public class FocusTimerStateMachineTest {
         machine.cancel();
 
         assertTrue(starter.isBlockModeArmed());
+    }
+
+    // ------------------------------------------------------------ limited pause (block mode)
+
+    private static final long PAUSE = TaskFocusStarter.BLOCK_PAUSE_MILLIS;
+
+    private TaskFocusStarter blockedRun() {
+        accessibilityOn = true;
+        TaskFocusStarter starter = newStarter();
+        starter.setBlockModeArmedByUser(true);
+        assertTrue(starter.toggle());
+        elapse(MIN);
+        return starter;
+    }
+
+    @Test
+    public void blockedPause_resumesByItselfWhenItsTimeIsUp() {
+        TaskFocusStarter starter = blockedRun();
+
+        assertFalse(starter.toggle());
+        assertEquals(State.PAUSED, machine.getState());
+        assertTrue(machine.isPauseLimited());
+        assertFalse(elapse(PAUSE - 1));
+        assertEquals(1L, machine.getLimitedPauseRemainingMillis());
+        assertTrue(elapse(1));
+
+        assertEquals(State.RUNNING, machine.getState());
+        assertEquals("the pause does not eat focus time", FOCUS - MIN, machine.getRemainingMillis());
+        assertEquals(1, machine.getFocusPauseCount());
+    }
+
+    @Test
+    public void blockedPause_isAvailableOncePerConcentration() {
+        settings = new Settings(FOCUS, REST, true, 3, false, true);
+        TaskFocusStarter starter = blockedRun();
+        assertFalse(starter.isPauseSpent());
+        starter.toggle();
+        assertTrue("early resume", starter.toggle());
+
+        assertTrue(starter.isPauseSpent());
+        assertTrue("still running", starter.toggle());
+        assertFalse(starter.pause());
+        assertEquals(State.RUNNING, machine.getState());
+        assertEquals(1, machine.getFocusPauseCount());
+
+        elapse(FOCUS);
+        assertEquals(State.RUNNING_REST, machine.getState());
+        elapse(REST); // auto-cycle: next concentration
+        assertEquals(State.RUNNING, machine.getState());
+        assertFalse(starter.isPauseSpent());
+        assertFalse(starter.toggle());
+        assertTrue(machine.isPauseLimited());
+    }
+
+    @Test
+    public void restPause_isFreeEvenWithTheBlockModeArmed() {
+        TaskFocusStarter starter = blockedRun();
+        elapse(FOCUS);
+        assertEquals(State.RUNNING_REST, machine.getState());
+
+        assertFalse(starter.toggle());
+
+        assertEquals(State.PAUSED_REST, machine.getState());
+        assertFalse(machine.isTicking());
+    }
+
+    @Test
+    public void withoutBlockOrWithoutAccessibility_pauseIsFree() {
+        TaskFocusStarter starter = newStarter();
+        starter.toggle();
+        for (int i = 0; i < 3; i++) {
+            assertFalse(starter.toggle());
+            assertFalse(elapse(10 * PAUSE));
+            assertEquals(State.PAUSED, machine.getState());
+            assertTrue(starter.toggle());
+        }
+        starter.setBlockModeArmedByUser(true); // armed, but nothing can block
+        accessibilityOn = false;
+        assertFalse(starter.toggle());
+        assertFalse(machine.isPauseLimited());
+        assertTrue(starter.setBlockModeArmedByUser(false));
+    }
+
+    @Test
+    public void blockMode_cannotBeTurnedOffDuringTheConcentrationNorItsPause() {
+        TaskFocusStarter starter = blockedRun();
+        assertFalse(starter.setBlockModeArmedByUser(false));
+        starter.toggle();
+        assertFalse(starter.setBlockModeArmedByUser(false));
+        assertTrue(starter.isBlockModeArmed());
+
+        machine.cancel();
+        assertTrue(starter.setBlockModeArmedByUser(false));
+        assertFalse(starter.isBlockModeArmed());
+    }
+
+    @Test
+    public void limitedPause_survivesProcessDeath() {
+        TaskFocusStarter starter = blockedRun();
+        starter.toggle();
+        FocusTimerStateMachine.Snapshot saved = machine.snapshot();
+        machine = newMachine();
+        machine.restore(saved);
+        assertTrue(machine.isPauseLimited());
+        assertEquals(PAUSE, machine.getLimitedPauseRemainingMillis());
+
+        assertTrue("expired while dead: resumes now", elapse(60 * MIN));
+
+        assertEquals(State.RUNNING, machine.getState());
+        assertEquals(FOCUS - MIN, machine.getRemainingMillis());
+        assertTrue(machine.isLimitedPauseUsed());
     }
 }

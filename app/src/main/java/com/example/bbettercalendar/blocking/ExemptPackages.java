@@ -39,6 +39,19 @@ public final class ExemptPackages {
     }
 
     /**
+     * Lo mismo mas el marcador y las pantallas de llamada: una llamada entra siempre, tambien con el
+     * modo bloqueo del pomodoro.
+     */
+    @NonNull
+    public static Set<String> focusExempt(@Nullable Collection<String> homeAndAssist,
+                                          @Nullable Collection<String> dialerAndCallScreens,
+                                          @Nullable Collection<String> allowlist) {
+        Set<String> out = new HashSet<>(focusExempt(homeAndAssist, allowlist));
+        addClean(out, dialerAndCallScreens);
+        return Collections.unmodifiableSet(out);
+    }
+
+    /**
      * Exentos del movil: BBetter, launcher + asistente, teclados, com.android.systemui, marcador por
      * defecto y pantalla(s) de llamada, y la lista FocusAllowlist. Nunca null; ignora nulos y vacios.
      */

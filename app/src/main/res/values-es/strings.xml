@@ -184,7 +184,7 @@
     <!-- Pantalla de bloqueo -->
     <string name="block_cover_close">Cerrar</string>
     <string name="block_cover_focus_title">Modo concentración activo</string>
-    <string name="block_cover_focus_subtitle">Pausa o detén tu sesión pomodoro para usar esta app.</string>
+    <string name="block_cover_focus_subtitle">Se desbloquea al acabar la concentración. Si es urgente, tienes una pausa de 5 minutos por concentración.</string>
 
     <!-- Popup de repetición -->
     <string name="repetition_popup_title">Repetición</string>

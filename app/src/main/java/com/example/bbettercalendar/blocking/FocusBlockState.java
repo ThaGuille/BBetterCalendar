@@ -31,6 +31,19 @@ public final class FocusBlockState {
         prefs(context).edit().putBoolean(KEY_ACTIVE, active).apply();
     }
 
+    /**
+     * Avisa (hilo principal) cada vez que el bloqueo pasa a activo. Hay que guardar la Subscription:
+     * SharedPreferences retiene sus listeners con referencias débiles.
+     */
+    public static FocusAllowlist.Subscription observeActivation(Context context, Runnable onActivated) {
+        final SharedPreferences prefs = prefs(context);
+        final SharedPreferences.OnSharedPreferenceChangeListener inner = (p, key) -> {
+            if (p.getBoolean(KEY_ACTIVE, false)) onActivated.run();
+        };
+        prefs.registerOnSharedPreferenceChangeListener(inner);
+        return () -> prefs.unregisterOnSharedPreferenceChangeListener(inner);
+    }
+
     private static SharedPreferences prefs(Context context) {
         return context.getApplicationContext()
                 .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);

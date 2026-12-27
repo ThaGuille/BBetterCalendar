@@ -70,6 +70,11 @@ public class BlockerAccessibilityService extends AccessibilityService {
     // para que ni la portada ni el temporizador sigan a una app que ya no está delante.
     private long eventSeq;
     private long appliedSeq;
+    // Última ventana real aplicada (hilo principal) y escucha del modo bloqueo total: si se activa con
+    // el usuario ya dentro de una app (acaba la pausa, o el descanso con auto-ciclo) no hay evento de
+    // ventana, así que se vuelve a decidir para esa app.
+    private String foregroundPackage;
+    private FocusAllowlist.Subscription focusBlockSubscription;
 
     // Se pone a true al arrancar teardown() (onDestroy/onUnbind, hilo principal). Una decisión que
     // ya estaba en curso en el executor cuando arrancó el teardown termina y hace mainHandler.post()
@@ -142,6 +147,8 @@ public class BlockerAccessibilityService extends AccessibilityService {
         // DESPUÉS de esta línea (FocusSessionViewModel sólo lo pone a true mientras el
         // timer corre, con el servicio ya conectado), así que esto nunca corta un bloqueo real.
         FocusBlockState.setActive(this, false);
+        if (focusBlockSubscription != null) focusBlockSubscription.cancel();
+        focusBlockSubscription = FocusBlockState.observeActivation(this, this::recheckForeground);
 
         // observeForever desde el hilo principal (onServiceConnected lo es); se retira en teardown().
         // Las reglas salen del repositorio nuevo (única puerta a limit_rule / usage_limit).
@@ -151,11 +158,12 @@ public class BlockerAccessibilityService extends AccessibilityService {
     }
 
     // Recalcula los dos conjuntos exentos con la lista de apps siempre permitidas: el del modo
-    // bloqueo total (launcher + asistente + lista, como siempre) y el del móvil (P-02: además
+    // bloqueo total (launcher + asistente + marcador y pantalla de llamada + lista) y el del móvil (P-02: además
     // BBetter, teclados, interfaz del sistema, marcador y pantalla de llamada).
     private void applyExemptions(Set<String> allowed) {
         if (engine == null) return;
-        engine.setFocusExemptPackages(ExemptPackages.focusExempt(systemExemptPackages, allowed));
+        engine.setFocusExemptPackages(ExemptPackages.focusExempt(systemExemptPackages,
+                dialerPackages, allowed));
         engine.setPhoneExemptPackages(ExemptPackages.phoneExempt(getPackageName(),
                 systemExemptPackages, imePackages, dialerPackages, allowed));
     }
@@ -186,6 +194,7 @@ public class BlockerAccessibilityService extends AccessibilityService {
                 // Ya se aplicó una ventana posterior: esta app ya no está delante.
                 if (seq < appliedSeq) return;
                 appliedSeq = seq;
+                foregroundPackage = fg;
                 // Cambio de ventana: cancela el temporizador anterior y, si la app sigue libre con
                 // un límite aplicable, programa el cierre para su agotamiento previsto.
                 exhaustionTimer.onForeground(fg, decision);
@@ -195,6 +204,26 @@ public class BlockerAccessibilityService extends AccessibilityService {
                     // El usuario salió de la app cubierta (inicio / otra app) -> retirar la portada.
                     removeCover();
                 }
+            });
+        });
+    }
+
+    // El modo bloqueo total se acaba de activar: tapa la app que ya estaba delante si le toca. Si
+    // entretanto se aplicó otra ventana, se vuelve a decidir para ella. Hilo principal.
+    private void recheckForeground() {
+        if (engine == null || destroyed || foregroundPackage == null) return;
+        final String fg = foregroundPackage;
+        final long seq = appliedSeq;
+        executor.execute(() -> {
+            BlockDecisionEngine.Decision decision = engine.decide(fg);
+            mainHandler.post(() -> {
+                if (destroyed) return;
+                if (seq != appliedSeq) {
+                    recheckForeground();
+                    return;
+                }
+                exhaustionTimer.onForeground(fg, decision);
+                if (decision.block) showCover(fg, decision);
             });
         });
     }
@@ -367,6 +396,10 @@ public class BlockerAccessibilityService extends AccessibilityService {
         if (allowlistSubscription != null) {
             allowlistSubscription.cancel();
             allowlistSubscription = null;
+        }
+        if (focusBlockSubscription != null) {
+            focusBlockSubscription.cancel();
+            focusBlockSubscription = null;
         }
         removeCover();
         // executor es el @IoExecutor compartido de la app (Hilt @Singleton) -- no se cierra aquí,

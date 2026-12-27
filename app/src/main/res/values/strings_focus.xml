@@ -13,4 +13,8 @@
     <string name="focus_friends_empty">No friends here yet. Invite someone to study together.</string>
     <string name="focus_settings_desc">Pomodoro settings</string>
     <string name="focus_project_chip_desc">Project: %1$s</string>
+    <!-- Block mode: one pause of up to 5 min per concentration. %1$s = time left, mm:ss. -->
+    <string name="focus_paused_limited_line">Paused\nBack in %1$s</string>
+    <string name="focus_pause_spent">You already used this round\'s pause</string>
+    <string name="focus_block_mode_locked">Block mode stays on until this round ends</string>
 </resources>

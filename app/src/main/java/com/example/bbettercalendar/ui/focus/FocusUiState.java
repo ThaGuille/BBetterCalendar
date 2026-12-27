@@ -20,6 +20,8 @@ public final class FocusUiState {
     private final int cyclesCompleted;
     private final boolean blockModeArmed;
     private final boolean taskPlan;
+    private final long limitedPauseMillis;
+    private final boolean pauseSpent;
 
     public FocusUiState(State state, long remainingMillis, long countdownMillis,
                         long endsAtWallMillis, int currentCycle, int totalCycles,
@@ -36,6 +38,20 @@ public final class FocusUiState {
                         long endsAtWallMillis, int currentCycle, int totalCycles,
                         boolean infiniteCycles, int cyclesCompleted, boolean blockModeArmed,
                         boolean taskPlan) {
+        this(state, remainingMillis, countdownMillis, endsAtWallMillis, currentCycle, totalCycles,
+                infiniteCycles, cyclesCompleted, blockModeArmed, taskPlan, -1L, false);
+    }
+
+    /**
+     * @param limitedPauseMillis time left of a block-mode pause; -1 when there is none
+     * @param pauseSpent         the running blocked concentration already used its only pause
+     */
+    public FocusUiState(State state, long remainingMillis, long countdownMillis,
+                        long endsAtWallMillis, int currentCycle, int totalCycles,
+                        boolean infiniteCycles, int cyclesCompleted, boolean blockModeArmed,
+                        boolean taskPlan, long limitedPauseMillis, boolean pauseSpent) {
+        this.limitedPauseMillis = limitedPauseMillis;
+        this.pauseSpent = pauseSpent;
         this.taskPlan = taskPlan;
         this.state = state;
         this.remainingMillis = remainingMillis;
@@ -149,6 +165,21 @@ public final class FocusUiState {
         return taskPlan;
     }
 
+    /** Block-mode pause: it has a time limit and the timer resumes by itself. */
+    public boolean isPauseLimited() {
+        return limitedPauseMillis >= 0;
+    }
+
+    /** Time left of the block-mode pause; -1 when there is none. */
+    public long getLimitedPauseMillis() {
+        return limitedPauseMillis;
+    }
+
+    /** Pausing is not available: this blocked concentration already used its only pause. */
+    public boolean isPauseSpent() {
+        return pauseSpent;
+    }
+
     /** True when anything but the countdown text changed (controls need re-rendering). */
     public boolean controlsDifferFrom(FocusUiState other) {
         return other == null
@@ -157,6 +188,8 @@ public final class FocusUiState {
                 || other.currentCycle != currentCycle
                 || other.totalCycles != totalCycles
                 || other.infiniteCycles != infiniteCycles
-                || other.taskPlan != taskPlan;
+                || other.taskPlan != taskPlan
+                || other.isPauseLimited() != isPauseLimited()
+                || other.pauseSpent != pauseSpent;
     }
 }

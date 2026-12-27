@@ -25,6 +25,8 @@ import com.example.bbettercalendar.ui.home.FocusTarget;
 public final class TaskFocusStarter {
 
     private static final long MINUTE_MILLIS = 60_000L;
+    /** Lo que dura como mucho la única pausa de una concentración en modo bloqueo. */
+    public static final long BLOCK_PAUSE_MILLIS = 5 * MINUTE_MILLIS;
 
     /** El permiso que necesita el bloqueo (prod: {@code AccessibilityAccess}) y su aviso. */
     public interface BlockAccess {
@@ -106,10 +108,51 @@ public final class TaskFocusStarter {
         }
     }
 
-    /** El usuario arma o desarma el 🚫: su elección no se deshace al acabar la tarea. */
-    public void setBlockModeArmedByUser(boolean armed) {
+    /**
+     * El usuario arma o desarma el 🚫: su elección no se deshace al acabar la tarea.
+     *
+     * @return false, sin cambiar nada, si quiere desarmarlo con {@link #isBlockModeLocked()}
+     */
+    public boolean setBlockModeArmedByUser(boolean armed) {
+        if (!armed && isBlockModeLocked()) {
+            return false;
+        }
         blockModeArmed = armed;
         armedBeforeTask = null;
+        return true;
+    }
+
+    /** El 🚫 está armado y además puede bloquear (permiso de accesibilidad). */
+    private boolean isBlockEffective() {
+        return isBlockModeArmed() && blockAccess.isAvailable();
+    }
+
+    /**
+     * El 🚫 no se puede quitar: bloquea una concentración en marcha o en su pausa limitada. Si se
+     * pudiera, quitarlo y pausar se saltaría el límite. En descansos y parado se quita como siempre.
+     */
+    public boolean isBlockModeLocked() {
+        return (machine.getState() == State.RUNNING || machine.isPauseLimited()) && isBlockEffective();
+    }
+
+    /** Concentración bloqueada en marcha que ya gastó su única pausa. */
+    public boolean isPauseSpent() {
+        return machine.getState() == State.RUNNING && machine.isLimitedPauseUsed()
+                && isBlockEffective();
+    }
+
+    /**
+     * Pausa. En una concentración con el bloqueo activo, una sola vez y como mucho
+     * {@link #BLOCK_PAUSE_MILLIS} (las apps se desbloquean mientras dura); si no, pausa libre.
+     */
+    public boolean pause() {
+        return machine.getState() == State.RUNNING && isBlockEffective()
+                ? machine.pauseLimited(BLOCK_PAUSE_MILLIS) : machine.pause();
+    }
+
+    /** Botón play/pausa. @return true si después corre (también si la pausa ya estaba gastada). */
+    public boolean toggle() {
+        return machine.getState().isRunning() ? !pause() : machine.toggle();
     }
 
     /** Valor guardado (SavedStateHandle) o el de «Focus shield» al crear el ViewModel. */

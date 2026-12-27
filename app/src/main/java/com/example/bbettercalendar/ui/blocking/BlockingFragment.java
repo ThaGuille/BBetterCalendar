@@ -10,6 +10,7 @@ import android.transition.TransitionManager;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -397,8 +398,13 @@ public class BlockingFragment extends Fragment
     }
 
     private void setShield(boolean on) {
-        BlockingSettings.setFocusShieldEnabled(requireContext(), on);
-        session.setBlockModeArmed(on);
+        // Mientras bloquea una concentración no se puede quitar (tampoco desde Focus).
+        if (session.setBlockModeArmed(on)) {
+            BlockingSettings.setFocusShieldEnabled(requireContext(), on);
+        } else {
+            Toast.makeText(requireContext(), R.string.focus_block_mode_locked,
+                    Toast.LENGTH_SHORT).show();
+        }
         renderShield();
     }
 

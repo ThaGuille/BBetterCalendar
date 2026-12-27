@@ -19,4 +19,9 @@
     <string name="notif_focus_ongoing_title_paused">Paused</string>
     <string name="notif_focus_ongoing_body_running">Tap to open the timer</string>
     <string name="notif_focus_ongoing_body_paused">%1$s left</string>
+    <string name="notif_focus_pause_ending_title">1 minute of pause left</string>
+    <string name="notif_focus_pause_ending_body">Apps will be blocked again and the timer will go on</string>
+    <string name="notif_focus_pause_over_title">Pause over, back to focus!</string>
+    <string name="notif_focus_pause_over_body">The timer is running and apps are blocked again</string>
+    <string name="notif_focus_ongoing_body_limited_pause">Apps are blocked again when the pause ends</string>
 </resources>

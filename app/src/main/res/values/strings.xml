@@ -192,7 +192,7 @@
 
     <!-- Full-screen block cover, pomodoro focus mode variant -->
     <string name="block_cover_focus_title">Focus mode active</string>
-    <string name="block_cover_focus_subtitle">Pause or stop your Pomodoro session to use this app.</string>
+    <string name="block_cover_focus_subtitle">It unlocks when this focus round ends. If it is urgent, you get one 5-minute pause per round.</string>
 
     <!-- Repetition popup -->
     <string name="repetition_popup_title">Repetition</string>

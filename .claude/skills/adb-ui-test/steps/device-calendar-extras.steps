@@ -1,7 +1,7 @@
 # Phone calendar, second delivery: what BBetter adds to a phone event (done, tag, note) and the option that also
 # saves the events created in BBetter to the phone. Everything happens on TODAY.
-# Needs the phone calendar seed with the permission granted, run first inside the same emulator lease:
-#   python .claude/scripts/seed_device_calendar.py --grant
+# Needs the app seed (its tags) and the phone calendar seed with the permission granted, run first inside the same emulator lease:
+#   python .claude/scripts/seed_progress_db.py --device ; python .claude/scripts/seed_device_calendar.py --grant
 # (READ_CALENDAR and WRITE_CALENDAR are one permission group: with the first one granted the second shows no dialog.)
 # Run: python .claude/skills/adb-ui-test/scripts/bbadb.py run-steps .claude/skills/adb-ui-test/steps/device-calendar-extras.steps --save device-calendar-extras
 GRANT android.permission.POST_NOTIFICATIONS

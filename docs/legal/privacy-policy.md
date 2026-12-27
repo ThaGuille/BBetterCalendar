@@ -100,6 +100,11 @@ tool, and it reads no screen content.
 - The only on-device storage is the app's local database (your limits, a daily total per app, and your
   acknowledgement that you accepted this disclosure) and its settings (which calendars you chose to show).
 
+If you use Android's own backup, your phone may include BBetter's local database in the backup it makes to your
+Google account, or copy it when you move to a new phone, like the data of your other apps. That backup is yours:
+BBetter has no access to it, and you can turn it off in system **Settings → Google → Backup**. Your choice of
+calendars is never part of it.
+
 ## How to revoke
 
 You are always in control:

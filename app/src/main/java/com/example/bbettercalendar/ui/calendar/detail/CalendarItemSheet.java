@@ -236,7 +236,7 @@ public class CalendarItemSheet extends BottomSheetDialogFragment {
             addRow(R.drawable.ic_text_snippet_24, R.color.bb_on_surface_muted, entry.getDescription());
         }
 
-        if (entry.isExportedToPhone()) {
+        if (entry.isInPhone()) {
             addRow(R.drawable.ic_calendar_24, R.color.bb_on_surface_muted,
                     getString(R.string.calendar_item_exported_note));
         }
@@ -244,7 +244,7 @@ public class CalendarItemSheet extends BottomSheetDialogFragment {
         actions.setVisibility(View.VISIBLE);
         openExternal.setVisibility(View.GONE);
         extrasGroup.setVisibility(View.GONE);
-        boolean exported = entry.isExportedToPhone();
+        boolean exported = entry.isInPhone();
         boolean inSeries = detail.series != null;
         requireView().findViewById(R.id.calendarItemEdit).setOnClickListener(v -> openEditor(entry));
         requireView().findViewById(R.id.calendarItemDelete)

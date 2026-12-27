@@ -192,6 +192,8 @@ public class CalendarEntry {
     public String getExternalSyncId() {return externalSyncId;}
     public void setExternalSyncId(String externalSyncId) {this.externalSyncId = externalSyncId;}
     public boolean isExportedToPhone() {return exportedToPhone;}
+    /** Lo creó BBetter en el calendario del móvil y sigue allí (sin id: se perdió el vínculo). */
+    public boolean isInPhone() {return exportedToPhone && externalEventId != 0L;}
     public void setExportedToPhone(boolean exportedToPhone) {this.exportedToPhone = exportedToPhone;}
     public void setType(int type) {this.type = type;}
     public long getStartMillis() {return startMillis;}

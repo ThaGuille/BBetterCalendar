@@ -10,6 +10,7 @@ import com.example.bbettercalendar.calendarEntries.CalendarEntryDAO;
 import com.example.bbettercalendar.calendarEntries.CompletionStamp;
 import com.example.bbettercalendar.calendarEntries.RecurrenceMaterializer;
 import com.example.bbettercalendar.database.DbWriteExecutor;
+import com.example.bbettercalendar.devicecalendar.DeviceCalendarWriter;
 import com.example.bbettercalendar.popups.RepetitionOptions;
 import com.example.bbettercalendar.popups.RepetitionSpec;
 import com.example.bbettercalendar.projects.domain.TaskDraft;
@@ -47,6 +48,7 @@ public class ProjectTasksRepository {
     private final RecurrenceMaterializer materializer;
     private final TransactionRunner transaction;
     private final MainThread mainThread;
+    private final DeviceCalendarWriter phoneCalendar;
     private final ExecutorService dbWriteExecutor;
     // Revision F6: al completar una tarea con setDone, el estado de cada subtarea (id -> hecha) justo
     // antes, para que Deshacer (setDone false) lo devuelva. Solo en memoria: tras matar el proceso, o si
@@ -58,6 +60,7 @@ public class ProjectTasksRepository {
                                   TaskSubtaskDAO subtaskDao, FocusEventDAO focusEventDao,
                                   TaskAlarms taskAlarms, RecurrenceMaterializer materializer,
                                   TransactionRunner transaction, MainThread mainThread,
+                                  DeviceCalendarWriter phoneCalendar,
                                   @DbWriteExecutor ExecutorService dbWriteExecutor) {
         this.calendarEntryDao = calendarEntryDao;
         this.sectionDao = sectionDao;
@@ -67,6 +70,7 @@ public class ProjectTasksRepository {
         this.materializer = materializer;
         this.transaction = transaction;
         this.mainThread = mainThread;
+        this.phoneCalendar = phoneCalendar;
         this.dbWriteExecutor = dbWriteExecutor;
     }
 
@@ -114,6 +118,8 @@ public class ProjectTasksRepository {
             List<AgendaTask> out = new ArrayList<>();
             for (CalendarEntry e : calendarEntryDao.getItemsByProjectNow(projectId)) {
                 if (e.isDone() || e.isTemplate() || e.isDismissed()) continue;
+                // Extras de un evento del móvil: el evento no es una tarea del proyecto.
+                if (e.getExternalEventId() != 0L && !e.isExportedToPhone()) continue;
                 out.add(new AgendaTask(e.getTitle(), Math.max(0L, e.getStartMillis()), hasTime(e),
                         e.getDuration() / 60_000, e.isBlockOnFocus()));
             }
@@ -541,6 +547,7 @@ public class ProjectTasksRepository {
             CalendarEntry entry = calendarEntryDao.getEventById(entryId);
             if (entry == null) return;
             taskAlarms.onTaskClosed(entry);
+            phoneCalendar.delete(entry); // su copia en el calendario del móvil, si la tiene
             transaction.run(() -> {
                 subtaskDao.deleteByEntry(entryId);
                 calendarEntryDao.delete(entry);

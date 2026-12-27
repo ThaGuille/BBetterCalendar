@@ -646,7 +646,7 @@ public class AddEventActivity extends AppCompatActivity implements OnToolBarList
         CalendarEntry existing = calendarEntryDAO.getEventById(editEntryId);
         if (existing == null) return false;
         final CalendarEntry entry = EntryEdits.rewrite(existing, form);
-        if (existing.isExportedToPhone()) {
+        if (existing.isInPhone()) {
             // Primero el móvil: si se escribiera antes la fila, LinkReconciler podría devolverle lo de allí.
             if (phoneCalendar.update(existing, entry)) {
                 entry.setExternalBeginMillis(entry.getStartMillis());
@@ -658,6 +658,10 @@ public class AddEventActivity extends AppCompatActivity implements OnToolBarList
                 entry.setExportedToPhone(false);
                 toastPhoneCalendarFailed();
             }
+        } else if (existing.getExternalSyncId() != null) {
+            // Se perdió el vínculo y ahora se cambia aquí: ya no vuelve a coger lo que hubiera en el móvil.
+            entry.setExternalSyncId(null);
+            entry.setExportedToPhone(false);
         }
         // Una tarea suelta a la que ahora se le pone «Repetir»: nace su serie. Esta fila es la
         // primera ocurrencia (conserva su visibilidad y su fecha límite).
@@ -749,7 +753,7 @@ public class AddEventActivity extends AppCompatActivity implements OnToolBarList
                 }
             }catch (Exception e){
                 Log.i(TAG, "evento fallido -> " + calendarEntry.getTitle());
-                if (phoneEventId != 0L) phoneCalendar.delete(phoneEventId);
+                if (phoneEventId != 0L) phoneCalendar.delete(calendarEntry);
             }
             Log.i(TAG, "evento guardado -> " + calendarEntry.getTitle());
             Intent returnIntent = new Intent();

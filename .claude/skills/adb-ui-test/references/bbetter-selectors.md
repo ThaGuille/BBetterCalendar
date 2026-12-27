@@ -65,7 +65,6 @@ Recording: `mv-u6-home` (rest, tasks card, start, Focus, Home running, pause, re
 | `navigation_focus` | `focusScreen` | `fragment_focus.xml` |
 | `navigation_cycle_complete` | `cycleCompleteScreen` | `fragment_cycle_complete.xml` |
 | `navigation_all_progress` | `allProgressScreen` | `fragment_all_progress.xml` |
-| `navigation_screen_time` | `screenTimeScreen` | `fragment_screen_time.xml` |
 | `navigation_app_detail` (arg `packageName`) | `appDetailScreen` | `fragment_app_detail.xml` |
 | `navigation_task_editor` (args `projectId`, `entryId`, `draft`) | `taskEditorRoot` | `fragment_task_editor.xml` |
 | `navigation_project_form` (arg `projectId`) | `projectFormRoot` | `fragment_project_form.xml` |
@@ -184,12 +183,6 @@ Ids by part:
 ## All progress (u18)
 
 - All progress: `allProgressScreen`, `allProgressGranularity`, `allProgressPeriodNavigator` (`periodNavTitle/Subtitle/Previous/Next`), `allProgressScroll`, and the 8 cards `allProgressCardFocusByDay`, `allProgressCardBestHours`, `allProgressCard12Weeks`, `allProgressCardConsistency`, `allProgressCardSessions`, `allProgressCardProjects`, `allProgressCardDurations`, `allProgressCardFocusVsPhone` (hidden without usage access); inside each card (same ids in all 8, find them under the card) `chartCardTitle/Subtitle/Figure/Unit/Delta/Chart/Legend/Sentence`. Removed in mejora-visual u8: `chart_dots`, `chart_pager`.
-
-## Screen time (u19)
-
-- `screenTimeScreen`, `topBar`, `screenTimeScroll`.
-- (u9) `screenTimeShieldCard`, `screenTimeShieldSwitch`, `screenTimeAllowedRow` (`screenTimeAllowedCount`, `screenTimeAllowedEdit`); `screenTimePeriod` (Semana / Mes); `screenTimeUsageCard` (`screenTimeUsageSubtitle`, `screenTimeAvgValue`, `screenTimeAvgDelta`, `screenTimeAppRows` with rows `appUsageIcon/Name/LockIcon/Suggested/Text/Bar`, `screenTimeAppsEmpty`, `screenTimeUsageLegend`, `screenTimeBlockNew` = "Limitar otra app"); `screenTimeDailyCard` (`screenTimeDailyChart`, `screenTimeDailyLegend`, `screenTimeDailySentence`); `screenTimeBeforeAfterCard` (`screenTimeBeforeAfterRows`, `screenTimeBeforeAfterEmpty`, `screenTimeBeforeAfterSentence`); `screenTimeAllowedCard` (`screenTimeAllowedChips`, `screenTimeAllowedAdd`). (u10) `screenTimeAllowedRow` and `screenTimeAllowedAdd` open the picker in allowlist mode; `screenTimeAllowedChips` holds one Chip per allowed app (no id; text = app name, desc "<app>, siempre permitida..."; close icon or long press removes it).
-- `screenTimeFooter`, `screenTimeFooterIcon`, `screenTimeFooterText`.
 
 ## App detail (u20)
 

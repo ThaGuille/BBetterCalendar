@@ -41,7 +41,7 @@ public class PhoneEventExtrasTest {
             ((Runnable) i.getArgument(0)).run();
             return null;
         }).when(direct).execute(any());
-        extras = new PhoneEventExtras(dao, Runnable::run, direct);
+        extras = new PhoneEventExtras(dao, mock(PhoneLinks.class), Runnable::run, direct);
         when(dao.insert(any())).thenReturn(12L);
     }
 

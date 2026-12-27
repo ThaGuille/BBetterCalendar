@@ -11,7 +11,10 @@ import java.util.Set;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 
-/** Preferencias del calendario del movil (SharedPreferences, no Room). */
+/**
+ * Preferencias del calendario del movil (SharedPreferences, no Room). Todo son ids que solo valen en este
+ * telefono: el fichero queda fuera de las copias de seguridad (backup_rules, data_extraction_rules).
+ */
 @Singleton
 public class DeviceCalendarPrefs {
 
@@ -21,6 +24,7 @@ public class DeviceCalendarPrefs {
     static final String KEY_INVITE_DISMISSED = "invite_dismissed";
     static final String KEY_EXPORT = "export_enabled";
     static final String KEY_EXPORT_CALENDAR = "export_calendar_id";
+    static final String KEY_LINKS_LOCAL = "links_local";
 
     private final SharedPreferences prefs;
 
@@ -69,6 +73,15 @@ public class DeviceCalendarPrefs {
 
     public void setExportCalendarId(long calendarId) {
         prefs.edit().putLong(KEY_EXPORT_CALENDAR, calendarId).apply();
+    }
+
+    /** Los ids de evento guardados en Room son de este telefono (ver {@link PhoneLinks}). */
+    boolean areLinksLocal() {
+        return prefs.getBoolean(KEY_LINKS_LOCAL, false);
+    }
+
+    void markLinksLocal() {
+        prefs.edit().putBoolean(KEY_LINKS_LOCAL, true).apply();
     }
 
     /**

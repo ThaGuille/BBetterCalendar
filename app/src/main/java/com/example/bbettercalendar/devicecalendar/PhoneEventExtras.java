@@ -50,13 +50,15 @@ public class PhoneEventExtras {
     }
 
     private final CalendarEntryDAO dao;
+    private final PhoneLinks links;
     private final MainThread mainThread;
     private final ExecutorService executor;
 
     @Inject
-    public PhoneEventExtras(CalendarEntryDAO dao, MainThread mainThread,
+    public PhoneEventExtras(CalendarEntryDAO dao, PhoneLinks links, MainThread mainThread,
                             @DbWriteExecutor ExecutorService executor) {
         this.dao = dao;
+        this.links = links;
         this.mainThread = mainThread;
         this.executor = executor;
     }
@@ -101,6 +103,7 @@ public class PhoneEventExtras {
     }
 
     private CalendarEntry findOrCreate(Ref ref) {
+        links.ensureLocal();
         CalendarEntry existing = dao.findPhoneExtras(ref.eventId, ref.beginMillis);
         if (existing != null) return existing;
         Calendar start = Calendar.getInstance();

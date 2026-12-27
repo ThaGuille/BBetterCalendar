@@ -59,7 +59,8 @@ public interface CalendarEntryDAO {
     // pero no deben pintarse — sólo sus ocurrencias materializadas se ven en el calendario/Home.
     // isDismissed = 0: las ocurrencias retiradas por el usuario ("quitar" en atrasadas) también
     // salen del calendario, coherente con las listas accionables (los datos siguen en la BD).
-    @Query("SELECT * FROM CalendarEntry WHERE isTemplate = 0 AND isDismissed = 0 AND (" +
+    @Query("SELECT * FROM CalendarEntry WHERE isTemplate = 0 AND isDismissed = 0 AND "
+            + NOT_PHONE_EXTRAS + " AND (" +
             "(startMillis BETWEEN :startMillis AND :endMillis) OR " +
             "(endMillis BETWEEN :startMillis AND :endMillis) OR " +
             "(startMillis <= :startMillis AND endMillis >= :endMillis)) AND " + NOT_IN_ARCHIVED_PROJECT)
@@ -67,7 +68,8 @@ public interface CalendarEntryDAO {
 
     // Igual que getEventsBetween pero síncrona, para los avisos diarios (notifications/nudge:
     // agenda de hoy / mañana), que leen desde el @IoExecutor de un receiver. Sin cambio de esquema.
-    @Query("SELECT * FROM CalendarEntry WHERE isTemplate = 0 AND isDismissed = 0 AND (" +
+    @Query("SELECT * FROM CalendarEntry WHERE isTemplate = 0 AND isDismissed = 0 AND "
+            + NOT_PHONE_EXTRAS + " AND (" +
             "(startMillis BETWEEN :startMillis AND :endMillis) OR " +
             "(endMillis BETWEEN :startMillis AND :endMillis) OR " +
             "(startMillis <= :startMillis AND endMillis >= :endMillis)) AND " + NOT_IN_ARCHIVED_PROJECT +
@@ -230,8 +232,14 @@ public interface CalendarEntryDAO {
                         String syncId, String title, String description, Calendar start, Calendar end,
                         long endMillis);
 
-    // El evento ya no está en el móvil: la fila queda como entrada propia (conserva su syncId).
-    @Query("UPDATE CalendarEntry SET externalEventId = 0, exportedToPhone = 0 WHERE id = :id "
+    // Copia restaurada en otro teléfono (PhoneLinks): los ids no valen aquí. Con syncId el vínculo se puede
+    // rehacer; sin él, la fila queda como entrada propia.
+    @Query("UPDATE CalendarEntry SET externalEventId = 0 WHERE externalEventId != 0")
+    int forgetPhoneEventIds();
+
+    // El evento ya no está en el móvil: la fila queda como entrada propia. Conserva su syncId y si era
+    // exportada, por si la cuenta vuelve y se reencuentra.
+    @Query("UPDATE CalendarEntry SET externalEventId = 0 WHERE id = :id "
             + "AND externalEventId = :oldEventId")
     int unlinkFromPhone(int id, long oldEventId);
 

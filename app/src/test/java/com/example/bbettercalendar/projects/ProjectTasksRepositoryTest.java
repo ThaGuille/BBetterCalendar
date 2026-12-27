@@ -12,6 +12,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.example.bbettercalendar.devicecalendar.DeviceCalendarWriter;
+import com.example.bbettercalendar.calendarEntries.AddEventActivity;
 import com.example.bbettercalendar.calendarEntries.CalendarEntry;
 import com.example.bbettercalendar.calendarEntries.CalendarEntryDAO;
 import com.example.bbettercalendar.calendarEntries.InMemoryEntries;
@@ -26,6 +28,7 @@ import com.example.bbettercalendar.stats.AttributedMinutes;
 import com.example.bbettercalendar.stats.FocusEventDAO;
 import com.example.bbettercalendar.stats.ProjectMinutes;
 import com.example.bbettercalendar.ui.projects.editor.TaskEditorDrafts;
+import com.example.bbettercalendar.ui.projects.agenda.AgendaTask;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -61,7 +64,7 @@ public class ProjectTasksRepositoryTest {
         TaskAlarms alarms = new TaskAlarms(reminders, startAlarm, entryDao);
         repo = new ProjectTasksRepository(entryDao, sectionDao, subtaskDao, mock(FocusEventDAO.class),
                 alarms, new RecurrenceMaterializer(entryDao, reminders, startAlarm), Runnable::run,
-                Runnable::run, new DirectExecutor());
+                Runnable::run, mock(DeviceCalendarWriter.class), new DirectExecutor());
     }
 
     private static ProjectSection section(int id, int projectId, int position) {
@@ -415,12 +418,26 @@ public class ProjectTasksRepositoryTest {
     private static final long DAY = 24 * 60 * 60 * 1000L;
 
     /** A repository over the in-memory calendarEntry table, for the series cases. */
+    @Test
+    public void theAgendaSkipsWhatOnlyBelongsToAPhoneEvent() {
+        CalendarEntry extras = new CalendarEntry.EventBuilder().setEventId(1)
+                .setEventType(AddEventActivity.TYPE_EVENT).setEventTitle("Del movil")
+                .setExternalLink(40L, 1_000L, null, false).build();
+        CalendarEntry exported = new CalendarEntry.EventBuilder().setEventId(2)
+                .setEventType(AddEventActivity.TYPE_EVENT).setEventTitle("Mio")
+                .setExternalLink(41L, 1_000L, null, true).build();
+        when(entryDao.getItemsByProjectNow(5)).thenReturn(java.util.Arrays.asList(extras, exported));
+        java.util.List<AgendaTask> got = new java.util.ArrayList<>();
+        repo.loadAgenda(5, got::addAll);
+        assertEquals(1, got.size());
+    }
+
     private ProjectTasksRepository seriesRepo(InMemoryEntries table) {
         table.statusOf = id -> Project.STATUS_ACTIVE;
         return new ProjectTasksRepository(table.dao, sectionDao, subtaskDao, mock(FocusEventDAO.class),
                 new TaskAlarms(reminders, startAlarm, table.dao),
                 new RecurrenceMaterializer(table.dao, reminders, startAlarm), Runnable::run, Runnable::run,
-                new DirectExecutor());
+                mock(DeviceCalendarWriter.class), new DirectExecutor());
     }
 
     private static TaskDraft seriesDraft(long dayStart, TaskDraft.Repeat repeat) {

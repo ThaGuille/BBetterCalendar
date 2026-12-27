@@ -15,6 +15,7 @@ import com.example.bbettercalendar.calendarEntries.CalendarEntry;
 
 import dagger.hilt.android.qualifiers.ApplicationContext;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.TimeZone;
 
@@ -35,13 +36,15 @@ public class DeviceCalendarWriter {
     private final Context context;
     private final DeviceCalendarSource source;
     private final DeviceCalendarPrefs prefs;
+    private final PhoneLinks links;
 
     @Inject
     public DeviceCalendarWriter(@ApplicationContext Context context, DeviceCalendarSource source,
-                                DeviceCalendarPrefs prefs) {
+                                DeviceCalendarPrefs prefs, PhoneLinks links) {
         this.context = context;
         this.source = source;
         this.prefs = prefs;
+        this.links = links;
     }
 
     public boolean hasPermission() {
@@ -54,11 +57,23 @@ public class DeviceCalendarWriter {
         return prefs.isExportEnabled();
     }
 
-    /** Crea el evento en el calendario elegido. @return su id en el movil, o 0 si no se ha podido. */
+    /**
+     * Crea el evento en el calendario elegido. Sin permiso o sin ese calendario apaga la opcion (la hoja ya
+     * la ensena apagada) para no fallar con cada evento. @return su id en el movil, o 0 si no se ha podido.
+     */
     public long insert(CalendarEntry entry) {
-        if (!hasPermission() || !source.hasPermission()) return 0L;
-        DeviceCalendar target = ExportTarget.chosen(source.calendars(), prefs.getExportCalendarId());
-        if (target == null) return 0L;
+        if (!hasPermission() || !source.hasPermission()) {
+            prefs.setExportEnabled(false);
+            return 0L;
+        }
+        List<DeviceCalendar> calendars = source.calendars();
+        DeviceCalendar target = ExportTarget.chosen(calendars, prefs.getExportCalendarId());
+        if (target == null) {
+            // El calendario elegido ya no esta. Lista vacia = no se ha podido leer: no se decide nada.
+            if (!calendars.isEmpty()) prefs.setExportEnabled(false);
+            return 0L;
+        }
+        links.ensureLocal();
         ContentValues values = new ContentValues();
         values.put(CalendarContract.Events.CALENDAR_ID, target.id);
         values.put(CalendarContract.Events.TITLE, text(entry.getTitle()));
@@ -74,8 +89,9 @@ public class DeviceCalendarWriter {
     }
 
     /**
-     * Lleva al movil lo que ha cambiado de un evento exportado (solo eso: si alli es de dia completo o
-     * se repite, cambiar el titulo no le toca las horas). @return false si no se ha podido.
+     * Lleva al movil lo que ha cambiado de un evento exportado (solo eso: si alli es de dia completo,
+     * cambiar el titulo no le toca las horas). Si alli lo han convertido en una serie no la cambia entera
+     * por una de sus repeticiones. @return false si no se ha podido.
      */
     public boolean update(CalendarEntry before, CalendarEntry after) {
         ContentValues values = new ContentValues();
@@ -90,22 +106,37 @@ public class DeviceCalendarWriter {
             putTimes(values, after);
         }
         if (values.size() == 0) return true;
-        if (!hasPermission()) return false;
+        if (!hasPermission() || !links.ensureLocal()) return false;
         try {
+            PhoneEventRow event = source.eventById(before.getExternalEventId());
+            if (event == null || event.recurring) return false;
             return context.getContentResolver().update(uri(before.getExternalEventId()), values,
                     null, null) > 0;
-        } catch (RuntimeException e) {
+        } catch (DeviceCalendarSource.LookupException | RuntimeException e) {
             Log.w(TAG, "update failed", e);
             return false;
         }
     }
 
-    /** Borra del movil un evento que creo BBetter. @return false si no se ha podido. */
-    public boolean delete(long eventId) {
-        if (eventId <= 0L || !hasPermission()) return false;
+    /**
+     * Borra del movil la copia de una entrada que creo BBetter; si no la tiene, no hace nada. Si alli lo
+     * han convertido en una serie, solo cancela la repeticion de esta entrada. @return false si no se ha podido.
+     */
+    public boolean delete(CalendarEntry entry) {
+        long eventId = entry.getExternalEventId();
+        if (!entry.isInPhone() || !hasPermission() || !links.ensureLocal()) return false;
         try {
+            PhoneEventRow event = source.eventById(eventId);
+            if (event == null) return false;
+            if (event.recurring) {
+                ContentValues cancel = new ContentValues();
+                cancel.put(CalendarContract.Events.ORIGINAL_INSTANCE_TIME, entry.getExternalBeginMillis());
+                cancel.put(CalendarContract.Events.STATUS, CalendarContract.Events.STATUS_CANCELED);
+                return context.getContentResolver().insert(ContentUris.withAppendedId(
+                        CalendarContract.Events.CONTENT_EXCEPTION_URI, eventId), cancel) != null;
+            }
             return context.getContentResolver().delete(uri(eventId), null, null) > 0;
-        } catch (RuntimeException e) {
+        } catch (DeviceCalendarSource.LookupException | RuntimeException e) {
             Log.w(TAG, "delete failed", e);
             return false;
         }

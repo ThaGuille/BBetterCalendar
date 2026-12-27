@@ -8,7 +8,6 @@ import androidx.lifecycle.ViewModel;
 import com.example.bbettercalendar.calendarEntries.CalendarEntry;
 import com.example.bbettercalendar.calendarEntries.CalendarEntryDAO;
 import com.example.bbettercalendar.database.IoExecutor;
-import com.example.bbettercalendar.devicecalendar.DeviceCalendarWriter;
 import com.example.bbettercalendar.popups.RepetitionOptions;
 import com.example.bbettercalendar.projects.Project;
 import com.example.bbettercalendar.projects.ProjectDAO;
@@ -47,7 +46,6 @@ public class CalendarItemViewModel extends ViewModel {
     private final CalendarEntryDAO dao;
     private final ProjectDAO projectDao;
     private final ProjectTasksRepository tasks;
-    private final DeviceCalendarWriter phoneCalendar;
     private final ExecutorService executor;
     private MediatorLiveData<Detail> detail;
     private int entryId;
@@ -58,12 +56,11 @@ public class CalendarItemViewModel extends ViewModel {
 
     @Inject
     public CalendarItemViewModel(CalendarEntryDAO dao, ProjectDAO projectDao,
-                                 ProjectTasksRepository tasks, DeviceCalendarWriter phoneCalendar,
+                                 ProjectTasksRepository tasks,
                                  @IoExecutor ExecutorService executor) {
         this.dao = dao;
         this.projectDao = projectDao;
         this.tasks = tasks;
-        this.phoneCalendar = phoneCalendar;
         this.executor = executor;
     }
 
@@ -115,14 +112,7 @@ public class CalendarItemViewModel extends ViewModel {
     /** Borra solo esta entrada (con sus subtareas y alarmas) y, si se guardó en el móvil, su copia de allí. */
     public void delete() {
         if (entryId == 0) return;
-        final int id = entryId;
-        executor.execute(() -> {
-            CalendarEntry entry = dao.getEventById(id);
-            if (entry != null && entry.isExportedToPhone()) {
-                phoneCalendar.delete(entry.getExternalEventId());
-            }
-            tasks.deleteTask(id);
-        });
+        tasks.deleteTask(entryId);
     }
 
     /** Borra esta ocurrencia y termina su serie desde ella. */

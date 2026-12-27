@@ -148,7 +148,8 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="@dimen/spacing_sm"
                         android:contentDescription="@string/blocking_section_phone"
-                        android:minHeight="@dimen/blocking_touch" />
+                        android:minHeight="@dimen/blocking_touch"
+                        android:saveEnabled="false" />
                 </LinearLayout>
 
                 <LinearLayout
@@ -383,7 +384,8 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="@dimen/spacing_sm"
                     android:contentDescription="@string/blocking_shield_title"
-                    android:minHeight="@dimen/blocking_touch" />
+                    android:minHeight="@dimen/blocking_touch"
+                    android:saveEnabled="false" />
             </LinearLayout>
 
             <LinearLayout

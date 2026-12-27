@@ -52,7 +52,7 @@ public class LinkReconcilerTest {
     @Before
     public void setUp() {
         when(source.hasPermission()).thenReturn(true);
-        reconciler = new LinkReconciler(source, dao, focus, alarms, new Direct());
+        reconciler = new LinkReconciler(source, mock(PhoneLinks.class), dao, focus, alarms, new Direct());
     }
 
     private CalendarEntry linked(boolean exported, String syncId) {
@@ -182,6 +182,28 @@ public class LinkReconcilerTest {
         reconciler.reconcile();
         verify(dao).updateFromPhone(eq(7), eq(40L), eq(BEGIN), eq(55L), eq(moved), eq("s2"),
                 anyString(), any(), any(), any(), anyLong());
+    }
+
+    @Test
+    public void aSeriesMovedToAnotherHourKeepsTheOccurrenceOfThatDay() throws Exception {
+        linked(false, "s").setProjectId(3);
+        long moved = BEGIN + HOUR;
+        when(source.eventById(40L)).thenReturn(row(40L, "s", "Dentista", BEGIN - 700 * HOUR, true));
+        when(source.instancesOf(40L, BEGIN)).thenReturn(Collections.singletonList(instance(moved, false)));
+        reconciler.reconcile();
+        verify(dao).updateFromPhone(eq(7), eq(40L), eq(BEGIN), eq(40L), eq(moved), eq("s"),
+                anyString(), any(), any(), any(), anyLong());
+        verify(dao, never()).unlinkFromPhone(anyInt(), anyLong());
+    }
+
+    @Test
+    public void anotherEventWithTheSameLocalIdIsNotTakenForIt() throws Exception {
+        linked(true, "s");
+        when(source.eventById(40L)).thenReturn(row(40L, "other", "Ajeno", BEGIN, false));
+        reconciler.reconcile();
+        verify(dao).unlinkFromPhone(7, 40L);
+        verify(dao, never()).updateFromPhone(anyInt(), anyLong(), anyLong(), anyLong(), anyLong(), any(),
+                any(), any(), any(), any(), anyLong());
     }
 
     @Test

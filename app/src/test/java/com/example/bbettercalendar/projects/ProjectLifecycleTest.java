@@ -11,6 +11,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.example.bbettercalendar.devicecalendar.DeviceCalendarWriter;
 import com.example.bbettercalendar.calendarEntries.CalendarEntry;
 import com.example.bbettercalendar.calendarEntries.InMemoryEntries;
 import com.example.bbettercalendar.calendarEntries.RecurrenceMaterializer;
@@ -66,7 +67,8 @@ public class ProjectLifecycleTest {
         ProjectLifecycle lifecycle = new ProjectLifecycle(table.dao, taskAlarms, materializer);
         repo = new ProjectsRepository(projectDao, mock(ProjectSectionDAO.class), table.dao,
                 mock(TaskSubtaskDAO.class), mock(ProjectDeadlineScheduler.class), taskAlarms, lifecycle,
-                Runnable::run, Runnable::run, resId -> "Tasks", new DirectExecutor());
+                Runnable::run, Runnable::run, resId -> "Tasks",
+                mock(DeviceCalendarWriter.class), new DirectExecutor());
     }
 
     /** A daily series of the project anchored at {@code anchor}, filled up to the horizon; returns its id. */

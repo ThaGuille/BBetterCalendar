@@ -107,6 +107,7 @@ public class BlockingFragment extends Fragment
         texts = new BlockingTexts(requireContext());
         lastOpen = viewModel.openTarget();
 
+        // Los interruptores van con saveEnabled=false: si la vista los restaurara, pasaría por un toque.
         binding.blockingPhoneSwitch.setOnCheckedChangeListener((b, checked) -> {
             if (bindingSwitches) return;
             HapticFeedback.lightTap(b);

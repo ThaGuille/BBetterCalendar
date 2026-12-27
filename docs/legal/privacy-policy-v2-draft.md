@@ -86,6 +86,11 @@ local database on your device.
 
 **Nowhere.** Without an account, BBetter transmits no personal data off your device.
 
+If you use Android's own backup, your phone may include BBetter's local database in the backup it makes to your
+Google account, or copy it when you move to a new phone, like the data of your other apps. That backup is yours:
+BBetter has no access to it, and you can turn it off in system **Settings → Google → Backup**. Your choice of
+calendars is never part of it.
+
 ## 2. Friends (optional, requires an account)
 
 ### When it starts

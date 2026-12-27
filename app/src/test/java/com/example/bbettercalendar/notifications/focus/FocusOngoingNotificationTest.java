@@ -47,6 +47,16 @@ public class FocusOngoingNotificationTest {
     }
 
     @Test
+    public void limitedPause_countsDownToTheEndOfThePause() {
+        Content c = Content.limitedPause(4 * 60_000L, NOW);
+        assertEquals(Mode.LIMITED_PAUSE, c.mode);
+        assertEquals(NOW + 4 * 60_000L, c.endsAtWallMillis);
+        assertEquals(4 * 60_000L, c.remainingMillis);
+        assertTrue(c.usesChronometer());
+        assertEquals("expired: now", NOW, Content.limitedPause(-5L, NOW).endsAtWallMillis);
+    }
+
+    @Test
     public void formatRemaining_floorsLikeTheApp() {
         assertEquals("00:00", FocusOngoingNotification.formatRemaining(-5L));
         assertEquals("01:01", FocusOngoingNotification.formatRemaining(61_999L));

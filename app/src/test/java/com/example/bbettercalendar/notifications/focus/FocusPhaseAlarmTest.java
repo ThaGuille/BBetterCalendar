@@ -115,6 +115,17 @@ public class FocusPhaseAlarmTest {
         assertNull(FocusPhaseAlarm.noticeFrom(null));
     }
 
+    // ------------------------------------------------------------ pausa limitada (modo bloqueo)
+
+    @Test
+    public void pausePlan_triggersWhenThePauseEnds() {
+        Plan plan = FocusPhaseAlarm.pausePlan(5 * MIN, NOW);
+        assertEquals(NOW + 5 * MIN, plan.triggerAtWallMillis);
+        assertEquals(Notice.PAUSE_OVER, plan.notice);
+        assertFalse(plan.isNone());
+        assertEquals("expired: now", NOW, FocusPhaseAlarm.pausePlan(-500L, NOW).triggerAtWallMillis);
+    }
+
     // ------------------------------------------------------- alarma sin sesión viva (proceso muerto)
 
     @Test

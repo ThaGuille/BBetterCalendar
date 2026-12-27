@@ -75,6 +75,7 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
     private static final String KEY_ARMED_BEFORE_TASK = "bb_focus_armed_before_task";
     private static final String KEY_FOCUS_PAUSES = "bb_focus_pause_count";
     private static final String KEY_LIMITED_PAUSE_END = "bb_focus_limited_pause_ends_at";
+    private static final String KEY_LIMITED_PAUSE_ACTIVE = "bb_focus_limited_pause_active";
     // Rediseño de Proyectos (u4): bloques del plan de una tarea y la tarea ligada (FocusTarget).
     private static final String KEY_PLAN_BLOCKS = "bb_focus_plan_blocks";
     private static final String KEY_PLAN_INDEX = "bb_focus_plan_index";
@@ -696,6 +697,7 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
         savedState.set(KEY_CYCLES, s.cyclesCompleted);
         savedState.set(KEY_FOCUS_PAUSES, s.focusPauseCount);
         savedState.set(KEY_LIMITED_PAUSE_END, s.limitedPauseEndsAtMillis);
+        savedState.set(KEY_LIMITED_PAUSE_ACTIVE, s.limitedPauseActive);
         savedState.set(KEY_BLOCK_ARMED, starter.isBlockModeArmed());
         savedState.set(KEY_ARMED_BEFORE_TASK, starter.getArmedBeforeTask());
         savedState.set(KEY_PLAN_BLOCKS, s.planBlocksMillis);
@@ -754,7 +756,8 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
                         intOr(KEY_FOCUS_PAUSES, 0),
                         savedState.<long[]>get(KEY_PLAN_BLOCKS),
                         intOr(KEY_PLAN_INDEX, 0),
-                        longOr(KEY_LIMITED_PAUSE_END, 0L)));
+                        longOr(KEY_LIMITED_PAUSE_END, 0L),
+                        Boolean.TRUE.equals(savedState.<Boolean>get(KEY_LIMITED_PAUSE_ACTIVE))));
                 // Antes del advance() de abajo: un bloque que acabó con el proceso muerto se
                 // atribuye a su tarea.
                 restoreTarget();

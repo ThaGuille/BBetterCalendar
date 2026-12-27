@@ -1026,4 +1026,40 @@ public class FocusTimerStateMachineTest {
         assertEquals(FOCUS - MIN, machine.getRemainingMillis());
         assertTrue(machine.isLimitedPauseUsed());
     }
+
+    @Test
+    public void freePause_afterASpentLimitedPause_staysFree() {
+        TaskFocusStarter starter = blockedRun();
+        starter.toggle();
+        assertTrue("early resume", starter.toggle());
+        accessibilityOn = false; // the block stops being effective mid-concentration
+
+        assertFalse(starter.toggle());
+
+        assertEquals(State.PAUSED, machine.getState());
+        assertFalse(machine.isPauseLimited());
+        assertFalse(machine.isTicking());
+        assertFalse(elapse(10 * PAUSE));
+        assertEquals(State.PAUSED, machine.getState());
+        assertTrue("the limited pause stays spent", machine.isLimitedPauseUsed());
+    }
+
+    @Test
+    public void freePause_afterALimitedPauseThatExpired_staysFreeAfterProcessDeath() {
+        TaskFocusStarter starter = blockedRun();
+        starter.toggle();
+        assertTrue("auto resume", elapse(PAUSE));
+        accessibilityOn = false;
+        starter.toggle();
+
+        FocusTimerStateMachine.Snapshot saved = machine.snapshot();
+        machine = newMachine();
+        machine.restore(saved);
+
+        assertEquals(State.PAUSED, machine.getState());
+        assertFalse(machine.isPauseLimited());
+        assertFalse(elapse(10 * PAUSE));
+        assertEquals(State.PAUSED, machine.getState());
+        assertTrue(machine.isLimitedPauseUsed());
+    }
 }

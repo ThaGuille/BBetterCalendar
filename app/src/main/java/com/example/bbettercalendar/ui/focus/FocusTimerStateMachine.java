@@ -101,6 +101,8 @@ public final class FocusTimerStateMachine {
         public final int planBlockIndex;
         /** See {@link #pauseLimited(long)}: end instant of the limited pause, 0 if not used yet. */
         public final long limitedPauseEndsAtMillis;
+        /** The pause in progress is the limited one; false for a free pause, even after a spent one. */
+        public final boolean limitedPauseActive;
 
         public Snapshot(State state, long remainingMillis, long endsAtMillis, long countdownMillis,
                         long sessionMillis, int cyclesCompleted) {
@@ -117,13 +119,15 @@ public final class FocusTimerStateMachine {
                         long sessionMillis, int cyclesCompleted, int focusPauseCount,
                         long[] planBlocksMillis, int planBlockIndex) {
             this(state, remainingMillis, endsAtMillis, countdownMillis, sessionMillis, cyclesCompleted,
-                    focusPauseCount, planBlocksMillis, planBlockIndex, 0L);
+                    focusPauseCount, planBlocksMillis, planBlockIndex, 0L, false);
         }
 
         public Snapshot(State state, long remainingMillis, long endsAtMillis, long countdownMillis,
                         long sessionMillis, int cyclesCompleted, int focusPauseCount,
-                        long[] planBlocksMillis, int planBlockIndex, long limitedPauseEndsAtMillis) {
+                        long[] planBlocksMillis, int planBlockIndex, long limitedPauseEndsAtMillis,
+                        boolean limitedPauseActive) {
             this.limitedPauseEndsAtMillis = limitedPauseEndsAtMillis;
+            this.limitedPauseActive = limitedPauseActive;
             this.state = state;
             this.remainingMillis = remainingMillis;
             this.endsAtMillis = endsAtMillis;
@@ -156,6 +160,9 @@ public final class FocusTimerStateMachine {
     // Pausa limitada (modo bloqueo): fin de la única pausa de esta concentración, en el Clock.
     // 0 = aún sin gastar; se conserva al reanudar y se borra al empezar otra concentración.
     private long limitedPauseEndsAtMillis;
+    // La pausa en curso es la limitada (gastada y en curso son cosas distintas): una pausa libre
+    // posterior, p. ej. sin accesibilidad, no se reanuda sola.
+    private boolean limitedPauseActive;
     // Rediseño de Proyectos (D-P11): bloques de la sesión de una tarea (TaskCyclePlan). null = sesión
     // normal. planIndex = bloque en curso; entre bloques (descanso o parada sin auto-ciclo) apunta al
     // que acaba de terminar durante el descanso y al siguiente en cuanto el descanso acaba.
@@ -218,7 +225,7 @@ public final class FocusTimerStateMachine {
 
     /** Paused by {@link #pauseLimited(long)}: {@link #advance()} resumes it when its time is up. */
     public boolean isPauseLimited() {
-        return state == State.PAUSED && limitedPauseEndsAtMillis > 0;
+        return state == State.PAUSED && limitedPauseActive;
     }
 
     /** The single limited pause of this concentration has been used (or is in progress). */
@@ -365,6 +372,7 @@ public final class FocusTimerStateMachine {
             focusPauseCount++;
         }
         state = state == State.RUNNING_REST ? State.PAUSED_REST : State.PAUSED;
+        limitedPauseActive = false;
         return true;
     }
 
@@ -380,6 +388,7 @@ public final class FocusTimerStateMachine {
         }
         pause();
         limitedPauseEndsAtMillis = clock.now() + limitMillis;
+        limitedPauseActive = true;
         return true;
     }
 
@@ -390,6 +399,7 @@ public final class FocusTimerStateMachine {
         }
         endsAtMillis = clock.now() + remainingMillis;
         state = state == State.PAUSED_REST ? State.RUNNING_REST : State.RUNNING;
+        limitedPauseActive = false;
         return true;
     }
 
@@ -509,7 +519,7 @@ public final class FocusTimerStateMachine {
     public Snapshot snapshot() {
         return new Snapshot(state, getRemainingMillis(), endsAtMillis, countdownMillis,
                 sessionMillis, cyclesCompleted, focusPauseCount, planBlocks, planIndex,
-                limitedPauseEndsAtMillis);
+                limitedPauseEndsAtMillis, limitedPauseActive);
     }
 
     /**
@@ -526,6 +536,7 @@ public final class FocusTimerStateMachine {
         cyclesCompleted = s.cyclesCompleted;
         focusPauseCount = s.focusPauseCount;
         limitedPauseEndsAtMillis = s.limitedPauseEndsAtMillis;
+        limitedPauseActive = s.limitedPauseActive;
         planBlocks = s.planBlocksMillis == null ? null : s.planBlocksMillis.clone();
         planIndex = s.planBlockIndex;
     }

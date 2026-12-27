@@ -98,7 +98,7 @@ to `navigation_focus`); the Focus screen (`FocusFragment`, u14) owns the running
 - **El 🚫 no se puede quitar** durante la concentración ni durante su pausa limitada (`isBlockModeLocked()`), ni desde Focus ni con el escudo de la pestaña Bloqueo: quitarlo y pausar se saltaría el límite. En descansos y parado, sí.
 - **Reanudar con el usuario en otra app** no genera evento de ventana: `BlockerAccessibilityService` escucha `FocusBlockState.observeActivation` y vuelve a decidir para la app que está delante. Lo mismo al acabar un descanso con auto-ciclo. La portada nunca va sobre la pantalla de bloqueo ni con la pantalla apagada (`CoverGate`): se retira al apagarse y se vuelve a decidir al desbloquear.
 - **Avisos** (solo con la app fuera, mismo id y ajuste que el fin de fase): `PAUSE_ENDING` cuando queda 1 min (lo publica el tick) y `PAUSE_OVER` al reanudar (alarma exacta, canal fuerte de inicio de ronda). La notificación fija cuenta atrás la pausa (`Mode.LIMITED_PAUSE`).
-- **Proceso muerto durante la pausa:** al restaurar, si ya venció, se reanuda desde ese momento; el tiempo muerto no cuenta como concentración.
+- **Proceso muerto durante la pausa:** al restaurar, si ya venció, se reanuda desde ese momento; el tiempo muerto no cuenta como concentración. La alarma, sin sesión viva, avisa `PAUSE_OVER_APP_CLOSED` («abre BBetter para seguir»): hasta abrir la app nada corre ni se bloquea.
 
 ## History
 

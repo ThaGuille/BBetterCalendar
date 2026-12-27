@@ -69,6 +69,11 @@ public final class FocusPhaseEndNotifier {
                 body = app.getString(R.string.notif_focus_pause_over_body);
                 channel = NotificationChannels.CHANNEL_FOCUS_ROUND_START;
                 break;
+            case PAUSE_OVER_APP_CLOSED:
+                title = app.getString(R.string.notif_focus_pause_over_closed_title);
+                body = app.getString(R.string.notif_focus_pause_over_closed_body);
+                channel = NotificationChannels.CHANNEL_FOCUS_ROUND_START;
+                break;
             case SESSION_COMPLETE:
             default:
                 title = app.getString(R.string.notif_focus_phase_session_complete_title);
@@ -82,7 +87,8 @@ public final class FocusPhaseEndNotifier {
                 .contentIntent(openFocus(app, NotificationIds.FOCUS_PHASE_END))
                 .autoCancel(true);
         if (notice == FocusPhaseAlarm.Notice.ROUND_STARTED
-                || notice == FocusPhaseAlarm.Notice.PAUSE_OVER) {
+                || notice == FocusPhaseAlarm.Notice.PAUSE_OVER
+                || notice == FocusPhaseAlarm.Notice.PAUSE_OVER_APP_CLOSED) {
             spec.vibrate(NotificationChannels.ROUND_START_VIBRATION)
                     .category(NotificationCompat.CATEGORY_ALARM);
         }

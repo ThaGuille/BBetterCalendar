@@ -73,7 +73,7 @@ SHOT calendar-items-task-edit
 TAP id=btnSaveEvent
 WAIT 2500
 ASSERT id=monthCalendarView
-# 4. A phone event is read-only: no edit, it opens in the calendar app.
+# 4. A phone event has no edit of its own data: it opens in the calendar app (extras: device-calendar-extras.steps).
 TAP text=BB Seed Meeting
 WAIT 2000
 ASSERT id=calendarItemSheet

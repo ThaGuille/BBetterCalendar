@@ -237,9 +237,10 @@
                             app:tint="@color/bb_on_surface_muted" />
                     </LinearLayout>
 
+                    <!-- match_parent: con una altura propia, seria la de toda la fila (los demas hijos van a match_parent). -->
                     <Space
                         android:layout_width="@dimen/spacing_sm"
-                        android:layout_height="1dp" />
+                        android:layout_height="match_parent" />
 
                     <LinearLayout
                         android:id="@+id/blockingPhoneEdit"
@@ -420,7 +421,7 @@
 
                 <Space
                     android:layout_width="@dimen/spacing_sm"
-                    android:layout_height="1dp" />
+                    android:layout_height="match_parent" />
 
                 <LinearLayout style="@style/BBetter.Blocking.SoonTile">
 

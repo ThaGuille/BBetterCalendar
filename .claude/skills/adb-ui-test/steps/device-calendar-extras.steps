@@ -1,0 +1,109 @@
+# Phone calendar, second delivery: what BBetter adds to a phone event (done, tag, note) and the option that also
+# saves the events created in BBetter to the phone. Everything happens on TODAY.
+# Needs the phone calendar seed with the permission granted, run first inside the same emulator lease:
+#   python .claude/scripts/seed_device_calendar.py --grant
+# (READ_CALENDAR and WRITE_CALENDAR are one permission group: with the first one granted the second shows no dialog.)
+# Run: python .claude/skills/adb-ui-test/scripts/bbadb.py run-steps .claude/skills/adb-ui-test/steps/device-calendar-extras.steps --save device-calendar-extras
+GRANT android.permission.POST_NOTIFICATIONS
+START .configuration.SplashActivity
+WAIT 5000
+ASSERT id=homeCycleChip
+TAP id=navigation_calendar_month
+WAIT 3000
+ASSERT id=monthCalendarView
+# 1. Extras of a phone event: done, tag and note are kept after closing the sheet.
+SWIPE 540 1400 540 500 300
+WAIT 800
+TAP text=BB Seed Meeting
+WAIT 2000
+ASSERT id=calendarItemExtras
+ASSERT id=calendarItemOpenExternal
+ASSERT id=calendarItemFocus
+TAP id=calendarItemDoneTouch
+WAIT 1200
+TAP id=calendarItemExtraTag
+WAIT 1500
+SHOT device-calendar-extras-tag
+TAP text=writing|escritura
+WAIT 1500
+ASSERT text=writing|escritura
+TAP id=calendarItemExtraNote
+WAIT 1500
+ASSERT id=calendarItemNoteInput
+TYPE Traer apuntes
+SHOT device-calendar-extras-note
+TAP id=button1
+WAIT 1500
+ASSERT text=Traer apuntes
+SHOT device-calendar-extras-sheet
+KEY KEYCODE_BACK
+WAIT 1200
+ABSENT id=calendarItemSheet
+TAP text=BB Seed Meeting
+WAIT 2000
+ASSERT text=Traer apuntes
+KEY KEYCODE_BACK
+WAIT 1200
+# 2. Export on: the only writable calendar is chosen by itself.
+SWIPE 540 500 540 1400 300
+WAIT 800
+TAP id=calendarDeviceButton
+WAIT 2500
+TAP id=deviceCalendarExportSwitch
+WAIT 2000
+ASSERT id=deviceCalendarExportTargetName expect~=BB Seed
+SHOT device-calendar-extras-export
+TAP id=deviceCalendarDone
+WAIT 1200
+# 3. A new event shows once (the phone copy is hidden) and says it is in the phone too.
+SWIPE 540 1400 540 500 300
+WAIT 800
+TAP id=calendarAddEventButton
+WAIT 2500
+TAP text=Event|Evento
+WAIT 1500
+TAP id=event_title
+TYPE BBWalkPhone
+KEY KEYCODE_BACK
+WAIT 800
+TAP id=btnSaveEvent
+WAIT 3000
+ASSERT id=monthCalendarView
+SHOT device-calendar-extras-agenda
+TAP text=BBWalkPhone
+WAIT 2000
+ASSERT id=calendarItemSheet
+ABSENT id=calendarItemOpenExternal
+ASSERT text=Also in your phone calendar|También en el calendario del móvil
+SHOT device-calendar-extras-exported
+# 4. Edit and delete reach the phone copy.
+TAP id=calendarItemEdit
+WAIT 2500
+TAP id=event_title
+KEY KEYCODE_MOVE_END
+TYPE Dos
+KEY KEYCODE_BACK
+WAIT 800
+TAP id=btnSaveEvent
+WAIT 3000
+ASSERT text=BBWalkPhoneDos
+TAP text=BBWalkPhoneDos
+WAIT 2000
+TAP id=calendarItemDelete
+WAIT 1500
+SHOT device-calendar-extras-delete
+TAP id=button1
+WAIT 2500
+ABSENT id=calendarItemSheet
+ABSENT text=BBWalkPhoneDos
+# 5. Export off again.
+SWIPE 540 500 540 1400 300
+WAIT 800
+TAP id=calendarDeviceButton
+WAIT 2500
+TAP id=deviceCalendarExportSwitch
+WAIT 1200
+ABSENT id=deviceCalendarExportTargetName
+TAP id=deviceCalendarDone
+WAIT 1200
+ASSERT id=monthCalendarView

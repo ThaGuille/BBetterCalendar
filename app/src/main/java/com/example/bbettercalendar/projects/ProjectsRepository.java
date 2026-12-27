@@ -237,6 +237,7 @@ public class ProjectsRepository {
                     }
                 }
                 calendarEntryDao.deleteItemsByProject(projectId);
+                calendarEntryDao.detachPhoneExtrasFromProject(projectId);
                 sectionDao.deleteByProject(projectId);
                 projectDao.deleteById(projectId);
             });

@@ -27,7 +27,7 @@ public class AllDayAgendaTest {
 
     private static CalendarItem timed(int id, LocalDate d, int hour, int minutes) {
         long s = at(d, hour);
-        DeviceRef ref = new DeviceRef(id, s, 1, "Cal", 0, false, false);
+        DeviceRef ref = new DeviceRef(id, s, 1, "Cal", 0, false, false, null);
         return new CalendarItem(0, "t" + id, "", s, s + minutes * 60000L, 0, CalendarItem.Type.EVENT, ref);
     }
 
@@ -35,7 +35,7 @@ public class AllDayAgendaTest {
     private static CalendarItem allDay(LocalDate first, LocalDate lastExclusive) {
         long s = at(first, 0);
         long e = at(lastExclusive, 0);
-        DeviceRef ref = new DeviceRef(9, s, 1, "Cal", 0, true, false);
+        DeviceRef ref = new DeviceRef(9, s, 1, "Cal", 0, true, false, null);
         return new CalendarItem(0, "ad", "", s, e, 0, CalendarItem.Type.EVENT, ref);
     }
 

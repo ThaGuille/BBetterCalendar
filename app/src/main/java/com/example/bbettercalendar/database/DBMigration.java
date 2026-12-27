@@ -334,6 +334,20 @@ public class DBMigration extends Application {
         }
     };
 
+    // calendario-del-movil (DB v20): vínculo de una entrada con un evento del calendario del móvil.
+    // Aditiva: las filas que había nacen sin vínculo (externalEventId 0).
+    static final Migration MIGRATION_19_20 = new Migration(19, 20) {
+        @Override
+        public void migrate(SupportSQLiteDatabase database) {
+            database.execSQL("ALTER TABLE calendarEntry ADD COLUMN externalEventId INTEGER NOT NULL DEFAULT 0");
+            database.execSQL("ALTER TABLE calendarEntry ADD COLUMN externalBeginMillis INTEGER NOT NULL DEFAULT 0");
+            database.execSQL("ALTER TABLE calendarEntry ADD COLUMN externalSyncId TEXT");
+            database.execSQL("ALTER TABLE calendarEntry ADD COLUMN exportedToPhone INTEGER NOT NULL DEFAULT 0");
+            database.execSQL("CREATE INDEX IF NOT EXISTS index_calendarEntry_externalEventId_externalBeginMillis "
+                    + "ON calendarEntry (externalEventId, externalBeginMillis)");
+        }
+    };
+
     // La regla de todo el movil (D-B13): apagada, 30 minutos cada hora. Migracion 16 -> 17 y base nueva.
     static void insertPhoneRule(SupportSQLiteDatabase database, long nowMillis) {
         database.execSQL("INSERT OR IGNORE INTO limit_rule (target, enabled, warnBeforeMinutes, daysMask, "

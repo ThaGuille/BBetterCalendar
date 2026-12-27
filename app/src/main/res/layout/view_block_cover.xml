@@ -166,7 +166,7 @@
             style="@style/Widget.BBetter.Button.Reward"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_sm"
+            android:layout_marginTop="12dp"
             android:text="@string/blocking_cover_start_focus"
             app:icon="@drawable/ic_timer_24"
             app:iconGravity="textStart" />
@@ -176,7 +176,7 @@
             style="@style/Widget.BBetter.Button.Secondary"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_xs"
+            android:layout_marginTop="12dp"
             android:text="@string/block_cover_close" />
     </LinearLayout>
 </ScrollView>

@@ -52,7 +52,7 @@
             android:minHeight="@dimen/touch_target_min"
             android:orientation="horizontal">
 
-            <!-- Solo en tareas: marcarla hecha. Caja de 48dp de alto para el toque. -->
+            <!-- Tareas y eventos del móvil: marcarlos hechos. Caja de 48dp de alto para el toque. -->
             <FrameLayout
                 android:id="@+id/calendarItemDoneTouch"
                 android:layout_width="@dimen/calendar_item_row_inset"
@@ -118,13 +118,52 @@
                 app:iconSize="@dimen/calendar_item_icon" />
         </LinearLayout>
 
-        <!-- Evento del móvil: BBetter solo lo lee; se cambia en la app de calendario del móvil. -->
+        <!-- Evento del móvil: lo que BBetter le añade (proyecto, etiqueta, nota). El evento no se toca. -->
+        <LinearLayout
+            android:id="@+id/calendarItemExtras"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_md"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/calendar_item_extras_title"
+                android:textAppearance="@style/TextAppearance.BBetter.Caption" />
+
+            <include
+                android:id="@+id/calendarItemExtraProject"
+                layout="@layout/item_calendar_item_extra" />
+
+            <include
+                android:id="@+id/calendarItemExtraTag"
+                layout="@layout/item_calendar_item_extra" />
+
+            <include
+                android:id="@+id/calendarItemExtraNote"
+                layout="@layout/item_calendar_item_extra" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/calendarItemFocus"
+                style="@style/Widget.BBetter.Button.Primary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_md"
+                android:text="@string/calendar_item_focus"
+                app:icon="@drawable/ic_timer_24"
+                app:iconGravity="textStart"
+                app:iconSize="@dimen/calendar_item_icon" />
+        </LinearLayout>
+
+        <!-- El evento del móvil se cambia en la app de calendario del móvil. -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/calendarItemOpenExternal"
             style="@style/Widget.BBetter.Button.Secondary"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_md"
+            android:layout_marginTop="@dimen/spacing_sm"
             android:text="@string/calendar_item_open_external"
             android:visibility="gone" />
     </LinearLayout>

@@ -5,6 +5,7 @@
      desplaza dentro (peso 1), con el boton de cierre siempre visible abajo.
      Sin android:background en la raiz: lo pinta Widget.BBetter.BottomSheet. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/deviceCalendarsSheet"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -125,6 +126,69 @@
             android:overScrollMode="never"
             android:requiresFadingEdge="vertical"
             android:scrollbars="none" />
+    </LinearLayout>
+
+    <!-- Con permiso: guardar tambien en el movil los eventos nuevos de BBetter (apagado al principio). -->
+    <LinearLayout
+        android:id="@+id/deviceCalendarExportGroup"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_sm"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <com.google.android.material.switchmaterial.SwitchMaterial
+            android:id="@+id/deviceCalendarExportSwitch"
+            style="@style/Widget.BBetter.Switch"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="@dimen/calendar_device_row_height"
+            android:text="@string/calendar_export_switch"
+            android:textAppearance="@style/TextAppearance.BBetter.Body" />
+
+        <TextView
+            android:id="@+id/deviceCalendarExportMessage"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.BBetter.Caption" />
+
+        <LinearLayout
+            android:id="@+id/deviceCalendarExportTarget"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="?android:attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:minHeight="@dimen/calendar_device_row_height"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/calendar_export_target"
+                android:textAppearance="@style/TextAppearance.BBetter.Body" />
+
+            <TextView
+                android:id="@+id/deviceCalendarExportTargetName"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/spacing_md"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:gravity="end"
+                android:maxLines="1"
+                android:textAppearance="@style/TextAppearance.BBetter.BodyMuted" />
+
+            <ImageView
+                android:layout_width="@dimen/calendar_item_icon"
+                android:layout_height="@dimen/calendar_item_icon"
+                android:layout_marginStart="@dimen/spacing_xs"
+                android:importantForAccessibility="no"
+                app:srcCompat="@drawable/ic_chevron_right_24"
+                app:tint="@color/bb_on_surface_muted" />
+        </LinearLayout>
     </LinearLayout>
 
     <!-- Cierre a la vista en los tres estados: «Listo» con la lista, «Ahora no» en los otros dos. -->

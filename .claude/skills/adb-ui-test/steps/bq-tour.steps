@@ -1,0 +1,65 @@
+# Blocking tab (bloqueo-f2): the phone card and its editor, an app row with its limits, the detail of an app and back, the
+# rule sheet with its options, and Progress without anything about blocking.
+# Needs the rules of the 'reglas' scenario, loaded first inside the same emulator lease (the app must be running):
+#   adb shell am broadcast -f 32 -n io.github.thaguille.bbettercalendar/com.example.bbettercalendar.debug.DebugLimitsReceiver -a io.github.thaguille.bbettercalendar.debug.LIMITS_SCENARIO --es name reglas
+# START kills the app, so its fixed clock and usage are gone: the rules stay, the minutes are the real ones. Nothing here
+# asserts minutes. Load the scenario 'real' when finished.
+# Run: python .claude/skills/adb-ui-test/scripts/bbadb.py run-steps .claude/skills/adb-ui-test/steps/bq-tour.steps --save bq-tour
+GRANT android.permission.POST_NOTIFICATIONS
+START .configuration.SplashActivity
+WAIT 5000
+ASSERT id=homeCycleChip
+# 1. Progress has no shield and no app limits.
+TAP id=navigation_progress
+WAIT 2500
+ABSENT text=Bloqueo por app|App limits
+# 2. The tab: phone card with its two tiles.
+TAP id=navigation_blocking
+WAIT 2500
+ASSERT id=blockingPhoneSwitch
+ASSERT id=blockingAllowed
+ASSERT id=blockingPhoneEdit
+# 3. The phone's limits open and close in place.
+TAP id=blockingPhoneEdit
+WAIT 1200
+ASSERT id=blockingPhoneLimits
+SHOT bq-tour-phone-open
+SWIPE 540 1400 540 600 300
+WAIT 800
+TAP id=blockingPhoneEdit
+WAIT 1200
+ABSENT id=blockingPhoneLimits
+# 4. An app row: usage always shown, its limits open in place.
+SWIPE 540 1400 540 600 300
+WAIT 800
+ASSERT id=blockingRowUsage
+SHOT bq-tour-rows
+TAP id=blockingRowToggle
+WAIT 1200
+ASSERT id=blockingRowLimits
+SHOT bq-tour-row-open
+# 5. Tapping the app opens its detail; Back returns to the tab.
+TAP id=blockingRowApp
+WAIT 2500
+ASSERT id=appDetailLimits
+SHOT bq-tour-detail
+KEY KEYCODE_BACK
+WAIT 2000
+ASSERT id=blockingScroll
+# 6. The sheet for a new rule and its options.
+SWIPE 540 700 540 1500 300
+WAIT 800
+TAP id=blockingAdd
+WAIT 2000
+ASSERT id=ruleSheetPresets
+ASSERT id=ruleSheetLimits
+SHOT bq-tour-sheet
+TAP id=ruleSheetMore
+WAIT 1200
+ASSERT id=ruleSheetDays
+ASSERT id=ruleSheetHours
+SHOT bq-tour-sheet-options
+KEY KEYCODE_BACK
+WAIT 1500
+ABSENT id=ruleSheetPresets
+ASSERT id=blockingScroll

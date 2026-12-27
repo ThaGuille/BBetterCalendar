@@ -25,6 +25,7 @@ public class CoverContentTest {
         assertTrue(c.showsApp());
         assertTrue(c.showsPeriodFigure());
         assertTrue(c.offersFocus());
+        assertTrue(c.offersClose());
         assertFalse(c.showsAllowedApps());
         assertEquals(20, c.periodMinutes);
         assertEquals(49, c.todayMinutes);
@@ -37,6 +38,7 @@ public class CoverContentTest {
         CoverContent c = paused(Source.PHONE, 30, 1, 30, 146, 3, 180);
         assertEquals(CoverContent.Kind.PHONE, c.kind);
         assertFalse(c.showsApp());
+        assertFalse(c.offersClose());
         assertTrue(c.showsAllowedApps());
     }
 

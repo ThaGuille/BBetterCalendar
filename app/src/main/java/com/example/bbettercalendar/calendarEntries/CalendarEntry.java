@@ -4,12 +4,14 @@ import androidx.annotation.NonNull;
 import androidx.room.ColumnInfo;
 import androidx.room.Entity;
 import androidx.room.Ignore;
+import androidx.room.Index;
 import androidx.room.PrimaryKey;
 
 import java.io.Serializable;
 import java.util.Calendar;
 
-@Entity(tableName = "calendarEntry")
+@Entity(tableName = "calendarEntry",
+        indices = {@Index({"externalEventId", "externalBeginMillis"})})
 public class CalendarEntry {
 
     // rediseno-proyectos (DB v16): valores de priority. La prioridad solo se dice con color en la
@@ -99,6 +101,22 @@ public class CalendarEntry {
     @ColumnInfo(defaultValue = "0")
     private long deadlineMillis;
 
+    // calendario-del-movil (DB v20): vínculo con un evento del calendario del móvil. Dos casos:
+    //   exportedToPhone = false -> los EXTRAS de un evento del móvil (proyecto, etiqueta, hecho, nota,
+    //     minutos de Focus). El Calendario no pinta esta fila: pinta el evento del móvil, y su hoja la
+    //     lee por (externalEventId, externalBeginMillis). La crea y la borra PhoneEventExtras.
+    //   exportedToPhone = true  -> un evento creado en BBetter que también se guardó en el móvil. Se
+    //     pinta esta fila (con sus avisos) y se oculta la copia del móvil.
+    // Título y horas los manda el móvil si allí cambian (LinkReconciler). externalEventId 0 = sin
+    // vínculo; externalSyncId sirve para reencontrar el evento si su id local cambia.
+    @ColumnInfo(defaultValue = "0")
+    private long externalEventId;
+    @ColumnInfo(defaultValue = "0")
+    private long externalBeginMillis;
+    private String externalSyncId;
+    @ColumnInfo(defaultValue = "0")
+    private boolean exportedToPhone;
+
     // Transitorio (no persistido): nº de ocurrencias atrasadas que una fila colapsada representa
     // en la sección de atrasadas de Home. 0 = fila normal (tarea suelta o no colapsada).
     @Ignore
@@ -167,6 +185,14 @@ public class CalendarEntry {
     public int getSeriesMissedCount() {return seriesMissedCount;}
     public void setSeriesMissedCount(int seriesMissedCount) {this.seriesMissedCount = seriesMissedCount;}
     public int getType() {return type;}
+    public long getExternalEventId() {return externalEventId;}
+    public void setExternalEventId(long externalEventId) {this.externalEventId = externalEventId;}
+    public long getExternalBeginMillis() {return externalBeginMillis;}
+    public void setExternalBeginMillis(long externalBeginMillis) {this.externalBeginMillis = externalBeginMillis;}
+    public String getExternalSyncId() {return externalSyncId;}
+    public void setExternalSyncId(String externalSyncId) {this.externalSyncId = externalSyncId;}
+    public boolean isExportedToPhone() {return exportedToPhone;}
+    public void setExportedToPhone(boolean exportedToPhone) {this.exportedToPhone = exportedToPhone;}
     public void setType(int type) {this.type = type;}
     public long getStartMillis() {return startMillis;}
     public void setStartMillis(long startMillis) {this.startMillis = startMillis;}
@@ -214,6 +240,10 @@ public class CalendarEntry {
         private boolean blockOnFocus;
         private String completionNote;
         private long deadlineMillis;
+        private long externalEventId;
+        private long externalBeginMillis;
+        private String externalSyncId;
+        private boolean exportedToPhone;
 
         public EventBuilder(){}  //hacer constructor con lo mínimo obligatiorio (title, description, limitDate)
 
@@ -378,6 +408,16 @@ public class CalendarEntry {
         }
         public long getEventDeadlineMillis() {return deadlineMillis;}
 
+        /** Vínculo con un evento del calendario del móvil (ver los campos de CalendarEntry). */
+        public EventBuilder setExternalLink(long eventId, long beginMillis, String syncId,
+                                            boolean exportedToPhone) {
+            this.externalEventId = eventId;
+            this.externalBeginMillis = beginMillis;
+            this.externalSyncId = syncId;
+            this.exportedToPhone = exportedToPhone;
+            return this;
+        }
+
         /**
          * Copia en este builder los cinco campos de tarea de la v16 (prioridad, etiqueta, sección,
          * bloqueo al enfocar y nota al completar) de {@code source}. Lo usa toda copia de una fila
@@ -425,6 +465,10 @@ public class CalendarEntry {
         this.blockOnFocus = builder.blockOnFocus;
         this.completionNote = builder.completionNote;
         this.deadlineMillis = builder.deadlineMillis;
+        this.externalEventId = builder.externalEventId;
+        this.externalBeginMillis = builder.externalBeginMillis;
+        this.externalSyncId = builder.externalSyncId;
+        this.exportedToPhone = builder.exportedToPhone;
     }
     public CalendarEntry(){}
 }

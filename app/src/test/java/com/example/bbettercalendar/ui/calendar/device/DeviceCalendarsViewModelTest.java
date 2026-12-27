@@ -1,6 +1,7 @@
 package com.example.bbettercalendar.ui.calendar.device;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
@@ -17,6 +18,7 @@ import com.example.bbettercalendar.devicecalendar.DeviceCalendar;
 import com.example.bbettercalendar.devicecalendar.DeviceCalendarPrefs;
 import com.example.bbettercalendar.devicecalendar.DeviceCalendarRepository;
 import com.example.bbettercalendar.devicecalendar.DeviceCalendarSource;
+import com.example.bbettercalendar.devicecalendar.DeviceCalendarWriter;
 
 import org.junit.After;
 import org.junit.Before;
@@ -56,6 +58,7 @@ public class DeviceCalendarsViewModelTest {
     private DeviceCalendarSource source;
     private DeviceCalendarPrefs prefs;
     private DeviceCalendarRepository repository;
+    private final DeviceCalendarWriter writer = mock(DeviceCalendarWriter.class);
     private ManualExecutor executor;
     private DeviceCalendarsViewModel vm;
     private DeviceCalendarsViewModel.State last;
@@ -74,7 +77,7 @@ public class DeviceCalendarsViewModelTest {
         executor = new ManualExecutor();
         when(source.hasPermission()).thenReturn(true);
         when(prefs.getVisibleCalendarIds()).thenReturn(new HashSet<Long>());
-        vm = new DeviceCalendarsViewModel(source, prefs, repository, executor);
+        vm = new DeviceCalendarsViewModel(source, prefs, repository, writer, executor);
         vm.getState().observeForever(observer);
     }
 
@@ -214,5 +217,33 @@ public class DeviceCalendarsViewModelTest {
         verify(prefs, org.mockito.Mockito.times(1))
                 .syncCalendars(new HashSet<>(Arrays.asList(1L)));
         verify(prefs, never()).syncCalendars(Collections.<Long>emptySet());
+    }
+
+    // ---- (c) guardar los eventos en el movil ----------------------------------------------
+
+    @Test
+    public void exportTargetIsShownOnlyWithSwitchPermissionAndAWritableCalendar() {
+        DeviceCalendar readOnly = new DeviceCalendar(9L, "Festivos", "me@x", "com.google", 0, false);
+        when(source.calendars()).thenReturn(java.util.Arrays.asList(readOnly, cal(1)));
+        when(prefs.getExportCalendarId()).thenReturn(1L);
+        vm.reload();
+        executor.runAll();
+        assertEquals(1, last.writable.size());
+        assertNull(last.exportTarget); // apagado
+
+        when(prefs.isExportEnabled()).thenReturn(true);
+        vm.reload();
+        executor.runAll();
+        assertNull(last.exportTarget); // sin permiso para escribir
+
+        when(writer.hasPermission()).thenReturn(true);
+        vm.reload();
+        executor.runAll();
+        assertEquals(1L, last.exportTarget.id);
+
+        when(prefs.getExportCalendarId()).thenReturn(9L); // de solo lectura
+        vm.reload();
+        executor.runAll();
+        assertNull(last.exportTarget);
     }
 }

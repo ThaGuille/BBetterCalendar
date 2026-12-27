@@ -30,6 +30,8 @@
     <string name="blocking_cover_today">Today</string>
     <string name="blocking_cover_pauses">Pauses</string>
     <!-- Follows the minutes used: «20 / 20 min». -->
+    <string name="blocking_cover_minutes_unit">\u00A0m</string>
+    <string name="blocking_cover_hours_unit">\u00A0h</string>
     <string name="blocking_cover_of_limit">\u00A0/\u00A0%1$s</string>
     <string name="blocking_cover_still_open">Still open</string>
     <string name="blocking_cover_open_cd">Open %1$s</string>

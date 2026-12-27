@@ -2,7 +2,7 @@
 <resources>
     <string name="calendar_device_button_desc">Calendarios del móvil</string>
     <string name="calendar_device_sheet_title">Calendarios del móvil</string>
-    <string name="calendar_device_connect_message">Ve aquí los eventos de tu móvil, junto a los tuyos. BBetter solo los lee: nunca cambia ni borra nada.</string>
+    <string name="calendar_device_connect_message">Ve aquí los eventos de tu móvil, junto a los tuyos. BBetter nunca los cambia ni los borra.</string>
     <string name="calendar_device_connect">Conectar</string>
     <string name="calendar_device_denied_message">El acceso al calendario está desactivado para BBetter. Permítelo en los ajustes de la app para ver aquí los eventos del móvil.</string>
     <string name="calendar_device_open_settings">Abrir ajustes</string>
@@ -12,6 +12,12 @@
     <string name="calendar_device_invite_message">Conecta los calendarios del móvil y aparecen en este calendario junto al resto.</string>
     <string name="calendar_device_invite_connect">Conectar</string>
     <string name="calendar_device_invite_dismiss">Ahora no</string>
+    <string name="calendar_export_switch">Guardar mis eventos también en el móvil</string>
+    <string name="calendar_export_message">Solo los que crees a partir de ahora. De avisarte se encarga BBetter.</string>
+    <string name="calendar_export_none_writable">Este móvil no tiene ningún calendario donde guardar eventos.</string>
+    <string name="calendar_export_target">Guardar en</string>
+    <string name="calendar_export_target_title">Guardar mis eventos en</string>
+    <string name="calendar_export_failed">Guardado en BBetter, pero no en el calendario del móvil.</string>
     <string name="calendar_device_done">Listo</string>
     <string name="calendar_device_count">%1$d de %2$d</string>
 </resources>

@@ -89,7 +89,7 @@ public class Migration14To15Test {
         // getWritableDatabase() corre la migración y la validación de esquema de Room: si el SQL no
         // coincide con las entidades lanza IllegalStateException ("Migration didn't properly handle").
         SupportSQLiteDatabase db = room.getOpenHelper().getWritableDatabase();
-        assertEquals(19, db.getVersion());
+        assertEquals(20, db.getVersion());
 
         // La tabla nueva funciona por su DAO (clave compuesta + suma por día).
         room.appUsageDailyDao().upsertAll(Arrays.asList(
@@ -188,7 +188,7 @@ public class Migration14To15Test {
         room = Room.databaseBuilder(context, AppDatabase.class, DB_NAME)
                 .addMigrations(DBMigration.MIGRATION_14_15, DBMigration.migration15To16(context),
                         DBMigration.migration16To17(),
-                        DBMigration.MIGRATION_17_18, DBMigration.MIGRATION_18_19)
+                        DBMigration.MIGRATION_17_18, DBMigration.MIGRATION_18_19, DBMigration.MIGRATION_19_20)
                 .allowMainThreadQueries()
                 .build();
     }

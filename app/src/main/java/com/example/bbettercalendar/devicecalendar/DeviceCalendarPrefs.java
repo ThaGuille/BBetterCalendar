@@ -19,6 +19,8 @@ public class DeviceCalendarPrefs {
     static final String KEY_VISIBLE = "visible_calendar_ids";
     static final String KEY_KNOWN = "known_calendar_ids";
     static final String KEY_INVITE_DISMISSED = "invite_dismissed";
+    static final String KEY_EXPORT = "export_enabled";
+    static final String KEY_EXPORT_CALENDAR = "export_calendar_id";
 
     private final SharedPreferences prefs;
 
@@ -49,6 +51,24 @@ public class DeviceCalendarPrefs {
 
     public void setInviteDismissed(boolean dismissed) {
         prefs.edit().putBoolean(KEY_INVITE_DISMISSED, dismissed).apply();
+    }
+
+    /** «Guardar mis eventos tambien en el movil»: apagado hasta que el usuario lo enciende. */
+    public boolean isExportEnabled() {
+        return prefs.getBoolean(KEY_EXPORT, false);
+    }
+
+    public void setExportEnabled(boolean enabled) {
+        prefs.edit().putBoolean(KEY_EXPORT, enabled).apply();
+    }
+
+    /** Calendario del movil donde se guardan los eventos nuevos; 0 = sin elegir. */
+    public long getExportCalendarId() {
+        return prefs.getLong(KEY_EXPORT_CALENDAR, 0L);
+    }
+
+    public void setExportCalendarId(long calendarId) {
+        prefs.edit().putLong(KEY_EXPORT_CALENDAR, calendarId).apply();
     }
 
     /**

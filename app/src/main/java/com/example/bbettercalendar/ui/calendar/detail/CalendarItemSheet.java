@@ -10,11 +10,14 @@ import android.graphics.Paint;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.CalendarContract;
+import android.text.InputType;
 import android.text.format.DateUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.CheckBox;
+import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -24,17 +27,22 @@ import androidx.annotation.ColorRes;
 import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.ColorUtils;
 import androidx.core.view.ViewCompat;
 import androidx.core.widget.ImageViewCompat;
 import androidx.fragment.app.FragmentManager;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.navigation.NavController;
+import androidx.navigation.NavDestination;
+import androidx.navigation.Navigation;
 
 import com.example.bbettercalendar.R;
 import com.example.bbettercalendar.calendarEntries.AddEventActivity;
 import com.example.bbettercalendar.calendarEntries.CalendarEntry;
 import com.example.bbettercalendar.calendarEntries.EntryFormRules;
+import com.example.bbettercalendar.devicecalendar.PhoneEventExtras;
 import com.example.bbettercalendar.feedback.HapticFeedback;
 import com.example.bbettercalendar.notifications.NotificationOffsets;
 import com.example.bbettercalendar.popups.RepetitionSpec;
@@ -42,6 +50,9 @@ import com.example.bbettercalendar.projects.domain.TaskDraft;
 import com.example.bbettercalendar.ui.calendar.domain.CalendarItem;
 import com.example.bbettercalendar.ui.calendar.domain.DeviceRef;
 import com.example.bbettercalendar.ui.calendar.domain.TaskDeadlineItemMapper;
+import com.example.bbettercalendar.ui.focus.FocusSessionViewModel;
+import com.example.bbettercalendar.ui.focus.FocusTimerStateMachine;
+import com.example.bbettercalendar.ui.focus.FocusUiState;
 import com.example.bbettercalendar.ui.projects.picker.PickerLabels;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
@@ -58,8 +69,9 @@ import dagger.hilt.android.AndroidEntryPoint;
  * Hoja de detalle de un elemento del calendario: se abre al tocar una fila de la agenda de Mes o de
  * Semana. Una entrada propia (evento o tarea, también desde su marca de fecha límite) enseña sus
  * datos y deja marcarla hecha (tareas), editarla ({@link AddEventActivity} en modo edición) y
- * borrarla. Un evento del móvil es de solo lectura: enseña sus datos y lo abre en la app de
- * calendario del móvil. La entrega de un proyecto no pasa por aquí: lleva a su proyecto.
+ * borrarla. Un evento del móvil no se cambia desde aquí (se abre en su app de calendario), pero se le
+ * puede añadir lo de BBetter: Focus, proyecto, etiqueta, hecho y nota ({@link PhoneEventViewModel}).
+ * La entrega de un proyecto no pasa por aquí: lleva a su proyecto.
  */
 @AndroidEntryPoint
 public class CalendarItemSheet extends BottomSheetDialogFragment {
@@ -75,11 +87,13 @@ public class CalendarItemSheet extends BottomSheetDialogFragment {
     private static final String ARG_CALENDAR_NAME = "calendar_name";
     private static final String ARG_CALENDAR_COLOR = "calendar_color";
     private static final String ARG_EVENT_ID = "event_id";
+    private static final String ARG_SYNC_ID = "sync_id";
 
     private static final int DATE_FLAGS = DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_SHOW_WEEKDAY
             | DateUtils.FORMAT_ABBREV_ALL;
 
     private CalendarItemViewModel viewModel;
+    private PhoneEventViewModel phoneViewModel;
     private TextView typeView;
     private View typeDot;
     private TextView titleView;
@@ -88,6 +102,7 @@ public class CalendarItemSheet extends BottomSheetDialogFragment {
     private LinearLayout rows;
     private View actions;
     private View openExternal;
+    private View extrasGroup;
     private boolean bindingDone;
 
     /** Abre el detalle de {@code item}; no hace nada con la entrega de un proyecto ni si ya hay una hoja. */
@@ -104,6 +119,7 @@ public class CalendarItemSheet extends BottomSheetDialogFragment {
             args.putString(ARG_CALENDAR_NAME, device.calendarName);
             args.putInt(ARG_CALENDAR_COLOR, device.calendarColor);
             args.putLong(ARG_EVENT_ID, device.eventId);
+            args.putString(ARG_SYNC_ID, device.syncId);
         } else {
             int entryId = TaskDeadlineItemMapper.entryIdOf(item);
             if (entryId <= 0) return;
@@ -127,11 +143,12 @@ public class CalendarItemSheet extends BottomSheetDialogFragment {
         rows = view.findViewById(R.id.calendarItemRows);
         actions = view.findViewById(R.id.calendarItemActions);
         openExternal = view.findViewById(R.id.calendarItemOpenExternal);
+        extrasGroup = view.findViewById(R.id.calendarItemExtras);
 
         Bundle args = requireArguments();
         int entryId = args.getInt(ARG_ENTRY_ID, 0);
         if (entryId == 0) {
-            renderPhoneEvent(args);
+            bindPhoneEvent(view, args);
             return view;
         }
         viewModel = new ViewModelProvider(this).get(CalendarItemViewModel.class);
@@ -219,12 +236,19 @@ public class CalendarItemSheet extends BottomSheetDialogFragment {
             addRow(R.drawable.ic_text_snippet_24, R.color.bb_on_surface_muted, entry.getDescription());
         }
 
+        if (entry.isExportedToPhone()) {
+            addRow(R.drawable.ic_calendar_24, R.color.bb_on_surface_muted,
+                    getString(R.string.calendar_item_exported_note));
+        }
+
         actions.setVisibility(View.VISIBLE);
         openExternal.setVisibility(View.GONE);
+        extrasGroup.setVisibility(View.GONE);
+        boolean exported = entry.isExportedToPhone();
         boolean inSeries = detail.series != null;
         requireView().findViewById(R.id.calendarItemEdit).setOnClickListener(v -> openEditor(entry));
         requireView().findViewById(R.id.calendarItemDelete)
-                .setOnClickListener(v -> confirmDelete(task, inSeries));
+                .setOnClickListener(v -> confirmDelete(task, inSeries, exported));
     }
 
     private void openEditor(CalendarEntry entry) {
@@ -236,7 +260,7 @@ public class CalendarItemSheet extends BottomSheetDialogFragment {
         dismissAllowingStateLoss();
     }
 
-    private void confirmDelete(boolean task, boolean inSeries) {
+    private void confirmDelete(boolean task, boolean inSeries, boolean exported) {
         MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(requireContext());
         if (inSeries) {
             // Una ocurrencia de una serie: borrar solo esta, o esta y las que vienen (termina la serie).
@@ -253,7 +277,8 @@ public class CalendarItemSheet extends BottomSheetDialogFragment {
         } else {
             builder.setTitle(task ? R.string.calendar_item_delete_task_title
                             : R.string.calendar_item_delete_event_title)
-                    .setMessage(R.string.calendar_item_delete_message)
+                    .setMessage(exported ? R.string.calendar_item_delete_message_exported
+                            : R.string.calendar_item_delete_message)
                     .setPositiveButton(R.string.calendar_item_delete_confirm,
                             (dialog, which) -> viewModel.delete())
                     .setNegativeButton(R.string.calendar_item_delete_cancel, null);
@@ -314,9 +339,149 @@ public class CalendarItemSheet extends BottomSheetDialogFragment {
         return out.toString();
     }
 
-    // ---- evento del móvil (solo lectura) ----
+    // ---- evento del móvil: sus datos (solo lectura) y lo que BBetter le añade ----
 
-    private void renderPhoneEvent(Bundle args) {
+    private void bindPhoneEvent(View view, Bundle args) {
+        phoneViewModel = new ViewModelProvider(this).get(PhoneEventViewModel.class);
+        PhoneEventExtras.Ref ref = new PhoneEventExtras.Ref(args.getLong(ARG_EVENT_ID),
+                args.getLong(ARG_START), args.getLong(ARG_END), args.getString(ARG_SYNC_ID),
+                args.getString(ARG_TITLE), args.getString(ARG_DESCRIPTION));
+        actions.setVisibility(View.GONE);
+        extrasGroup.setVisibility(View.VISIBLE);
+        openExternal.setVisibility(View.VISIBLE);
+        doneTouch.setVisibility(View.VISIBLE);
+        doneTouch.setContentDescription(getString(R.string.calendar_item_event_done_desc));
+        doneTouch.setOnClickListener(v -> doneCheck.toggle());
+        doneCheck.setOnCheckedChangeListener((button, checked) -> {
+            if (bindingDone) return;
+            HapticFeedback.confirm(button);
+            phoneViewModel.setDone(ref, checked);
+        });
+        view.findViewById(R.id.calendarItemFocus).setOnClickListener(v -> startFocus(ref));
+        renderPhoneEvent(args, null);
+        phoneViewModel.observe(ref.eventId, ref.beginMillis).observe(getViewLifecycleOwner(), extras -> {
+            renderPhoneEvent(args, extras);
+            bindExtras(view, ref, extras);
+        });
+    }
+
+    private void bindExtras(View view, PhoneEventExtras.Ref ref, PhoneEventViewModel.Extras extras) {
+        bindingDone = true;
+        doneCheck.setChecked(extras.done);
+        doneCheck.jumpDrawablesToCurrentState();
+        bindingDone = false;
+        bindExtra(view.findViewById(R.id.calendarItemExtraProject), R.drawable.ic_folder_24,
+                R.string.calendar_item_extra_project,
+                extras.project == null ? getString(R.string.calendar_item_extra_project_none) : extras.project.name, v -> chooseProject(ref, extras));
+        bindExtra(view.findViewById(R.id.calendarItemExtraTag), R.drawable.ic_tag_24,
+                R.string.calendar_item_extra_tag,
+                extras.tag == null ? getString(R.string.calendar_item_extra_tag_none) : extras.tag.name, v -> chooseTag(ref, extras));
+        bindExtra(view.findViewById(R.id.calendarItemExtraNote), R.drawable.ic_note_24,
+                R.string.calendar_item_extra_note,
+                extras.note.isEmpty() ? getString(R.string.calendar_item_extra_note_none) : extras.note,
+                v -> editNote(ref, extras.note));
+    }
+
+    private void bindExtra(View row, @DrawableRes int icon, @StringRes int label, String value,
+                           View.OnClickListener click) {
+        ImageView image = row.findViewById(R.id.calendarItemExtraIcon);
+        image.setImageResource(icon);
+        ImageViewCompat.setImageTintList(image, ColorStateList.valueOf(
+                ContextCompat.getColor(requireContext(), R.color.bb_on_surface_muted)));
+        ((TextView) row.findViewById(R.id.calendarItemExtraLabel)).setText(label);
+        ((TextView) row.findViewById(R.id.calendarItemExtraValue)).setText(value);
+        row.setOnClickListener(click);
+    }
+
+    private void chooseProject(PhoneEventExtras.Ref ref, PhoneEventViewModel.Extras extras) {
+        String[] names = new String[extras.projects.size() + 1];
+        names[0] = getString(R.string.calendar_item_extra_project_none);
+        int checked = 0;
+        for (int i = 0; i < extras.projects.size(); i++) {
+            names[i + 1] = extras.projects.get(i).name;
+            if (extras.project != null && extras.project.id == extras.projects.get(i).id) checked = i + 1;
+        }
+        choose(R.string.calendar_item_extra_project, names, checked, which ->
+                phoneViewModel.setProject(ref, which == 0 ? 0 : extras.projects.get(which - 1).id));
+    }
+
+    private void chooseTag(PhoneEventExtras.Ref ref, PhoneEventViewModel.Extras extras) {
+        String[] names = new String[extras.tags.size() + 1];
+        names[0] = getString(R.string.calendar_item_extra_tag_none);
+        int checked = 0;
+        for (int i = 0; i < extras.tags.size(); i++) {
+            names[i + 1] = extras.tags.get(i).name;
+            if (extras.tag != null && extras.tag.id == extras.tags.get(i).id) checked = i + 1;
+        }
+        choose(R.string.calendar_item_extra_tag, names, checked, which ->
+                phoneViewModel.setTag(ref, which == 0 ? 0 : extras.tags.get(which - 1).id));
+    }
+
+    private interface OnChosen {
+        void onChosen(int which);
+    }
+
+    private void choose(@StringRes int title, String[] names, int checked, OnChosen listener) {
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(title)
+                .setSingleChoiceItems(names, checked, (dialog, which) -> {
+                    listener.onChosen(which);
+                    dialog.dismiss();
+                })
+                .setNegativeButton(R.string.calendar_item_delete_cancel, null)
+                .show();
+    }
+
+    private void editNote(PhoneEventExtras.Ref ref, String current) {
+        Context ctx = requireContext();
+        EditText input = new EditText(ctx);
+        input.setId(R.id.calendarItemNoteInput);
+        input.setTextAppearance(R.style.TextAppearance_BBetter_Body);
+        input.setHint(R.string.calendar_item_note_hint);
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        input.setMaxLines(6);
+        input.setText(current);
+        input.setSelection(input.getText().length());
+        FrameLayout holder = new FrameLayout(ctx);
+        int pad = getResources().getDimensionPixelSize(R.dimen.spacing_lg);
+        holder.setPadding(pad, 0, pad, 0);
+        holder.addView(input);
+        new MaterialAlertDialogBuilder(ctx)
+                .setTitle(R.string.calendar_item_extra_note)
+                .setView(holder)
+                .setPositiveButton(R.string.calendar_item_note_save,
+                        (dialog, which) -> phoneViewModel.setNote(ref, input.getText().toString()))
+                .setNegativeButton(R.string.calendar_item_delete_cancel, null)
+                .show();
+    }
+
+    /** Como en Proyectos: con una sesión en marcha solo abre Focus, sin tocarla. */
+    private void startFocus(PhoneEventExtras.Ref ref) {
+        FocusSessionViewModel session =
+                new ViewModelProvider(requireActivity()).get(FocusSessionViewModel.class);
+        FocusUiState ui = session.getUiState().getValue();
+        if (ui != null && ui.getState() != FocusTimerStateMachine.State.STOPPED) {
+            openFocus();
+            return;
+        }
+        phoneViewModel.prepareFocus(ref, request -> {
+            if (!isAdded()) return;
+            session.startTaskFocus(request);
+            openFocus();
+        });
+    }
+
+    private void openFocus() {
+        NavController nav = Navigation.findNavController(requireActivity(),
+                R.id.nav_host_fragment_activity_main);
+        NavDestination current = nav.getCurrentDestination();
+        if (isStateSaved() || current == null || current.getId() == R.id.navigation_focus) return;
+        dismiss();
+        nav.navigate(R.id.navigation_focus);
+    }
+
+    private void renderPhoneEvent(Bundle args, @Nullable PhoneEventViewModel.Extras extras) {
         Context ctx = requireContext();
         String calendarName = args.getString(ARG_CALENDAR_NAME);
         typeView.setText(calendarName != null && !calendarName.isEmpty()
@@ -324,8 +489,8 @@ public class CalendarItemSheet extends BottomSheetDialogFragment {
         typeDot.setVisibility(View.VISIBLE);
         ViewCompat.setBackgroundTintList(typeDot, ColorStateList.valueOf(
                 ColorUtils.setAlphaComponent(args.getInt(ARG_CALENDAR_COLOR), 255)));
+        // Un evento hecho no se tacha: ha pasado, no estaba pendiente. Lo dice la casilla.
         setTitle(args.getString(ARG_TITLE), false);
-        doneTouch.setVisibility(View.GONE);
 
         long start = args.getLong(ARG_START);
         long end = Math.max(start, args.getLong(ARG_END));
@@ -342,11 +507,11 @@ public class CalendarItemSheet extends BottomSheetDialogFragment {
         if (description != null && !description.trim().isEmpty()) {
             addRow(R.drawable.ic_text_snippet_24, R.color.bb_on_surface_muted, description);
         }
-        addRow(R.drawable.ic_calendar_24, R.color.bb_on_surface_muted,
-                getString(R.string.calendar_item_phone_note));
+        if (extras != null && extras.focusMinutes > 0) {
+            addRow(R.drawable.ic_timer_24, R.color.bb_sanct_primary, getString(
+                    R.string.calendar_item_focused, PickerLabels.durationLabel(extras.focusMinutes)));
+        }
 
-        actions.setVisibility(View.GONE);
-        openExternal.setVisibility(View.VISIBLE);
         long eventId = args.getLong(ARG_EVENT_ID);
         openExternal.setOnClickListener(v -> openInCalendarApp(eventId, start, end, allDay));
     }

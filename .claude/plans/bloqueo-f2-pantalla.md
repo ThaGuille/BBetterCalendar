@@ -1,8 +1,8 @@
 # Bloqueo F2 — Pantalla Bloqueo
 
-Status: proposed
+Status: in progress (construida y probada en el emulador; falta probarla en el móvil)
 Created: 2026-12-01
-Last updated: 2026-12-01
+Last updated: 2026-12-27
 
 > Especificación y tablero: [bloqueo-por-tramos.md](bloqueo-por-tramos.md) · Prototipo: [`docs/bloqueo/prototipo-v4.html`](../../docs/bloqueo/prototipo-v4.html) · Referencias: [`docs/bloqueo/ref/`](../../docs/bloqueo/ref/)
 > Decisiones que aplica: D-B01, D-B02, D-B04 a D-B09, D-B12, D-B13, P-01, P-02, P-03 · Restricciones: §6 de la especificación, todas
@@ -98,3 +98,19 @@ Lo que solo se puede comprobar en el móvil físico. El usuario lo prueba antes 
 5. Que editar una regla en pausa no la suelta, y que el cambio se nota en el tramo siguiente.
 6. Días y horario: que una regla de lunes a viernes no pausa en sábado.
 7. Cómo se ve con la letra del sistema en grande y en una pantalla pequeña.
+
+## Lo construido (2026-12-27)
+
+Decisión del usuario que cambia P-03: «Tiempo de pantalla» no va bajo «Más», **desaparece como pantalla**. Cada app de la
+pestaña enseña siempre su uso («Hoy 41 min · media 52 min al día»), también las que no tienen regla, y tocarla abre el
+detalle de app que antes colgaba de Progreso. El gráfico «día a día» se quitó.
+
+**Comparación con las referencias** (escenarios `reglas`, `primer-dia`, `ultimos-5`, `pausa-dia`, `pausa-movil`; emulador
+de 360 dp de ancho en español). Orden, jerarquía, proporciones, espaciado y textos: iguales, salvo lo esperado arriba y:
+- «Siempre permitidas» ocupa dos líneas en la casilla (la referencia dibuja un texto más pequeño).
+- La fila de app lleva la línea de uso que pidió el usuario; en el primer día parte en dos líneas.
+
+Fallos que solo se vieron en las capturas y quedaron corregidos: las filas de casillas salían aplastadas (el separador de
+1 dp fijaba la altura de la fila), «Días» se partía en la hoja de regla y el selector de plantillas no tenía fondo.
+
+El recorrido `steps/bq-tour.steps` repite la pestaña con esos escenarios.

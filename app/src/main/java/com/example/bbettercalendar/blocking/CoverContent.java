@@ -57,6 +57,11 @@ final class CoverContent {
         return kind != Kind.FOCUS;
     }
 
+    /** Con el móvil en pausa no hay app que cerrar: se sale a una de las que siguen abiertas (ref 09). */
+    boolean offersClose() {
+        return kind != Kind.PHONE;
+    }
+
     boolean showsAllowedApps() {
         return kind == Kind.PHONE;
     }

@@ -80,6 +80,7 @@ public final class BlockCover {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP
                         | Intent.FLAG_ACTIVITY_SINGLE_TOP)
                 .putExtra(MainActivity.EXTRA_OPEN_FOCUS, true)));
+        show(view, R.id.block_cover_close, content.offersClose());
         view.findViewById(R.id.block_cover_close).setOnClickListener(v -> actions.onClose());
         return view;
     }
@@ -158,17 +159,36 @@ public final class BlockCover {
         text(view, R.id.block_cover_pauses_value, String.valueOf(c.pausesToday));
     }
 
-    /** «20 / 20 min», «49 min», «2 h 26 m / 3 h»: lo usado en grande y el límite en pequeño. */
+    /** «20 / 20 m», «49 m», «2 h 26 / 3 h»: en una línea, los números usados en grande y el resto en pequeño. */
     private CharSequence figure(int used, int limit) {
-        boolean sameUnit = limit > 0 && limit < 60 && used < 60;
-        SpannableStringBuilder out = new SpannableStringBuilder(
-                sameUnit ? String.valueOf(used) : duration(used));
-        if (limit <= 0) return out;
+        SpannableStringBuilder out = new SpannableStringBuilder();
+        if (used >= 60) {
+            out.append(String.valueOf(used / 60));
+            small(out, context.getString(R.string.blocking_cover_hours_unit));
+            if (used % 60 != 0) out.append(" ").append(String.valueOf(used % 60));
+        } else {
+            out.append(String.valueOf(used));
+        }
+        boolean minutesOnly = used < 60 && limit <= 60;
+        if (limit <= 0) {
+            if (used < 60) small(out, context.getString(R.string.blocking_cover_minutes_unit));
+        } else if (minutesOnly) {
+            small(out, context.getString(R.string.blocking_cover_of_limit, limit
+                    + context.getString(R.string.blocking_cover_minutes_unit)));
+        } else {
+            if (used < 60) small(out, context.getString(R.string.blocking_cover_minutes_unit));
+            small(out, context.getString(R.string.blocking_cover_of_limit, limit % 60 == 0
+                    ? limit / 60 + context.getString(R.string.blocking_cover_hours_unit)
+                    : limit + context.getString(R.string.blocking_cover_minutes_unit)));
+        }
+        return out;
+    }
+
+    private void small(SpannableStringBuilder out, String text) {
         int from = out.length();
-        out.append(context.getString(R.string.blocking_cover_of_limit, duration(limit)));
+        out.append(text);
         out.setSpan(new TextAppearanceSpan(context, R.style.TextAppearance_BBetter_Blocking_CoverLimit),
                 from, out.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        return out;
     }
 
     private boolean bindAllowed(View view, Collection<String> allowed, Actions actions) {

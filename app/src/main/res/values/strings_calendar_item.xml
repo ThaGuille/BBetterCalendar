@@ -7,7 +7,21 @@
     <string name="calendar_item_delete">Delete</string>
     <string name="calendar_item_done_desc">Done</string>
     <string name="calendar_item_open_external">Open in the calendar app</string>
-    <string name="calendar_item_phone_note">From your phone calendar. BBetter only shows it: change it in your calendar app.</string>
+    <!-- Phone event: what BBetter adds to it. The event itself is changed in the calendar app. -->
+    <string name="calendar_item_event_done_desc">Done or attended</string>
+    <string name="calendar_item_extras_title">Only in BBetter</string>
+    <string name="calendar_item_extra_project">Project</string>
+    <string name="calendar_item_extra_tag">Tag</string>
+    <string name="calendar_item_extra_note">Note</string>
+    <string name="calendar_item_extra_project_none">No project</string>
+    <string name="calendar_item_extra_tag_none">No tag</string>
+    <string name="calendar_item_extra_note_none">Add</string>
+    <string name="calendar_item_note_hint">What you want to remember about this event</string>
+    <string name="calendar_item_note_save">Save</string>
+    <string name="calendar_item_focus">Focus on this</string>
+    <string name="calendar_item_focused">%1$s focused</string>
+    <string name="calendar_item_exported_note">Also in your phone calendar</string>
+    <string name="calendar_item_delete_message_exported">It is also deleted from your phone calendar. It can\'t be undone.</string>
     <string name="calendar_item_no_app">No calendar app could open this event.</string>
 
     <!-- Rows -->

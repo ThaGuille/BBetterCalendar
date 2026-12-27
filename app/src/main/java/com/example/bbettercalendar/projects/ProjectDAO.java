@@ -11,6 +11,9 @@ import java.util.List;
 @Dao
 public interface ProjectDAO {
 
+    // Los extras de un evento del móvil no son una tarea del proyecto (CalendarEntryDAO.NOT_PHONE_EXTRAS).
+    String PHONE_OK = "(calendarEntry.externalEventId = 0 OR calendarEntry.exportedToPhone = 1)";
+
     @Insert
     long insert(Project project);
 
@@ -30,10 +33,10 @@ public interface ProjectDAO {
     // campo a campo, a getDoneItemCount/getTotalItemCount (sin filtro por type: eventos y
     // recordatorios de un proyecto también cuentan para el %, igual que antes).
     @Query("SELECT project.*, "
-            + "(SELECT COUNT(*) FROM calendarEntry WHERE calendarEntry.projectId = project.id "
+            + "(SELECT COUNT(*) FROM calendarEntry WHERE calendarEntry.projectId = project.id AND " + PHONE_OK + " "
             + "AND calendarEntry.isTemplate = 0 AND calendarEntry.isDismissed = 0 "
             + "AND calendarEntry.isDone = 1) AS doneCount, "
-            + "(SELECT COUNT(*) FROM calendarEntry WHERE calendarEntry.projectId = project.id "
+            + "(SELECT COUNT(*) FROM calendarEntry WHERE calendarEntry.projectId = project.id AND " + PHONE_OK + " "
             + "AND calendarEntry.isTemplate = 0 AND calendarEntry.isDismissed = 0) AS totalCount "
             + "FROM project WHERE status != " + Project.STATUS_ARCHIVED
             + " ORDER BY status ASC, createdAtMillis DESC")
@@ -46,16 +49,16 @@ public interface ProjectDAO {
     // (millis locales); vencen hoy o antes = startMillis en (0, tomorrowStart), atrasadas =
     // startMillis en (0, todayStart).
     @Query("SELECT project.*, "
-            + "(SELECT COUNT(*) FROM calendarEntry WHERE calendarEntry.projectId = project.id "
+            + "(SELECT COUNT(*) FROM calendarEntry WHERE calendarEntry.projectId = project.id AND " + PHONE_OK + " "
             + "AND calendarEntry.isTemplate = 0 AND calendarEntry.isDismissed = 0 "
             + "AND calendarEntry.isDone = 1) AS doneCount, "
-            + "(SELECT COUNT(*) FROM calendarEntry WHERE calendarEntry.projectId = project.id "
+            + "(SELECT COUNT(*) FROM calendarEntry WHERE calendarEntry.projectId = project.id AND " + PHONE_OK + " "
             + "AND calendarEntry.isTemplate = 0 AND calendarEntry.isDismissed = 0) AS totalCount, "
-            + "(SELECT COUNT(*) FROM calendarEntry WHERE calendarEntry.projectId = project.id "
+            + "(SELECT COUNT(*) FROM calendarEntry WHERE calendarEntry.projectId = project.id AND " + PHONE_OK + " "
             + "AND calendarEntry.isTemplate = 0 AND calendarEntry.isDismissed = 0 "
             + "AND calendarEntry.isDone = 0 AND calendarEntry.startMillis > 0 "
             + "AND calendarEntry.startMillis < :tomorrowStart) AS dueTodayCount, "
-            + "(SELECT COUNT(*) FROM calendarEntry WHERE calendarEntry.projectId = project.id "
+            + "(SELECT COUNT(*) FROM calendarEntry WHERE calendarEntry.projectId = project.id AND " + PHONE_OK + " "
             + "AND calendarEntry.isTemplate = 0 AND calendarEntry.isDismissed = 0 "
             + "AND calendarEntry.isDone = 0 AND calendarEntry.startMillis > 0 "
             + "AND calendarEntry.startMillis < :todayStart) AS lateCount "

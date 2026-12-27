@@ -1,5 +1,6 @@
 package com.example.bbettercalendar.ui.calendar.device;
 
+import androidx.annotation.Nullable;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
@@ -9,6 +10,8 @@ import com.example.bbettercalendar.devicecalendar.DeviceCalendar;
 import com.example.bbettercalendar.devicecalendar.DeviceCalendarPrefs;
 import com.example.bbettercalendar.devicecalendar.DeviceCalendarRepository;
 import com.example.bbettercalendar.devicecalendar.DeviceCalendarSource;
+import com.example.bbettercalendar.devicecalendar.DeviceCalendarWriter;
+import com.example.bbettercalendar.devicecalendar.ExportTarget;
 
 import java.util.Collections;
 import java.util.HashSet;
@@ -34,19 +37,27 @@ public class DeviceCalendarsViewModel extends ViewModel {
         public final boolean deniedForGood;
         public final List<DeviceCalendarRow> rows;
         public final boolean inviteVisible;
+        /** Calendarios en los que se puede escribir (los destinos posibles de «Guardar mis eventos»). */
+        public final List<DeviceCalendar> writable;
+        /** Donde se guardan los eventos nuevos; null = apagado (o sin permiso o destino). */
+        @Nullable public final DeviceCalendar exportTarget;
 
         State(boolean granted, boolean deniedForGood, List<DeviceCalendarRow> rows,
-              boolean inviteVisible) {
+              boolean inviteVisible, List<DeviceCalendar> writable,
+              @Nullable DeviceCalendar exportTarget) {
             this.granted = granted;
             this.deniedForGood = deniedForGood;
             this.rows = rows;
             this.inviteVisible = inviteVisible;
+            this.writable = writable;
+            this.exportTarget = exportTarget;
         }
     }
 
     private final DeviceCalendarSource source;
     private final DeviceCalendarPrefs prefs;
     private final DeviceCalendarRepository repository;
+    private final DeviceCalendarWriter writer;
     private final ExecutorService executor;
     private final MutableLiveData<State> state = new MutableLiveData<>();
     // Numero de cada publish, tomado al empezar; solo se publica el ultimo tomado (como la
@@ -62,11 +73,12 @@ public class DeviceCalendarsViewModel extends ViewModel {
 
     @Inject
     public DeviceCalendarsViewModel(DeviceCalendarSource source, DeviceCalendarPrefs prefs,
-                                    DeviceCalendarRepository repository,
+                                    DeviceCalendarRepository repository, DeviceCalendarWriter writer,
                                     @IoExecutor ExecutorService executor) {
         this.source = source;
         this.prefs = prefs;
         this.repository = repository;
+        this.writer = writer;
         this.executor = executor;
     }
 
@@ -105,6 +117,8 @@ public class DeviceCalendarsViewModel extends ViewModel {
         if (granted && !wasGranted) repository.refresh();
         wasGranted = granted;
         List<DeviceCalendarRow> rows = Collections.emptyList();
+        List<DeviceCalendar> writable = Collections.emptyList();
+        DeviceCalendar exportTarget = null;
         if (granted) {
             List<DeviceCalendar> calendars = source.calendars();
             Set<Long> ids = new HashSet<>();
@@ -114,10 +128,15 @@ public class DeviceCalendarsViewModel extends ViewModel {
                 // o se borrarian los calendarios conocidos y los desmarcados (como el repositorio).
                 if (!ids.isEmpty()) prefs.syncCalendars(ids);
                 rows = DeviceCalendarRow.build(calendars, prefs.getVisibleCalendarIds());
+                writable = ExportTarget.writable(calendars);
+                if (prefs.isExportEnabled() && writer.hasPermission()) {
+                    exportTarget = ExportTarget.chosen(calendars, prefs.getExportCalendarId());
+                }
             }
         }
         boolean invite = !granted && !prefs.isInviteDismissed();
-        State snapshot = new State(granted, !granted && deniedForGood, rows, invite);
+        State snapshot = new State(granted, !granted && deniedForGood, rows, invite, writable,
+                exportTarget);
         synchronized (postLock) {
             if (seq <= lastPosted) return;
             lastPosted = seq;
@@ -143,6 +162,28 @@ public class DeviceCalendarsViewModel extends ViewModel {
                 prefs.setVisibleCalendarIds(ids);
             }
             repository.refresh();
+            publish();
+        });
+    }
+
+    /** Hay permiso para escribir en el calendario (si no, la hoja lo pide antes de encender). */
+    public boolean canWrite() {
+        return writer.hasPermission();
+    }
+
+    /** Enciende «Guardar mis eventos» en el calendario {@code calendarId} (o cambia el destino). */
+    public void enableExport(long calendarId) {
+        executor.execute(() -> {
+            prefs.setExportCalendarId(calendarId);
+            prefs.setExportEnabled(true);
+            publish();
+        });
+    }
+
+    /** Los eventos nuevos se quedan en BBetter. Los que ya estan en el movil siguen alli. */
+    public void disableExport() {
+        executor.execute(() -> {
+            prefs.setExportEnabled(false);
             publish();
         });
     }

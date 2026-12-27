@@ -19,7 +19,7 @@
     <dimen name="blocking_pick_icon">44dp</dimen>
     <dimen name="blocking_pick_box">56dp</dimen>
     <dimen name="blocking_pick_check">20dp</dimen>
-    <dimen name="blocking_day">32dp</dimen>
+    <dimen name="blocking_day_width">30dp</dimen>
     <dimen name="blocking_cover_lock_box">124dp</dimen>
     <dimen name="blocking_cover_lock_padding">38dp</dimen>
     <dimen name="blocking_cover_padding">48dp</dimen>

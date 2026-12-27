@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Un día en la hoja de regla: círculo de 32dp con zona táctil a lo alto de la fila. -->
+<!-- Un día en la hoja de regla: círculo de 28dp con zona táctil a lo alto de la fila. Los siete y la
+     palabra «Días» caben en una línea en una pantalla de 360dp. -->
 <ToggleButton xmlns:android="http://schemas.android.com/apk/res/android"
     style="@style/BBetter.WeekdayToggle"
-    android:layout_width="@dimen/blocking_day"
-    android:layout_height="@dimen/blocking_day"
-    android:layout_marginStart="2dp"
-    android:layout_marginEnd="2dp" />
+    android:layout_width="@dimen/blocking_day_width"
+    android:layout_height="@dimen/blocking_touch"
+    android:layout_marginStart="0dp"
+    android:layout_marginEnd="0dp"
+    android:background="@drawable/bg_blocking_day" />

@@ -64,9 +64,17 @@ Limits, warnings and pauses are computed and stored **only on your device**.
 Only if you tap **Connect** in the Calendar screen and grant the Android **Calendar** permission, BBetter
 reads the list of calendars on your phone (name, colour, account and whether it is read-only) and the
 events of the calendars you choose (title, start and end, all-day flag, location and description), to show
-them next to your BBetter entries. It only reads: it does not create, change or delete events, and it does
-not read the guest list. The events are not copied into BBetter's database; only your choice of calendars
-is saved. You can untick a calendar at any time, or disconnect them all in system **Settings → Apps →
+them next to your BBetter entries. It does not change or delete those events, and it does not read the guest
+list. They are not copied into BBetter's database, with one exception: if you add something of your own to an
+event (a project, a tag, a note, a "done" mark or a focus session), BBetter saves that together with the event's
+title, description, start and end, only on your device.
+
+Only if you turn on **Save my events to the phone too** (off by default) and allow it, each event you create in
+BBetter from then on is also saved in the calendar you choose. BBetter changes or deletes there only the events
+it created. If that calendar belongs to an account (for example Google), your phone syncs it with that service;
+that is done by your phone and the account provider, not by BBetter.
+
+You can untick a calendar at any time, or disconnect them all in system **Settings → Apps →
 BBetter → Permissions → Calendar**.
 
 ### Your focus sessions, calendar, tasks and projects
@@ -186,7 +194,8 @@ Questions and requests: yonkiporki@gmail.com
   - Personal info → **User IDs** also covers the list of blocked users (`blocks/`), visible only to its owner and deleted with the account.
   - App activity → **Other user-generated content / in-app actions** also covers the inbox items (friend requests, cheers and nudges; fixed messages, no free text), kept 30 days and deleted with the account.
 - **Collected on-device only (never transmitted):** app interactions and other app usage (Usage
-  access), installed apps, calendar events (only if the user connects the phone calendar).
+  access), installed apps, calendar events (only if the user connects the phone calendar; with an option
+  that is off by default, the user's own events are also written to a calendar on the device).
 - **Encrypted in transit:** Yes.
 - **Deletion:** Yes, in the app and on the web (link above).
 - **Optional:** Friends data is optional; the app works without an account.

@@ -1,6 +1,6 @@
 # System — Data model (`stats/` + `database/`)
 
-**Last verified:** 2026-12-27 (DB v19, bloqueo-f2) · Code wins on conflict — if you find drift, fix this doc and bump the date.
+**Last verified:** 2026-12-27 (DB v20, calendario-del-movil) · Code wins on conflict — if you find drift, fix this doc and bump the date.
 
 The Room persistence layer: `AppDatabase` (15 entities, version 19) plus every entity/DAO under
 `stats/`. This is the **contract hub** — sibling system docs (`app-limits.md`,
@@ -16,7 +16,7 @@ link into the anchors below instead of re-describing entity shape.
 ## Files
 | Class | Path | Role |
 |---|---|---|
-| `AppDatabase` | `database/AppDatabase.java` | Room `@Database`, version 19, `fallbackToDestructiveMigration()` + real migrations registered up to `MIGRATION_18_19` |
+| `AppDatabase` | `database/AppDatabase.java` | Room `@Database`, version 20, `fallbackToDestructiveMigration()` + real migrations registered up to `MIGRATION_19_20` |
 | `DBMigration` | `database/DBMigration.java` | `Application` class + migration `Migration` constants (misleading name: it's both) |
 | `DBConverter` | `database/DBConverter.java` | `@TypeConverter`s: `Calendar`↔JSON (Gson), `boolean[]`↔JSON (Gson), `Location`→null (stub) |
 | `Stats` / `StatsDAO` | `stats/Stats.java`, `StatsDAO.java` | Single-row lifetime + today counters (time studied, tasks, streaks, fails) |
@@ -39,7 +39,7 @@ link into the anchors below instead of re-describing entity shape.
 | `ProjectsRepository` | `projects/ProjectsRepository.java` | `@Singleton`: project reads / writes on `@DbWriteExecutor` (full surface in `projects.md`) |
 | `ProjectSection` / `ProjectSectionDAO`, `TaskSubtask` / `TaskSubtaskDAO`, `Tag` / `TagDAO` (v16) | `projects/` | `project_section` rows belong to a project (`observeByProject`, `getFirstOfProject`, `nextPosition`, `deleteByProject`); `task_subtask` rows belong to a `calendarEntry` (`observeByEntry`, `observeByProject` joins `calendarEntry`, `setAllDone`, `deleteByEntry`); `tag` is one table for tags and areas (`kind`; `observeByKind`, `clearTagFromEntries`, `clearAreaFromProjects`). DAOs that reference other tables so Room invalidates: `ProjectDAO.observeAllWithCounts` and `observeActiveWithBadge` (read `calendarEntry`), the `CalendarEntryDAO` queries with `NOT_IN_ARCHIVED_PROJECT` (read `project`), `TaskSubtaskDAO.observeByProject` (reads `calendarEntry`). New `calendarEntry` columns have `EventBuilder` setters (`setPriority`, `setTagId`, `setSectionId`, `setBlockOnFocus`, `setCompletionNote`) and `copyTaskFieldsFrom(CalendarEntry)` for copies (used by `RecurrenceMaterializer.buildOccurrence`). `DatabaseModule` provides the three new DAOs |
 
-## Schema history (v6 → v19)
+## Schema history (v6 → v20)
 
 | Version | Migration | What changed |
 |---|---|---|
@@ -57,6 +57,7 @@ link into the anchors below instead of re-describing entity shape.
 | 16 → 17 | `MIGRATION_16_17` (factory `DBMigration.migration16To17()`; the work is in package-private `migrate16To17(db, now)`) | bloqueo-f1 u2. Additive: `CREATE TABLE` for `limit_rule` (`LimitRuleEntity`: target = package or `@phone`, enabled, days/schedule, `warnBeforeMinutes`, `createdAtMillis`), `usage_limit` (`UsageLimitEntity`: rule + `periodHours` + minutes, unique index target+periodHours) and `limit_pause` (`LimitPauseEntity`: target, tramo start, return time), exact `createSql` of `17.json`. **Backfill:** every `app_rule` with `dailyLimitMinutes > 0` becomes an enabled `limit_rule` (`warnBeforeMinutes` copied, `createdAtMillis` = `limitSinceMillis`, or the migration time if 0) plus a 24 h `usage_limit`. **Seed:** the `@phone` rule, disabled, 30 min every 1 h (also in `seedCallback.onCreate` for fresh installs). `app_rule` is untouched (`instantBlock` stays the per-app bridge switch). DAO `limits/data/LimitRulesDao`, single door `LimitRulesRepository`. Tested by `database/Migration16To17Test` (4 instrumented cases); `Migration14To15Test` / `Migration15To16Test` now chain through 17 |
 | 17 → 18 | `MIGRATION_17_18` | calendario-items-pulido. Additive: `calendarEntry.deadlineMillis` (`INTEGER NOT NULL DEFAULT 0`; 0 = no deadline, so no backfill). Task deadline: set in the Calendar's task form, painted in the Calendar as a deadline mark and notified by `TaskDeadlineScheduler` (see `calendar.md`). Test: `Migration17To18Test` |
 | 18 → 19 | `MIGRATION_18_19` | bloqueo-f2. Data only, no schema change: deletes the `usage_limit` / `limit_rule` rows of apps with `app_rule.tracked = 0`. Until v18 those rules were dormant (the engine also asked for `tracked`); now every enabled rule pauses. Test: `Migration18To19Test` |
+| 19 → 20 | `MIGRATION_19_20` | calendario-del-movil. Additive: `calendarEntry.externalEventId`, `externalBeginMillis`, `exportedToPhone` (`INTEGER NOT NULL DEFAULT 0`), `externalSyncId` (`TEXT`) and an index on (`externalEventId`, `externalBeginMillis`). Link of a row with an event of the phone calendar (see `calendar.md`, «Phone event extras and export»); queries that list own items use `CalendarEntryDAO.NOT_PHONE_EXTRAS`. Test: `Migration19To20Test` |
 
 `fallbackToDestructiveMigration()` is still active for any version gap without a registered
 `Migration` — see CLAUDE.md rule #6 before bumping `@Database(version)`.

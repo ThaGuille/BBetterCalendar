@@ -40,7 +40,7 @@ import com.example.bbettercalendar.projects.TaskSubtaskDAO;
         FocusEvent.class, AppRule.class, ConsentRecord.class, Project.class, AppUsageDaily.class,
         ProjectSection.class, TaskSubtask.class, Tag.class, LimitRuleEntity.class,
         UsageLimitEntity.class, LimitPauseEntity.class},
-        version = 19)
+        version = 20)
 @TypeConverters({DBConverter.class})
 public abstract class AppDatabase extends RoomDatabase {
 
@@ -89,7 +89,8 @@ public abstract class AppDatabase extends RoomDatabase {
                         DBMigration.MIGRATION_11_12, DBMigration.MIGRATION_12_13,
                         DBMigration.MIGRATION_13_14, DBMigration.MIGRATION_14_15,
                         DBMigration.migration15To16(app), DBMigration.migration16To17(),
-                        DBMigration.MIGRATION_17_18, DBMigration.MIGRATION_18_19)
+                        DBMigration.MIGRATION_17_18, DBMigration.MIGRATION_18_19,
+                        DBMigration.MIGRATION_19_20)
                 .addCallback(DBMigration.seedCallback(app));
     }
 }

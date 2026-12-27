@@ -5,9 +5,10 @@ permalink: /legal/privacy-policy/
 
 # BBetter — Privacy Policy
 
-**Version:** 1.2 (limits can now cover part of the day, or the whole phone, and are set in the Blocking tab;
+**Version:** 1.3 (BBetter can now also save the events you create to your phone's calendar, only if you turn it
+on, and keep your own notes about a phone event). 1.2: limits can now cover part of the day, or the whole phone, and are set in the Blocking tab;
 the accessibility disclosure changed with them, so `ConsentRecord.ACCESSIBILITY_DISCLOSURE_VERSION` is 2;
-`ConsentRecord.USAGE_ACCESS_DISCLOSURE_VERSION` stays at 1). 1.1 added the phone calendar.
+`ConsentRecord.USAGE_ACCESS_DISCLOSURE_VERSION` stays at 1. 1.1 added the phone calendar.
 **Last updated:** 2026-12-27
 **Public URL:** <https://thaguille.github.io/BBetterCalendar/legal/privacy-policy/>
 (GitHub Pages, source `main` / `docs`; this file is the source rendered there and linked from
@@ -17,7 +18,8 @@ optional time limits (per hour, per few hours or per day, for one app or for the
 notifications, computed from the same on-device usage data; and Phase 4a — optional **pausing** of apps
 that reached a limit, via an Accessibility service that detects the foreground app and covers it (no new
 data type, no network, on-device only); and
-the optional **phone calendar** connection (`READ_CALENDAR`), which shows your phone's events inside BBetter.
+the optional **phone calendar** connection (`READ_CALENDAR`), which shows your phone's events inside BBetter,
+and the separate option to save your BBetter events to it (`WRITE_CALENDAR`).
 
 > This in-repo file is the **source of truth**. The public privacy-policy page linked from the Play
 > listing and from inside the app mirrors this text verbatim. Keep them in sync; bump the version
@@ -26,7 +28,7 @@ the optional **phone calendar** connection (`READ_CALENDAR`), which shows your p
 ## Summary (the whole policy in one line)
 
 BBetter is a personal productivity & digital-wellbeing app. The usage information and the calendar
-events it reads **stay on your device, are never uploaded or shared, and are never used for ads or
+events it reads **stay on your device, are never uploaded or shared by BBetter, and are never used for ads or
 analytics.** You choose which apps to limit and which calendars to show, and you can turn it all off at
 any time.
 
@@ -56,9 +58,16 @@ Android **Calendar** permission, BBetter reads:
 - **The events of the calendars you chose** — title, start and end, all-day flag, location and
   description — to show them next to your BBetter entries.
 
-BBetter only **reads** the calendar: it does not create, change or delete events in it. It does not read
-the guest list. The events are read when they are shown and are **not copied** into BBetter's database;
-only your choice of calendars is saved.
+BBetter does not change or delete those events and does not read the guest list. They are read when they are
+shown and are **not copied** into BBetter's database, with one exception: if you add something of your own to
+an event (a project, a tag, a note, a "done" mark or a focus session), BBetter saves that together with the
+event's title, description, start and end, only on your device.
+
+**Saving your events to the phone's calendar (optional, off by default).** Only if you turn on **Save my events
+to the phone too** and allow it, each event you create in BBetter from then on is also saved in the calendar
+you choose. BBetter changes or deletes there only the events it created, when you edit or delete them in
+BBetter. If that calendar belongs to an account (for example Google), your phone syncs it with that service
+like any other event of yours; that is done by your phone and the account provider, not by BBetter.
 
 We do **not** read the contents of any app, your messages, your keystrokes, your location, your
 contacts, your files, or anything you type. BBetter has no account and no login.
@@ -103,6 +112,8 @@ You are always in control:
 - **Revoke the Accessibility permission entirely:** open system **Settings → Accessibility → BBetter**
   and turn it off. The service stops receiving any foreground signal.
 - **Hide a calendar:** open the phone calendars sheet from the Calendar screen and untick it.
+- **Stop saving your events to the phone:** turn off **Save my events to the phone too** in the same sheet.
+  The events already saved stay in your phone's calendar until you delete them.
 - **Disconnect the phone calendar entirely:** open system **Settings → Apps → BBetter → Permissions →
   Calendar** and choose "Don't allow". BBetter stops showing its events; your calendar is not touched.
 - **Remove all stored data:** clearing the app's storage (or uninstalling) deletes the local
@@ -149,7 +160,9 @@ Draft answers for the **Data safety** section.
     **Not shared**.
   - "Installed apps" inventory: read on-device to power the picker; **not** transmitted or shared.
   - Calendar → **Calendar events**: read on-device to show them in the Calendar screen, only with the
-    `READ_CALENDAR` permission; **not** transmitted or shared.
+    `READ_CALENDAR` permission; **not** transmitted or shared. With `WRITE_CALENDAR` (option off by default)
+    the user's own BBetter events are written to the calendar they choose on the device; BBetter itself
+    transmits nothing.
 - **Is all of the user data encrypted in transit?** Not applicable — no data is transmitted off the
   device.
 - **Do you provide a way for users to request that their data is deleted?** Yes — clearing app

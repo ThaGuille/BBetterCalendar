@@ -74,8 +74,10 @@ public final class BlockingTexts {
     public String usage(BlockingState.Row row, boolean usageAccess) {
         if (!usageAccess) return res.getString(R.string.blocking_usage_unknown);
         String today = duration(row.todayMinutes);
-        return row.averageMinutes <= 0 ? res.getString(R.string.blocking_usage_today, today)
+        String text = row.averageMinutes <= 0 ? res.getString(R.string.blocking_usage_today, today)
                 : res.getString(R.string.blocking_usage_today_avg, today, duration(row.averageMinutes));
+        // Si no cabe en una línea, que se parta entre «hoy» y «media», no dentro de «1 h 12 m».
+        return text.replace(' ', '\u00A0').replace("\u00B7\u00A0", "\u00B7 ");
     }
 
     /** Texto con la hora de vuelta, o el de «mañana» si cae en otro día. */

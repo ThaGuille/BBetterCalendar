@@ -23,9 +23,15 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.bbettercalendar.R;
+import com.example.bbettercalendar.devicecalendar.DeviceCalendar;
+import com.example.bbettercalendar.devicecalendar.ExportTarget;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.switchmaterial.SwitchMaterial;
+
+import java.util.List;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
@@ -33,7 +39,9 @@ import dagger.hilt.android.AndroidEntryPoint;
  * Hoja sobre el calendario (sin pantalla nueva) para conectar el calendario del movil: sin permiso
  * una frase y «Conectar» (el permiso se pide solo al pulsarlo), denegado para siempre el acceso a
  * los ajustes de la app, y con permiso la lista de calendarios por cuenta con casilla. Observa con
- * getViewLifecycleOwner(); las casillas se guardan al momento (DeviceCalendarsViewModel).
+ * getViewLifecycleOwner(); las casillas se guardan al momento (DeviceCalendarsViewModel). Debajo de la
+ * lista, «Guardar mis eventos en el movil»: apagado al principio; encenderlo pide WRITE_CALENDAR y
+ * deja elegir el calendario de destino.
  * La hoja tiene un alto maximo (la lista se desplaza dentro) y siempre un boton de cierre a la
  * vista: «Listo» con la lista, «Ahora no» sin permiso.
  */
@@ -53,6 +61,13 @@ public class DeviceCalendarsSheet extends BottomSheetDialogFragment {
     private View doneButton;
     private View notNowButton;
     private TextView countView;
+    private View exportGroup;
+    private SwitchMaterial exportSwitch;
+    private TextView exportMessage;
+    private View exportTargetRow;
+    private TextView exportTargetName;
+    private boolean bindingExport;
+    @Nullable private DeviceCalendarsViewModel.State lastState;
 
     // Estado de la peticion en curso, leido justo antes de lanzarla.
     private boolean rationaleBefore;
@@ -66,6 +81,21 @@ public class DeviceCalendarsSheet extends BottomSheetDialogFragment {
                         shouldShowRequestPermissionRationale(Manifest.permission.READ_CALENDAR),
                         SystemClock.elapsedRealtime() - requestedAt);
                 viewModel.onPermissionResult(granted, permanent);
+            });
+
+    private final ActivityResultLauncher<String> writeLauncher = registerForActivityResult(
+            new ActivityResultContracts.RequestPermission(), granted -> {
+                if (granted) {
+                    turnExportOn();
+                    return;
+                }
+                renderExport();
+                if (DeviceCalendarsViewModel.isPermanentDenial(false, rationaleBefore,
+                        shouldShowRequestPermissionRationale(Manifest.permission.WRITE_CALENDAR),
+                        SystemClock.elapsedRealtime() - requestedAt)) {
+                    // El sistema ya no pregunta: solo se puede dar desde los ajustes de la app.
+                    openAppSettings();
+                }
             });
 
     /** Abre la hoja desde el calendario (Mes o Semana); si ya esta abierta no hace nada. */
@@ -106,6 +136,18 @@ public class DeviceCalendarsSheet extends BottomSheetDialogFragment {
         list.setAdapter(adapter);
         // Un tick no debe animar la fila entera: el cambio ya lo ve el usuario en la casilla.
         list.setItemAnimator(null);
+
+        exportGroup = view.findViewById(R.id.deviceCalendarExportGroup);
+        exportSwitch = view.findViewById(R.id.deviceCalendarExportSwitch);
+        exportMessage = view.findViewById(R.id.deviceCalendarExportMessage);
+        exportTargetRow = view.findViewById(R.id.deviceCalendarExportTarget);
+        exportTargetName = view.findViewById(R.id.deviceCalendarExportTargetName);
+        exportSwitch.setSaveEnabled(false); // lo pone el estado, no la vista guardada
+        exportSwitch.setOnCheckedChangeListener((button, checked) -> {
+            if (bindingExport) return;
+            if (checked) askForExport(); else viewModel.disableExport();
+        });
+        exportTargetRow.setOnClickListener(v -> chooseExportTarget());
 
         viewModel.getState().observe(getViewLifecycleOwner(), this::render);
         return view;
@@ -159,6 +201,77 @@ public class DeviceCalendarsSheet extends BottomSheetDialogFragment {
         countView.setVisibility(state.granted && total > 0 ? View.VISIBLE : View.GONE);
         countView.setText(getString(R.string.calendar_device_count, shown, total));
         adapter.submitList(state.rows);
+        lastState = state;
+        exportGroup.setVisibility(state.granted && total > 0 ? View.VISIBLE : View.GONE);
+        renderExport();
+    }
+
+    // ---- guardar mis eventos en el movil ----
+
+    private void renderExport() {
+        DeviceCalendarsViewModel.State state = lastState;
+        if (state == null) return;
+        boolean possible = !state.writable.isEmpty();
+        boolean on = state.exportTarget != null;
+        bindingExport = true;
+        exportSwitch.setEnabled(possible);
+        exportSwitch.setChecked(on);
+        bindingExport = false;
+        exportMessage.setText(possible ? R.string.calendar_export_message
+                : R.string.calendar_export_none_writable);
+        exportTargetRow.setVisibility(on ? View.VISIBLE : View.GONE);
+        if (on) exportTargetName.setText(label(state.exportTarget));
+    }
+
+    private void askForExport() {
+        if (viewModel.canWrite()) {
+            turnExportOn();
+            return;
+        }
+        rationaleBefore = shouldShowRequestPermissionRationale(Manifest.permission.WRITE_CALENDAR);
+        requestedAt = SystemClock.elapsedRealtime();
+        writeLauncher.launch(Manifest.permission.WRITE_CALENDAR);
+    }
+
+    /** Se enciende con el calendario propuesto; si hay mas de uno, se pregunta cual en el acto. */
+    private void turnExportOn() {
+        DeviceCalendar suggested = lastState == null ? null : ExportTarget.suggested(lastState.writable);
+        if (suggested == null) {
+            renderExport();
+            return;
+        }
+        viewModel.enableExport(suggested.id);
+        if (lastState.writable.size() > 1) chooseExportTarget(suggested.id);
+    }
+
+    private void chooseExportTarget() {
+        if (lastState != null && lastState.exportTarget != null) {
+            chooseExportTarget(lastState.exportTarget.id);
+        }
+    }
+
+    private void chooseExportTarget(long currentId) {
+        List<DeviceCalendar> options = lastState.writable;
+        String[] names = new String[options.size()];
+        int checked = 0;
+        for (int i = 0; i < names.length; i++) {
+            names[i] = label(options.get(i));
+            if (options.get(i).id == currentId) checked = i;
+        }
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.calendar_export_target_title)
+                .setSingleChoiceItems(names, checked, (dialog, which) -> {
+                    viewModel.enableExport(options.get(which).id);
+                    dialog.dismiss();
+                })
+                .show();
+    }
+
+    /** «Personal · me@gmail.com»; solo el nombre si el calendario se llama como su cuenta. */
+    private String label(DeviceCalendar c) {
+        String name = c.displayName != null && !c.displayName.isEmpty() ? c.displayName : "?";
+        return c.accountName == null || c.accountName.isEmpty() || c.accountName.equals(name)
+                ? name : getString(R.string.calendar_agenda_meta, name, c.accountName);
     }
 
     private void openAppSettings() {

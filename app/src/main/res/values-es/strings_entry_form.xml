@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="form_day">Día</string>
+    <string name="form_time_none">Sin hora</string>
     <string name="form_time_dialog_title">Hora de inicio</string>
     <string name="form_date_dialog_title">Día</string>
 

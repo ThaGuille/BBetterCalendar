@@ -89,7 +89,7 @@ Removed: `ProjectDetailFragment`, `ProjectDetailViewModel`, `CreateProjectDialog
 - **Today's badge is fixed at call time** (`observeActiveProjects` takes today's start); after midnight call again.
 - **Project colour**: `colorIndex` cycles over `bb_project_1..4`; `bb_project_2` is lilac (`lilac_300`, D-P13) so it is never confused with Focus amber. Progress's donut uses the same tokens.
 - **Home must not change**: `HomeFragment` is untouched; project tasks still ride Home's today list and nudges.
-- **Task editing from the Calendar**: `AddEventActivity` has no edit path today; any future one must carry the five v16 fields with `EventBuilder.copyTaskFieldsFrom`.
+- **Task editing from the Calendar**: `AddEventActivity` edits an existing row (`EXTRA_ENTRY_ID`) through the pure `EntryEdits.rewrite`, which keeps everything the form does not show (project, series, the five v16 fields via `EventBuilder.copyTaskFieldsFrom`) and carries `deadlineMillis` by hand.
 
 ## Decisions the user took (rediseno-proyectos)
 d1 "At time" fires the start notification for any task with it · d2 two new channels, the blocking one with a long vibration · d3 block unarmed + existing explanation once without accessibility · d4 early end = normal focus record with the task, whole minutes · d5 editing an occurrence = that occurrence, Repeat edits the series · d6 complete project from the ⋮ menu (also stops repeats) · d7 tapping a Calendar task opens the Calendar screen · d8 seed tags / areas / section in the phone's language · d9 stopwatch on a task without goal = pomodoro with its duration or 25 min. Earlier: D-P01..D-P17 in the spec.

@@ -5,16 +5,17 @@ permalink: /legal/privacy-policy/
 
 # BBetter — Privacy Policy
 
-**Version:** 1 (matches `ConsentRecord.USAGE_ACCESS_DISCLOSURE_VERSION = 1` and
-`ConsentRecord.ACCESSIBILITY_DISCLOSURE_VERSION = 1`)
-**Last updated:** 2026-07-05
+**Version:** 1.1 (adds the phone calendar; the usage-access and accessibility disclosures are unchanged, so
+`ConsentRecord.USAGE_ACCESS_DISCLOSURE_VERSION` and `ConsentRecord.ACCESSIBILITY_DISCLOSURE_VERSION` stay at 1)
+**Last updated:** 2026-12-27
 **Public URL:** <https://thaguille.github.io/BBetterCalendar/legal/privacy-policy/>
 (GitHub Pages, source `main` / `docs`; this file is the source rendered there and linked from
 both in-app disclosures and the Play listing)
 **Scope at this version:** Phase 2 — phone & app-usage measurement (`PACKAGE_USAGE_STATS`); Phase 3 —
 optional daily limits with warn-only notifications, computed from the same on-device usage data; and
 Phase 4a — optional **enforcement** of those limits via an Accessibility service that detects the
-foreground app and covers the apps you chose to limit (no new data type, no network, on-device only).
+foreground app and covers the apps you chose to limit (no new data type, no network, on-device only); and
+the optional **phone calendar** connection (`READ_CALENDAR`), which shows your phone's events inside BBetter.
 
 > This in-repo file is the **source of truth**. The public privacy-policy page linked from the Play
 > listing and from inside the app mirrors this text verbatim. Keep them in sync; bump the version
@@ -22,9 +23,10 @@ foreground app and covers the apps you chose to limit (no new data type, no netw
 
 ## Summary (the whole policy in one line)
 
-BBetter is a personal productivity & digital-wellbeing app. The usage information it reads **stays on
-your device, is never uploaded or shared, and is never used for ads or analytics.** You choose which
-apps to track, and you can turn the whole thing off at any time.
+BBetter is a personal productivity & digital-wellbeing app. The usage information and the calendar
+events it reads **stay on your device, are never uploaded or shared, and are never used for ads or
+analytics.** You choose which apps to track and which calendars to show, and you can turn it all off at
+any time.
 
 ## What we access
 
@@ -44,13 +46,26 @@ With your explicit consent (you grant **Usage access** in system Settings), BBet
   keystrokes, or observe any other app. When a limited app passes its limit, BBetter draws its own
   full-screen cover over it (and, as a fallback, sends you to the home screen).
 
+**Your phone's calendar (optional).** Only if you tap **Connect** in the Calendar screen and grant the
+Android **Calendar** permission, BBetter reads:
+
+- **The list of calendars on your phone** — name, colour, the account each one belongs to, and whether it
+  is read-only — so you can choose which ones to show.
+- **The events of the calendars you chose** — title, start and end, all-day flag, location and
+  description — to show them next to your BBetter entries.
+
+BBetter only **reads** the calendar: it does not create, change or delete events in it. It does not read
+the guest list. The events are read when they are shown and are **not copied** into BBetter's database;
+only your choice of calendars is saved.
+
 We do **not** read the contents of any app, your messages, your keystrokes, your location, your
 contacts, your files, or anything you type. BBetter has no account and no login.
 
 ## Why we access it
 
-Solely to display **your own** usage back to you inside the app (the App-usage list and the
-screen-time total on the Progress screen). There is no other purpose.
+Solely to display **your own** information back to you inside the app: your usage (the App-usage list and
+the screen-time total on the Progress screen) and, if you connect it, your phone's calendar (in the
+Calendar screen). There is no other purpose.
 
 **Daily limits (optional, Phase 3):** if you set a daily limit for a tracked app, BBetter compares
 your on-device usage against that limit and shows a plain notification when you're close to (or past)
@@ -73,7 +88,7 @@ Progress screen without revoking the permission, or revoke the permission entire
 - The data is **never transmitted off the device** — not to us, not to any third party.
 - No third-party analytics or advertising SDKs receive this data. BBetter shows no ads.
 - The only on-device storage is the app's local database (which apps you chose to track, and your
-  acknowledgement that you accepted this disclosure).
+  acknowledgement that you accepted this disclosure) and its settings (which calendars you chose to show).
 
 ## How to revoke
 
@@ -89,6 +104,9 @@ You are always in control:
   and turn it off. The service stops receiving any foreground signal.
 - **Change which apps are tracked:** use **Add apps** on the Progress screen to add or remove apps at
   any time.
+- **Hide a calendar:** open the phone calendars sheet from the Calendar screen and untick it.
+- **Disconnect the phone calendar entirely:** open system **Settings → Apps → BBetter → Permissions →
+  Calendar** and choose "Don't allow". BBetter stops showing its events; your calendar is not touched.
 - **Remove all stored data:** clearing the app's storage (or uninstalling) deletes the local
   database, including your tracked-apps list and consent record.
 
@@ -132,6 +150,8 @@ Draft answers for the **Data safety** section.
   - App activity → **App interactions / other app usage**: *Collected* (processed on device),
     **Not shared**.
   - "Installed apps" inventory: read on-device to power the picker; **not** transmitted or shared.
+  - Calendar → **Calendar events**: read on-device to show them in the Calendar screen, only with the
+    `READ_CALENDAR` permission; **not** transmitted or shared.
 - **Is all of the user data encrypted in transit?** Not applicable — no data is transmitted off the
   device.
 - **Do you provide a way for users to request that their data is deleted?** Yes — clearing app

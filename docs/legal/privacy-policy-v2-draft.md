@@ -59,6 +59,16 @@ With your explicit consent (you grant **Usage access** in system Settings), BBet
 
 Daily limits, warnings and enforcement are computed and stored **only on your device**.
 
+### Your phone's calendar (optional)
+
+Only if you tap **Connect** in the Calendar screen and grant the Android **Calendar** permission, BBetter
+reads the list of calendars on your phone (name, colour, account and whether it is read-only) and the
+events of the calendars you choose (title, start and end, all-day flag, location and description), to show
+them next to your BBetter entries. It only reads: it does not create, change or delete events, and it does
+not read the guest list. The events are not copied into BBetter's database; only your choice of calendars
+is saved. You can untick a calendar at any time, or disconnect them all in system **Settings → Apps →
+BBetter → Permissions → Calendar**.
+
 ### Your focus sessions, calendar, tasks and projects
 
 Timer sessions, streaks, statistics, calendar entries, tasks and projects are stored in the app's
@@ -95,7 +105,7 @@ year itself is never uploaded; only the age band (14–17 or 18+) is stored with
 ### What is never shared, with or without an account
 
 Phone and app usage, screen time, which apps you track, limit or block, failed or abandoned
-sessions, your calendar, tasks and projects, and the exact times of past sessions.
+sessions, your calendar (including your phone's events), tasks and projects, and the exact times of past sessions.
 
 ### Where it is stored
 
@@ -176,12 +186,11 @@ Questions and requests: yonkiporki@gmail.com
   - Personal info → **User IDs** also covers the list of blocked users (`blocks/`), visible only to its owner and deleted with the account.
   - App activity → **Other user-generated content / in-app actions** also covers the inbox items (friend requests, cheers and nudges; fixed messages, no free text), kept 30 days and deleted with the account.
 - **Collected on-device only (never transmitted):** app interactions and other app usage (Usage
-  access), installed apps.
+  access), installed apps, calendar events (only if the user connects the phone calendar).
 - **Encrypted in transit:** Yes.
 - **Deletion:** Yes, in the app and on the web (link above).
 - **Optional:** Friends data is optional; the app works without an account.
-- **Not collected:** location, contacts, messages, photos and videos, files, financial info, health,
-  calendar contents.
+- **Not collected:** location, contacts, messages, photos and videos, files, financial info, health.
 
 # Appendix B — Where each artifact lives (to complete at launch)
 

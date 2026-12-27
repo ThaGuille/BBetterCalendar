@@ -13,6 +13,7 @@
     <!-- Rows -->
     <string name="calendar_item_focus_goal">Focus goal: %1$s</string>
     <string name="calendar_item_duration">Duration: %1$s</string>
+    <string name="calendar_item_due_done">Deadline: %1$s</string>
     <string name="calendar_item_due_overdue">Was due %1$s</string>
     <string name="calendar_item_due_today">Due today</string>
     <string name="calendar_item_due_tomorrow">Due tomorrow</string>

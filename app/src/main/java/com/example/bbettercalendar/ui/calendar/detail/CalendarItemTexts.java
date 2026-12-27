@@ -9,7 +9,7 @@ import java.util.TimeZone;
  */
 public final class CalendarItemTexts {
 
-    public enum DueState { OVERDUE, TODAY, TOMORROW, LATER }
+    public enum DueState { DONE, OVERDUE, TODAY, TOMORROW, LATER }
 
     private CalendarItemTexts() { }
 
@@ -30,8 +30,9 @@ public final class CalendarItemTexts {
         return (int) Math.floorDiv(diff, 24L * 3_600_000L);
     }
 
-    /** Vencida solo cuando su instante ya pasó: el mismo día sigue siendo «hoy». */
-    public static DueState dueState(long deadlineMillis, long nowMillis, TimeZone zone) {
+    /** Vencida solo cuando su instante ya pasó: el mismo día sigue siendo «hoy». Hecha, ya no vence. */
+    public static DueState dueState(boolean done, long deadlineMillis, long nowMillis, TimeZone zone) {
+        if (done) return DueState.DONE;
         if (deadlineMillis < nowMillis) return DueState.OVERDUE;
         int days = daysUntil(deadlineMillis, nowMillis, zone);
         if (days <= 0) return DueState.TODAY;

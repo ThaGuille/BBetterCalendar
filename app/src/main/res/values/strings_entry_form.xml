@@ -2,6 +2,7 @@
 <!-- Event / task form of the Calendar (AddEventActivity): task rows, Focus duration, deadline, edit mode. -->
 <resources>
     <string name="form_day">Day</string>
+    <string name="form_time_none">No time</string>
     <string name="form_time_dialog_title">Start time</string>
     <string name="form_date_dialog_title">Day</string>
 

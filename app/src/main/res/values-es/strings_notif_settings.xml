@@ -32,7 +32,7 @@
     <string name="notif_settings_section_more">Más</string>
     <string name="notif_settings_channel_usage">Límites de apps</string>
     <string name="notif_settings_channel_friends">Amigos</string>
-    <string name="notif_settings_channel_projects">Fechas límite de proyectos</string>
+    <string name="notif_settings_channel_projects">Fechas límite</string>
     <string name="notif_settings_channel_desc">Sonido y estilo en los ajustes del sistema</string>
 
 </resources>

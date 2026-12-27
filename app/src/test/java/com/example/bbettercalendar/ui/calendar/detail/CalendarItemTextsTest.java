@@ -54,21 +54,31 @@ public class CalendarItemTextsTest {
     public void estadoDeLaFechaLimite() {
         long now = at(2026, 12, 3, 10, 0);
         assertEquals(CalendarItemTexts.DueState.TODAY,
-                CalendarItemTexts.dueState(at(2026, 12, 3, 23, 59), now, MADRID));
+                CalendarItemTexts.dueState(false, at(2026, 12, 3, 23, 59), now, MADRID));
         assertEquals(CalendarItemTexts.DueState.TOMORROW,
-                CalendarItemTexts.dueState(at(2026, 12, 4, 23, 59), now, MADRID));
+                CalendarItemTexts.dueState(false, at(2026, 12, 4, 23, 59), now, MADRID));
         assertEquals(CalendarItemTexts.DueState.LATER,
-                CalendarItemTexts.dueState(at(2026, 12, 5, 23, 59), now, MADRID));
+                CalendarItemTexts.dueState(false, at(2026, 12, 5, 23, 59), now, MADRID));
         assertEquals(CalendarItemTexts.DueState.OVERDUE,
-                CalendarItemTexts.dueState(at(2026, 12, 2, 23, 59), now, MADRID));
+                CalendarItemTexts.dueState(false, at(2026, 12, 2, 23, 59), now, MADRID));
     }
 
     @Test
     public void elMismoDiaSoloVenceCuandoPasaSuInstante() {
         long deadline = at(2026, 12, 3, 23, 59);
         assertEquals(CalendarItemTexts.DueState.TODAY,
-                CalendarItemTexts.dueState(deadline, deadline - 1L, MADRID));
+                CalendarItemTexts.dueState(false, deadline, deadline - 1L, MADRID));
         assertEquals(CalendarItemTexts.DueState.OVERDUE,
-                CalendarItemTexts.dueState(deadline, deadline + 1L, MADRID));
+                CalendarItemTexts.dueState(false, deadline, deadline + 1L, MADRID));
+    }
+
+    @Test
+    public void unaTareaHecha_noEstaVencida() {
+        TimeZone zone = TimeZone.getTimeZone("Europe/Madrid");
+        long now = 1_800_000_000_000L;
+        assertEquals(CalendarItemTexts.DueState.DONE,
+                CalendarItemTexts.dueState(true, now - 3 * 86_400_000L, now, zone));
+        assertEquals(CalendarItemTexts.DueState.DONE,
+                CalendarItemTexts.dueState(true, now + 3 * 86_400_000L, now, zone));
     }
 }

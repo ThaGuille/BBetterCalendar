@@ -49,6 +49,17 @@ public final class EntryFormRules {
         return start.getTimeInMillis();
     }
 
+    /** Las 00:00 (local) del día de {@code anyMillisOfDay}: una tarea con día y sin hora. */
+    public static long startOfDay(long anyMillisOfDay, TimeZone zone) {
+        Calendar c = Calendar.getInstance(zone);
+        c.setTimeInMillis(anyMillisOfDay);
+        c.set(Calendar.HOUR_OF_DAY, 0);
+        c.set(Calendar.MINUTE, 0);
+        c.set(Calendar.SECOND, 0);
+        c.set(Calendar.MILLISECOND, 0);
+        return c.getTimeInMillis();
+    }
+
     /** Las 23:59 del día (local) al que pertenece {@code anyMillisOfDay}: así se guarda una fecha límite. */
     public static long deadlineOfDay(long anyMillisOfDay, TimeZone zone) {
         Calendar c = Calendar.getInstance(zone);

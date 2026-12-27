@@ -199,7 +199,7 @@ public class CalendarItemSheet extends BottomSheetDialogFragment {
             }
             if (entry.getDeadlineMillis() > 0L) {
                 addRow(R.drawable.ic_flag_24, R.color.calendar_item_deadline,
-                        dueText(ctx, entry.getDeadlineMillis()));
+                        dueText(ctx, entry.isDone(), entry.getDeadlineMillis()));
             }
         }
         if (detail.series != null) {
@@ -275,11 +275,13 @@ public class CalendarItemSheet extends BottomSheetDialogFragment {
         return DateUtils.formatDateRange(ctx, start, end, DATE_FLAGS | DateUtils.FORMAT_SHOW_TIME);
     }
 
-    private String dueText(Context ctx, long deadlineMillis) {
+    private String dueText(Context ctx, boolean done, long deadlineMillis) {
         long now = System.currentTimeMillis();
         TimeZone zone = TimeZone.getDefault();
         String day = DateUtils.formatDateTime(ctx, deadlineMillis, DATE_FLAGS);
-        switch (CalendarItemTexts.dueState(deadlineMillis, now, zone)) {
+        switch (CalendarItemTexts.dueState(done, deadlineMillis, now, zone)) {
+            case DONE:
+                return getString(R.string.calendar_item_due_done, day);
             case OVERDUE:
                 return getString(R.string.calendar_item_due_overdue, day);
             case TODAY:

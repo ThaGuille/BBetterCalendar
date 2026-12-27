@@ -31,6 +31,11 @@ public interface CalendarEntryDAO {
     @Query("SELECT * FROM CalendarEntry")
     List<CalendarEntry> getAllEvents();
 
+    // Re-armado de avisos tras un reinicio (BootReceiver): solo lo que aún puede sonar. Sin las
+    // plantillas (no reciben alarmas) ni el historial, que crece sin límite.
+    @Query("SELECT * FROM CalendarEntry WHERE isTemplate = 0 AND startMillis > :nowMillis")
+    List<CalendarEntry> getUpcomingEntries(long nowMillis);
+
     @Query("SELECT * FROM CalendarEntry")
     LiveData<List<CalendarEntry>> observeAllEvents();
 

@@ -111,7 +111,9 @@ public class LinkReconciler {
             return fromInstance(event, allDayNear);
         }
         // Se ha cambiado la hora de toda la serie: la repeticion de ese mismo dia.
-        return sameDay == null ? null : fromInstance(event, sameDay);
+        // Si esa ya tiene sus propios extras son dos al dia, y la de esta fila se ha borrado.
+        if (sameDay == null || dao.findPhoneExtras(eventId, sameDay.beginMillis) != null) return null;
+        return fromInstance(event, sameDay);
     }
 
     private static boolean sameDay(long a, long b) {

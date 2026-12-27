@@ -197,6 +197,19 @@ public class LinkReconcilerTest {
     }
 
     @Test
+    public void aDeletedOccurrenceDoesNotTakeTheOtherOneOfThatDay() throws Exception {
+        linked(false, "s").setProjectId(3);
+        long other = BEGIN + HOUR;
+        when(source.eventById(40L)).thenReturn(row(40L, "s", "Dentista", BEGIN - 700 * HOUR, true));
+        when(source.instancesOf(40L, BEGIN)).thenReturn(Collections.singletonList(instance(other, false)));
+        when(dao.findPhoneExtras(40L, other)).thenReturn(mock(CalendarEntry.class));
+        reconciler.reconcile();
+        verify(dao).unlinkFromPhone(7, 40L);
+        verify(dao, never()).updateFromPhone(anyInt(), anyLong(), anyLong(), anyLong(), anyLong(), any(),
+                any(), any(), any(), any(), anyLong());
+    }
+
+    @Test
     public void anotherEventWithTheSameLocalIdIsNotTakenForIt() throws Exception {
         linked(true, "s");
         when(source.eventById(40L)).thenReturn(row(40L, "other", "Ajeno", BEGIN, false));

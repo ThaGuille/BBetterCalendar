@@ -258,3 +258,8 @@ export»). Migración real: **v19 -> v20 (`MIGRATION_19_20`)**; donde arriba dic
 - Con una cuenta de Google real: un evento creado en BBetter aparece en Google Calendar web, sin aviso duplicado.
 - Quitar y volver a añadir la cuenta conserva los extras (`externalSyncId`).
 - Mover o borrar en Google Calendar una sola repetición de un evento con extras.
+
+### Conocido y sin arreglar (leve)
+- Móvil recién restaurado de una copia: si se edita un evento guardado en el móvil **antes** de abrir el Calendario
+  (`AddEventActivity.writeEdit`), la fila pierde su `externalSyncId` y no se reencuentra; el evento del móvil queda como
+  una segunda copia. No se pierde nada de BBetter. Arreglo posible: reencontrar por `syncId` antes de escribir.

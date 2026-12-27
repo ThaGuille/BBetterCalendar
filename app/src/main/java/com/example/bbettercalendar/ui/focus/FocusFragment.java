@@ -439,7 +439,7 @@ public class FocusFragment extends Fragment
      * html 01b: el arco es lo que QUEDA (se vacía en sentido horario desde arriba). u6: el anillo grande y
      * el del botón salen del mismo {@link RingStateMapper} que Home, así que muestran la misma fracción.
      * Al empezar (reposo → en marcha, o al abrir la pantalla sobre una sesión recién arrancada) el arco
-     * se dibuja de 0 a su valor; mientras corre, el brillo respira despacio (solo aquí).
+     * se dibuja de 0 a su valor; mientras corre, la luz del centro se mueve como una llama (FocusFlame; solo aquí).
      */
     private void renderRings(@NonNull FocusUiState state) {
         RingStateMapper.Ring r = RingStateMapper.map(state);

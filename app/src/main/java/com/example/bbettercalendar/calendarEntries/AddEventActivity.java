@@ -21,6 +21,8 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
+import androidx.fragment.app.DialogFragment;
+import androidx.fragment.app.Fragment;
 
 import com.example.bbettercalendar.R;
 import com.example.bbettercalendar.database.IoExecutor;
@@ -158,6 +160,8 @@ public class AddEventActivity extends AppCompatActivity implements OnToolBarList
     // Edición: la duración que enseñaba el formulario al abrir, y si la tarea no tenía día.
     private int loadedDurationMinutes;
     private boolean undated;
+    // El día lo puso «Repetir», no el usuario: si quita la repetición, la tarea vuelve a no tener día.
+    private boolean datedByRepeat;
     // Lo escrito antes de que el sistema recreara la pantalla; se aplica cuando el formulario está listo.
     @Nullable private Bundle pendingForm;
 
@@ -195,6 +199,7 @@ public class AddEventActivity extends AppCompatActivity implements OnToolBarList
 
         projectId = intent.getIntExtra(EXTRA_PROJECT_ID, 0);
 
+        adoptRestoredPopups();
         notificationsPopup.setOnNotificationsPopupListener(this);
         repetitionPopup.setOnPopupListener(this);
         descriptionPopup.setOnPopupListener(this);
@@ -210,6 +215,23 @@ public class AddEventActivity extends AppCompatActivity implements OnToolBarList
             titleView.setText(prefillTitle);
         }
         restoreForm();
+    }
+
+    // Tras una recreación el sistema vuelve a crear el diálogo que estuviera abierto, sin sus listeners:
+    // las hojas propias se reutilizan (conservan lo elegido) y los selectores de Material, que no
+    // devolverían su elección a nadie, se cierran.
+    private void adoptRestoredPopups() {
+        for (Fragment f : getSupportFragmentManager().getFragments()) {
+            if (f instanceof NotificationsPopup) {
+                notificationsPopup = (NotificationsPopup) f;
+            } else if (f instanceof RepetitionPopup) {
+                repetitionPopup = (RepetitionPopup) f;
+            } else if (f instanceof DescriptionPopup) {
+                descriptionPopup = (DescriptionPopup) f;
+            } else if (f instanceof MaterialTimePicker || f instanceof MaterialDatePicker) {
+                ((DialogFragment) f).dismissAllowingStateLoss();
+            }
+        }
     }
 
     // Lo que el usuario ha escrito y aún no está en la BD. Sin la fila cargada no hay nada suyo que
@@ -228,6 +250,7 @@ public class AddEventActivity extends AppCompatActivity implements OnToolBarList
         form.putLong("start", formStart.getTimeInMillis());
         form.putLong("end", formEnd.getTimeInMillis());
         form.putBoolean("undated", undated);
+        form.putBoolean("datedByRepeat", datedByRepeat);
         form.putInt("duration", durationMinutes);
         form.putLong("deadline", deadlineMillis);
         form.putBooleanArray("notifications", eventBuilder.getEventNotifications().clone());
@@ -242,13 +265,14 @@ public class AddEventActivity extends AppCompatActivity implements OnToolBarList
         formStart.setTimeInMillis(form.getLong("start"));
         formEnd.setTimeInMillis(form.getLong("end"));
         undated = form.getBoolean("undated");
+        datedByRepeat = form.getBoolean("datedByRepeat");
         durationMinutes = form.getInt("duration");
         deadlineMillis = form.getLong("deadline");
         String description = form.getString("description");
         eventBuilder.setEventDescription(description);
         descriptionPopup.setInitialText(description);
         if (description != null) descriptionView.setText(description);
-        OnSetNotifications(form.getBooleanArray("notifications"));
+        showNotifications(form.getBooleanArray("notifications"));
         Object repetition = form.getSerializable("repetition");
         if (repetition != null && !repetitionLocked) {
             OnClosePopup(PopupHelper.REPETITION_POPUP, repetition);
@@ -421,9 +445,24 @@ public class AddEventActivity extends AppCompatActivity implements OnToolBarList
             now.add(Calendar.DAY_OF_MONTH, daysFromToday);
             formStart.set(now.get(Calendar.YEAR), now.get(Calendar.MONTH), now.get(Calendar.DAY_OF_MONTH));
         }
-        undated = false;
+        onDayChosen();
         formEnd.setTimeInMillis(formStart.getTimeInMillis() + duration);
         renderForm();
+    }
+
+    private void onDayChosen() {
+        undated = false;
+        datedByRepeat = false;
+        ensureReminderTime();
+    }
+
+    // Una tarea con día y sin hora se guarda a las 00:00: un aviso «10 min antes» saltaría la noche
+    // anterior (o nunca, si es hoy). Con avisos pasa a las 17:00, como en Proyectos (TaskDraft), y el
+    // formulario lo enseña para que se pueda cambiar.
+    private void ensureReminderTime() {
+        if (undated || !isTimeless(formStart)) return;
+        formStart.setTimeInMillis(EntryFormRules.startWithReminder(formStart.getTimeInMillis(),
+                eventBuilder.getEventNotifications(), TimeZone.getDefault()));
     }
 
     /** Pinta fechas, horas, duración y fecha límite, el error de fin anterior al inicio y "Guardar". */
@@ -497,7 +536,7 @@ public class AddEventActivity extends AppCompatActivity implements OnToolBarList
         if (idx < 0 || idx >= createdNotificationLayouts.length || optionsCard == null) return;
         boolean[] defaults = new boolean[createdNotificationLayouts.length];
         defaults[idx] = true;
-        OnSetNotifications(defaults);
+        showNotifications(defaults);
     }
 
     // ---- Edición ----
@@ -540,7 +579,7 @@ public class AddEventActivity extends AppCompatActivity implements OnToolBarList
         eventBuilder.setEventDescription(entry.getDescription());
         if (entry.getDescription() != null) descriptionView.setText(entry.getDescription());
         descriptionPopup.setInitialText(entry.getDescription());
-        OnSetNotifications(NotificationsPopup.copyToSeven(entry.getNotifications()));
+        showNotifications(NotificationsPopup.copyToSeven(entry.getNotifications()));
 
         if (repetitionTextView != null) {
             boolean inSeries = entry.isTemplate() || (template != null && template.isTemplate()
@@ -721,7 +760,14 @@ public class AddEventActivity extends AppCompatActivity implements OnToolBarList
                     eventBuilder.setEventRepetitionInterval(repetitionSpec.interval);
                     eventBuilder.setEventRepetitionDays(repetitionSpec.daysMask);
                     // Una serie necesita un día del que partir: el formulario pasa a enseñar hoy.
-                    if (repetitionSpec.repeats()) undated = false;
+                    if (repetitionSpec.repeats() && undated) {
+                        undated = false;
+                        datedByRepeat = true;
+                        ensureReminderTime();
+                    } else if (!repetitionSpec.repeats() && datedByRepeat) {
+                        undated = true;
+                        datedByRepeat = false;
+                    }
                     if (repetitionTextView != null) {
                         repetitionTextView.setText(repetitionSpec.describe(this));
                     }
@@ -757,7 +803,9 @@ public class AddEventActivity extends AppCompatActivity implements OnToolBarList
             target.set(Calendar.HOUR_OF_DAY, picker.getHour());
             target.set(Calendar.MINUTE, picker.getMinute());
             if (type == START) {
+                // La hora la ha elegido el usuario, aunque sea la medianoche: no se le cambia.
                 undated = false;
+                datedByRepeat = false;
                 formEnd.setTimeInMillis(formStart.getTimeInMillis() + duration);
             }
             renderForm();
@@ -796,7 +844,7 @@ public class AddEventActivity extends AppCompatActivity implements OnToolBarList
             day.setTimeInMillis(PickerLabels.pickerSelectionToDay(selection, zone));
             target.set(day.get(Calendar.YEAR), day.get(Calendar.MONTH), day.get(Calendar.DAY_OF_MONTH));
             if (type == START) {
-                undated = false;
+                onDayChosen();
                 // El fin acompaña al inicio conservando la duración.
                 formEnd.setTimeInMillis(formStart.getTimeInMillis() + duration);
             }
@@ -824,6 +872,12 @@ public class AddEventActivity extends AppCompatActivity implements OnToolBarList
     //Retorno del popup NotificationsPopup, guarda las notificaciones y coloca sus nuevas vistas
     @Override
     public void OnSetNotifications(boolean[] notificationsArray) {
+        showNotifications(notificationsArray);
+        ensureReminderTime();
+        renderForm();
+    }
+
+    private void showNotifications(boolean[] notificationsArray) {
         int countNotifications=0;
         // El formulario solo maneja sus 7 offsets (una tarea de proyecto puede traer un slot más).
         int count = Math.min(notificationsArray.length, createdNotificationLayouts.length);
@@ -922,7 +976,7 @@ public class AddEventActivity extends AppCompatActivity implements OnToolBarList
             for(int i=0;i<createdNotificationLayouts.length;i++){
                 createdNotificationLayouts[i]=false;
             }
-            OnSetNotifications(eventBuilder.getEventNotifications());
+            showNotifications(eventBuilder.getEventNotifications());
         }
     }
 

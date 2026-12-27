@@ -1,5 +1,7 @@
 package com.example.bbettercalendar.calendarEntries;
 
+import com.example.bbettercalendar.projects.domain.TaskDraft;
+
 import java.util.Calendar;
 import java.util.TimeZone;
 
@@ -57,6 +59,21 @@ public final class EntryFormRules {
         c.set(Calendar.MINUTE, 0);
         c.set(Calendar.SECOND, 0);
         c.set(Calendar.MILLISECOND, 0);
+        return c.getTimeInMillis();
+    }
+
+    /**
+     * El inicio de una tarea con día y sin hora: si lleva algún aviso, las 17:00 de ese día (la regla
+     * de {@link TaskDraft}); si no, tal cual. Medianoche no es una hora desde la que avisar.
+     */
+    public static long startWithReminder(long startMillis, boolean[] notifications, TimeZone zone) {
+        boolean any = false;
+        for (int i = 0; notifications != null && i < notifications.length; i++) any |= notifications[i];
+        if (!any) return startMillis;
+        Calendar c = Calendar.getInstance(zone);
+        c.setTimeInMillis(startOfDay(startMillis, zone));
+        c.set(Calendar.HOUR_OF_DAY, TaskDraft.DEFAULT_REMINDER_TIME_MINUTES / 60);
+        c.set(Calendar.MINUTE, TaskDraft.DEFAULT_REMINDER_TIME_MINUTES % 60);
         return c.getTimeInMillis();
     }
 

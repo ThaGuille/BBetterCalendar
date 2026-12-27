@@ -44,9 +44,9 @@ user's accepted friends, which is in-app functionality, not sharing with a third
 Declare these as **collected, not shared**. Mark the Friends data types **optional**.
 
 **Not collected (answer No):** approximate or precise location, contacts, messages, photos and videos,
-audio, files, financial info, health and fitness, calendar contents, web browsing, installed apps off the
-device, app usage or screen time off the device (they stay on the device; `privacy-policy-v2-draft.md`
-"What is never shared"). No advertising ID, no ads, no data sold.
+audio, files, financial info, health and fitness, web browsing; and, off the device, calendar contents (the
+phone's events are read on the device only and never sent), installed apps, app usage or screen time (they stay
+on the device; `privacy-policy-v2-draft.md` "What is never shared"). No advertising ID, no ads, no data sold.
 
 **Age band:** `ageBand` (`14-17` or `18+`) is stored with the account (`users/{uid}`) but the year of birth
 never leaves the device (`04 §1`). Declare it under the same account-management purpose if Console asks

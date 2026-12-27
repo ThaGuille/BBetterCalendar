@@ -34,6 +34,11 @@ public class RepetitionPopup extends BottomSheetDialogFragment implements View.O
     private static final int MIN_INTERVAL = 1;
     private static final int MAX_INTERVAL = 30;
 
+    private static final String STATE_SELECTED = "selected";
+    private static final String STATE_INTERVAL = "interval";
+    private static final String STATE_DAYS = "days";
+    private static final String STATE_HIDDEN = "hidden";
+
     private OnPopupListener listener;
 
     // Estado inicial (seedeable por el caller antes de show()).
@@ -73,6 +78,12 @@ public class RepetitionPopup extends BottomSheetDialogFragment implements View.O
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
         View view = inflater.inflate(R.layout.popup_repetition, container, false);
+        if (savedInstanceState != null) {
+            selected = savedInstanceState.getInt(STATE_SELECTED, selected);
+            interval = savedInstanceState.getInt(STATE_INTERVAL, interval);
+            daysMask = savedInstanceState.getInt(STATE_DAYS, daysMask);
+            hiddenInCalendar = savedInstanceState.getBoolean(STATE_HIDDEN, hiddenInCalendar);
+        }
 
         baseToggles[0] = view.findViewById(R.id.repetition_popup_toggle_none);
         baseToggles[1] = view.findViewById(R.id.repetition_popup_toggle_daily);
@@ -131,6 +142,15 @@ public class RepetitionPopup extends BottomSheetDialogFragment implements View.O
         renderInterval();
         renderWeekdays();
         return view;
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putInt(STATE_SELECTED, selected);
+        outState.putInt(STATE_INTERVAL, interval);
+        outState.putInt(STATE_DAYS, daysMask);
+        outState.putBoolean(STATE_HIDDEN, hiddenInCalendar);
     }
 
     private void selectBase(int idx) {

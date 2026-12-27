@@ -92,6 +92,17 @@ public class EntryFormRulesTest {
     // ---- avisos ----
 
     @Test
+    public void tareaSinHoraConAviso_pasaALas17DeSuDia() {
+        boolean[] diezMinutos = {false, true, false, false, false, false, false};
+        assertEquals(at(2026, 12, 4, 17, 0),
+                EntryFormRules.startWithReminder(at(2026, 12, 4, 0, 0), diezMinutos, MADRID));
+        assertEquals(at(2026, 12, 4, 0, 0),
+                EntryFormRules.startWithReminder(at(2026, 12, 4, 0, 0), new boolean[7], MADRID));
+        assertEquals(at(2026, 12, 4, 0, 0),
+                EntryFormRules.startWithReminder(at(2026, 12, 4, 0, 0), null, MADRID));
+    }
+
+    @Test
     public void alEditar_seConservaElAvisoALaHoraQueElFormularioNoEnsena() {
         boolean[] form = {false, true, false, false, false, false, false};
         boolean[] existing = {true, false, false, false, false, false, false, true};

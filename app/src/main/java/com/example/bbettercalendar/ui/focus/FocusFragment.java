@@ -444,8 +444,8 @@ public class FocusFragment extends Fragment
     private void renderRings(@NonNull FocusUiState state) {
         RingStateMapper.Ring r = RingStateMapper.map(state);
         ring.setProgress(r.progress);
-        ring.setMode(r.rest ? FocusRingView.Mode.REST
-                : r.state == RingState.PAUSED ? FocusRingView.Mode.PAUSED : FocusRingView.Mode.FOCUS);
+        ring.setMode(r.rest ? FocusRingView.Mode.REST : FocusRingView.Mode.FOCUS);
+        ring.setPaused(r.state == RingState.PAUSED);
         playButton.setRest(r.rest);
         playButton.setProgress(r.progress);
         boolean firstRender = lastRingState == null;

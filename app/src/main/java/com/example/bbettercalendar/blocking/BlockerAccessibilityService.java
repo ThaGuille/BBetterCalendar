@@ -1,18 +1,24 @@
 package com.example.bbettercalendar.blocking;
 
 import android.accessibilityservice.AccessibilityService;
+import android.app.KeyguardManager;
+import android.content.BroadcastReceiver;
 import android.content.ComponentName;
+import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.graphics.PixelFormat;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.PowerManager;
 import android.view.View;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.inputmethod.InputMethodInfo;
 import android.view.inputmethod.InputMethodManager;
 
+import androidx.core.content.ContextCompat;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.Observer;
 
@@ -75,6 +81,10 @@ public class BlockerAccessibilityService extends AccessibilityService {
     // ventana, así que se vuelve a decidir para esa app.
     private String foregroundPackage;
     private FocusAllowlist.Subscription focusBlockSubscription;
+
+    // Pantalla apagada: se retira la portada (quedaría encima del bloqueo). Al desbloquear, o al
+    // encender sin bloqueo, se vuelve a decidir para la app que sigue delante (modo enfoque y pausas).
+    private BroadcastReceiver screenReceiver;
 
     // Se pone a true al arrancar teardown() (onDestroy/onUnbind, hilo principal). Una decisión que
     // ya estaba en curso en el executor cuando arrancó el teardown termina y hace mainHandler.post()
@@ -149,12 +159,50 @@ public class BlockerAccessibilityService extends AccessibilityService {
         FocusBlockState.setActive(this, false);
         if (focusBlockSubscription != null) focusBlockSubscription.cancel();
         focusBlockSubscription = FocusBlockState.observeActivation(this, this::recheckForeground);
+        registerScreenReceiver();
 
         // observeForever desde el hilo principal (onServiceConnected lo es); se retira en teardown().
         // Las reglas salen del repositorio nuevo (única puerta a limit_rule / usage_limit).
         limitRuleList = limitRules.observeAll();
         limitRuleObserver = rules -> engine.setRules(rules);
         limitRuleList.observeForever(limitRuleObserver);
+    }
+
+    // EXPORTED a propósito: USER_PRESENT lo envía SystemUI, que no corre con el UID del sistema, y con
+    // NOT_EXPORTED puede no llegar. Las tres acciones son broadcasts protegidos: ninguna otra app
+    // puede enviarlos.
+    private void registerScreenReceiver() {
+        unregisterScreenReceiver(); // reconexión: nunca dos registrados
+        screenReceiver = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context context, Intent intent) {
+                if (destroyed) return;
+                if (Intent.ACTION_SCREEN_OFF.equals(intent.getAction())) {
+                    removeCover();
+                } else if (mayShowCover()) {
+                    recheckForeground();
+                }
+            }
+        };
+        IntentFilter filter = new IntentFilter();
+        filter.addAction(Intent.ACTION_SCREEN_OFF);
+        filter.addAction(Intent.ACTION_SCREEN_ON);
+        filter.addAction(Intent.ACTION_USER_PRESENT);
+        ContextCompat.registerReceiver(this, screenReceiver, filter, ContextCompat.RECEIVER_EXPORTED);
+    }
+
+    private void unregisterScreenReceiver() {
+        if (screenReceiver != null) {
+            unregisterReceiver(screenReceiver);
+            screenReceiver = null;
+        }
+    }
+
+    private boolean mayShowCover() {
+        KeyguardManager keyguard = (KeyguardManager) getSystemService(KEYGUARD_SERVICE);
+        PowerManager power = (PowerManager) getSystemService(POWER_SERVICE);
+        return CoverGate.mayShowCover(keyguard != null && keyguard.isKeyguardLocked(),
+                power == null || power.isInteractive());
     }
 
     // Recalcula los dos conjuntos exentos con la lista de apps siempre permitidas: el del modo
@@ -308,6 +356,8 @@ public class BlockerAccessibilityService extends AccessibilityService {
     // --- portada de bloqueo ---
 
     private void showCover(String packageName, BlockDecisionEngine.Decision decision) {
+        // Todas las vías de poner portada pasan por aquí.
+        if (!mayShowCover()) return;
         if (coverView != null) {
             if (packageName.equals(coveredPackage)) return; // ya cubierta
             removeCover();
@@ -401,6 +451,7 @@ public class BlockerAccessibilityService extends AccessibilityService {
             focusBlockSubscription.cancel();
             focusBlockSubscription = null;
         }
+        unregisterScreenReceiver();
         removeCover();
         // executor es el @IoExecutor compartido de la app (Hilt @Singleton) -- no se cierra aquí,
         // lo sigue usando el resto de la app tras desconectarse este servicio.

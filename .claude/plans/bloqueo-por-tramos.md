@@ -1,8 +1,8 @@
 # Bloqueo por tramos (especificación y tablero)
 
-Status: proposed
+Status: in progress (motor en main; pantalla construida y probada en el emulador; faltan la prueba en el móvil y la notificación con widgets)
 Created: 2026-12-01
-Last updated: 2026-12-01
+Last updated: 2026-12-28
 
 Especificación completa y tablero de la función «Bloqueo por tramos»: limitar una app, o todo el móvil, a X minutos cada N horas. Está escrita para quien no estuvo en la conversación de diseño: todo lo necesario para construirla está aquí o en los ficheros que se enlazan.
 

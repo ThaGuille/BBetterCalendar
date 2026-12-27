@@ -29,7 +29,7 @@ The repo is worked on from **two machines**: check the OS you are on (the sessio
 | **Emulator lease** | `.claude\scripts\emulator-lease.ps1`; one command on a free emulator: `python .claude\scripts\with-emulator.py [--install] -- "<cmd>"` (`--install` = installDebug once per commit) | `python3 .claude/scripts/emulator-lease.py`; `python3 .claude/scripts/with-emulator.py [--install] -- "<cmd>"` |
 | **Hooks** | `.ps1` | `.sh` / `.py` twin |
 
-Hooks pick their implementation through [`.claude/hooks/run-hook.js`](.claude/hooks/run-hook.js) (`.ps1` on Windows, `.sh`/`.py` elsewhere). When you change a hook or an adb script, change its twin too.
+Hooks pick their implementation through [`.claude/hooks/run-hook.js`](.claude/hooks/run-hook.js) (`<name>.js` in-process on every OS when there is one; otherwise `.ps1` on Windows, `.sh`/`.py` elsewhere). When you change a hook or an adb script, change its twin too.
 
 Full PowerShell / `gradlew.bat` / `adb` reference (Windows): [`.claude/docs/windows_commands.md`](.claude/docs/windows_commands.md).
 
@@ -185,11 +185,11 @@ with e.g. "use the code-reviewer subagent".
 
 | Event | Script | Behavior |
 |---|---|---|
-| PostToolUse (Edit/Write/MultiEdit) | `check-legacy-palette.ps1` / `.py` | **Warn-only**, non-blocking: flags design-token violations added to a `.java`/`.kt`/`.xml` edit (legacy palette, hex in layout/drawable, white/black, literal sp, `@font/`, `fraunces`, `setTheme(`; same categories as `.claude/scripts/token_audit.py`) (rule #2). |
+| PostToolUse (Edit/Write/MultiEdit) | `check-legacy-palette.js` (one file for every OS, run inside `run-hook.js`) | **Warn-only**, non-blocking: flags design-token violations added to a `.java`/`.kt`/`.xml` edit (legacy palette, hex in layout/drawable, white/black, literal sp, `@font/`, `fraunces`, `setTheme(`; same categories as `.claude/scripts/token_audit.py`) (rule #2). |
 | SessionStart | `session-context.ps1` / `.sh` | Injects key rule reminders into the session. |
 | Stop | `verify-ui-reminder.ps1` / `.sh` | **Blocking-once**: when the uncommitted runtime diff is *big* (not a small fix) and an emulator is attached, blocks the stop with an instruction to verify via the `ui-tester` subagent (rule #7). Silent on small/clean/no-device; re-arms after commit. |
 
-> Hook commands in `settings.local.json` (committed) are `node "$CLAUDE_PROJECT_DIR/.claude/hooks/run-hook.js" <name>`: one command for both OSes; the dispatcher runs the `.ps1` on Windows and the `.sh`/`.py` twin elsewhere.
+> Hook commands in `settings.local.json` (committed) are `node "$CLAUDE_PROJECT_DIR/.claude/hooks/run-hook.js" <name>`: one command for both OSes; the dispatcher runs `<name>.js` when there is one, otherwise the `.ps1` on Windows and the `.sh`/`.py` twin elsewhere.
 
 ## Key directories
 

@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // run-hook.js <name> — one hook command for every OS (settings.local.json):
 //   node "$CLAUDE_PROJECT_DIR/.claude/hooks/run-hook.js" <name>
-// Windows runs <name>.ps1 through Windows PowerShell, exactly as before; Linux/macOS run <name>.sh
+// <name>.js, when there is one, runs here on every OS (no second process: for hooks that fire on every edit).
+// Otherwise Windows runs <name>.ps1 through Windows PowerShell, exactly as before; Linux/macOS run <name>.sh
 // (bash) or, when there is none, <name>.py (python3). stdin, stdout, stderr and the exit code pass
 // straight through, so each script keeps the Claude Code hook contract it already implements.
 // A missing script or interpreter exits 0: a hook must never trap the session.
@@ -12,6 +13,12 @@ const path = require('path');
 const name = process.argv[2];
 if (!name || !/^[\w-]+$/.test(name)) process.exit(0);
 const base = path.join(__dirname, name);
+
+if (fs.existsSync(`${base}.js`)) {
+  let code = 0;
+  try { code = require(`${base}.js`).run(); } catch { /* a hook must never trap the session */ }
+  process.exit(code);
+}
 
 let cmd;
 let args;

@@ -74,7 +74,7 @@ twin on Linux/macOS. Change both twins together.
 | Event | Script | What it does |
 |---|---|---|
 | **SessionStart** | `session-context.ps1` / `.sh` | Injects the 4 key rule reminders at the top of every session |
-| **PostToolUse** (Edit/Write/MultiEdit) | `check-legacy-palette.ps1` / `.py` | **Warn-only**: if an edit adds a design-token violation to a `.java`/`.kt`/`.xml` (legacy palette `azul`/`verde`/`white`…, hex in layout/drawable, `@android:color/white|black`, `Color.WHITE`, literal `sp`, `@font/`, `fraunces`, `setTheme(`), prints a notice. The edit is kept (rule #2). Same categories as the ratchet script `.claude/scripts/token_audit.py`. |
+| **PostToolUse** (Edit/Write/MultiEdit) | `check-legacy-palette.js` | **Warn-only**: if an edit adds a design-token violation to a `.java`/`.kt`/`.xml` (legacy palette `azul`/`verde`/`white`…, hex in layout/drawable, `@android:color/white|black`, `Color.WHITE`, literal `sp`, `@font/`, `fraunces`, `setTheme(`), prints a notice. The edit is kept (rule #2). Same categories as the ratchet script `.claude/scripts/token_audit.py`. |
 
 There is deliberately **no gradle-on-stop hook** — too slow to run every turn. That role is the
 manual `/check` skill instead.
@@ -218,7 +218,7 @@ The marketplace currently lives inside BBetter. To use it on another machine, co
 |---|---|
 | [`.claude/skills/`](../skills/) | `save-plan`, `check`, `bb-build` |
 | [`.claude/agents/`](../agents/) | explorer, planner, code-reviewer, test-writer |
-| [`.claude/hooks/`](../hooks/) | `run-hook.js` (per-OS dispatcher) + `session-context`, `check-legacy-palette`, `verify-ui-reminder` (`.ps1` for Windows, `.sh`/`.py` for Linux/macOS) |
+| [`.claude/hooks/`](../hooks/) | `run-hook.js` (per-OS dispatcher) + `check-legacy-palette.js` (every OS, in-process) + `session-context`, `verify-ui-reminder` (`.ps1` for Windows, `.sh` for Linux/macOS) |
 | [`.claude/settings.local.json`](../settings.local.json) | hook wiring + permission allow-list (committed; the hook commands work on both OSes) |
 | [`.claude/plans/`](../plans/) | saved plans (incl. the harness roadmap) |
 | [`.claude/docs/`](.) | knowledge base (this file included); [`systems/`](systems/) holds the per-runtime-subsystem living docs — `capabilities/` is retired in favor of these |

@@ -79,7 +79,7 @@ public class MainActivity extends AppCompatActivity {
     /**
      * u12: destinos de primer nivel = los únicos con barra inferior. Calendar Week cuenta porque es
      * la pestaña Calendar en modo semana (se alterna con Month desde la propia pantalla). Cualquier
-     * otro destino (Focus, Cycle complete, All progress, Screen time, App detail, Project detail…)
+     * otro destino (Focus, Cycle complete, All progress, App detail, Project detail…)
      * es secundario: sin barra inferior, con barra superior y vuelta atrás.
      */
     private static final Set<Integer> TOP_LEVEL_DESTINATIONS = Collections.unmodifiableSet(
@@ -88,16 +88,17 @@ public class MainActivity extends AppCompatActivity {
                     R.id.navigation_progress,
                     R.id.navigation_calendar_month,
                     R.id.navigation_calendar_week,
-                    R.id.navigation_projects)));
+                    R.id.navigation_projects,
+                    R.id.navigation_blocking)));
 
     /**
      * Solo debug (u12; u25 puede reutilizarlo): abre un destino secundario al arrancar, para probar
      * la navegación por adb antes de que existan sus entradas reales. SplashActivity lo reenvía.
-     * Valores: focus | cycle_complete | all_progress | screen_time | app_detail. Ver
+     * Valores: focus | cycle_complete | all_progress | app_detail. Ver
      * {@link #handleDebugNav(Intent)}.
      */
     public static final String EXTRA_DEBUG_NAV = "bb_debug_nav";
-    /** Solo debug: pestaña desde la que se abre {@link #EXTRA_DEBUG_NAV} (home|progress|calendar|projects). */
+    /** Solo debug: pestaña desde la que se abre {@link #EXTRA_DEBUG_NAV} (home|progress|calendar|projects|blocking). */
     public static final String EXTRA_DEBUG_NAV_FROM = "bb_debug_from";
     /** Solo debug: packageName para {@code app_detail} (por defecto, el de esta app). */
     public static final String EXTRA_DEBUG_NAV_PACKAGE = "bb_debug_pkg";
@@ -385,7 +386,6 @@ public class MainActivity extends AppCompatActivity {
                 debugFriendsPush(intent);
                 return;
             case "all_progress": destination = R.id.navigation_all_progress; break;
-            case "screen_time": destination = R.id.navigation_screen_time; break;
             case "app_detail":
                 destination = R.id.navigation_app_detail;
                 args = new Bundle();
@@ -434,6 +434,7 @@ public class MainActivity extends AppCompatActivity {
             case "progress": return R.id.navigation_progress;
             case "calendar": return R.id.navigation_calendar_month;
             case "projects": return R.id.navigation_projects;
+            case "blocking": return R.id.navigation_blocking;
             default: return 0;
         }
     }

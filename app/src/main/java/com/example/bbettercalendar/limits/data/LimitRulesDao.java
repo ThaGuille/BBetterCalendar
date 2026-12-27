@@ -53,6 +53,10 @@ public interface LimitRulesDao {
             + "ORDER BY releaseAtMillis DESC LIMIT 1")
     LimitPauseEntity getActivePause(String target, long nowMillis);
 
+    /** Todas las pausas en curso; la que vuelve mas tarde de cada ambito va la ultima. */
+    @Query("SELECT * FROM limit_pause WHERE releaseAtMillis > :now ORDER BY releaseAtMillis ASC")
+    List<LimitPauseEntity> getActivePauses(long now);
+
     @Query("DELETE FROM limit_pause WHERE releaseAtMillis < :beforeMillis")
     void deletePausesReleasedBefore(long beforeMillis);
 

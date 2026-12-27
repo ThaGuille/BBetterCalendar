@@ -48,16 +48,16 @@ your device**, with or without an account. BBetter shows no ads and sells no dat
 
 With your explicit consent (you grant **Usage access** in system Settings), BBetter reads:
 
-- **Per-app foreground time** via Android's `UsageStatsManager`, to show the time you spend in the
-  apps you chose to track and a total screen time.
-- **The list of installed apps**, via `PackageManager`, so you can pick which apps to track.
-- **The foreground app's package name, only if you enable enforcement**, through an **Accessibility
+- **Per-app foreground time** via Android's `UsageStatsManager`, to show the time you spend in each
+  app and on the phone, and to count it against the limits you set.
+- **The list of installed apps**, via `PackageManager`, so you can pick which apps to limit.
+- **The foreground app's package name, only if you turn on the service that pauses apps**, through an **Accessibility
   service** that reads only the package name of the app that comes to the foreground, to decide
-  whether to cover an app that has passed its daily limit. It does not retrieve window content
+  whether to cover it because one of your limits (for that app or for the whole phone) was reached. It does not retrieve window content
   (`canRetrieveWindowContent="false"`), read text on screen, capture keystrokes or observe any other
   app.
 
-Daily limits, warnings and enforcement are computed and stored **only on your device**.
+Limits, warnings and pauses are computed and stored **only on your device**.
 
 ### Your phone's calendar (optional)
 

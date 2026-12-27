@@ -8,8 +8,6 @@ import android.util.Log;
 import com.example.bbettercalendar.database.IoExecutor;
 import com.example.bbettercalendar.debug.limits.DebugLimits;
 import com.example.bbettercalendar.limits.data.LimitRulesRepository;
-import com.example.bbettercalendar.stats.AppRule;
-import com.example.bbettercalendar.stats.AppRuleDAO;
 
 import java.time.ZoneId;
 import java.util.concurrent.ExecutorService;
@@ -38,7 +36,6 @@ public class DebugLimitsReceiver extends BroadcastReceiver {
     public static final String ACTION_RULE = "io.github.thaguille.bbettercalendar.debug.LIMITS_RULE";
 
     @Inject LimitRulesRepository rules;
-    @Inject AppRuleDAO appRuleDao;
     @Inject @IoExecutor ExecutorService io;
 
     /** Acepta el prefijo del applicationId y el antiguo del namespace: lo que cuenta es el final. */
@@ -58,11 +55,10 @@ public class DebugLimitsReceiver extends BroadcastReceiver {
         final PendingResult pending = goAsync();
         io.execute(() -> {
             try {
-                DebugLimits.AppBridge bridge = this::markTrackedAndEnforced;
                 if (isAction(action, ACTION_SCENARIO)) {
-                    Log.i(TAG, DebugLimits.loadScenario(name, rules, bridge, ZoneId.systemDefault()));
+                    Log.i(TAG, DebugLimits.loadScenario(name, rules, ZoneId.systemDefault()));
                 } else if (isAction(action, ACTION_RULE)) {
-                    Log.i(TAG, DebugLimits.ruleCommand(target, minutes, period, remove, rules, bridge));
+                    Log.i(TAG, DebugLimits.ruleCommand(target, minutes, period, remove, rules));
                 }
             } catch (RuntimeException e) {
                 Log.e(TAG, "debug limits failed", e);
@@ -70,11 +66,5 @@ public class DebugLimitsReceiver extends BroadcastReceiver {
                 pending.finish();
             }
         });
-    }
-
-    private void markTrackedAndEnforced(String pkg) {
-        if (appRuleDao.getByPackage(pkg) == null) appRuleDao.upsert(new AppRule(pkg, true));
-        appRuleDao.setTracked(pkg, true);
-        appRuleDao.setEnforceAtLimit(pkg, true);
     }
 }

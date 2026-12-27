@@ -72,6 +72,13 @@ final class InMemoryLimitDao implements LimitRulesDao {
         return best;
     }
 
+    @Override public List<LimitPauseEntity> getActivePauses(long nowMillis) {
+        List<LimitPauseEntity> out = new ArrayList<>();
+        for (LimitPauseEntity p : pauses) if (p.releaseAtMillis > nowMillis) out.add(p);
+        out.sort((a, b) -> Long.compare(a.releaseAtMillis, b.releaseAtMillis));
+        return out;
+    }
+
     @Override public void deletePausesReleasedBefore(long beforeMillis) {
         pauses.removeIf(p -> p.releaseAtMillis < beforeMillis);
     }

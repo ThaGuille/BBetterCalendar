@@ -49,6 +49,14 @@ public final class RuleSpec {
         return new RuleSpec(target, enabled, limits, days, start, end, warnBeforeMinutes);
     }
 
+    public RuleSpec withLimits(List<LimitSpec> value) {
+        return new RuleSpec(target, enabled, value, daysMask, startMinute, endMinute, warnBeforeMinutes);
+    }
+
+    public RuleSpec withWarnBefore(int minutes) {
+        return new RuleSpec(target, enabled, limits, daysMask, startMinute, endMinute, minutes);
+    }
+
     public String target() {
         return target;
     }
@@ -83,5 +91,21 @@ public final class RuleSpec {
 
     public boolean coversDay(DayOfWeek day) {
         return (daysMask & (1 << (day.getValue() - 1))) != 0;
+    }
+
+    /** Igualdad por valor; el orden de los limites no cuenta. */
+    @Override
+    public boolean equals(Object o) {
+        if (!(o instanceof RuleSpec)) return false;
+        RuleSpec r = (RuleSpec) o;
+        return target.equals(r.target) && enabled == r.enabled && daysMask == r.daysMask
+                && startMinute == r.startMinute && endMinute == r.endMinute
+                && warnBeforeMinutes == r.warnBeforeMinutes && limits.size() == r.limits.size()
+                && limits.containsAll(r.limits);
+    }
+
+    @Override
+    public int hashCode() {
+        return target.hashCode() * 31 + limits.size();
     }
 }

@@ -1,95 +1,182 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Portada de bloqueo de pantalla completa (Phase 4a). Opaca y clickable a propósito: intercepta
-     todos los toques sobre la app cubierta. Tokens bb_* únicamente (regla #2).
-     u23: la infla el contexto del servicio de accesibilidad, que no hereda el tema de la app:
-     por eso todos los colores son explícitos (@color/bb_*), el tinte es android:tint (no app:tint,
-     que solo lo entiende la factory de AppCompat) y el servicio infla con un ContextThemeWrapper
-     sobre Theme.BBetter como red de seguridad para los ?attr de los vectores. -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Portada de pausa a pantalla completa (refs 08-portada-app y 09-portada-movil). Opaca y clickable a
+     propósito: intercepta todos los toques sobre la app cubierta. La rellena blocking/BlockCover.
+     u23: la infla el contexto del servicio de accesibilidad, que no hereda el tema de la app: todos los
+     colores son explícitos (@color/bb_*), el tinte del candado lo pone BlockCover (app:tint solo lo
+     entiende la factory de AppCompat), los botones llevan su clase completa y se infla con un ContextThemeWrapper
+     sobre Theme.BBetter. -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/block_cover_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/bb_surface"
     android:clickable="true"
+    android:fillViewport="true"
     android:focusable="true"
-    android:gravity="center"
-    android:orientation="vertical"
-    android:padding="@dimen/spacing_lg">
+    android:scrollbars="none">
 
-    <!-- u14: icono de la app dentro del anillo de uso frente a límite (ProgressRingView sin
-         texto; en el modo bloqueo total el anillo se oculta y queda solo el icono). -->
-    <FrameLayout
-        android:layout_width="@dimen/block_cover_ring_size"
-        android:layout_height="@dimen/block_cover_ring_size">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:paddingStart="@dimen/spacing_lg"
+        android:paddingTop="@dimen/blocking_cover_padding"
+        android:paddingEnd="@dimen/spacing_lg"
+        android:paddingBottom="@dimen/blocking_cover_padding">
 
-        <com.example.bbettercalendar.ui.common.widget.ProgressRingView
-            android:id="@+id/block_cover_ring"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:contentDescription="@null"
-            app:ringColor="@color/bb_danger"
-            app:ringShowText="false" />
+        <LinearLayout
+            android:id="@+id/block_cover_app"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:id="@+id/block_cover_app_icon"
+                android:layout_width="@dimen/blocking_icon"
+                android:layout_height="@dimen/blocking_icon"
+                android:importantForAccessibility="no" />
+
+            <TextView
+                android:id="@+id/block_cover_app_label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textAppearance="@style/TextAppearance.BBetter.BodyStrong"
+                tools:text="Instagram" />
+        </LinearLayout>
 
         <ImageView
-            android:id="@+id/block_cover_app_icon"
-            android:layout_width="@dimen/block_cover_icon_size"
-            android:layout_height="@dimen/block_cover_icon_size"
-            android:layout_gravity="center"
-            android:contentDescription="@null" />
-    </FrameLayout>
+            android:id="@+id/block_cover_lock"
+            android:layout_width="@dimen/blocking_cover_lock_box"
+            android:layout_height="@dimen/blocking_cover_lock_box"
+            android:background="@drawable/bg_blocking_lock_ring"
+            android:importantForAccessibility="no"
+            android:padding="@dimen/blocking_cover_lock_padding"
+            android:src="@drawable/ic_lock_24" />
 
-    <TextView
-        android:id="@+id/block_cover_app_label"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/spacing_md"
-        android:textAppearance="@style/TextAppearance.BBetter.Headline"
-        tools:text="Instagram" />
+        <TextView
+            android:id="@+id/block_cover_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_md"
+            android:accessibilityHeading="true"
+            android:gravity="center"
+            android:textAppearance="@style/TextAppearance.BBetter.Headline"
+            tools:targetApi="p"
+            tools:text="Tiempo agotado" />
 
-    <TextView
-        android:id="@+id/block_cover_title"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/spacing_sm"
-        android:text="@string/block_cover_title"
-        android:textAppearance="@style/TextAppearance.BBetter.Title"
-        android:textColor="@color/bb_danger" />
+        <TextView
+            android:id="@+id/block_cover_subtitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_sm"
+            android:gravity="center"
+            android:textAppearance="@style/TextAppearance.BBetter.Body"
+            android:textColor="@color/bb_on_surface_muted"
+            tools:text="Has usado tus 20 min de esta hora" />
 
-    <TextView
-        android:id="@+id/block_cover_subtitle"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/spacing_sm"
-        android:gravity="center"
-        android:textAppearance="@style/TextAppearance.BBetter.Body"
-        android:textColor="@color/bb_on_surface_muted"
-        tools:text="2h 15m used today" />
+        <TextView
+            android:id="@+id/block_cover_note"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:gravity="center"
+            android:textAppearance="@style/TextAppearance.BBetter.Title"
+            android:textColor="@color/bb_primary_bright"
+            tools:text="Vuelve a las 17:00" />
 
-    <TextView
-        android:id="@+id/block_cover_note"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/spacing_md"
-        android:gravity="center"
-        android:textAppearance="@style/TextAppearance.BBetter.BodyStrong"
-        android:textColor="@color/bb_primary_bright"
-        tools:text="Available again tomorrow" />
+        <LinearLayout
+            android:id="@+id/block_cover_figures"
+            style="@style/BBetter.Blocking.CoverCard"
+            android:baselineAligned="false"
+            android:orientation="horizontal">
 
-    <TextView
-        android:id="@+id/block_cover_close"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/spacing_xl"
-        android:background="@drawable/bg_save_pill"
-        android:clickable="true"
-        android:focusable="true"
-        android:paddingStart="@dimen/spacing_xl"
-        android:paddingTop="@dimen/spacing_md"
-        android:paddingEnd="@dimen/spacing_xl"
-        android:paddingBottom="@dimen/spacing_md"
-        android:text="@string/block_cover_close"
-        android:textAppearance="@style/TextAppearance.BBetter.Title"
-        android:textColor="@color/bb_on_primary" />
+            <LinearLayout
+                android:id="@+id/block_cover_period"
+                style="@style/BBetter.Blocking.CoverFigure">
 
-</LinearLayout>
+                <TextView
+                    android:id="@+id/block_cover_period_label"
+                    style="@style/BBetter.Blocking.CoverFigureLabel"
+                    tools:text="Esta hora" />
+
+                <TextView
+                    android:id="@+id/block_cover_period_value"
+                    style="@style/BBetter.Blocking.CoverFigureValue"
+                    tools:text="20 / 20 min" />
+            </LinearLayout>
+
+            <View
+                android:id="@+id/block_cover_period_divider"
+                style="@style/BBetter.Blocking.CoverDivider" />
+
+            <LinearLayout style="@style/BBetter.Blocking.CoverFigure">
+
+                <TextView
+                    style="@style/BBetter.Blocking.CoverFigureLabel"
+                    android:text="@string/blocking_cover_today" />
+
+                <TextView
+                    android:id="@+id/block_cover_today_value"
+                    style="@style/BBetter.Blocking.CoverFigureValue"
+                    tools:text="49 / 60 min" />
+            </LinearLayout>
+
+            <View style="@style/BBetter.Blocking.CoverDivider" />
+
+            <LinearLayout style="@style/BBetter.Blocking.CoverFigure">
+
+                <TextView
+                    style="@style/BBetter.Blocking.CoverFigureLabel"
+                    android:text="@string/blocking_cover_pauses" />
+
+                <TextView
+                    android:id="@+id/block_cover_pauses_value"
+                    style="@style/BBetter.Blocking.CoverFigureValue"
+                    tools:text="2" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/block_cover_allowed"
+            style="@style/BBetter.Blocking.CoverCard"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/BBetter.Blocking.CoverFigureLabel"
+                android:text="@string/blocking_cover_still_open" />
+
+            <LinearLayout
+                android:id="@+id/block_cover_allowed_apps"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_xs"
+                android:orientation="horizontal" />
+        </LinearLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/block_cover_focus"
+            style="@style/Widget.BBetter.Button.Reward"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_sm"
+            android:text="@string/blocking_cover_start_focus"
+            app:icon="@drawable/ic_timer_24"
+            app:iconGravity="textStart" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/block_cover_close"
+            style="@style/Widget.BBetter.Button.Secondary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_xs"
+            android:text="@string/block_cover_close" />
+    </LinearLayout>
+</ScrollView>

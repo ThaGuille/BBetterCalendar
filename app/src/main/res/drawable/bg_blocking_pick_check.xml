@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Marca de app elegida en la hoja de regla. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <solid android:color="@color/bb_primary_bright" />
+    <stroke android:width="2dp" android:color="@color/bb_surface_card" />
+</shape>

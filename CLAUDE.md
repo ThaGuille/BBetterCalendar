@@ -121,8 +121,8 @@ Per-runtime-subsystem living docs (intent, async/manifest wiring, invariants, co
 | System | Doc | Open for |
 |---|---|---|
 | Data model | [`data-model.md`](.claude/docs/systems/data-model.md) | Room entities/DAOs, DB version + migrations, AppRule contract table |
-| App usage limits | [`app-limits.md`](.claude/docs/systems/app-limits.md) | Usage measurement, warn alarms, accessibility-service blocking |
-| Progress screen | [`progress-screen.md`](.claude/docs/systems/progress-screen.md) | Charts + usage-band UI (pipeline lives in `app-limits.md`) |
+| App usage limits | [`app-limits.md`](.claude/docs/systems/app-limits.md) | Bloqueo tab, usage measurement, warn alarms, accessibility-service blocking |
+| Progress screen | [`progress-screen.md`](.claude/docs/systems/progress-screen.md) | Summary, charts, All progress |
 | Pomodoro timer | [`pomodoro-timer.md`](.claude/docs/systems/pomodoro-timer.md) | Timer state machine, session persistence, background-fail grace |
 | Calendar | [`calendar.md`](.claude/docs/systems/calendar.md) | Month/week views, `CalendarEntry`, event reminders |
 | Notifications | [`notifications.md`](.claude/docs/systems/notifications.md) | Channels, `BBetterNotifier`, permission gate |
@@ -195,10 +195,10 @@ with e.g. "use the code-reviewer subagent".
 
 | Path | Purpose |
 |---|---|
-| `app/src/main/java/.../ui/` | MVVM screens: `home/`, `focus/`, `calendar/`, `progress/`, `screentime/`, `projects/` (subpackages `quickadd/`, `editor/`, `form/`, `tags/`, `picker/`, `agenda/`, `list/`); `common/` = reusable widgets (`widget/`), the chart kit (`chart/`: `ChartStyler` + hand-drawn chart views) and motion (`motion/`: `Motion`, `ScreenTransitions`) |
+| `app/src/main/java/.../ui/` | MVVM screens: `home/`, `focus/`, `calendar/`, `progress/`, `blocking/` (the Bloqueo tab), `screentime/` (app detail), `projects/` (subpackages `quickadd/`, `editor/`, `form/`, `tags/`, `picker/`, `agenda/`, `list/`); `common/` = reusable widgets (`widget/`), the chart kit (`chart/`: `ChartStyler` + hand-drawn chart views) and motion (`motion/`: `Motion`, `ScreenTransitions`) |
 | `app/src/main/java/.../calendarEntries/` | `CalendarEntry` entity + `EventBuilder`, `AddEventActivity` |
 | `app/src/main/java/.../configuration/` | `Configuration` entity, `ConfigurationManager`, `SplashActivity`, Hilt modules |
-| `app/src/main/java/.../database/` | `AppDatabase` (v18, real migrations up to `MIGRATION_17_18` (additive `calendarEntry.deadlineMillis`; before it `MIGRATION_16_17`, `DBMigration.migration16To17()`, which backfills `limit_rule` / `usage_limit` from `app_rule` and seeds the `@phone` rule, and `MIGRATION_15_16`, `DBMigration.migration15To16(Context)`) + destructive fallback; schema exported to `app/schemas/`), `DBConverter`, `DBMigration` (Application class) |
+| `app/src/main/java/.../database/` | `AppDatabase` (v19, real migrations up to `MIGRATION_18_19` (data only: drops the limit rules of untracked apps; before it `MIGRATION_17_18`, additive `calendarEntry.deadlineMillis`, `MIGRATION_16_17`, `DBMigration.migration16To17()`, which backfills `limit_rule` / `usage_limit` from `app_rule` and seeds the `@phone` rule, and `MIGRATION_15_16`, `DBMigration.migration15To16(Context)`) + destructive fallback; schema exported to `app/schemas/`), `DBConverter`, `DBMigration` (Application class) |
 | `app/src/main/java/.../stats/` | `Stats`, `DailyStat`, `FocusEvent`, `AppRule`, `ConsentRecord` entities + DAOs |
 | `app/src/main/java/.../devicecalendar/` | Phone calendar (read-only): `DeviceCalendarSource` (CalendarContract + ContentObserver), `DeviceCalendarRepository` (@Singleton, third source of `CalendarViewModel`), `DeviceCalendarPrefs` (SharedPreferences), `DeviceEvent`, `DeviceCalendar`, `DeviceEventTimes`; sheet UI in `ui/calendar/device/` (see `systems/calendar.md`) |
 | `app/src/main/java/.../usage/` | Usage measurement (`UsageStatsRepository`) + `limits/` (alarm-based warn pipeline) |
@@ -211,7 +211,7 @@ with e.g. "use the code-reviewer subagent".
 | `app/src/main/java/.../helpers/` | `FormatHelper`, `ScreenHelper`, `ToolbarHelper`, toolbar listener interfaces |
 | `app/src/main/java/.../popups/` | `PopupHelper` base + 6 concrete dialog fragments |
 | `app/src/main/java/.../feedback/` | `HapticFeedback`, `SoundFeedback` |
-| `app/src/main/res/navigation/` | Bottom-nav graph (Home, Progress, Calendar, Projects) + secondary destinations |
+| `app/src/main/res/navigation/` | Bottom-nav graph (Home, Progress, Calendar, Projects, Blocking) + secondary destinations |
 | `app/src/main/res/values/` | `colors.xml` (palette), `themes.xml`, `styles_typography.xml`, `style.xml`, `dimens.xml`, `strings.xml` |
 | `.claude/docs/` | Knowledge base (see index above) |
 | `.claude/docs/systems/` | Per-runtime-subsystem living docs (see System docs table above) |

@@ -94,14 +94,6 @@
         <attr name="rowIndicatorColor" format="color" />
     </declare-styleable>
 
-    <declare-styleable name="AppUsageRowView">
-        <attr name="appName" format="string" />
-        <attr name="appIcon" format="reference" />
-        <attr name="appUsage" format="string" />
-        <attr name="appLocked" format="boolean" />
-        <attr name="appSuggested" format="boolean" />
-    </declare-styleable>
-
     <declare-styleable name="PeriodNavigatorView">
         <attr name="periodTitle" format="string" />
         <attr name="periodSubtitle" format="string" />
@@ -141,6 +133,8 @@
         <attr name="stepperValue" format="integer" />
         <attr name="stepperUnit" format="string" />
         <attr name="stepperCaption" format="string" />
+        <!-- bloqueo-f2: small = 28dp circles with a 48dp touch target and no track (rows of a card). -->
+        <attr name="stepperSmall" format="boolean" />
     </declare-styleable>
 
     <!-- mejora-visual u3 -->

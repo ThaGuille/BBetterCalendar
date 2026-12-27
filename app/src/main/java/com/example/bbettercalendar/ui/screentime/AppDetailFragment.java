@@ -1,7 +1,5 @@
 package com.example.bbettercalendar.ui.screentime;
 
-import android.app.AlertDialog;
-import android.content.ActivityNotFoundException;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
@@ -9,23 +7,22 @@ import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
-import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
-import androidx.core.view.ViewCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.navigation.NavBackStackEntry;
+import androidx.navigation.NavController;
 import androidx.navigation.fragment.NavHostFragment;
 
 import com.example.bbettercalendar.R;
-import com.example.bbettercalendar.feedback.HapticFeedback;
-import com.example.bbettercalendar.blocking.AccessibilityAccess;
-import com.example.bbettercalendar.blocking.AccessibilityDisclosureDialog;
+import com.example.bbettercalendar.limits.LimitSpec;
+import com.example.bbettercalendar.ui.blocking.BlockingFragment;
+import com.example.bbettercalendar.ui.blocking.BlockingTexts;
 import com.example.bbettercalendar.ui.common.InsetsHelper;
 import com.example.bbettercalendar.ui.common.chart.ChartFormat;
 import com.example.bbettercalendar.ui.common.chart.ChartFormatter;
@@ -33,10 +30,7 @@ import com.example.bbettercalendar.ui.common.chart.CompareBarsView;
 import com.example.bbettercalendar.ui.common.motion.ScreenTransitions;
 import com.example.bbettercalendar.ui.common.widget.SegmentedControlView;
 import com.example.bbettercalendar.ui.common.widget.StatTileView;
-import com.example.bbettercalendar.ui.common.widget.StepperView;
 import com.example.bbettercalendar.ui.common.widget.WidgetTone;
-import com.google.android.material.chip.ChipGroup;
-import com.google.android.material.switchmaterial.SwitchMaterial;
 
 import java.time.LocalDate;
 import java.util.concurrent.TimeUnit;
@@ -45,23 +39,15 @@ import dagger.hilt.android.AndroidEntryPoint;
 
 /**
  * Per-app detail ({@code navigation_app_detail}): header (icon, name, category), Week / Month,
- * "today" + daily average (with the change), {@link CompareBarsView} of 7 / 30 days with the limit
- * line (mejora-visual u9), "Daily limit"
- * stepper + presets (writes the 24 h limit of the app's rule), "Warn me before"
- * ({@code warnBeforeMinutes}), "Block when limit is reached" ({@code enforceAtLimit}) and "Stop
- * tracking" ({@code tracked = false}). No bottom nav (MainActivity hides it).
+ * "today" + daily average (with the change), {@link CompareBarsView} of 7 / 30 days with the daily limit
+ * line (mejora-visual u9) and the app's limits, read only: the card goes to the Blocking tab, the only
+ * place where they are edited. No bottom nav (MainActivity hides it).
  */
 @AndroidEntryPoint
-public class AppDetailFragment extends Fragment
-        implements AccessibilityDisclosureDialog.OnConsentGrantedListener,
-        InsetsHelper.OwnsBottomInset {
+public class AppDetailFragment extends Fragment implements InsetsHelper.OwnsBottomInset {
 
     /** Nav argument (mobile_navigation.xml): package of the app whose detail is shown. */
     public static final String ARG_PACKAGE_NAME = "packageName";
-
-    private static final String DISCLOSURE_TAG = "accessibility_disclosure";
-    private static final int[] WARN_OPTIONS = {5, 10, 15, 30};
-    private static final int FIRST_LIMIT_MINUTES = 30;   // "+" desde "sin limite"
 
     private AppDetailViewModel viewModel;
     private String packageName;
@@ -71,21 +57,10 @@ public class AppDetailFragment extends Fragment
     private StatTileView tileAvg;
     private TextView chartTitle;
     private CompareBarsView chart;
-    private TextView limitBadge;
-    private TextView limitSubtitle;
-    private StepperView stepper;
-    private ChipGroup presets;
-    private View warnRow;
-    private TextView warnValue;
-    private SwitchMaterial blockSwitch;
-    private View a11yStatus;
-    private View a11yDot;
-    private TextView a11yText;
+    private TextView limitsValue;
+    private TextView limitsAction;
     private SegmentedControlView period;
-
-    private boolean binding;
-    private int currentLimit;
-    private int currentWarn = 5;
+    private BlockingTexts limitTexts;
 
     public AppDetailFragment() {
         super(R.layout.fragment_app_detail);
@@ -116,51 +91,14 @@ public class AppDetailFragment extends Fragment
         tileAvg = view.findViewById(R.id.appDetailTileAvg);
         chartTitle = view.findViewById(R.id.appDetailChartTitle);
         chart = view.findViewById(R.id.appDetailChart);
-        limitBadge = view.findViewById(R.id.appDetailLimitBadge);
-        limitSubtitle = view.findViewById(R.id.appDetailLimitSubtitle);
-        stepper = view.findViewById(R.id.appDetailStepper);
-        presets = view.findViewById(R.id.appDetailPresets);
-        warnRow = view.findViewById(R.id.appDetailWarnRow);
-        warnValue = view.findViewById(R.id.appDetailWarnValue);
-        blockSwitch = view.findViewById(R.id.appDetailBlockSwitch);
-        a11yStatus = view.findViewById(R.id.appDetailA11yStatus);
-        a11yDot = view.findViewById(R.id.appDetailA11yDot);
-        a11yText = view.findViewById(R.id.appDetailA11yText);
+        limitsValue = view.findViewById(R.id.appDetailLimitsValue);
+        limitsAction = view.findViewById(R.id.appDetailLimitsAction);
+        limitTexts = new BlockingTexts(requireContext());
         period = view.findViewById(R.id.appDetailPeriod);
-        TextView stop = view.findViewById(R.id.appDetailStopTracking);
+        view.findViewById(R.id.appDetailLimits).setOnClickListener(v -> editLimits());
 
-        limitSubtitle.setText(getString(R.string.app_detail_limit_subtitle, appLabel));
-        stop.setText(getString(R.string.app_detail_stop_tracking, appLabel));
-
-        stepper.setValueFormatter(value -> value == 0
-                ? getString(R.string.app_detail_value_none) : String.valueOf(value));
-        stepper.setOnValueChangeListener((v, value) -> {
-            // "+" desde "sin limite" salta a un primer limite razonable en vez de a 5 min.
-            if (currentLimit == 0 && value > 0 && value < FIRST_LIMIT_MINUTES) {
-                value = FIRST_LIMIT_MINUTES;
-                stepper.setValue(value);
-            }
-            viewModel.changeDailyLimit(value);
-        });
-        presets.setOnCheckedStateChangeListener((group, ids) -> {
-            if (binding || ids.isEmpty()) return;
-            viewModel.changeDailyLimit(presetMinutes(ids.get(0)));
-        });
         period.setOnSegmentSelectedListener((v, index) -> viewModel.setMonth(index == 1));
         period.setSelectedIndex(viewModel.isMonth() ? 1 : 0);
-        warnRow.setOnClickListener(v -> showWarnDialog());
-        blockSwitch.setOnCheckedChangeListener((b, checked) -> {
-            if (!binding) {
-                HapticFeedback.lightTap(b);
-                onBlockToggled(checked);
-            }
-        });
-        a11yStatus.setOnClickListener(v -> {
-            if (!AccessibilityAccess.isEnabled(requireContext())) openAccessibilitySettings();
-        });
-        stop.setOnClickListener(v -> viewModel.stopTracking(() -> {
-            if (isAdded()) navigateBack();
-        }));
 
         viewModel.getState().observe(getViewLifecycleOwner(), this::render);
         viewModel.setPackage(packageName);
@@ -169,11 +107,8 @@ public class AppDetailFragment extends Fragment
     @Override
     public void onResume() {
         super.onResume();
-        // Al volver de Ajustes (accesibilidad / uso) no hay callback: re-leer todo.
-        if (viewModel != null) {
-            viewModel.refresh();
-            renderAccessibility(blockSwitch != null && blockSwitch.isChecked());
-        }
+        // Al volver de Ajustes (acceso de uso) no hay callback: re-leer todo.
+        if (viewModel != null) viewModel.refresh();
     }
 
     private void navigateBack() {
@@ -234,15 +169,10 @@ public class AppDetailFragment extends Fragment
 
     private void render(@Nullable AppDetailState s) {
         if (s == null || getView() == null) return;
-        binding = true;
-        currentLimit = s.limitMinutes;
-        currentWarn = s.warnBeforeMinutes;
-        renderSubtitle(s.hasLimit());
+        renderSubtitle(s.isLimited());
         renderTiles(s);
         renderChart(s);
-        renderLimit(s);
-        renderProtection(s);
-        binding = false;
+        renderLimits(s);
     }
 
     private void renderTiles(AppDetailState s) {
@@ -254,14 +184,15 @@ public class AppDetailFragment extends Fragment
             return;
         }
         setMinutesValue(tileToday, s.todayMillis);
-        if (s.hasLimit()) {
-            long remaining = s.limitMinutes * 60_000L - s.todayMillis;
+        int dailyLimit = s.dailyLimitMinutes();
+        if (dailyLimit > 0) {
+            long remaining = dailyLimit * 60_000L - s.todayMillis;
             boolean over = remaining < 0;
             tileToday.setSub(getString(over ? R.string.app_detail_today_over
                     : R.string.app_detail_today_under, formatDuration(Math.abs(remaining))));
             tileToday.setSubTone(over ? WidgetTone.DANGER : WidgetTone.MUTED);
         } else {
-            tileToday.setSub(getString(R.string.app_detail_today_no_limit));
+            tileToday.setSub(s.isLimited() ? null : getString(R.string.app_detail_today_no_limit));
             tileToday.setSubTone(WidgetTone.MUTED);
         }
 
@@ -297,10 +228,11 @@ public class AppDetailFragment extends Fragment
         for (int i = 0; i < days; i++) {
             minutes[i] = s.dayMillis[i] / 60_000f;
         }
-        String limitLabel = s.hasLimit() ? getString(R.string.app_detail_limit_line,
-                ChartFormat.hoursMinutes(s.limitMinutes)) : null;
+        int dailyLimit = s.dailyLimitMinutes();
+        String limitLabel = dailyLimit > 0 ? getString(R.string.app_detail_limit_line,
+                ChartFormat.hoursMinutes(dailyLimit)) : null;
         chart.setData(new CompareBarsView.Data(minutes, null, dayLabels(s), days - 1,
-                s.hasLimit() ? s.limitMinutes : 0f, ChartFormatter.MINUTES,
+                dailyLimit, ChartFormatter.MINUTES,
                 getString(R.string.app_detail_chart_series), null, limitLabel));
     }
 
@@ -319,64 +251,33 @@ public class AppDetailFragment extends Fragment
         return labels;
     }
 
-    private void renderLimit(AppDetailState s) {
-        limitBadge.setText(s.hasLimit() ? R.string.app_detail_limit_active
-                : R.string.app_detail_limit_off);
-        limitBadge.setTextColor(ContextCompat.getColor(requireContext(),
-                s.hasLimit() ? R.color.bb_primary_bright : R.color.bb_on_surface_muted));
-        stepper.setValue(s.limitMinutes);
-        stepper.setUnit(s.hasLimit() ? getString(R.string.app_detail_stepper_unit) : null);
-        stepper.setCaption(getString(s.hasLimit() ? R.string.app_detail_stepper_caption
-                : R.string.app_detail_stepper_caption_none));
-        int checked;
-        switch (s.limitMinutes) {
-            case 30:
-                checked = R.id.appDetailPreset30;
-                break;
-            case 45:
-                checked = R.id.appDetailPreset45;
-                break;
-            case 60:
-                checked = R.id.appDetailPreset60;
-                break;
-            case 0:
-                checked = R.id.appDetailPresetNone;
-                break;
-            default:
-                checked = View.NO_ID;
+    // Los limites se ven aqui y se cambian en la pestaña Bloqueo, que es el unico editor.
+    private void renderLimits(AppDetailState s) {
+        boolean has = s.rule != null && !s.rule.limits().isEmpty();
+        StringBuilder text = new StringBuilder();
+        if (has) {
+            for (LimitSpec l : s.rule.limits()) {
+                if (text.length() > 0) text.append(" · ");
+                text.append(limitTexts.rule(l));
+            }
         }
-        if (checked == View.NO_ID) {
-            presets.clearCheck();
+        limitsValue.setText(has ? text : getString(R.string.app_detail_status_no_limit));
+        limitsAction.setText(has ? R.string.app_detail_limits_edit : R.string.app_detail_limits_add);
+    }
+
+    // Vuelve a la pestaña Bloqueo con el editor de esta app abierto (o le pone el limite por defecto).
+    private void editLimits() {
+        NavController nav = NavHostFragment.findNavController(this);
+        NavBackStackEntry previous = nav.getPreviousBackStackEntry();
+        if (previous != null && previous.getDestination().getId() == R.id.navigation_blocking) {
+            nav.navigateUp();
         } else {
-            presets.check(checked);
+            nav.navigate(R.id.navigation_blocking);
         }
-    }
-
-    private static int presetMinutes(int chipId) {
-        if (chipId == R.id.appDetailPreset30) return 30;
-        if (chipId == R.id.appDetailPreset45) return 45;
-        if (chipId == R.id.appDetailPreset60) return 60;
-        return 0;
-    }
-
-    private void renderProtection(AppDetailState s) {
-        warnValue.setText(getString(R.string.app_detail_warn_value, s.warnBeforeMinutes));
-        // Sin limite no hay nada ante lo que avisar ni que hacer cumplir.
-        warnRow.setEnabled(s.hasLimit());
-        warnRow.setAlpha(s.hasLimit() ? 1f : 0.5f);
-        blockSwitch.setChecked(s.enforceAtLimit);
-        renderAccessibility(s.enforceAtLimit);
-    }
-
-    private void renderAccessibility(boolean enforce) {
-        if (a11yText == null) return;
-        boolean on = AccessibilityAccess.isEnabled(requireContext());
-        a11yText.setText(on ? R.string.app_detail_a11y_enabled : R.string.app_detail_a11y_disabled);
-        int color = ContextCompat.getColor(requireContext(),
-                on ? R.color.bb_primary_bright : R.color.bb_accent_reward);
-        a11yText.setTextColor(color);
-        ViewCompat.setBackgroundTintList(a11yDot, ColorStateList.valueOf(color));
-        a11yStatus.setClickable(!on);
+        NavBackStackEntry blocking = nav.getCurrentBackStackEntry();
+        if (blocking != null) {
+            blocking.getSavedStateHandle().set(BlockingFragment.RESULT_OPEN_TARGET, packageName);
+        }
     }
 
     // ---------------------------------------------------------------- formatting
@@ -386,69 +287,5 @@ public class AppDetailFragment extends Fragment
         if (minutes < 60) return getString(R.string.app_detail_duration_m, minutes);
         if (minutes % 60 == 0) return getString(R.string.app_detail_duration_h, minutes / 60);
         return getString(R.string.app_detail_duration_hm, minutes / 60, minutes % 60);
-    }
-
-    // ---------------------------------------------------------------- warn before
-
-    private void showWarnDialog() {
-        if (currentLimit <= 0) return;
-        String[] labels = new String[WARN_OPTIONS.length];
-        int selected = -1;
-        for (int i = 0; i < WARN_OPTIONS.length; i++) {
-            labels[i] = getString(R.string.app_detail_warn_option, WARN_OPTIONS[i]);
-            if (WARN_OPTIONS[i] == currentWarn) selected = i;
-        }
-        new AlertDialog.Builder(requireActivity(), R.style.RoundedDialog)
-                .setTitle(R.string.app_detail_warn_dialog_title)
-                .setSingleChoiceItems(labels, selected, (dialog, which) -> {
-                    viewModel.setWarnBefore(WARN_OPTIONS[which]);
-                    dialog.dismiss();
-                })
-                .show();
-    }
-
-    // ---------------------------------------------------------------- block (enforceAtLimit)
-
-    private void onBlockToggled(boolean checked) {
-        if (!checked) {
-            viewModel.setEnforceAtLimit(false);
-            return;
-        }
-        if (currentLimit <= 0) {
-            // No se puede hacer cumplir lo que no existe.
-            setSwitchSilently(false);
-            Toast.makeText(requireContext(), R.string.app_detail_block_needs_limit,
-                    Toast.LENGTH_SHORT).show();
-            return;
-        }
-        if (AccessibilityAccess.isEnabled(requireContext())) {
-            viewModel.setEnforceAtLimit(true);
-        } else {
-            // Mismo criterio que Screen time: sin el servicio no se arma nada hasta que el
-            // usuario acepte la divulgacion (onAccessibilityConsentGranted).
-            setSwitchSilently(false);
-            AccessibilityDisclosureDialog.newInstance().show(getChildFragmentManager(), DISCLOSURE_TAG);
-        }
-    }
-
-    @Override
-    public void onAccessibilityConsentGranted() {
-        if (viewModel != null && currentLimit > 0) {
-            viewModel.setEnforceAtLimit(true);
-        }
-    }
-
-    private void setSwitchSilently(boolean on) {
-        binding = true;
-        blockSwitch.setChecked(on);
-        binding = false;
-    }
-
-    private void openAccessibilitySettings() {
-        try {
-            startActivity(AccessibilityAccess.accessibilitySettingsIntent());
-        } catch (ActivityNotFoundException e) {
-            // Algunos dispositivos no exponen la pantalla; el estado seguira en "Off".
-        }
     }
 }

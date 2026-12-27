@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Una app elegible en la hoja de regla: icono (con aro y marca si está elegida) y nombre. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="0dp"
+    android:layout_height="wrap_content"
+    android:layout_weight="1"
+    android:background="?attr/selectableItemBackgroundBorderless"
+    android:gravity="center_horizontal"
+    android:orientation="vertical">
+
+    <FrameLayout
+        android:layout_width="@dimen/blocking_pick_box"
+        android:layout_height="@dimen/blocking_pick_box">
+
+        <View
+            android:id="@+id/blockingPickRing"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/bg_blocking_pick_ring"
+            android:visibility="invisible" />
+
+        <ImageView
+            android:id="@+id/blockingPickIcon"
+            android:layout_width="@dimen/blocking_pick_icon"
+            android:layout_height="@dimen/blocking_pick_icon"
+            android:layout_gravity="center"
+            android:importantForAccessibility="no"
+            android:scaleType="fitCenter" />
+
+        <ImageView
+            android:id="@+id/blockingPickCheck"
+            android:layout_width="@dimen/blocking_pick_check"
+            android:layout_height="@dimen/blocking_pick_check"
+            android:layout_gravity="bottom|end"
+            android:background="@drawable/bg_blocking_pick_check"
+            android:importantForAccessibility="no"
+            android:padding="4dp"
+            android:src="@drawable/ic_check_24"
+            android:visibility="invisible"
+            app:tint="@color/bb_on_primary" />
+    </FrameLayout>
+
+    <TextView
+        android:id="@+id/blockingPickName"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:ellipsize="end"
+        android:gravity="center_horizontal"
+        android:maxLines="1"
+        android:paddingStart="2dp"
+        android:paddingEnd="2dp"
+        android:textAppearance="@style/TextAppearance.BBetter.Caption"
+        tools:text="Instagram" />
+</LinearLayout>

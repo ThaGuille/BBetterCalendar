@@ -1,0 +1,453 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pestaña Bloqueo (bloqueo-f2; refs docs/bloqueo/ref/01 a 05): aviso de permisos, todo el móvil, por app
+     (con regla y sin ella, siempre con su uso) y más (escudo de enfoque, lo que llega pronto). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/blockingRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bb_surface"
+    android:orientation="vertical"
+    tools:context=".ui.blocking.BlockingFragment">
+
+    <TextView
+        android:id="@+id/blockingTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:accessibilityHeading="true"
+        android:gravity="center_vertical"
+        android:minHeight="@dimen/top_bar_height"
+        android:paddingStart="@dimen/spacing_md"
+        android:paddingEnd="@dimen/spacing_md"
+        android:text="@string/title_blocking"
+        android:textAppearance="@style/TextAppearance.BBetter.Headline"
+        tools:ignore="UnusedAttribute" />
+
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/blockingScroll"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:paddingBottom="@dimen/spacing_lg">
+
+        <LinearLayout
+            android:id="@+id/blockingContent"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="@dimen/spacing_md"
+            android:paddingEnd="@dimen/spacing_md">
+
+            <!-- ============ Falta un permiso ============ -->
+            <LinearLayout
+                android:id="@+id/blockingPermission"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_sm"
+                android:background="@drawable/bg_card"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="@dimen/spacing_md"
+                android:paddingTop="12dp"
+                android:paddingEnd="@dimen/spacing_sm"
+                android:paddingBottom="12dp"
+                android:visibility="gone"
+                tools:visibility="visible">
+
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_info_24"
+                    app:tint="@color/bb_accent_reward" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/blockingPermissionTitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textAppearance="@style/TextAppearance.BBetter.BodyStrong"
+                        tools:text="Falta la accesibilidad" />
+
+                    <TextView
+                        android:id="@+id/blockingPermissionDesc"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textAppearance="@style/TextAppearance.BBetter.Label"
+                        tools:text="Sin ella, los límites avisan pero no pausan nada." />
+                </LinearLayout>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/blockingPermissionAction"
+                    style="@style/Widget.BBetter.Button.Text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/blocking_perm_action" />
+            </LinearLayout>
+
+            <!-- ============ Todo el móvil ============ -->
+            <TextView
+                style="@style/BBetter.Blocking.SectionLabel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/blocking_section_phone" />
+
+            <LinearLayout
+                android:id="@+id/blockingPhoneCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_card"
+                android:orientation="vertical"
+                android:padding="@dimen/spacing_md">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:id="@+id/blockingPhoneIcon"
+                        style="@style/BBetter.Blocking.Tile"
+                        android:src="@drawable/ic_smartphone_24"
+                        app:tint="@color/bb_primary_bright" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/blocking_section_phone"
+                            android:textAppearance="@style/TextAppearance.BBetter.BodyStrong" />
+
+                        <TextView
+                            android:id="@+id/blockingPhoneSubtitle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:textAppearance="@style/TextAppearance.BBetter.Label"
+                            tools:text="Todas las apps cuentan juntas" />
+                    </LinearLayout>
+
+                    <com.google.android.material.switchmaterial.SwitchMaterial
+                        android:id="@+id/blockingPhoneSwitch"
+                        style="@style/Widget.BBetter.Switch"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/spacing_sm"
+                        android:contentDescription="@string/blocking_section_phone"
+                        android:minHeight="@dimen/blocking_touch" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/blockingPhoneLines"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+
+                <TextView
+                    android:id="@+id/blockingPhoneNote"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:textAppearance="@style/TextAppearance.BBetter.Label"
+                    android:visibility="gone"
+                    tools:text="Así contaría ahora mismo. Hoy llevas 2 h 14 m."
+                    tools:visibility="visible" />
+
+                <LinearLayout
+                    android:id="@+id/blockingPhoneEditor"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/spacing_md"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <com.example.bbettercalendar.ui.blocking.LimitEditorView
+                        android:id="@+id/blockingPhoneLimits"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/blockingPhoneMore"
+                            style="@style/BBetter.Blocking.Link"
+                            android:text="@string/blocking_more_options" />
+
+                        <Space
+                            android:layout_width="0dp"
+                            android:layout_height="1dp"
+                            android:layout_weight="1" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/blocking_saves_itself"
+                            android:textAppearance="@style/TextAppearance.BBetter.Label" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:baselineAligned="false"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:id="@+id/blockingAllowed"
+                        style="@style/BBetter.Blocking.FieldTile">
+
+                        <LinearLayout style="@style/BBetter.Blocking.FieldTexts">
+
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:text="@string/blocking_allowed_title"
+                                android:textAppearance="@style/TextAppearance.BBetter.Caption" />
+
+                            <TextView
+                                android:id="@+id/blockingAllowedCount"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:textAppearance="@style/TextAppearance.BBetter.BodyStrong"
+                                tools:text="4 apps" />
+                        </LinearLayout>
+
+                        <ImageView
+                            style="@style/BBetter.Blocking.FieldIcon"
+                            android:src="@drawable/ic_chevron_right_24"
+                            app:tint="@color/bb_on_surface_muted" />
+                    </LinearLayout>
+
+                    <Space
+                        android:layout_width="@dimen/spacing_sm"
+                        android:layout_height="1dp" />
+
+                    <LinearLayout
+                        android:id="@+id/blockingPhoneEdit"
+                        style="@style/BBetter.Blocking.FieldTile">
+
+                        <LinearLayout style="@style/BBetter.Blocking.FieldTexts">
+
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:text="@string/blocking_limits_title"
+                                android:textAppearance="@style/TextAppearance.BBetter.Caption" />
+
+                            <TextView
+                                android:id="@+id/blockingPhoneEditLabel"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:text="@string/blocking_edit"
+                                android:textAppearance="@style/TextAppearance.BBetter.BodyStrong" />
+                        </LinearLayout>
+
+                        <ImageView
+                            style="@style/BBetter.Blocking.FieldIcon"
+                            android:src="@drawable/ic_edit_24"
+                            app:tint="@color/bb_primary_bright" />
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- ============ Por app ============ -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    style="@style/BBetter.Blocking.SectionLabel"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/blocking_section_apps" />
+
+                <TextView
+                    android:id="@+id/blockingAdd"
+                    style="@style/BBetter.Blocking.Link"
+                    android:layout_gravity="bottom"
+                    android:paddingStart="@dimen/spacing_sm"
+                    android:paddingEnd="@dimen/spacing_xs"
+                    android:text="@string/blocking_add" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/blockingAppsCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_card"
+                android:orientation="vertical"
+                android:paddingStart="@dimen/spacing_md"
+                android:paddingTop="@dimen/spacing_sm"
+                android:paddingEnd="@dimen/spacing_md"
+                android:paddingBottom="@dimen/spacing_sm">
+
+                <LinearLayout
+                    android:id="@+id/blockingLimited"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+
+                <TextView
+                    android:id="@+id/blockingOthersTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/spacing_sm"
+                    android:textAppearance="@style/TextAppearance.BBetter.Label"
+                    android:visibility="gone"
+                    tools:text="Lo que más has usado hoy"
+                    tools:visibility="visible" />
+
+                <LinearLayout
+                    android:id="@+id/blockingOthers"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+
+                <TextView
+                    android:id="@+id/blockingOthersToggle"
+                    style="@style/BBetter.Blocking.Link"
+                    android:layout_width="match_parent"
+                    android:gravity="center"
+                    android:visibility="gone"
+                    tools:text="Ver 12 apps más"
+                    tools:visibility="visible" />
+            </LinearLayout>
+
+            <!-- ============ Más ============ -->
+            <TextView
+                style="@style/BBetter.Blocking.SectionLabel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/blocking_section_more" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_card"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="@dimen/spacing_md">
+
+                <ImageView
+                    style="@style/BBetter.Blocking.Tile"
+                    android:src="@drawable/ic_shield_24"
+                    app:tint="@color/bb_accent_reward" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/blocking_shield_title"
+                        android:textAppearance="@style/TextAppearance.BBetter.BodyStrong" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/blocking_shield_desc"
+                        android:textAppearance="@style/TextAppearance.BBetter.Label" />
+                </LinearLayout>
+
+                <com.google.android.material.switchmaterial.SwitchMaterial
+                    android:id="@+id/blockingShieldSwitch"
+                    style="@style/Widget.BBetter.Switch"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/spacing_sm"
+                    android:contentDescription="@string/blocking_shield_title"
+                    android:minHeight="@dimen/blocking_touch" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:baselineAligned="false"
+                android:orientation="horizontal">
+
+                <LinearLayout style="@style/BBetter.Blocking.SoonTile">
+
+                    <ImageView
+                        style="@style/BBetter.Blocking.FieldIcon"
+                        android:src="@drawable/ic_grid_24"
+                        app:tint="@color/bb_on_surface_muted" />
+
+                    <LinearLayout
+                        style="@style/BBetter.Blocking.FieldTexts"
+                        android:layout_marginStart="12dp">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/blocking_templates"
+                            android:textAppearance="@style/TextAppearance.BBetter.BodyStrong" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/blocking_soon"
+                            android:textAppearance="@style/TextAppearance.BBetter.Label"
+                            android:textColor="@color/bb_on_surface_muted" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <Space
+                    android:layout_width="@dimen/spacing_sm"
+                    android:layout_height="1dp" />
+
+                <LinearLayout style="@style/BBetter.Blocking.SoonTile">
+
+                    <ImageView
+                        style="@style/BBetter.Blocking.FieldIcon"
+                        android:src="@drawable/ic_group_24"
+                        app:tint="@color/bb_on_surface_muted" />
+
+                    <LinearLayout
+                        style="@style/BBetter.Blocking.FieldTexts"
+                        android:layout_marginStart="12dp">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/blocking_with_friends"
+                            android:textAppearance="@style/TextAppearance.BBetter.BodyStrong" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/blocking_soon"
+                            android:textAppearance="@style/TextAppearance.BBetter.Label"
+                            android:textColor="@color/bb_on_surface_muted" />
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+</LinearLayout>

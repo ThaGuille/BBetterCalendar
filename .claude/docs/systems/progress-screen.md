@@ -1,6 +1,8 @@
 # System — Progress screen (`ui/progress/` + `ui/progress/apppicker/`)
 
-**Last verified:** 2026-11-11 (DB v15, mejora-visual u7-u9) · Code wins on conflict — if you find drift, fix this doc and bump the date.
+**Last verified:** 2026-12-27 (DB v19, bloqueo-f2) · Code wins on conflict — if you find drift, fix this doc and bump the date.
+
+> **bloqueo-f2 (2026-12-27): Progress shows nothing about blocking.** The header shield, the "Tus apps" card, the usage band and the limit controls are gone: limits and per-app usage live in the Bloqueo tab (`app-limits.md`). `ProgressFragment.onResume()` only re-arms the limit alarm. "All progress" gained two cards that came from the removed Screen time screen: 9 "Tiempo en tus apps" (`allProgressCardApps`, `StackedBarsView`, top 3 + others, sentence with the heaviest weekday) and 10 "Antes y después del límite" (`allProgressCardBeforeAfter`, `DumbbellRowView`, hidden when empty), and its phone line now counts every app. Where the text below (kept as history) mentions the usage band, `AppLimitDialog`, `AppUsageAdapter`, the shield or `navigation_screen_time`, this block wins.
 
 The Progress tab: a fixed Day/Week/Month + range-stepper header pinned under the toolbar, then
 three stacked, scrolling bands below it. A charts carousel (always renders, no permission needed,
@@ -26,14 +28,10 @@ the `Project` entity itself lives in `projects.md`.
 | `TimeRange` / `Granularity` | `ui/progress/TimeRange.java`, `Granularity.java` | Immutable `(anchor day, DAY/WEEK/MONTH)`; `stepped(±1)`, `canStepForward(today)`, `label()` — single source of truth driving both bands |
 | `ChartStyler` | `ui/common/chart/ChartStyler.java` | The only Java place that knows chart colours/fonts/axes (u10): hero line, comparison line, bars, stacked limit bars + `LimitLine`, usage line + FOCUS bands. API in `.claude/plans/migracion-visual-stitch-impl.md` §u10 |
 | `AllProgressViewModel` / `AllProgressCards` / `PeriodBuckets` | `ui/progress/` | mejora-visual u8: «Todo tu progreso» is a NestedScrollView of 8 cards (`item_chart_card.xml`, ids `allProgressCard*`), no carousel. The VM (own `TimeRange`) posts one `AllProgressData` per period change: cards 1, 5, 6, 8 follow the period (columns from `PeriodBuckets`: day = 24 hours, week = 7 days, month = Monday weeks, year = 12 months); cards 2, 3, 4, 7 are fixed (90 days / 12 weeks / 26 weeks) and computed once. `AllProgressCards` fills the cards and sentences (`InsightPhrases`, only with data); card 8 is hidden without usage access or with < 3 measured days in the last 30 |
-| `UsageBandState` | `ui/progress/UsageBandState.java` | `LOCKED` / `LOADING` / `EMPTY_NO_APPS` / `READY` — charts band never gates on this |
 | `ProjectProgressRow` | `ui/progress/ProjectProgressRow.java` | Plain row data (projectId, name, colorIndex, done/total + `percent()`, minutes-in-range, `ProjectDeadlineState`) — no entity types, mirroring `AppUsageRow` |
 | `ProjectProgressAdapter` | `ui/progress/ProjectProgressAdapter.java` | Renders project rows; accent colour via `ProjectListAdapter.accentColorResFor(colorIndex)` so a project looks identical here and in the Projects tab |
-| `AppUsageRow` | `ui/progress/AppUsageRow.java` | Plain row data (package, label, foreground ms, limit, enforce flag) — icon resolved by the adapter, not held in the VM |
-| `AppUsageAdapter` | `ui/progress/AppUsageAdapter.java` | Renders usage rows incl. the 3-state enforce toggle (off / active / pending-permission) |
-| `AppLimitDialog` | `ui/progress/AppLimitDialog.java` | **Dead code since u18/u19** (limits are set in App detail); not opened from anywhere. Originally set/clear a tracked app's daily limit via the parent Fragment's `ProgressViewModel` |
 | `UsageDisclosureDialog` | `ui/progress/UsageDisclosureDialog.java` | Consent dialog shown before the Usage Access Settings deep-link |
-| `AppPickerActivity` | `ui/progress/apppicker/AppPickerActivity.java` | Lists launchable installed apps, pre-checks currently tracked, persists selection via `AppRuleDAO` |
+| `AppPickerActivity` | `ui/progress/apppicker/AppPickerActivity.java` | Lists launchable installed apps. Two modes: pick apps for a rule (`pickIntent`, returns `EXTRA_PACKAGES`) and "always allowed" (`allowlistIntent`, saves `FocusAllowlist`) |
 | `AppPickerAdapter` / `AppPickItem` | `ui/progress/apppicker/AppPickerAdapter.java`, `AppPickItem.java` | Multi-select list backing the picker |
 
 ## Flow — non-obvious hops only

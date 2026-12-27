@@ -9,11 +9,6 @@ public final class ChartFormat {
     /** Typographic minus (U+2212) for negative changes, as in the mockups ("−43 %"). */
     public static final String MINUS = "−";
 
-    /** {@link LimitBarView} states. */
-    public static final int LIMIT_NONE = 0;
-    public static final int LIMIT_WITHIN = 1;
-    public static final int LIMIT_OVER = 2;
-
     private ChartFormat() {
     }
 
@@ -55,13 +50,5 @@ public final class ChartFormat {
     /** Share of {@code part} in {@code total} as a whole percent (0 when the total is 0). */
     public static int share(float part, float total) {
         return total > 0f ? Math.round(part / total * 100f) : 0;
-    }
-
-    /** State of a usage bar: no limit, within it, or over it (strictly above). */
-    public static int limitState(float used, float limit) {
-        if (!(limit > 0f)) {
-            return LIMIT_NONE;
-        }
-        return used > limit ? LIMIT_OVER : LIMIT_WITHIN;
     }
 }

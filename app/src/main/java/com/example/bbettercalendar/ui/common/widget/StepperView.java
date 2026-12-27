@@ -31,6 +31,11 @@ public class StepperView extends LinearLayout {
         CharSequence format(int value);
     }
 
+    /** The screen owns the values (e.g. fixed steps 5, 10 ... 60, 75): the view only reports the taps. */
+    public interface StepDelegate {
+        void onStep(boolean up);
+    }
+
     private final ImageButton minus;
     private final ImageButton plus;
     private final TextView valueView;
@@ -43,6 +48,9 @@ public class StepperView extends LinearLayout {
     private int value;
     @Nullable private ValueFormatter formatter;
     @Nullable private OnValueChangeListener listener;
+    @Nullable private StepDelegate delegate;
+    private boolean canMinus;
+    private boolean canPlus;
 
     public StepperView(@NonNull Context context) {
         this(context, null);
@@ -56,17 +64,24 @@ public class StepperView extends LinearLayout {
         super(context, attrs, defStyleAttr);
         setOrientation(HORIZONTAL);
         setGravity(Gravity.CENTER_VERTICAL);
-        setBackgroundResource(R.drawable.bg_stepper_track);
-        int p = getResources().getDimensionPixelSize(R.dimen.widget_row_padding);
-        setPadding(p, p, p, p);
-        inflate(context, R.layout.view_stepper, this);
+        TypedArray size = context.obtainStyledAttributes(attrs, R.styleable.StepperView, defStyleAttr, 0);
+        boolean small = size.getBoolean(R.styleable.StepperView_stepperSmall, false);
+        size.recycle();
+        if (small) {
+            inflate(context, R.layout.view_stepper_small, this);
+        } else {
+            setBackgroundResource(R.drawable.bg_stepper_track);
+            int p = getResources().getDimensionPixelSize(R.dimen.widget_row_padding);
+            setPadding(p, p, p, p);
+            inflate(context, R.layout.view_stepper, this);
+        }
         minus = findViewById(R.id.stepperMinus);
         plus = findViewById(R.id.stepperPlus);
         valueView = findViewById(R.id.stepperValue);
         unitView = findViewById(R.id.stepperUnit);
         captionView = findViewById(R.id.stepperCaption);
-        minus.setOnClickListener(v -> change(value - step));
-        plus.setOnClickListener(v -> change(value + step));
+        minus.setOnClickListener(v -> onButton(false));
+        plus.setOnClickListener(v -> onButton(true));
 
         TypedArray a = context.obtainStyledAttributes(attrs, R.styleable.StepperView, defStyleAttr, 0);
         try {
@@ -118,10 +133,47 @@ public class StepperView extends LinearLayout {
         listener = l;
     }
 
+    /** Fixed-values mode: taps go to {@code d} and {@link #show} paints whatever the screen decides. */
+    public void setStepDelegate(@Nullable StepDelegate d) {
+        delegate = d;
+        render();
+    }
+
+    /** Only with a {@link StepDelegate}: text, unit and which buttons are enabled. */
+    public void show(@NonNull CharSequence text, @Nullable CharSequence unit, boolean canMinus,
+                     boolean canPlus) {
+        this.canMinus = canMinus;
+        this.canPlus = canPlus;
+        valueView.setText(text);
+        setUnit(unit);
+        render();
+    }
+
+    /** What the buttons change ("Usage time"), read before "Increase" / "Decrease" by TalkBack. */
+    public void setButtonsDescription(@NonNull CharSequence what) {
+        minus.setContentDescription(what + ": " + getContext().getString(R.string.widget_stepper_decrease));
+        plus.setContentDescription(what + ": " + getContext().getString(R.string.widget_stepper_increase));
+    }
+
+    /** Tap on the number (to type it). */
+    public void setOnValueClickListener(@Nullable OnClickListener l) {
+        android.view.View target = (android.view.View) valueView.getParent();
+        target.setOnClickListener(l);
+        target.setClickable(l != null);
+    }
+
     @Override
     public void setEnabled(boolean enabled) {
         super.setEnabled(enabled);
         render();
+    }
+
+    private void onButton(boolean up) {
+        if (delegate != null) {
+            delegate.onStep(up);
+        } else {
+            change(up ? value + step : value - step);
+        }
     }
 
     private void change(int newValue) {
@@ -133,6 +185,11 @@ public class StepperView extends LinearLayout {
     }
 
     private void render() {
+        if (delegate != null) {
+            minus.setEnabled(isEnabled() && canMinus);
+            plus.setEnabled(isEnabled() && canPlus);
+            return;
+        }
         valueView.setText(formatter != null ? formatter.format(value) : String.valueOf(value));
         minus.setEnabled(isEnabled() && value > min);
         plus.setEnabled(isEnabled() && value < max);

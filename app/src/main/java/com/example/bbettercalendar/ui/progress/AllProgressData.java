@@ -8,12 +8,13 @@ import com.example.bbettercalendar.stats.Records;
 import com.example.bbettercalendar.stats.SessionStats;
 import com.example.bbettercalendar.stats.UsageInsights;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
  * Datos ya calculados de «Todo tu progreso» (mejora-visual u8). Plano y sin Android: lo construye
  * {@link AllProgressViewModel} en el executor y {@link AllProgressCards} lo convierte en datos de cada
- * grafico y en frases. Las tarjetas 1, 5, 6 y 8 siguen al periodo; las 2, 3, 4 y 7 son fijas
+ * grafico y en frases. Las tarjetas 1, 5, 6, 8 y 9 siguen al periodo; las 2, 3, 4 y 7 son fijas
  * (ultimos 90 dias, 12 semanas, 26 semanas) y se calculan una sola vez.
  */
 final class AllProgressData {
@@ -44,6 +45,29 @@ final class AllProgressData {
     float[] mirrorPhone;
     String[] mirrorLabels;
     @Nullable UsageInsights.FocusVsPhone focusVsPhone;
+
+    // 9 · Tiempo en tus apps (mismas columnas y etiquetas que la 8)
+    float[][] appBars;                    // [columna][3 apps mas usadas + otras], minutos
+    String[] appNames;                    // hasta 3
+    int peakWeekday = -1;                 // 0 = lunes; ultimos 30 dias; -1 sin frase
+    float peakWeekdayMinutes;
+
+    // 10 · Antes y despues del limite (no depende del periodo; vacia = sin tarjeta)
+    final List<BeforeAfterRow> beforeAfter = new ArrayList<>();
+    float recoveredMinutesPerDay;
+
+    /** Media diaria de una app antes y despues de ponerle un limite diario. */
+    static final class BeforeAfterRow {
+        final String label;
+        final float before;
+        final float after;
+
+        BeforeAfterRow(String label, float before, float after) {
+            this.label = label;
+            this.before = before;
+            this.after = after;
+        }
+    }
 
     // ---- fijas ----
     HourHeatmapCalculator.Result hours;   // 2 · ultimos 90 dias

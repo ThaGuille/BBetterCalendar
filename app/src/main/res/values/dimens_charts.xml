@@ -8,7 +8,6 @@
     <dimen name="chart_histogram_height">170dp</dimen>
     <dimen name="chart_donut_size">140dp</dimen>
     <dimen name="chart_row_min_height">48dp</dimen>
-    <dimen name="chart_limit_height">16dp</dimen>
 
     <!-- Marks. -->
     <dimen name="chart_bar_radius">4dp</dimen>
@@ -22,8 +21,6 @@
     <dimen name="chart_donut_stroke">18dp</dimen>
     <dimen name="chart_dot_radius">5dp</dimen>
     <dimen name="chart_dot_stroke">2dp</dimen>
-    <dimen name="chart_limit_bar">6dp</dimen>
-    <dimen name="chart_limit_tick">2dp</dimen>
     <dimen name="chart_selected_stroke">1.5dp</dimen>
 
     <!-- Lines: grid dotted, average dashed. -->

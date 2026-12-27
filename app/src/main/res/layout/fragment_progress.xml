@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Progress (migracion visual u17, .stitch/designs/13-progress-final.png + html/13).
-     Titulo + escudo + compartir fijos arriba; el resto scrollea: Week/Month/Year + navegador de
-     periodo, tarjeta resumen (u7), "Ver todo tu progreso", "Tus apps" (u7), Proyectos.
+     Titulo + compartir fijos arriba; el resto scrollea: Week/Month/Year + navegador de
+     periodo, tarjeta resumen (u7), "Ver todo tu progreso", Proyectos.
      El carrusel de graficos y "Past 12 weeks" viven en All progress. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -12,7 +12,7 @@
     android:orientation="vertical"
     tools:context=".ui.progress.ProgressFragment">
 
-    <!-- ============ Cabecera: titulo + escudo (Screen time) + compartir ============ -->
+    <!-- ============ Cabecera: titulo + compartir ============ -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -30,25 +30,6 @@
             android:layout_weight="1"
             android:text="@string/progress_title"
             android:textAppearance="@style/TextAppearance.BBetter.Headline" />
-
-        <FrameLayout
-            android:id="@+id/progressShieldButton"
-            android:layout_width="@dimen/progress_header_button"
-            android:layout_height="@dimen/progress_header_button"
-            android:background="@drawable/bg_progress_header_button"
-            android:clickable="true"
-            android:contentDescription="@string/progress_header_screen_time_cd"
-            android:focusable="true"
-            android:foreground="?attr/selectableItemBackgroundBorderless">
-
-            <ImageView
-                android:layout_width="20dp"
-                android:layout_height="20dp"
-                android:layout_gravity="center"
-                android:importantForAccessibility="no"
-                android:src="@drawable/ic_shield_24"
-                app:tint="@color/bb_primary_bright" />
-        </FrameLayout>
 
         <ImageButton
             android:id="@+id/progressShareButton"
@@ -246,81 +227,6 @@
                 android:text="@string/progress_see_all"
                 app:icon="@drawable/ic_arrow_forward_24"
                 app:iconGravity="textEnd" />
-
-            <!-- ============ Tus apps (mejora-visual u7): toda la tarjeta abre Tiempo de pantalla ============ -->
-            <LinearLayout
-                android:id="@+id/progressAppsCard"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/spacing_md"
-                android:background="@drawable/bg_card"
-                android:clickable="true"
-                android:contentDescription="@string/progress_apps_cd"
-                android:focusable="true"
-                android:foreground="?attr/selectableItemBackground"
-                android:orientation="vertical"
-                android:padding="@dimen/spacing_md">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/progress_apps_title"
-                            android:textAppearance="@style/TextAppearance.BBetter.Title" />
-
-                        <TextView
-                            android:id="@+id/progressAppsSubtitle"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:fontFeatureSettings="tnum"
-                            android:textAppearance="@style/TextAppearance.BBetter.Caption"
-                            tools:text="3 h 10 m al día · 22 % menos" />
-                    </LinearLayout>
-
-                    <ImageView
-                        android:layout_width="24dp"
-                        android:layout_height="24dp"
-                        android:importantForAccessibility="no"
-                        android:src="@drawable/ic_chevron_right_24"
-                        app:tint="@color/bb_on_surface_muted" />
-                </LinearLayout>
-
-                <com.example.bbettercalendar.ui.common.widget.SkeletonGroup
-                    android:id="@+id/progressAppsSkeleton"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/spacing_md"
-                    app:skeletonRowHeight="28dp"
-                    app:skeletonRows="3" />
-
-                <LinearLayout
-                    android:id="@+id/progressAppsRows"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/spacing_md"
-                    android:orientation="vertical"
-                    android:visibility="gone" />
-
-                <TextView
-                    android:id="@+id/progressAppsHint"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/spacing_card_gap"
-                    android:text="@string/progress_apps_hint"
-                    android:textAppearance="@style/TextAppearance.BBetter.Caption"
-                    android:visibility="gone" />
-            </LinearLayout>
 
             <!-- ============ Projects this week ============ -->
             <LinearLayout

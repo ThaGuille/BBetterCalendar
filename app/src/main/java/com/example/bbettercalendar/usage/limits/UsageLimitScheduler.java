@@ -11,12 +11,8 @@ import com.example.bbettercalendar.limits.LimitClock;
 import com.example.bbettercalendar.limits.LimitClocks;
 import com.example.bbettercalendar.limits.RuleSpec;
 import com.example.bbettercalendar.limits.data.LimitRulesRepository;
-import com.example.bbettercalendar.stats.AppRule;
-import com.example.bbettercalendar.stats.AppRuleDAO;
 
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 import javax.inject.Inject;
 import javax.inject.Singleton;
@@ -39,16 +35,14 @@ public class UsageLimitScheduler {
     private final Context appContext;
     private final AlarmManager alarmManager;
     private final LimitRulesRepository rules;
-    private final AppRuleDAO appRuleDao;
     private final SharedPreferences prefs;
 
     @Inject
     public UsageLimitScheduler(@ApplicationContext Context context, AlarmManager alarmManager,
-                                LimitRulesRepository rules, AppRuleDAO appRuleDao) {
+                                LimitRulesRepository rules) {
         this.appContext = context;
         this.alarmManager = alarmManager;
         this.rules = rules;
-        this.appRuleDao = appRuleDao;
         this.prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
     }
 
@@ -66,9 +60,7 @@ public class UsageLimitScheduler {
     // hay un trigger futuro ya guardado — evita que llamadas frecuentes (p.ej.
     // ProgressFragment.onResume()) pospongan el chequeo indefinidamente y salten la ventana de aviso.
     public void arm() {
-        Set<String> tracked = new HashSet<>();
-        for (AppRule r : appRuleDao.getTracked()) tracked.add(r.packageName);
-        List<RuleSpec> watched = LimitWarnPlanner.watched(rules.getAll(), tracked);
+        List<RuleSpec> watched = LimitWarnPlanner.watched(rules.getAll());
         if (watched.isEmpty()) {
             disarm();
             return;

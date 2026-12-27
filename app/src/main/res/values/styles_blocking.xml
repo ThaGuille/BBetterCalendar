@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pestaña Bloqueo, hoja de regla y portada (bloqueo-f2). -->
+<resources>
+    <!-- Rótulo de sección en mayúsculas («TODO EL MÓVIL»). -->
+    <style name="TextAppearance.BBetter.Blocking" parent="TextAppearance.BBetter.Label" />
+    <style name="TextAppearance.BBetter.Blocking.Section">
+        <item name="android:textColor">@color/bb_on_surface_muted</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:letterSpacing">0.08</item>
+    </style>
+
+    <!-- «hasta las 17:00», «En pausa». -->
+    <style name="TextAppearance.BBetter.Blocking.Paused" parent="TextAppearance.BBetter.BodyStrong">
+        <item name="android:textColor">@color/bb_danger</item>
+    </style>
+
+    <!-- Portada: cifras y tarjetas. -->
+    <style name="TextAppearance.BBetter.Blocking.CoverLimit" parent="TextAppearance.BBetter.Label">
+        <item name="android:textColor">@color/bb_on_surface</item>
+    </style>
+    <style name="BBetter.Blocking.CoverCard" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">@dimen/spacing_md</item>
+        <item name="android:background">@drawable/bg_blocking_cover_card</item>
+        <item name="android:padding">@dimen/spacing_md</item>
+    </style>
+    <style name="BBetter.Blocking.CoverFigure" parent="">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:orientation">vertical</item>
+    </style>
+    <style name="BBetter.Blocking.CoverFigureLabel" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textAppearance">@style/TextAppearance.BBetter.Label</item>
+        <item name="android:textColor">@color/bb_on_surface_muted</item>
+    </style>
+    <style name="BBetter.Blocking.CoverFigureValue" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textAppearance">@style/TextAppearance.BBetter.Title</item>
+    </style>
+    <style name="BBetter.Blocking.CoverDivider" parent="">
+        <item name="android:layout_width">@dimen/blocking_dash_stroke</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_marginStart">12dp</item>
+        <item name="android:layout_marginEnd">12dp</item>
+        <item name="android:background">@color/bb_divider</item>
+    </style>
+
+    <!-- Texto que se toca: «+ Añadir», «Más opciones», «Quitar». Zona táctil de 48dp. -->
+    <style name="BBetter.Blocking.Link" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">@dimen/blocking_touch</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:background">?attr/selectableItemBackground</item>
+        <item name="android:textAppearance">@style/TextAppearance.BBetter.BodyStrong</item>
+        <item name="android:textColor">@color/bb_primary_bright</item>
+    </style>
+    <style name="BBetter.Blocking.Link.Danger">
+        <item name="android:textColor">@color/bb_danger</item>
+    </style>
+
+    <!-- Botón tonal pequeño («Limitar»): verde bosque con texto claro. -->
+    <style name="Widget.BBetter.Button.Tonal">
+        <item name="backgroundTint">@color/bb_primary_container</item>
+        <item name="android:textColor">@color/bb_on_surface</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:minHeight">@dimen/blocking_limit_button</item>
+        <item name="android:insetTop">4dp</item>
+        <item name="android:insetBottom">4dp</item>
+    </style>
+
+    <!-- Cuadrito con icono a la izquierda de una fila. -->
+    <style name="BBetter.Blocking.Tile" parent="">
+        <item name="android:layout_width">@dimen/blocking_icon</item>
+        <item name="android:layout_height">@dimen/blocking_icon</item>
+        <item name="android:background">@drawable/bg_blocking_icon_tile</item>
+        <item name="android:padding">@dimen/blocking_tile_padding</item>
+        <item name="android:importantForAccessibility">no</item>
+    </style>
+
+    <!-- «TODO EL MÓVIL», «POR APP», «MÁS». -->
+    <style name="BBetter.Blocking.SectionLabel" parent="">
+        <item name="android:textAppearance">@style/TextAppearance.BBetter.Blocking.Section</item>
+        <item name="android:paddingStart">@dimen/spacing_xs</item>
+        <item name="android:paddingTop">20dp</item>
+        <item name="android:paddingBottom">@dimen/spacing_sm</item>
+    </style>
+
+    <!-- Casilla de media anchura: «Siempre permitidas 4 apps ›», «Límites Editar». -->
+    <style name="BBetter.Blocking.FieldTile" parent="">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:background">@drawable/bg_blocking_field</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:minHeight">@dimen/blocking_touch</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingTop">8dp</item>
+        <item name="android:paddingEnd">12dp</item>
+        <item name="android:paddingBottom">8dp</item>
+    </style>
+    <style name="BBetter.Blocking.SoonTile" parent="BBetter.Blocking.FieldTile">
+        <item name="android:background">@drawable/bg_blocking_dashed</item>
+        <item name="android:clickable">false</item>
+        <item name="android:focusable">false</item>
+        <item name="android:paddingTop">12dp</item>
+        <item name="android:paddingBottom">12dp</item>
+    </style>
+    <style name="BBetter.Blocking.FieldTexts" parent="">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:orientation">vertical</item>
+    </style>
+    <style name="BBetter.Blocking.FieldIcon" parent="">
+        <item name="android:layout_width">20dp</item>
+        <item name="android:layout_height">20dp</item>
+        <item name="android:importantForAccessibility">no</item>
+    </style>
+
+    <!-- Filas de «Más opciones» de la hoja de regla. -->
+    <style name="BBetter.Blocking.OptionRow" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:minHeight">@dimen/blocking_touch</item>
+        <item name="android:orientation">horizontal</item>
+    </style>
+    <style name="BBetter.Blocking.OptionTitle" parent="">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginStart">12dp</item>
+        <item name="android:textAppearance">@style/TextAppearance.BBetter.BodyStrong</item>
+    </style>
+    <style name="BBetter.Blocking.Hairline" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">@dimen/blocking_dash_stroke</item>
+        <item name="android:background">@color/bb_divider</item>
+    </style>
+</resources>

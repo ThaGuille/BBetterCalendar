@@ -82,19 +82,30 @@ adb -s emulator-5554 shell am force-stop io.github.thaguille.bbettercalendar
 adb -s emulator-5554 shell am start -n io.github.thaguille.bbettercalendar/com.example.bbettercalendar.configuration.SplashActivity --es bb_debug_nav app_detail --es bb_debug_from progress --es bb_debug_pkg com.android.chrome
 ```
 
-`bb_debug_nav` = `focus|cycle_complete|all_progress|screen_time|app_detail`; `bb_debug_from` =
-`home|progress|calendar|projects`. Force-stop first: with the app alive, the Splash launch stacks a
+`bb_debug_nav` = `focus|cycle_complete|all_progress|app_detail`; `bb_debug_from` =
+`home|progress|calendar|projects|blocking`. Force-stop first: with the app alive, the Splash launch stacks a
 second MainActivity (known u6 quirk).
 
 ## Progress screen (`fragment_progress.xml`, u17 + u18)
 
-- `progressTitle`, `progressShieldButton`, `progressShareButton`, `progressScroll`, `progressGranularity`, `progressPeriodNavigator` (hijos `periodNavTitle/Subtitle/Previous/Next`).
+- `progressTitle`, `progressShareButton`, `progressScroll`, `progressGranularity`, `progressPeriodNavigator` (hijos `periodNavTitle/Subtitle/Previous/Next`).
 - Resumen (u7): `progressSummaryCard`, `progressSummarySkeleton`, `progressSummaryContent`, `progressSummaryFocus`, `progressSparkBars`, `progressSummarySessions`, `progressSummaryTasks` (replace `progressTileFocus/Sessions/Tasks`).
 - `progressSeeAll`. The "Past 12 weeks" card (`progressTrend*`) moved to All progress (u8).
-- Tus apps (u7): `progressAppsCard` (whole card opens `navigation_screen_time`), `progressAppsSubtitle`, `progressAppsSkeleton`, `progressAppsRows` (rows from `item_progress_app_row.xml`: `progressAppIcon`, `progressAppName`, `progressAppLock`, `progressAppSuggested`, `progressAppValue`, `progressAppBar`), `progressAppsHint`; replaces `progressBlocking*` and `progressManageBlocking`. Projects: `progressProjectsCard`, `progressProjectsRows`.
+- Projects: `progressProjectsCard`, `progressProjectsRows`.
 - Retirados en u17: `granularity_day/week/month`, `range_prev/next/label` (el viejo `range_label` ya no existe: la aserción de rango es `periodNavTitle`), `projects_band`, `projects_list`.
 - Retirados en u18 (Progress ya no tiene carrusel ni controles de uso): `progressLegacyCharts`, `chart_dots`, `chart_pager`, `usage_add_apps`, `usage_enforce_master`, `usage_block_toggle(_chip)`.
 - Banda de uso (solo resume, u18): `usage_band`, `usage_screen_time`, `usage_list`, `usage_loading`, `usage_state_card`.
+
+## Bloqueo (`fragment_blocking.xml`, bloqueo-f2)
+
+- Pestaña `navigation_blocking`, raíz `blockingRoot`. Permisos: `blockingPermission` (`…Title/Desc/Action`).
+- Todo el móvil: `blockingPhoneCard`, `blockingPhoneSwitch`, `blockingPhoneSubtitle`, `blockingPhoneLines`, `blockingPhoneNote`, `blockingPhoneEdit` (abre `blockingPhoneEditor`), `blockingAllowed` / `blockingAllowedCount` (siempre permitidas).
+- Por app: `blockingAdd` (hoja), `blockingLimited` y `blockingOthers` (filas `BlockingAppRowView`: `blockingRowApp` abre el detalle, `blockingRowToggle` abre el editor, `blockingRowLimit` = «Limitar», `blockingRowUsage`, `blockingRowMore`, `blockingRowRemove`), `blockingOthersToggle`.
+- Editor: `limitEditorBlocks` (cada `limitBlockMinutes` / `limitBlockPeriod` con `stepperMinus` / `stepperPlus`), `limitBlockRemove`, `limitEditorAdd`, `limitEditorNote`.
+- Hoja de regla: `ruleSheetTitle/Save/Picks/Change/Presets/Limits/More/Options/Days/Hours/Warn`.
+- Detalle de app: `appDetailScreen`, `appDetailLimits`, `appDetailLimitsValue`, `appDetailLimitsAction`.
+- Portada: `block_cover_*` (ver `DebugCoverActivity` en `systems/app-limits.md`).
+- Datos fijos: `DebugLimitsReceiver`, acción `LIMITS_SCENARIO` (`systems/app-limits.md`). Los nombres de las filas repetidas se tocan por texto.
 
 ## Focus (u14)
 

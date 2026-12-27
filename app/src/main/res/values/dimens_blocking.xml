@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pestaña Bloqueo, hoja de regla y portada (bloqueo-f2). -->
+<resources>
+    <dimen name="blocking_scope_stroke">1.5dp</dimen>
+    <dimen name="blocking_icon">36dp</dimen>
+    <dimen name="blocking_icon_small">24dp</dimen>
+    <dimen name="blocking_tile_padding">8dp</dimen>
+    <dimen name="blocking_row_indent">48dp</dimen>
+    <dimen name="blocking_touch">48dp</dimen>
+    <dimen name="blocking_lock">16dp</dimen>
+    <dimen name="blocking_line_gap">8dp</dimen>
+    <dimen name="blocking_line_gap_big">14dp</dimen>
+    <dimen name="blocking_bar">6dp</dimen>
+    <dimen name="blocking_bar_big">10dp</dimen>
+    <dimen name="blocking_dash_stroke">1dp</dimen>
+    <dimen name="blocking_dash_width">5dp</dimen>
+    <dimen name="blocking_dash_gap">4dp</dimen>
+    <dimen name="blocking_limit_button">40dp</dimen>
+    <dimen name="blocking_pick_icon">44dp</dimen>
+    <dimen name="blocking_pick_box">56dp</dimen>
+    <dimen name="blocking_pick_check">20dp</dimen>
+    <dimen name="blocking_day">32dp</dimen>
+    <dimen name="blocking_cover_lock_box">124dp</dimen>
+    <dimen name="blocking_cover_lock_padding">38dp</dimen>
+    <dimen name="blocking_cover_padding">48dp</dimen>
+    <dimen name="blocking_cover_glow">72dp</dimen>
+    <dimen name="blocking_cover_ring">3dp</dimen>
+
+    <!-- StepperView small -->
+    <dimen name="widget_stepper_small_touch">48dp</dimen>
+    <dimen name="widget_stepper_small_inset">10dp</dimen>
+    <dimen name="widget_stepper_small_icon_inset">17dp</dimen>
+    <dimen name="widget_stepper_small_value">64dp</dimen>
+</resources>

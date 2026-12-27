@@ -34,7 +34,7 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="@dimen/spacing_sm"
             android:layout_weight="1"
-            android:text="@string/app_picker_title"
+            android:text="@string/blocking_sheet_pick_title"
             android:textAppearance="@style/TextAppearance.BBetter.Headline" />
 
         <com.google.android.material.button.MaterialButton

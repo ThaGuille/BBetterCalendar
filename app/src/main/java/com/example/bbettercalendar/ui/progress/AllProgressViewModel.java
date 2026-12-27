@@ -3,14 +3,15 @@ package com.example.bbettercalendar.ui.progress;
 import android.app.Application;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
 import com.example.bbettercalendar.database.IoExecutor;
 import com.example.bbettercalendar.helpers.FormatHelper;
-import com.example.bbettercalendar.stats.AppRule;
-import com.example.bbettercalendar.stats.AppRuleDAO;
+import com.example.bbettercalendar.limits.DailyLimit;
+import com.example.bbettercalendar.limits.data.LimitRulesRepository;
 import com.example.bbettercalendar.stats.AppUsageDaily;
 import com.example.bbettercalendar.stats.AppUsageDailyDAO;
 import com.example.bbettercalendar.stats.DailyStat;
@@ -19,6 +20,7 @@ import com.example.bbettercalendar.stats.FocusEvent;
 import com.example.bbettercalendar.stats.FocusEventDAO;
 import com.example.bbettercalendar.stats.FocusInsightsRepository;
 import com.example.bbettercalendar.stats.HourHeatmapCalculator;
+import com.example.bbettercalendar.stats.InsightPhrases;
 import com.example.bbettercalendar.stats.PeriodComparison;
 import com.example.bbettercalendar.stats.Records;
 import com.example.bbettercalendar.stats.SessionStats;
@@ -32,12 +34,12 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -60,8 +62,12 @@ public class AllProgressViewModel extends AndroidViewModel {
     static final int CONSISTENCY_WEEKS = 26;
     /** Ventana de la frase «Enfoque frente a movil». */
     private static final int PHONE_SENTENCE_DAYS = 30;
-    /** Minimo de dias con uso medido para mostrar la tarjeta «Enfoque frente a movil». */
+    /** Minimo de dias con uso medido para mostrar las tarjetas del movil. */
     static final int MIN_PHONE_DAYS = 3;
+    /** Apps con color propio en «Tiempo en tus apps»; el resto va a «Otras». */
+    static final int APP_SERIES = 3;
+    /** Historial de uso que se lee: cubre los 7 dias de antes de un limite reciente y lo de despues. */
+    private static final int USAGE_HISTORY_DAYS = 90;
 
     private final MutableLiveData<TimeRange> selectedRange = new MutableLiveData<>();
     private final MutableLiveData<AllProgressData> data = new MutableLiveData<>();
@@ -71,7 +77,7 @@ public class AllProgressViewModel extends AndroidViewModel {
     private final DailyStatDAO dailyStatDao;
     private final FocusEventDAO focusEventDao;
     private final StatsDAO statsDao;
-    private final AppRuleDAO appRuleDao;
+    private final LimitRulesRepository limitRules;
     private final AppUsageDailyDAO appUsageDao;
     private final FocusInsightsRepository insights;
     private final UsageStatsRepository usageRepo;
@@ -81,14 +87,14 @@ public class AllProgressViewModel extends AndroidViewModel {
 
     @Inject
     public AllProgressViewModel(@NonNull Application application, DailyStatDAO dailyStatDao,
-                                FocusEventDAO focusEventDao, StatsDAO statsDao, AppRuleDAO appRuleDao,
-                                AppUsageDailyDAO appUsageDao, FocusInsightsRepository insights,
+                                FocusEventDAO focusEventDao, StatsDAO statsDao,
+                                LimitRulesRepository limitRules, AppUsageDailyDAO appUsageDao, FocusInsightsRepository insights,
                                 @IoExecutor ExecutorService executorService) {
         super(application);
         this.dailyStatDao = dailyStatDao;
         this.focusEventDao = focusEventDao;
         this.statsDao = statsDao;
-        this.appRuleDao = appRuleDao;
+        this.limitRules = limitRules;
         this.appUsageDao = appUsageDao;
         this.insights = insights;
         this.executorService = executorService;
@@ -211,7 +217,7 @@ public class AllProgressViewModel extends AndroidViewModel {
         // 6 · Tiempo por proyecto
         d.projects = focusEventDao.getMinutesByProject(curStart, to);
 
-        // 8 · Enfoque frente a movil
+        // 8, 9 y 10 · Uso del movil
         computePhone(d, range, today, zone);
         return d;
     }
@@ -272,12 +278,13 @@ public class AllProgressViewModel extends AndroidViewModel {
         boolean sevenDays = range.granularity == Granularity.DAY;
         PeriodBuckets b = d.buckets;
 
-        Set<String> tracked = new HashSet<>();
-        for (AppRule r : appRuleDao.getTracked()) tracked.add(r.packageName);
         boolean access = UsageAccess.hasUsageAccess(getApplication());
-
-        Map<LocalDate, Integer> phone = access
-                ? phoneMinutesByDay(from, to, today, zone, tracked) : new HashMap<>();
+        LocalDate historyFrom = today.minusDays(USAGE_HISTORY_DAYS - 1);
+        List<AppUsageDaily> rows = !access ? Collections.emptyList() : appUsageDao.getBetween(
+                (from.isBefore(historyFrom) ? from : historyFrom).toString(), today.toString());
+        Map<String, Integer> live = access ? liveToday(today) : null;
+        Map<LocalDate, Map<String, Integer>> apps = appsByDay(rows, live, today);
+        Map<LocalDate, Integer> phone = totals(apps, from, to);
         Map<LocalDate, Integer> focus = focusMinutesByDay(from, to, today);
 
         int count = sevenDays ? 7 : b.count;
@@ -312,9 +319,76 @@ public class AllProgressViewModel extends AndroidViewModel {
         d.phoneAvailable = false;
         if (access) {
             LocalDate from30 = today.minusDays(PHONE_SENTENCE_DAYS - 1);
-            Map<LocalDate, Integer> phone30 = phoneMinutesByDay(from30, today, today, zone, tracked);
+            Map<LocalDate, Integer> phone30 = totals(apps, from30, today);
             d.phoneAvailable = phone30.size() >= MIN_PHONE_DAYS;
             d.focusVsPhone = UsageInsights.focusVsPhone(focusMinutesByDay(from30, today, today), phone30);
+            computePeakWeekday(d, phone30);
+            computeApps(d, apps, from, to, sevenDays, count);
+            computeBeforeAfter(d, rows, live, today, zone);
+        }
+    }
+
+    // 9 · Tiempo en tus apps: mismas columnas que la tarjeta 8, con las 3 apps mas usadas del periodo aparte.
+    private void computeApps(AllProgressData d, Map<LocalDate, Map<String, Integer>> apps, LocalDate from,
+                             LocalDate to, boolean sevenDays, int count) {
+        Map<String, Integer> totals = new HashMap<>();
+        for (Map.Entry<LocalDate, Map<String, Integer>> day : apps.entrySet()) {
+            if (day.getKey().isBefore(from) || day.getKey().isAfter(to)) continue;
+            for (Map.Entry<String, Integer> app : day.getValue().entrySet()) {
+                totals.merge(app.getKey(), app.getValue(), Integer::sum);
+            }
+        }
+        List<String> top = new ArrayList<>(totals.keySet());
+        Collections.sort(top, (a, b) -> {
+            int byUse = Integer.compare(totals.get(b), totals.get(a));
+            return byUse != 0 ? byUse : a.compareTo(b);
+        });
+        if (top.size() > APP_SERIES) top = top.subList(0, APP_SERIES);
+
+        d.appBars = new float[count][APP_SERIES + 1];
+        for (Map.Entry<LocalDate, Map<String, Integer>> day : apps.entrySet()) {
+            LocalDate date = day.getKey();
+            if (date.isBefore(from) || date.isAfter(to)) continue;
+            int idx = sevenDays ? (int) (date.toEpochDay() - from.toEpochDay()) : d.buckets.indexOfDay(date);
+            if (idx < 0 || idx >= count) continue;
+            for (Map.Entry<String, Integer> app : day.getValue().entrySet()) {
+                int series = top.indexOf(app.getKey());
+                d.appBars[idx][series < 0 ? APP_SERIES : series] += app.getValue();
+            }
+        }
+        d.appNames = new String[top.size()];
+        for (int i = 0; i < d.appNames.length; i++) d.appNames[i] = usageRepo.labelFor(top.get(i));
+    }
+
+    // Dia de la semana con mas movil de media en los ultimos 30 dias.
+    private static void computePeakWeekday(AllProgressData d, Map<LocalDate, Integer> phone30) {
+        float[] sum = new float[7];
+        int[] days = new int[7];
+        for (Map.Entry<LocalDate, Integer> en : phone30.entrySet()) {
+            int w = en.getKey().getDayOfWeek().getValue() - 1;
+            sum[w] += en.getValue();
+            days[w]++;
+        }
+        d.peakWeekday = -1;
+        for (int w = 0; w < 7; w++) {
+            sum[w] = days[w] == 0 ? 0f : sum[w] / days[w];
+            if (sum[w] > d.peakWeekdayMinutes) {
+                d.peakWeekdayMinutes = sum[w];
+                d.peakWeekday = w;
+            }
+        }
+        if (!InsightPhrases.hasBestColumn(sum)) d.peakWeekday = -1;
+    }
+
+    // 10 · Antes y despues del limite: solo limites de un dia entero con dias suficientes a cada lado.
+    private void computeBeforeAfter(AllProgressData d, List<AppUsageDaily> rows,
+                                    @Nullable Map<String, Integer> live, LocalDate today, ZoneId zone) {
+        for (DailyLimit limit : limitRules.getDailyLimits()) {
+            UsageInsights.BeforeAfter r = UsageInsights.beforeAfter(rows, live, limit, today, zone);
+            if (r == null) continue;
+            d.beforeAfter.add(new AllProgressData.BeforeAfterRow(usageRepo.labelFor(limit.target()),
+                    (float) r.beforeAverage, (float) r.afterAverage));
+            if (r.improved()) d.recoveredMinutesPerDay += (float) (r.beforeAverage - r.afterAverage);
         }
     }
 
@@ -341,28 +415,42 @@ public class AllProgressViewModel extends AndroidViewModel {
         return out;
     }
 
-    /** Minutos de las apps seguidas por dia (app_usage_daily + hoy en vivo); solo dias con datos. */
-    private Map<LocalDate, Integer> phoneMinutesByDay(LocalDate from, LocalDate to, LocalDate today,
-                                                      ZoneId zone, Set<String> tracked) {
-        Map<LocalDate, Integer> out = new HashMap<>();
-        for (AppUsageDaily row : appUsageDao.getBetween(from.toString(), to.toString())) {
-            if (!tracked.contains(row.packageName)) continue;
+    /** Minutos de hoy por app en vivo (sin BBetter ni el launcher), o null si aun no hay ninguno. */
+    @Nullable
+    private Map<String, Integer> liveToday(LocalDate today) {
+        Map<String, Integer> live = new HashMap<>();
+        for (Map.Entry<String, long[]> en : usageRepo.foregroundMillisByDayAllApps(today, 1).entrySet()) {
+            int minutes = (int) (en.getValue()[0] / 60_000L);
+            if (minutes > 0) live.put(en.getKey(), minutes);
+        }
+        return live.isEmpty() ? null : live;
+    }
+
+    /** Minutos por dia y app: app_usage_daily, con hoy en vivo si lo hay. Solo dias con datos. */
+    private static Map<LocalDate, Map<String, Integer>> appsByDay(List<AppUsageDaily> rows,
+                                                                  @Nullable Map<String, Integer> live,
+                                                                  LocalDate today) {
+        Map<LocalDate, Map<String, Integer>> out = new HashMap<>();
+        for (AppUsageDaily row : rows) {
             try {
-                LocalDate day = LocalDate.parse(row.day);
-                Integer prev = out.get(day);
-                out.put(day, (prev == null ? 0 : prev) + row.minutes);
+                out.computeIfAbsent(LocalDate.parse(row.day), k -> new HashMap<>())
+                        .merge(row.packageName, row.minutes, Integer::sum);
             } catch (RuntimeException ignored) {
                 // fila con 'day' corrupto: se trata como ausente
             }
         }
-        if (!today.isBefore(from) && !today.isAfter(to) && !tracked.isEmpty() && !out.containsKey(today)) {
-            long begin = startMillis(today, zone);
-            long end = startMillis(today.plusDays(1), zone);
-            int live = 0;
-            for (Map.Entry<String, Long> en : usageRepo.foregroundMillis(begin, end).entrySet()) {
-                if (tracked.contains(en.getKey())) live += (int) (en.getValue() / 60_000L);
-            }
-            if (live > 0) out.put(today, live);
+        if (live != null) out.put(today, live);
+        return out;
+    }
+
+    private static Map<LocalDate, Integer> totals(Map<LocalDate, Map<String, Integer>> apps, LocalDate from,
+                                                  LocalDate to) {
+        Map<LocalDate, Integer> out = new HashMap<>();
+        for (Map.Entry<LocalDate, Map<String, Integer>> day : apps.entrySet()) {
+            if (day.getKey().isBefore(from) || day.getKey().isAfter(to)) continue;
+            int sum = 0;
+            for (int minutes : day.getValue().values()) sum += minutes;
+            out.put(day.getKey(), sum);
         }
         return out;
     }

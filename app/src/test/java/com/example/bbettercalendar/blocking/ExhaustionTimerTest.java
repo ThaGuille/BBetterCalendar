@@ -47,7 +47,6 @@ public class ExhaustionTimerTest {
     private ExhaustionTimer timer;
 
     private final Map<String, RuleSpec> rules = new HashMap<>();
-    private final Set<String> instantBlock = new HashSet<>();
 
     @Before
     public void setUp() {
@@ -65,7 +64,7 @@ public class ExhaustionTimerTest {
 
     @Test
     public void cierreAlAgotar_entraConTresMinutosDeMargenYLaPortadaSePideALosTresMinutos() {
-        rule(VIDEO, true, new LimitSpec(20, 1));
+        rule(VIDEO, new LimitSpec(20, 1));
         env.use(VIDEO, at(16, 0), at(16, 17));
 
         enter(VIDEO);
@@ -103,7 +102,7 @@ public class ExhaustionTimerTest {
 
     @Test
     public void reprogramaSiVaPorDetras_elUsoRealAunNoLlegaYSeVuelveAProgramar() {
-        rule(VIDEO, true, new LimitSpec(20, 1));
+        rule(VIDEO, new LimitSpec(20, 1));
         env.use(VIDEO, at(16, 0), at(16, 17));
         // El sistema apunta la sesion en curso con un minuto de retraso.
         env.lagMillis = TimeUnit.MINUTES.toMillis(1);
@@ -124,7 +123,7 @@ public class ExhaustionTimerTest {
 
     @Test
     public void reprogramaSiVaPorDetras_nuncaConUnRetrasoMenorQueElMinimo() {
-        rule(VIDEO, true, new LimitSpec(20, 1));
+        rule(VIDEO, new LimitSpec(20, 1));
         env.use(VIDEO, at(16, 0), at(16, 17));
         env.lagMillis = 200L;
 
@@ -140,7 +139,7 @@ public class ExhaustionTimerTest {
 
     @Test
     public void cancelaAlSalir_otraAppDelanteYNoSePidePortada() {
-        rule(VIDEO, true, new LimitSpec(20, 1));
+        rule(VIDEO, new LimitSpec(20, 1));
         env.use(VIDEO, at(16, 0), at(16, 17));
 
         enter(VIDEO);
@@ -155,7 +154,7 @@ public class ExhaustionTimerTest {
 
     @Test
     public void cancelaAlSalir_conLaConsultaEnCurso() {
-        rule(VIDEO, true, new LimitSpec(20, 1));
+        rule(VIDEO, new LimitSpec(20, 1));
         env.use(VIDEO, at(16, 0), at(16, 17));
         background.direct = false;
 
@@ -173,7 +172,7 @@ public class ExhaustionTimerTest {
 
     @Test
     public void cancelaAlSalir_unSoloTemporizadorAlCambiarDeVentanaDentroDeLaApp() {
-        rule(VIDEO, true, new LimitSpec(20, 1));
+        rule(VIDEO, new LimitSpec(20, 1));
         env.use(VIDEO, at(16, 0), at(16, 17));
 
         enter(VIDEO);
@@ -197,19 +196,8 @@ public class ExhaustionTimerTest {
     }
 
     @Test
-    public void nadaSinRegla_conElInterruptorAntiguoApagado() {
-        // Puente P-01: la regla de la app existe pero no puede pausar.
-        rule(VIDEO, false, new LimitSpec(20, 1));
-        env.use(VIDEO, at(16, 0), at(16, 17));
-
-        enter(VIDEO);
-
-        assertEquals(0, scheduler.pending());
-    }
-
-    @Test
     public void nadaSinRegla_siLaReglaSeQuitaMientrasEspera() {
-        rule(VIDEO, true, new LimitSpec(20, 1));
+        rule(VIDEO, new LimitSpec(20, 1));
         env.use(VIDEO, at(16, 0), at(16, 17));
         enter(VIDEO);
 
@@ -237,7 +225,7 @@ public class ExhaustionTimerTest {
 
     @Test
     public void nadaSiYaEstaEnPausa() {
-        rule(VIDEO, true, new LimitSpec(20, 1));
+        rule(VIDEO, new LimitSpec(20, 1));
         env.use(VIDEO, at(16, 0), at(16, 20));
 
         BlockDecisionEngine.Decision d = enter(VIDEO);
@@ -250,7 +238,7 @@ public class ExhaustionTimerTest {
 
     @Test
     public void trasPararNoSeProgramaNiSePideNada() {
-        rule(VIDEO, true, new LimitSpec(20, 1));
+        rule(VIDEO, new LimitSpec(20, 1));
         env.use(VIDEO, at(16, 0), at(16, 17));
         background.direct = false;
 
@@ -292,10 +280,8 @@ public class ExhaustionTimerTest {
                 .atZone(MADRID).toInstant().toEpochMilli();
     }
 
-    private void rule(String pkg, boolean instant, LimitSpec... limits) {
+    private void rule(String pkg, LimitSpec... limits) {
         rules.put(pkg, RuleSpec.of(pkg, limits));
-        if (instant) instantBlock.add(pkg);
-        else instantBlock.remove(pkg);
         publish();
     }
 
@@ -311,7 +297,6 @@ public class ExhaustionTimerTest {
 
     private void publish() {
         engine.setRules(new ArrayList<>(rules.values()));
-        engine.setInstantBlockPackages(new HashSet<>(instantBlock));
     }
 
     // Planificador falso: guarda (tarea, instante) y las ejecuta al avanzar el reloj del Env.

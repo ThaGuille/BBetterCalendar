@@ -24,7 +24,7 @@ singleton that caches `Configuration` in memory.
 | `ConfigurationModule` | `configuration/ConfigurationModule.java` | Hilt `@Module` — `@Provides ConfigurationDAO`, `@Provides ConfigurationManager` (delegates to `ConfigurationManager.getInstance()`) |
 | `SplashActivity` | `configuration/SplashActivity.java` | Real entry point; seeds `Stats`+`Configuration` rows, persists yesterday's `DailyStat`, resets today's counters, updates streak, launches `MainActivity` |
 | `InitialConfiguration` | `configuration/InitialConfiguration.java` | **Legacy**, superseded by `SplashActivity` — extends `AppCompatActivity` but is used as a singleton (`getInstance()`); duplicates the same seed/reset/streak logic behind a `LiveData<Boolean>` + `CountDownLatch` init signal. `MainActivity`'s call to it is commented out |
-| `MainActivity` | `MainActivity.java` | Root activity `SplashActivity` launches into; hosts the bottom-nav `NavHostFragment` for all 4 tabs, creates the foreground-service notification channel |
+| `MainActivity` | `MainActivity.java` | Root activity `SplashActivity` launches into; hosts the bottom-nav `NavHostFragment` for all 5 tabs, creates the foreground-service notification channel |
 
 ## Flow — non-obvious hops only
 

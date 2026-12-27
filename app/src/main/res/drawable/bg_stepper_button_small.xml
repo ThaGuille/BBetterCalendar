@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- StepperView small: a 28dp circle inside the 48dp touch target. -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="?attr/colorControlHighlight">
+    <item
+        android:bottom="@dimen/widget_stepper_small_inset"
+        android:left="@dimen/widget_stepper_small_inset"
+        android:right="@dimen/widget_stepper_small_inset"
+        android:top="@dimen/widget_stepper_small_inset">
+        <shape android:shape="oval">
+            <solid android:color="@color/bb_surface_highest" />
+        </shape>
+    </item>
+</ripple>

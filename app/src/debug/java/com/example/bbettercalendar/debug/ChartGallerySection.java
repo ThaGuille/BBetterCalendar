@@ -3,7 +3,6 @@ package com.example.bbettercalendar.debug;
 import android.app.Activity;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
-import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -25,7 +24,6 @@ import com.example.bbettercalendar.ui.common.chart.DonutView;
 import com.example.bbettercalendar.ui.common.chart.DumbbellRowView;
 import com.example.bbettercalendar.ui.common.chart.HeatmapView;
 import com.example.bbettercalendar.ui.common.chart.HistogramView;
-import com.example.bbettercalendar.ui.common.chart.LimitBarView;
 import com.example.bbettercalendar.ui.common.chart.MirrorBarsView;
 import com.example.bbettercalendar.ui.common.chart.SparkBarsView;
 import com.example.bbettercalendar.ui.common.chart.StackedBarsView;
@@ -60,7 +58,6 @@ final class ChartGallerySection {
         bindDonut(a);
         bindHistogram(a);
         bindMirror(a);
-        bindLimitRows(a);
         bindAppDaily(a);
         bindDumbbells(a);
         CompareBarsView empty = a.findViewById(R.id.galleryU4Empty);
@@ -75,12 +72,6 @@ final class ChartGallerySection {
         for (int id : charts) {
             BaseChartView chart = a.findViewById(id);
             chart.setOnMarkSelectedListener(listener);
-        }
-        LinearLayout rows = a.findViewById(R.id.galleryU4LimitRows);
-        for (int i = 0; i < rows.getChildCount(); i++) {
-            if (rows.getChildAt(i) instanceof BaseChartView) {
-                ((BaseChartView) rows.getChildAt(i)).setOnMarkSelectedListener(listener);
-            }
         }
     }
 
@@ -205,33 +196,6 @@ final class ChartGallerySection {
     }
 
     // ------------------------------------------------------------------ mockups 20 and 21
-
-    private static void bindLimitRows(@NonNull Activity a) {
-        String[] names = {"Vídeos", "Red social", "Juego", "Chat", "Navegador"};
-        float[] used = {52, 48, 44, 28, 18};
-        float[] limits = {60, 45, 0, 0, 0};
-        float scaleMax = ChartScale.max(used, limits);
-        LinearLayout box = a.findViewById(R.id.galleryU4LimitRows);
-        int gap = dimen(a, R.dimen.spacing_sm);
-        for (int i = 0; i < names.length; i++) {
-            LinearLayout header = new LinearLayout(a);
-            header.setOrientation(LinearLayout.HORIZONTAL);
-            header.setPadding(0, gap, 0, dimen(a, R.dimen.spacing_xs));
-            TextView name = text(a, names[i], R.style.TextAppearance_BBetter_BodyStrong);
-            header.addView(name, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-            String value = ChartFormat.hoursMinutes(used[i])
-                    + (limits[i] > 0 ? " / " + ChartFormat.hoursMinutes(limits[i]) : "");
-            TextView amount = text(a, value, R.style.TextAppearance_BBetter_Body);
-            amount.setFontFeatureSettings("tnum");
-            header.addView(amount);
-            box.addView(header);
-            LimitBarView bar = new LimitBarView(a);
-            bar.setId(View.generateViewId());
-            bar.setData(new LimitBarView.Data(used[i], limits[i], scaleMax, ChartFormatter.MINUTES));
-            box.addView(bar, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT));
-        }
-    }
 
     private static void bindAppDaily(@NonNull Activity a) {
         float[][] values = {

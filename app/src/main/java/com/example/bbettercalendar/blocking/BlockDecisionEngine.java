@@ -32,8 +32,8 @@ import java.util.concurrent.TimeUnit;
 
 // Decide, para un paquete que pasa a primer plano, si hay que cubrirlo (bloqueo por tramos, F1).
 // Orden: modo bloqueo total del pomodoro -> interruptor general -> pausa en curso (limit_pause con
-// hora de vuelta futura) -> reglas aplicables (la de la app, solo con el interruptor antiguo
-// instantBlock encendido -- puente P-01 --, y la del movil, solo encendida y si la app no es exenta)
+// hora de vuelta futura) -> reglas aplicables (la de la app y
+// la del movil, solo encendidas; la del movil, ademas, si la app no es exenta)
 // -> evaluacion con la logica de tramos (limits/LimitEvaluator).
 //
 // La pausa se guarda (limit_pause) al detectar un limite agotado: mientras su hora de vuelta no
@@ -75,13 +75,15 @@ public class BlockDecisionEngine {
         public final int todayMinutes;
         // Pausas de hoy del ámbito que causa la pausa (incluida la actual).
         public final int pausesToday;
+        // Minutos del límite de un día entero de ese mismo ámbito; 0 si no tiene.
+        public final int dayLimitMinutes;
         // Decisión libre: milisegundos hasta que se agote el primero de los límites aplicables
         // (para programar el cierre estando dentro); -1 si no hay ningún límite aplicable activo.
         public final long untilExhaustedMillis;
 
         private Decision(boolean block, long usedMillis, boolean focusMode, int limitMinutes,
                          LimitEvaluator.Source scope, int periodHours, long releaseAtMillis,
-                         int tramoMinutes, int todayMinutes, int pausesToday,
+                         int tramoMinutes, int todayMinutes, int pausesToday, int dayLimitMinutes,
                          long untilExhaustedMillis) {
             this.block = block;
             this.usedMillis = usedMillis;
@@ -93,24 +95,25 @@ public class BlockDecisionEngine {
             this.tramoMinutes = tramoMinutes;
             this.todayMinutes = todayMinutes;
             this.pausesToday = pausesToday;
+            this.dayLimitMinutes = dayLimitMinutes;
             this.untilExhaustedMillis = untilExhaustedMillis;
         }
 
         static Decision free(long untilExhaustedMillis) {
-            return new Decision(false, 0L, false, 0, LimitEvaluator.Source.NONE, 0, 0L, 0, 0, 0,
+            return new Decision(false, 0L, false, 0, LimitEvaluator.Source.NONE, 0, 0L, 0, 0, 0, 0,
                     untilExhaustedMillis);
         }
 
         static Decision focus() {
-            return new Decision(true, 0L, true, 0, LimitEvaluator.Source.NONE, 0, 0L, 0, 0, 0, -1L);
+            return new Decision(true, 0L, true, 0, LimitEvaluator.Source.NONE, 0, 0L, 0, 0, 0, 0, -1L);
         }
 
         static Decision paused(LimitEvaluator.Source scope, int limitMinutes, int periodHours,
                                long releaseAtMillis, long tramoMillis, long todayMillis,
-                               int pausesToday) {
+                               int pausesToday, int dayLimitMinutes) {
             return new Decision(true, tramoMillis, false, limitMinutes, scope, periodHours,
                     releaseAtMillis, (int) (tramoMillis / 60_000L), (int) (todayMillis / 60_000L),
-                    pausesToday, -1L);
+                    pausesToday, dayLimitMinutes, -1L);
         }
     }
 
@@ -167,11 +170,6 @@ public class BlockDecisionEngine {
     // Reglas por ámbito (paquete o @phone), refrescadas desde el servicio (hilo principal) y leídas
     // en decide() (executor) -> referencias volátiles a mapas/conjuntos que no se mutan.
     private volatile Map<String, RuleSpec> rulesByTarget = Collections.emptyMap();
-    // Puente P-01: paquetes con app_rule.instantBlock = 1 (seguidos). Solo sus reglas pausan.
-    private volatile Set<String> instantBlockPackages = Collections.emptySet();
-    // Falso hasta que el servicio publica el conjunto por primera vez: tras un reinicio del proceso
-    // la pausa guardada manda sin esperar a que lleguen las reglas.
-    private volatile boolean instantBlockKnown = false;
 
     // Paquetes exentos del modo bloqueo total: launcher/home + asistente ∪ apps siempre permitidas
     // del usuario (FocusAllowlist, u10; el servicio lo recalcula cuando la lista cambia).
@@ -203,14 +201,6 @@ public class BlockDecisionEngine {
             for (RuleSpec rule : rules) map.put(rule.target(), rule);
         }
         this.rulesByTarget = Collections.unmodifiableMap(map);
-        lastNegative.clear();
-    }
-
-    // Puente P-01: paquetes cuya regla puede pausar (app_rule.instantBlock = 1). null = ninguno.
-    public void setInstantBlockPackages(Set<String> packages) {
-        this.instantBlockPackages = packages == null
-                ? Collections.<String>emptySet() : Collections.unmodifiableSet(packages);
-        this.instantBlockKnown = true;
         lastNegative.clear();
     }
 
@@ -250,17 +240,13 @@ public class BlockDecisionEngine {
 
         // Pausa en curso: manda aunque la regla se haya editado o quitado (D-B12).
         PauseStore pauses = env.pauses();
-        // Una pausa de app solo cubre mientras el paquete siga con el interruptor antiguo (puente
-        // P-01): apagarlo o dejar de seguir la app la libera al instante. La del movil no cambia.
-        Pause appPause = !instantBlockKnown || instantBlockPackages.contains(packageName)
-                ? pauses.current(packageName, now) : null;
+        Pause appPause = pauses.current(packageName, now);
         Pause phonePause = phoneApplies ? pauses.current(RuleSpec.PHONE, now) : null;
         boolean stored = appPause != null || phonePause != null;
 
-        // Reglas aplicables. Puente P-01: la de la app solo con instantBlock; la del móvil, encendida.
+        // Reglas aplicables: encendidas y con límites.
         Map<String, RuleSpec> rules = rulesByTarget;
-        RuleSpec appRule = instantBlockPackages.contains(packageName)
-                ? usable(rules.get(packageName)) : null;
+        RuleSpec appRule = usable(rules.get(packageName));
         RuleSpec phoneRule = phoneApplies ? usable(rules.get(RuleSpec.PHONE)) : null;
         if (!stored && appRule == null && phoneRule == null) return Decision.free(-1L);
 
@@ -310,7 +296,14 @@ public class BlockDecisionEngine {
         long todayMillis = usage.foregroundMillis(cause.target, dayStart, now);
         int pausesToday = pauses.countSince(cause.target, dayStart);
         return Decision.paused(cause.scope, cause.minutes, cause.periodHours, cause.releaseAtMillis,
-                tramoMillis, todayMillis, pausesToday);
+                tramoMillis, todayMillis, pausesToday, dayLimitOf(rules.get(cause.target)));
+    }
+
+    // Minutos del límite de un día entero de la regla, o 0 si no tiene.
+    private static int dayLimitOf(RuleSpec rule) {
+        if (rule == null) return 0;
+        for (LimitSpec l : rule.limits()) if (l.periodHours() >= 24) return l.minutes();
+        return 0;
     }
 
     // Una regla apagada (la del móvil nace apagada) o sin límites no pausa.

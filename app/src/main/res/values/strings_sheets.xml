@@ -21,7 +21,5 @@
     </string-array>
 
     <!-- App block cover (one-app block) -->
-    <string name="block_cover_available_tomorrow">Available again tomorrow</string>
     <string name="block_cover_finish_pomodoro">Finish your pomodoro to use it</string>
-    <string name="block_cover_usage_of_limit">%1$s of %2$s</string>
 </resources>

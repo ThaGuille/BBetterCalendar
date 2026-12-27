@@ -26,7 +26,7 @@ import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
 // BlockDecisionEngine por tramos (bloqueo F1): orden modo enfoque -> interruptor general -> pausa
-// guardada -> reglas aplicables (app con el puente instantBlock, movil encendido y no exento) ->
+// guardada -> reglas aplicables (app y movil encendidas, movil no exento) ->
 // evaluacion. Reloj falso en Europe/Madrid, miercoles 2 de diciembre de 2026.
 // Los diez primeros casos son los de mejora-visual u10 (apps siempre permitidas) reescritos con el
 // mismo significado: el "limite diario" es ahora un limite de 24 horas.
@@ -49,7 +49,6 @@ public class BlockDecisionEngineTest {
     private FakeEnv env;
     private BlockDecisionEngine engine;
     private final Map<String, RuleSpec> rules = new HashMap<>();
-    private final Set<String> instantBlock = new HashSet<>();
 
     @Before
     public void setUp() {
@@ -183,7 +182,7 @@ public class BlockDecisionEngineTest {
 
     @Test
     public void cambioDeVentana_pausaALas1650_libreALas1700() {
-        rule(VIDEO, true, new LimitSpec(20, 1));
+        rule(VIDEO, new LimitSpec(20, 1));
         env.use(VIDEO, at(16, 25), at(16, 45));
         env.now = at(16, 50);
 
@@ -202,7 +201,7 @@ public class BlockDecisionEngineTest {
 
     @Test
     public void ganaElQueSeAgotaAntes_laAppSeAgotaAntesQueElMovil() {
-        rule(VIDEO, true, new LimitSpec(20, 1));
+        rule(VIDEO, new LimitSpec(20, 1));
         phoneRule(true, new LimitSpec(30, 1));
         env.use(CHAT, at(16, 0), at(16, 5));
         env.use(VIDEO, at(16, 5), at(16, 25));
@@ -220,7 +219,7 @@ public class BlockDecisionEngineTest {
 
     @Test
     public void ganaElQueSeAgotaAntes_elMovilSeAgotaAntesQueLaApp() {
-        rule(VIDEO, true, new LimitSpec(40, 1));
+        rule(VIDEO, new LimitSpec(40, 1));
         phoneRule(true, new LimitSpec(30, 1));
         env.use(CHAT, at(16, 0), at(16, 20));
         env.use(VIDEO, at(16, 20), at(16, 30));
@@ -239,7 +238,7 @@ public class BlockDecisionEngineTest {
 
     @Test
     public void ganaElQueSeAgotaAntes_conVariosAgotadosNombraElQueVuelveMasTarde() {
-        rule(VIDEO, true, new LimitSpec(20, 1));
+        rule(VIDEO, new LimitSpec(20, 1));
         phoneRule(true, new LimitSpec(60, 24));
         env.use(CHAT, at(9, 0), at(9, 50));
         env.use(VIDEO, at(16, 0), at(16, 20));
@@ -255,13 +254,13 @@ public class BlockDecisionEngineTest {
 
     @Test
     public void reglaEnPausaEditada_elCambioEntraEnLaVentanaSiguiente() {
-        rule(VIDEO, true, new LimitSpec(20, 1));
+        rule(VIDEO, new LimitSpec(20, 1));
         env.use(VIDEO, at(16, 20), at(16, 40));
         env.now = at(16, 40);
         assertTrue(engine.decide(VIDEO).block);
 
         // Se sube el limite a 30: con la regla nueva ya no estaria agotado, pero la pausa sigue.
-        rule(VIDEO, true, new LimitSpec(30, 1));
+        rule(VIDEO, new LimitSpec(30, 1));
         env.now = at(16, 50);
         BlockDecisionEngine.Decision still = engine.decide(VIDEO);
         assertTrue(still.block);
@@ -275,7 +274,7 @@ public class BlockDecisionEngineTest {
 
     @Test
     public void reglaEnPausaQuitada_laPausaSigueHastaSuHora() {
-        rule(VIDEO, true, new LimitSpec(20, 1));
+        rule(VIDEO, new LimitSpec(20, 1));
         env.use(VIDEO, at(16, 0), at(16, 20));
         env.now = at(16, 20);
         assertTrue(engine.decide(VIDEO).block);
@@ -296,7 +295,7 @@ public class BlockDecisionEngineTest {
 
     @Test
     public void pausaSobreviveAReinicio() {
-        rule(VIDEO, true, new LimitSpec(20, 1));
+        rule(VIDEO, new LimitSpec(20, 1));
         env.use(VIDEO, at(16, 0), at(16, 20));
         env.now = at(16, 20);
         assertTrue(engine.decide(VIDEO).block);
@@ -334,21 +333,7 @@ public class BlockDecisionEngineTest {
     }
 
     @Test
-    public void puenteInstantBlock_reglaDeAppSoloPausaConElInterruptorAntiguo() {
-        rule(VIDEO, false, new LimitSpec(20, 1));
-        env.use(VIDEO, at(16, 0), at(16, 30));
-        env.now = at(16, 30);
-
-        assertFalse(engine.decide(VIDEO).block);
-        assertEquals(0, env.pauses.rows.size());
-
-        instantBlock.add(VIDEO);
-        engine.setInstantBlockPackages(instantBlock);
-        assertTrue(engine.decide(VIDEO).block);
-    }
-
-    @Test
-    public void puenteInstantBlock_laReglaDelMovilSoloPausaEncendida() {
+    public void laReglaDelMovilSoloPausaEncendida() {
         phoneRule(false, new LimitSpec(30, 1));
         env.use(CHAT, at(16, 0), at(16, 40));
         env.now = at(16, 40);
@@ -363,7 +348,7 @@ public class BlockDecisionEngineTest {
 
     @Test
     public void modoEnfoqueVaPrimero_antesQueElInterruptorYLaPausa() {
-        rule(VIDEO, true, new LimitSpec(20, 1));
+        rule(VIDEO, new LimitSpec(20, 1));
         env.use(VIDEO, at(16, 0), at(16, 20));
         env.now = at(16, 20);
         assertTrue(engine.decide(VIDEO).block);
@@ -380,7 +365,7 @@ public class BlockDecisionEngineTest {
 
     @Test
     public void interruptorGeneralApagado_ignoraLaPausaGuardada() {
-        rule(VIDEO, true, new LimitSpec(20, 1));
+        rule(VIDEO, new LimitSpec(20, 1));
         env.use(VIDEO, at(16, 0), at(16, 20));
         env.now = at(16, 20);
         assertTrue(engine.decide(VIDEO).block);
@@ -407,7 +392,7 @@ public class BlockDecisionEngineTest {
 
         // Una app exenta del movil con regla propia agotada si se tapa (como el limite diario de
         // una app siempre permitida).
-        rule(DIALER, true, new LimitSpec(10, 1));
+        rule(DIALER, new LimitSpec(10, 1));
         env.use(DIALER, at(15, 30), at(15, 50));
         env.use(DIALER, at(16, 30), at(16, 40));
         env.now = at(16, 40);
@@ -418,7 +403,7 @@ public class BlockDecisionEngineTest {
 
     @Test
     public void unaConsultaDeUsoPorDecision_yMemoriaDe20sParaNegativos() {
-        rule(VIDEO, true, new LimitSpec(20, 1), new LimitSpec(60, 24));
+        rule(VIDEO, new LimitSpec(20, 1), new LimitSpec(60, 24));
         phoneRule(true, new LimitSpec(30, 1), new LimitSpec(120, 4));
         env.use(VIDEO, at(16, 0), at(16, 10));
         env.now = at(16, 10);
@@ -443,7 +428,7 @@ public class BlockDecisionEngineTest {
 
     @Test
     public void memoriaDeNegativos_noTapaUnAgotamientoQueLlegaAntesDe20s() {
-        rule(VIDEO, true, new LimitSpec(20, 1));
+        rule(VIDEO, new LimitSpec(20, 1));
         env.use(VIDEO, at(16, 0), at(16, 30));
         env.now = at(16, 19, 50);
         BlockDecisionEngine.Decision before = engine.decide(VIDEO);
@@ -457,19 +442,19 @@ public class BlockDecisionEngineTest {
 
     @Test
     public void cambiarLasReglasOlvidaLosNegativos() {
-        rule(VIDEO, true, new LimitSpec(30, 1));
+        rule(VIDEO, new LimitSpec(30, 1));
         env.use(VIDEO, at(16, 0), at(16, 25));
         env.now = at(16, 25);
         assertFalse(engine.decide(VIDEO).block);
 
-        rule(VIDEO, true, new LimitSpec(20, 1));
+        rule(VIDEO, new LimitSpec(20, 1));
         env.now = at(16, 25, 5);
         assertTrue(engine.decide(VIDEO).block);
     }
 
     @Test
     public void decisionLlevaLosDatosDeLaPortada() {
-        rule(VIDEO, true, new LimitSpec(20, 1));
+        rule(VIDEO, new LimitSpec(20, 1));
         env.use(VIDEO, at(9, 0), at(9, 30));
         env.use(VIDEO, at(14, 0), at(14, 20));
         env.now = at(14, 20);
@@ -493,7 +478,7 @@ public class BlockDecisionEngineTest {
 
     @Test
     public void laPausaSeGuardaUnaSolaVezPorTramo() {
-        rule(VIDEO, true, new LimitSpec(20, 1));
+        rule(VIDEO, new LimitSpec(20, 1));
         env.use(VIDEO, at(16, 0), at(16, 20));
         env.now = at(16, 20);
 
@@ -514,7 +499,7 @@ public class BlockDecisionEngineTest {
 
     @Test
     public void decisionLibreDiceCuantoFaltaParaAgotarse() {
-        rule(VIDEO, true, new LimitSpec(20, 1));
+        rule(VIDEO, new LimitSpec(20, 1));
         phoneRule(true, new LimitSpec(30, 1));
         env.use(CHAT, at(16, 0), at(16, 15));
         env.use(VIDEO, at(16, 15), at(16, 27));
@@ -574,26 +559,23 @@ public class BlockDecisionEngineTest {
     }
 
     @Test
-    public void pausaDeAppSinInstantBlockSeIgnora() {
-        rule(VIDEO, true, new LimitSpec(20, 1));
+    public void laPortadaLlevaElLimiteDelDiaDelMismoAmbito() {
+        rule(VIDEO, new LimitSpec(20, 1), new LimitSpec(60, 24));
         env.use(VIDEO, at(16, 0), at(16, 20));
         env.now = at(16, 20);
-        assertTrue(engine.decide(VIDEO).block);
+        BlockDecisionEngine.Decision d = engine.decide(VIDEO);
+        assertTrue(d.block);
+        assertEquals(20, d.limitMinutes);
+        assertEquals(60, d.dayLimitMinutes);
 
-        // El usuario apaga "bloquear al llegar al limite": la app queda libre al instante.
-        instantBlock.remove(VIDEO);
-        publish();
-        env.now = at(16, 30);
-        assertFalse(engine.decide(VIDEO).block);
-
-        // Si lo vuelve a encender dentro del mismo tramo, la pausa guardada sigue vigente.
-        instantBlock.add(VIDEO);
-        publish();
-        assertTrue(engine.decide(VIDEO).block);
+        rule(CHAT, new LimitSpec(20, 1));
+        env.use(CHAT, at(16, 20), at(16, 40));
+        env.now = at(16, 40);
+        assertEquals(0, engine.decide(CHAT).dayLimitMinutes);
     }
 
     @Test
-    public void pausaDelMovilNoDependeDelInstantBlockDeLaApp() {
+    public void laPausaDelMovilSigueAunqueSeQuiteSuRegla() {
         phoneRule(true, new LimitSpec(30, 1));
         env.use(CHAT, at(16, 0), at(16, 30));
         env.now = at(16, 30);
@@ -641,21 +623,18 @@ public class BlockDecisionEngineTest {
                 Arrays.asList(packages)));
     }
 
-    // Limite diario de antes: regla de 24 horas con el interruptor "bloquear al llegar" encendido.
+    // Limite diario de antes: regla de 24 horas.
     private void dailyLimit(String pkg, int minutes) {
-        rule(pkg, true, new LimitSpec(minutes, 24));
+        rule(pkg, new LimitSpec(minutes, 24));
     }
 
-    private void rule(String pkg, boolean instant, LimitSpec... limits) {
+    private void rule(String pkg, LimitSpec... limits) {
         rules.put(pkg, RuleSpec.of(pkg, limits));
-        if (instant) instantBlock.add(pkg);
-        else instantBlock.remove(pkg);
         publish();
     }
 
     private void scheduledRule(String pkg, int days, int start, int end, LimitSpec... limits) {
         rules.put(pkg, RuleSpec.of(pkg, limits).withSchedule(days, start, end));
-        instantBlock.add(pkg);
         publish();
     }
 
@@ -723,7 +702,6 @@ public class BlockDecisionEngineTest {
 
     private void publish() {
         engine.setRules(new ArrayList<>(rules.values()));
-        engine.setInstantBlockPackages(new HashSet<>(instantBlock));
     }
 
     private static final class FakeClock implements LimitClock {

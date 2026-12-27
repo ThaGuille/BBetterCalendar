@@ -29,31 +29,6 @@
 
     <string name="app_detail_limit_line">limit %1$s</string>
     <string name="app_detail_chart_series">Usage</string>
-
-    <string name="app_detail_limit_title">Daily limit</string>
-    <string name="app_detail_limit_subtitle">Time granted before %1$s is paused</string>
-    <string name="app_detail_limit_active">Active</string>
-    <string name="app_detail_limit_off">Off</string>
-    <string name="app_detail_stepper_unit">min</string>
-    <string name="app_detail_stepper_caption">Target session limit</string>
-    <string name="app_detail_stepper_caption_none">No daily limit</string>
-    <string name="app_detail_preset_30">30m</string>
-    <string name="app_detail_preset_45">45m</string>
-    <string name="app_detail_preset_60">1h</string>
-    <string name="app_detail_preset_none">No limit</string>
-
-    <string name="app_detail_warn_title">Warn me before</string>
-    <string name="app_detail_warn_sub">Gentle reminder banner</string>
-    <string name="app_detail_warn_value">%1$d min before</string>
-    <string name="app_detail_warn_dialog_title">Warn me before the limit</string>
-    <string name="app_detail_warn_option">%1$d min before</string>
-
-    <string name="app_detail_block_title">Block when limit is reached</string>
-    <string name="app_detail_block_desc">Covers the app until midnight. Needs accessibility service:</string>
-    <string name="app_detail_a11y_enabled">Enabled</string>
-    <string name="app_detail_a11y_disabled">Off</string>
-    <string name="app_detail_block_needs_limit">Set a daily limit first</string>
-
-    <string name="app_detail_note">Changes apply from now. Blocks reset automatically at midnight.</string>
-    <string name="app_detail_stop_tracking">Stop tracking %1$s</string>
+    <string name="app_detail_limits_edit">Edit in Blocking</string>
+    <string name="app_detail_limits_add">Set a limit</string>
 </resources>

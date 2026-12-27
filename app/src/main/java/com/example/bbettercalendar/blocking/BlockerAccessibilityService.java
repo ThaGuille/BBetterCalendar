@@ -3,43 +3,29 @@ package com.example.bbettercalendar.blocking;
 import android.accessibilityservice.AccessibilityService;
 import android.content.ComponentName;
 import android.content.Intent;
-import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
-import android.content.pm.ResolveInfo;
 import android.graphics.PixelFormat;
 import android.os.Handler;
 import android.os.Looper;
-import android.view.ContextThemeWrapper;
-import android.view.LayoutInflater;
 import android.view.View;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.inputmethod.InputMethodInfo;
 import android.view.inputmethod.InputMethodManager;
-import android.widget.ImageView;
-import android.widget.TextView;
 
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.Observer;
 
 import com.example.bbettercalendar.R;
-import com.example.bbettercalendar.ui.common.widget.ProgressRingView;
 import com.example.bbettercalendar.database.IoExecutor;
-import com.example.bbettercalendar.helpers.FormatHelper;
-import com.example.bbettercalendar.limits.LimitClock;
-import com.example.bbettercalendar.limits.LimitClocks;
 import com.example.bbettercalendar.limits.RuleSpec;
 import com.example.bbettercalendar.limits.data.LimitRulesRepository;
-import com.example.bbettercalendar.stats.AppRule;
-import com.example.bbettercalendar.stats.AppRuleDAO;
 
 import java.util.Collections;
-import java.util.Date;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.TimeZone;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 
@@ -47,7 +33,7 @@ import javax.inject.Inject;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
-// Servicio de Accesibilidad que hace cumplir los límites diarios (Phase 4a). Sólo escucha
+// Servicio de Accesibilidad que hace cumplir los límites por tramos (Phase 4a, bloqueo F1/F2). Sólo escucha
 // TYPE_WINDOW_STATE_CHANGED: cuando una app entra en primer plano, pregunta al motor si superó su
 // límite (consulta EN VIVO, no el poll con lag de Phase 3) y, si procede, dibuja una portada de
 // pantalla completa (TYPE_ACCESSIBILITY_OVERLAY). Si el overlay no puede engancharse, cae a
@@ -57,7 +43,6 @@ import dagger.hilt.android.AndroidEntryPoint;
 @AndroidEntryPoint
 public class BlockerAccessibilityService extends AccessibilityService {
 
-    @Inject AppRuleDAO appRuleDao;
     @Inject LimitRulesRepository limitRules;
     @Inject @IoExecutor ExecutorService executor;
 
@@ -65,13 +50,10 @@ public class BlockerAccessibilityService extends AccessibilityService {
     private WindowManager windowManager;
     private BlockDecisionEngine engine;
 
-    // Bloqueo por tramos (F1): reglas nuevas (limit_rule + usage_limit) y, para el puente P-01, las
-    // apps seguidas con el interruptor antiguo instantBlock. Ambas se observan desde el hilo
-    // principal y se retiran en teardown().
+    // Bloqueo por tramos: reglas (limit_rule + usage_limit). Se observan desde el hilo principal y se
+    // retiran en teardown().
     private LiveData<List<RuleSpec>> limitRuleList;
     private Observer<List<RuleSpec>> limitRuleObserver;
-    private LiveData<List<AppRule>> trackedRules;
-    private Observer<List<AppRule>> trackedObserver;
 
     // Marcador por defecto + pantalla(s) de llamada, resueltos al conectar (exentos del móvil, P-02).
     private Set<String> dialerPackages = Collections.emptySet();
@@ -161,24 +143,11 @@ public class BlockerAccessibilityService extends AccessibilityService {
         // timer corre, con el servicio ya conectado), así que esto nunca corta un bloqueo real.
         FocusBlockState.setActive(this, false);
 
-        // observeForever desde el hilo principal (onServiceConnected lo es); se retiran en teardown().
+        // observeForever desde el hilo principal (onServiceConnected lo es); se retira en teardown().
         // Las reglas salen del repositorio nuevo (única puerta a limit_rule / usage_limit).
         limitRuleList = limitRules.observeAll();
         limitRuleObserver = rules -> engine.setRules(rules);
         limitRuleList.observeForever(limitRuleObserver);
-        // Puente P-01 (hasta F2): una regla de app solo pausa si la app está seguida y con
-        // "bloquear al llegar al límite" (columna instantBlock) encendido, como hasta ahora.
-        trackedRules = appRuleDao.observeTracked();
-        trackedObserver = rules -> {
-            Set<String> instant = new HashSet<>();
-            if (rules != null) {
-                for (AppRule rule : rules) {
-                    if (rule.enforceAtLimit) instant.add(rule.packageName);
-                }
-            }
-            engine.setInstantBlockPackages(instant);
-        };
-        trackedRules.observeForever(trackedObserver);
     }
 
     // Recalcula los dos conjuntos exentos con la lista de apps siempre permitidas: el del modo
@@ -310,55 +279,30 @@ public class BlockerAccessibilityService extends AccessibilityService {
     // --- portada de bloqueo ---
 
     private void showCover(String packageName, BlockDecisionEngine.Decision decision) {
-        final long usedMillis = decision.usedMillis;
-        final boolean focusMode = decision.focusMode;
-        final int limitMinutes = decision.limitMinutes;
         if (coverView != null) {
             if (packageName.equals(coveredPackage)) return; // ya cubierta
             removeCover();
         }
 
-        // u23: el contexto del servicio no tiene el tema de la app; se envuelve para que cualquier
-        // ?attr de los drawables del overlay resuelva (los colores del layout ya son explícitos).
-        LayoutInflater inflater = LayoutInflater.from(new ContextThemeWrapper(this, R.style.Theme_BBetter));
-        View view = inflater.inflate(R.layout.view_block_cover, null);
+        View view = new BlockCover(this).create(packageName, decision, stillOpenPackages(),
+                new BlockCover.Actions() {
+                    @Override
+                    public void onClose() {
+                        removeCover();
+                        performGlobalAction(GLOBAL_ACTION_HOME);
+                    }
 
-        TextView label = view.findViewById(R.id.block_cover_app_label);
-        label.setText(labelFor(packageName));
-        ImageView appIcon = view.findViewById(R.id.block_cover_app_icon);
-        try {
-            appIcon.setImageDrawable(getPackageManager().getApplicationIcon(packageName));
-        } catch (PackageManager.NameNotFoundException e) {
-            appIcon.setVisibility(View.GONE);
-        }
-        TextView title = view.findViewById(R.id.block_cover_title);
-        TextView subtitle = view.findViewById(R.id.block_cover_subtitle);
-        TextView note = view.findViewById(R.id.block_cover_note);
-        ProgressRingView ring = view.findViewById(R.id.block_cover_ring);
-        if (focusMode) {
-            title.setText(R.string.block_cover_focus_title);
-            subtitle.setText(R.string.block_cover_focus_subtitle);
-            note.setText(R.string.block_cover_finish_pomodoro);
-            ring.setVisibility(View.GONE);
-        } else {
-            title.setText(R.string.block_cover_title);
-            if (limitMinutes > 0) {
-                subtitle.setText(getString(R.string.block_cover_usage_of_limit,
-                        FormatHelper.formatDuration(usedMillis),
-                        FormatHelper.formatDuration(limitMinutes * 60_000L)));
-                long pct = Math.min(100L, usedMillis * 100L / (limitMinutes * 60_000L));
-                ring.setProgress((int) pct, true);
-            } else {
-                subtitle.setText(getString(R.string.block_cover_subtitle,
-                        FormatHelper.formatDuration(usedMillis)));
-                ring.setVisibility(View.GONE);
-            }
-            note.setText(backNote(decision.releaseAtMillis));
-        }
-        view.findViewById(R.id.block_cover_close).setOnClickListener(v -> {
-            removeCover();
-            performGlobalAction(GLOBAL_ACTION_HOME);
-        });
+                    @Override
+                    public void onOpen(Intent intent) {
+                        // La portada no se quita aquí: la retira el evento de ventana de la app abierta,
+                        // así la app en pausa no asoma entre medias.
+                        try {
+                            startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                        } catch (RuntimeException e) {
+                            onClose();
+                        }
+                    }
+                });
 
         WindowManager.LayoutParams params = new WindowManager.LayoutParams(
                 WindowManager.LayoutParams.MATCH_PARENT,
@@ -392,28 +336,11 @@ public class BlockerAccessibilityService extends AccessibilityService {
         }
     }
 
-    // Nota de la portada en pausa (D-B05, sin cuenta atrás): "Vuelve a las 17:00" o "Vuelve
-    // mañana". La hora sale del reloj vigente (sustituible en debug) y se formatea en su zona con
-    // el formato de hora del usuario (12 / 24 h).
-    private String backNote(long releaseAtMillis) {
-        LimitClock clock = LimitClocks.current();
-        if (CoverNote.returnsTomorrow(clock.nowMillis(), releaseAtMillis, clock.zone())) {
-            return getString(R.string.blocking_cover_back_tomorrow);
-        }
-        java.text.DateFormat format = android.text.format.DateFormat.getTimeFormat(this);
-        format.setTimeZone(TimeZone.getTimeZone(clock.zone().getId()));
-        return getString(R.string.blocking_cover_back_at, format.format(new Date(releaseAtMillis)));
-    }
-
-    private String labelFor(String packageName) {
-        PackageManager pm = getPackageManager();
-        try {
-            ApplicationInfo ai = pm.getApplicationInfo(packageName, 0);
-            CharSequence l = pm.getApplicationLabel(ai);
-            return l != null ? l.toString() : packageName;
-        } catch (PackageManager.NameNotFoundException e) {
-            return packageName;
-        }
+    // Apps que la portada del móvil deja abrir: las siempre permitidas y el teléfono.
+    private Set<String> stillOpenPackages() {
+        Set<String> out = new HashSet<>(FocusAllowlist.get(this));
+        out.addAll(dialerPackages);
+        return out;
     }
 
     @Override
@@ -436,10 +363,6 @@ public class BlockerAccessibilityService extends AccessibilityService {
         if (limitRuleList != null && limitRuleObserver != null) {
             limitRuleList.removeObserver(limitRuleObserver);
             limitRuleObserver = null;
-        }
-        if (trackedRules != null && trackedObserver != null) {
-            trackedRules.removeObserver(trackedObserver);
-            trackedObserver = null;
         }
         if (allowlistSubscription != null) {
             allowlistSubscription.cancel();

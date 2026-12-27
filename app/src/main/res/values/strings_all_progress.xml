@@ -12,6 +12,14 @@
     <string name="all_progress_title_projects">Time by project</string>
     <string name="all_progress_title_durations">Your session length</string>
     <string name="all_progress_title_focus_vs_phone">Focus vs phone</string>
+    <string name="all_progress_title_apps">Time in your apps</string>
+    <string name="all_progress_apps_others">Others</string>
+    <string name="all_progress_apps_peak">%1$s is your heaviest phone day: %2$s.</string>
+    <string name="all_progress_title_before_after">Before and after the limit</string>
+    <string name="all_progress_before_after_subtitle">Daily average</string>
+    <string name="all_progress_before_limit">7 days before</string>
+    <string name="all_progress_after_limit">Since the limit</string>
+    <string name="all_progress_recovered">You have recovered %1$s a day since you set limits.</string>
 
     <string name="all_progress_last_90_days">Last 90 days</string>
     <string name="all_progress_last_26_weeks">Last 26 weeks</string>
@@ -39,9 +47,9 @@
     <string name="all_progress_legend_last_12">Last 12</string>
     <string name="all_progress_legend_previous_12">Previous 12</string>
     <string name="all_progress_legend_focus_up">Focus (up)</string>
-    <string name="all_progress_legend_phone_down">Limited apps (down)</string>
+    <string name="all_progress_legend_phone_down">Phone (down)</string>
     <string name="all_progress_series_focus">Focus</string>
-    <string name="all_progress_series_phone">Limited apps</string>
+    <string name="all_progress_series_phone">Phone</string>
 
     <string name="all_progress_active_days_of">active days of %1$d</string>
     <string name="all_progress_trend_unit">h last full week</string>

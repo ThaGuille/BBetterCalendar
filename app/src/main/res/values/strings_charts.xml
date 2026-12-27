@@ -13,7 +13,4 @@
     <string name="chart_desc_donut">Donut chart. Total %1$s</string>
     <string name="chart_desc_histogram">Histogram. Most frequent: %1$s (%2$s)</string>
     <string name="chart_desc_dumbbell">%1$s: %2$s %3$s, %4$s %5$s, %6$s</string>
-    <string name="chart_limit_of">%1$s of %2$s</string>
-    <string name="chart_limit_over">%1$s of %2$s, over the limit</string>
-    <string name="chart_limit_none">%1$s, no limit</string>
 </resources>

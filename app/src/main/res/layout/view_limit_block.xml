@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Un límite en edición: [Límite n ... Quitar], Tiempo de uso (− 20 min +), Cada (− 1 h +). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_blocking_field"
+    android:orientation="vertical"
+    android:paddingStart="12dp"
+    android:paddingEnd="0dp">
+
+    <LinearLayout
+        android:id="@+id/limitBlockHeader"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/limitBlockTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:textAppearance="@style/TextAppearance.BBetter.Label"
+            tools:text="Límite 1" />
+
+        <TextView
+            android:id="@+id/limitBlockRemove"
+            style="@style/BBetter.Blocking.Link.Danger"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:text="@string/blocking_remove" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/blocking_usage_time"
+            android:textAppearance="@style/TextAppearance.BBetter.BodyStrong" />
+
+        <com.example.bbettercalendar.ui.common.widget.StepperView
+            android:id="@+id/limitBlockMinutes"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:stepperSmall="true" />
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginEnd="12dp"
+        android:background="@color/bb_divider" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/blocking_every"
+            android:textAppearance="@style/TextAppearance.BBetter.BodyStrong" />
+
+        <com.example.bbettercalendar.ui.common.widget.StepperView
+            android:id="@+id/limitBlockPeriod"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:stepperSmall="true" />
+    </LinearLayout>
+</LinearLayout>

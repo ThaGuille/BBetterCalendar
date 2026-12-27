@@ -28,10 +28,11 @@ digital-wellbeing / self-control feature. This is declared honestly in the manif
 (`android:isAccessibilityTool="false"`).
 
 **What is the functionality that the AccessibilityService enables?**
-Enforcing the user's own per-app daily time limits. When a user (a) sets a daily limit on an app,
-(b) turns on "Enforce daily limit" for that app, and (c) grants the Accessibility permission, the
-service detects when that app comes to the foreground and — only once the app has passed the limit
-the user set — covers it with a full-screen reminder for the rest of the day.
+Applying the user's own time limits. When a user (a) sets a limit for an app or for the whole phone (minutes
+per hour, per few hours or per day) in the Blocking tab and (b) grants the Accessibility permission, the
+service detects when an app comes to the foreground and — only once the limit the user set is reached —
+covers it with a full-screen notice until that hour or day ends. The same service covers the other apps while
+a pomodoro runs with the focus shield on, if the user turned it on.
 
 **Why does the feature require the AccessibilityService API (vs. an alternative)?**
 Reliable detection of *which app is currently in the foreground*, in real time, from the background,
@@ -47,8 +48,8 @@ no `flagRetrieveInteractiveWindows`, no gesture flags). Nothing is transmitted o
 **How does the user consent / how can they turn it off?**
 A prominent in-app disclosure (`AccessibilityDisclosureDialog`) is shown and an affirmative "Enable"
 is recorded (`ConsentRecord("accessibility_blocking", …)`) **before** the app deep-links to the
-system Accessibility settings, where the user makes the actual grant. The user can pause all
-enforcement from the Progress screen without revoking, or revoke fully in Settings → Accessibility.
+system Accessibility settings, where the user makes the actual grant. The user can remove any limit in the
+Blocking tab without revoking, or revoke fully in Settings → Accessibility.
 
 ---
 
@@ -80,17 +81,16 @@ for the blocking feature. (The unrelated Pomodoro `HomeForegroundService` keeps 
 Google asks for a short screen recording showing the accessibility feature in context. Suggested
 shots (the user records + uploads — Phase 4b):
 
-1. **Set a limit.** Progress screen → tap a tracked app row → set a short daily limit (e.g. 1 min) in
-   the limit dialog → Save.
-2. **Turn on enforcement.** Tap the 🚫 "Enforce daily limit" toggle on that row → the prominent
+1. **Set a limit.** Blocking tab → **+ Add** → choose an app → set a short limit (e.g. 5 min every hour) → Save.
+2. **Turn on the service.** Tap **Turn on** in the "Accessibility is missing" card → the prominent
    disclosure dialog appears → read it on camera → tap **Enable**.
 3. **Grant the permission.** The app deep-links to Settings → Accessibility → BBetter → toggle on →
    show the system's own accessibility warning being accepted → return to the app.
-4. **Trigger the block.** Open the limited app and use it past the limit → the full-screen cover
-   appears with the app name, "Daily limit reached", and "Xh Ym used today".
+4. **Trigger the pause.** Open the limited app and use it past the limit → the full-screen cover
+   appears with the app name, "Time is up" and the time it comes back.
 5. **Close / bounce.** Tap **Close** on the cover → it returns to the home screen.
-6. **Show the off-switch.** Back in BBetter, tap the master "Enforcing app limits · tap to pause"
-   control → show enforcement paused; and Settings → Accessibility → BBetter as the full revoke path.
+6. **Show the off-switch.** Back in BBetter, remove the rule in the Blocking tab; and Settings →
+   Accessibility → BBetter as the full revoke path.
 
 Keep the clip focused on this single feature; narrate that no screen content is read — only the
 foreground app name — to reinforce the `isAccessibilityTool="false"` positioning.

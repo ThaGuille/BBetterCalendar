@@ -29,31 +29,6 @@
 
     <string name="app_detail_limit_line">límite %1$s</string>
     <string name="app_detail_chart_series">Uso</string>
-
-    <string name="app_detail_limit_title">Límite diario</string>
-    <string name="app_detail_limit_subtitle">Tiempo concedido antes de pausar %1$s</string>
-    <string name="app_detail_limit_active">Activo</string>
-    <string name="app_detail_limit_off">Desactivado</string>
-    <string name="app_detail_stepper_unit">min</string>
-    <string name="app_detail_stepper_caption">Límite de uso objetivo</string>
-    <string name="app_detail_stepper_caption_none">Sin límite diario</string>
-    <string name="app_detail_preset_30">30m</string>
-    <string name="app_detail_preset_45">45m</string>
-    <string name="app_detail_preset_60">1h</string>
-    <string name="app_detail_preset_none">Sin límite</string>
-
-    <string name="app_detail_warn_title">Avisarme antes</string>
-    <string name="app_detail_warn_sub">Aviso discreto en una notificación</string>
-    <string name="app_detail_warn_value">%1$d min antes</string>
-    <string name="app_detail_warn_dialog_title">Avisarme antes del límite</string>
-    <string name="app_detail_warn_option">%1$d min antes</string>
-
-    <string name="app_detail_block_title">Bloquear al llegar al límite</string>
-    <string name="app_detail_block_desc">Cubre la app hasta medianoche. Requiere el servicio de accesibilidad:</string>
-    <string name="app_detail_a11y_enabled">Activado</string>
-    <string name="app_detail_a11y_disabled">Desactivado</string>
-    <string name="app_detail_block_needs_limit">Fija primero un límite diario</string>
-
-    <string name="app_detail_note">Los cambios se aplican desde ahora. Los bloqueos se reinician solos a medianoche.</string>
-    <string name="app_detail_stop_tracking">Dejar de seguir %1$s</string>
+    <string name="app_detail_limits_edit">Editar en Bloqueo</string>
+    <string name="app_detail_limits_add">Poner límite</string>
 </resources>

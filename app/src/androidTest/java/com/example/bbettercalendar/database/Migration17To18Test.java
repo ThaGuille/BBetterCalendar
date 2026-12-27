@@ -27,14 +27,14 @@ import java.util.Calendar;
 /**
  * calendario-items-pulido: migracion real 17 -> 18 (regla #6), la columna deadlineMillis de calendarEntry.
  * Misma tecnica que Migration16To17Test: crea una base v17 con los CREATE exactos de app/schemas/.../17.json,
- * mete filas, y la abre con Room a v18 solo con {@link DBMigration#MIGRATION_17_18} y SIN
+ * mete filas, y la abre con Room con {@link DBMigration#MIGRATION_17_18} (y la 18 -> 19) y SIN
  * fallbackToDestructiveMigration (si el SQL no deja el esquema que Room espera, la validacion lanza al abrir).
  */
 @RunWith(AndroidJUnit4.class)
 public class Migration17To18Test {
 
     private static final String DB_NAME = "migration-17-18-test.db";
-    private static final String FRESH_DB_NAME = "fresh-18-test.db";
+    private static final String FRESH_DB_NAME = "fresh-17-18-test.db";
     private static final long START = 1_796_000_000_000L;
 
     // Los CREATE de 17.json (createSql con ${TABLE_NAME} sustituido) + la tabla de Room.
@@ -81,9 +81,9 @@ public class Migration17To18Test {
 
     @Test
     public void lasFilasSiguenYNacenSinFechaLimite() {
-        openV18();
+        openMigrated();
         SupportSQLiteDatabase db = room.getOpenHelper().getWritableDatabase();
-        assertEquals(18, db.getVersion());
+        assertEquals(19, db.getVersion());
 
         CalendarEntry task = room.eventDao().getEventById(1);
         assertNotNull(task);
@@ -104,7 +104,7 @@ public class Migration17To18Test {
 
     @Test
     public void laFechaLimiteSeGuardaYSeLeeTrasMigrar() {
-        openV18();
+        openMigrated();
         CalendarEntry task = room.eventDao().getEventById(1);
         task.setDeadlineMillis(START + 86_400_000L);
         room.eventDao().update(task);
@@ -117,7 +117,7 @@ public class Migration17To18Test {
     @Test
     public void instalacionLimpiaGuardaLaFechaLimiteDelBuilder() {
         room = AppDatabase.builder(context, FRESH_DB_NAME).allowMainThreadQueries().build();
-        assertEquals(18, room.getOpenHelper().getWritableDatabase().getVersion());
+        assertEquals(19, room.getOpenHelper().getWritableDatabase().getVersion());
         Calendar start = Calendar.getInstance();
         start.setTimeInMillis(START);
         long id = room.eventDao().insert(new CalendarEntry.EventBuilder()
@@ -135,10 +135,10 @@ public class Migration17To18Test {
         assertTrue(room.eventDao().getTasksWithDeadlineAfter(START).isEmpty());
     }
 
-    private void openV18() {
+    private void openMigrated() {
         // SIN fallbackToDestructiveMigration: una migracion que falte o no cuadre lanza en vez de borrar.
         room = Room.databaseBuilder(context, AppDatabase.class, DB_NAME)
-                .addMigrations(DBMigration.MIGRATION_17_18)
+                .addMigrations(DBMigration.MIGRATION_17_18, DBMigration.MIGRATION_18_19)
                 .allowMainThreadQueries()
                 .build();
     }

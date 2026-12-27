@@ -2,7 +2,6 @@ package com.example.bbettercalendar.ui.progress;
 
 import com.example.bbettercalendar.stats.ConsistencyCalculator;
 
-import java.util.List;
 
 // Datos ya calculados de las tarjetas rediseñadas de Progress (u17): tiles del periodo y gráfico
 // "Past 12 weeks". Plano y sin tipos de Android ni de MPAndroidChart: lo construye el ViewModel en
@@ -65,44 +64,5 @@ public final class ProgressOverview {
         this.sparkLabels = sparkLabels;
         this.sparkHighlight = sparkHighlight;
         this.avgSessionMinutes = avgSessionMinutes;
-    }
-
-    // Tarjeta "Tus apps" (mejora-visual u7): media diaria de los ultimos 7 dias frente a los 7
-    // anteriores y las 3 apps con mas uso. No depende del rango seleccionado.
-    public static final class AppsCard {
-
-        public static final class AppRow {
-            public final String packageName;
-            public final String label;
-            public final float averageMinutes;  // media diaria de los ultimos 7 dias
-            public final int limitMinutes;      // 0 = sin limite
-            public final boolean enforce;       // candado: se cubre al llegar al limite
-            public final boolean suggested;     // UsageInsights.suggested
-
-            public AppRow(String packageName, String label, float averageMinutes, int limitMinutes,
-                          boolean enforce, boolean suggested) {
-                this.packageName = packageName;
-                this.label = label;
-                this.averageMinutes = averageMinutes;
-                this.limitMinutes = limitMinutes;
-                this.enforce = enforce;
-                this.suggested = suggested;
-            }
-        }
-
-        public final boolean locked;           // sin acceso a uso: no hay datos que mostrar
-        public final float averageMinutes;     // suma de las medias diarias de todas las apps
-        public final boolean hasDelta;         // hay media en los 7 dias anteriores
-        public final int deltaPercent;         // negativo = menos uso
-        public final List<AppRow> rows;        // hasta 3, mas usadas primero
-
-        public AppsCard(boolean locked, float averageMinutes, boolean hasDelta, int deltaPercent,
-                        List<AppRow> rows) {
-            this.locked = locked;
-            this.averageMinutes = averageMinutes;
-            this.hasDelta = hasDelta;
-            this.deltaPercent = deltaPercent;
-            this.rows = rows;
-        }
     }
 }

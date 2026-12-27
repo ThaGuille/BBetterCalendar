@@ -20,7 +20,6 @@ import com.example.bbettercalendar.social.invite.InstallReferrerReader;
 import com.example.bbettercalendar.social.push.FriendsNotificationsCleaner;
 import com.example.bbettercalendar.social.push.PushTokenRegistrar;
 import com.example.bbettercalendar.social.stats.StatsPublisher;
-import com.example.bbettercalendar.stats.AppRuleDAO;
 import com.example.bbettercalendar.usage.UsageSnapshotter;
 import com.example.bbettercalendar.usage.limits.UsageLimitScheduler;
 import com.example.bbettercalendar.limits.data.LimitRulesRepository;
@@ -38,7 +37,6 @@ public class DBMigration extends Application {
 
     // Inyectados por Hilt (spec di-threading-consolidation): @HiltAndroidApp también soporta
     // inyección de campos en la propia clase Application, disponible antes de onCreate().
-    @Inject AppRuleDAO appRuleDao;
     @Inject LimitRulesRepository limitRules;
     @Inject @IoExecutor ExecutorService ioExecutor;
     // F2-u6: invitación por Install Referrer; solo con FEATURE_SOCIAL y una vez por instalación.
@@ -79,7 +77,7 @@ public class DBMigration extends Application {
     private void armUsageLimitScheduler() {
         ioExecutor.execute(() -> {
             AlarmManager alarmManager = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
-            new UsageLimitScheduler(this, alarmManager, limitRules, appRuleDao).arm();
+            new UsageLimitScheduler(this, alarmManager, limitRules).arm();
             com.example.bbettercalendar.notifications.nudge.DailyNudgeScheduler.rescheduleAll(this);
         });
     }
@@ -321,6 +319,18 @@ public class DBMigration extends Application {
         @Override
         public void migrate(SupportSQLiteDatabase database) {
             database.execSQL("ALTER TABLE calendarEntry ADD COLUMN deadlineMillis INTEGER NOT NULL DEFAULT 0");
+        }
+    };
+
+    // bloqueo por tramos, pantalla (DB v19): solo datos, el esquema no cambia. Desde aquí cualquier regla
+    // encendida pausa, sin mirar app_rule. Una app con límite que se dejó de seguir conservaba su regla
+    // muda: se borra para que no empiece a pausar sola. Las pausas no se tocan.
+    static final Migration MIGRATION_18_19 = new Migration(18, 19) {
+        @Override
+        public void migrate(SupportSQLiteDatabase database) {
+            String untracked = " WHERE target IN (SELECT packageName FROM app_rule WHERE tracked = 0)";
+            database.execSQL("DELETE FROM usage_limit" + untracked);
+            database.execSQL("DELETE FROM limit_rule" + untracked);
         }
     };
 

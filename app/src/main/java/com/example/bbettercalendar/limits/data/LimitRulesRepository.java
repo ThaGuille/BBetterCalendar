@@ -142,6 +142,11 @@ public class LimitRulesRepository {
         return dao.getActivePause(target, nowMillis);
     }
 
+    /** Todas las pausas en curso, la que vuelve mas tarde al final (una app puede tener varias filas). */
+    public List<LimitPauseEntity> currentPauses(long nowMillis) {
+        return dao.getActivePauses(nowMillis);
+    }
+
     /** Numero de pausas guardadas de un ambito (recuento de la portada). */
     public int pauseCount(String target) {
         return dao.countPauses(target);

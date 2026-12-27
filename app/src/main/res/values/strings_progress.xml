@@ -5,7 +5,6 @@
     <string name="progress_title">Progress</string>
     <string name="progress_granularity_year">Year</string>
     <string name="progress_range_this_year">This year</string>
-    <string name="progress_header_screen_time_cd">Screen time and blocking</string>
     <string name="progress_header_share_cd">Share progress report</string>
 
 
@@ -45,17 +44,4 @@
     <string name="progress_summary_tasks_less">%1$d fewer than the previous</string>
     <string name="progress_summary_tasks_same">Same as the previous</string>
     <string name="progress_summary_spark_cd">Focus time of each day of the period</string>
-
-    <!-- u7 · "Your apps" card -->
-    <string name="progress_apps_title">Your apps</string>
-    <string name="progress_apps_subtitle">%1$s a day</string>
-    <string name="progress_apps_subtitle_less">%1$s a day · %2$d %% less</string>
-    <string name="progress_apps_subtitle_more">%1$s a day · %2$d %% more</string>
-    <string name="progress_apps_none">No app use recorded yet</string>
-    <string name="progress_apps_locked">Usage access is off</string>
-    <string name="progress_apps_suggested">Suggested</string>
-    <string name="progress_apps_value_limit">%1$s / %2$s</string>
-    <string name="progress_apps_hint">The line marks the daily limit</string>
-    <string name="progress_apps_cd">Your apps. Opens screen time</string>
-    <string name="progress_apps_lock_cd">Blocked when it reaches the limit</string>
 </resources>

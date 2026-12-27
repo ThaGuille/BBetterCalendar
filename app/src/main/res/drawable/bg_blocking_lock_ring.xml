@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Círculo del candado de la portada (ref 08-portada-app). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <gradient
+        android:centerX="0.5"
+        android:centerY="0.45"
+        android:endColor="@color/bb_surface"
+        android:gradientRadius="@dimen/blocking_cover_glow"
+        android:startColor="@color/bb_surface_raised"
+        android:type="radial" />
+    <stroke android:width="@dimen/blocking_cover_ring" android:color="@color/bb_heat_2" />
+</shape>

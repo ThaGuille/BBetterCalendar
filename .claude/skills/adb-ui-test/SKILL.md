@@ -176,6 +176,17 @@ Adjust the file and rerun it whole; do not go back to one command per step.
 - The last line carries the elapsed time: `PASS: '<s>' (<n> steps, no crash) in <t> s` / `FAIL: ... in <t> s`.
 - Measured: mv-tour about 257 s before, about 188 s after; progress-smoke 15 s.
 
+## Dump server (`bbadb.py`, both OSes)
+
+`bbadb.py` reads the screen through one process that stays open on the emulator (`scripts/ui-server/`), not with one
+`uiautomator dump` per step. Measured 2026-12-27, API 36: a dump 2762 ms -> 12 ms, same nodes; a 19-step walk 38.4 s -> 11.4 s.
+
+- Prefer `python scripts/bbadb.py run-steps|replay` for whole walks, on Windows too. `replay.ps1` already goes through it; `find-node.ps1` and `bb-adb.ps1` start a new process per call and still use `uiautomator dump`.
+- It starts by itself and ends with the script. If it cannot start or dies, `bbadb.py` goes back to `uiautomator dump`; `BB_UI_SERVER=0` forces that.
+- Android allows one UiAutomation connection: do not run `connectedAndroidTest`, `find-node.ps1` or `uiautomator dump` on the same emulator while a walk runs.
+- It connects with `FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES`: `uiautomator dump` disconnects the accessibility services (app blocking) while it runs.
+- After editing `UiServer.java`: `bash scripts/ui-server/build.sh` and commit the jar. Check: `python .claude/scripts/test/bench_ui_driver.py` on a leased emulator.
+
 ## Install once per commit
 
 `python .claude/scripts/with-emulator.py --install -- "<cmd>"` leases an emulator, runs `installDebug` on it (unless that

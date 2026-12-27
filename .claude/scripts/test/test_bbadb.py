@@ -17,6 +17,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'skills' / 'adb-ui-test' / 'scripts'))
+os.environ['BB_UI_SERVER'] = '0'  # the fakes answer `uiautomator dump`
 import bbadb  # noqa: E402
 
 fails = 0

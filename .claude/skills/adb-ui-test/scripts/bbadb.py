@@ -21,6 +21,9 @@ Every command takes --serial (default: $ANDROID_SERIAL, else the first attached 
 ones that touch the app take --pkg. adb is found via $ADB, PATH, $ANDROID_HOME / $ANDROID_SDK_ROOT,
 sdk.dir in the repo's local.properties, then ~/Android/Sdk (Linux) or ~/Library/Android/sdk (macOS).
 
+Dumps come from a small server that this process keeps on the emulator (ui-server/UiServer.java) and, when it cannot
+start, from `uiautomator dump`. BB_UI_SERVER=0 forces the latter.
+
 Exit codes (as the .ps1): find-node 0 found, 1 not found, 2 dump failed / usage; record 0 ok, 1 step
 failed, 2 usage; replay 0 PASS, 1 FAIL, 2 no recording; capture 0 saved, 2 failed; run-steps 0 all steps ok, 1 a step failed, 2 missing or empty file.
 
@@ -31,11 +34,14 @@ every capture of the run, Pillow; 'SHEET none (Pillow missing)' plus the paths w
 'run-steps: <ok>/<total> steps ok in <s> s'. --save <scenario> writes the steps it ran to recordings/<scenario>.log.
 """
 import argparse
+import atexit
 import os
+import queue
 import re
 import shutil
 import subprocess
 import sys
+import threading
 import time
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
@@ -162,9 +168,91 @@ def serial_of(requested):
     return 'emulator-5554'  # no emulator: fail on the adb call instead of driving a phone
 
 
+# ---------- persistent dump server (ui-server/UiServer.java) ----------
+
+SERVER_JAR = SCRIPTS / 'ui-server' / 'bb_ui_server.jar'
+SERVER_DEVICE_JAR = '/data/local/tmp/bb_ui_server.jar'
+QUIET_MS, QUIET_TIMEOUT_MS = 300, 3000  # a dump waits for this long without UI events, at most for that long
+
+
+class UiServer:
+    """One app_process on the emulator that answers dumps in ~0.01 s instead of the ~2.7 s of `uiautomator dump`.
+    It lives as long as this process (Android allows ONE UiAutomation connection: a server left behind would break
+    `uiautomator dump` and connectedAndroidTest for everybody else)."""
+
+    def __init__(self, serial):
+        r = adb('push', str(SERVER_JAR), SERVER_DEVICE_JAR, serial=serial)
+        if r.returncode != 0:
+            raise OSError('push failed')
+        self.proc = subprocess.Popen(
+            [adb_path(), '-s', serial, 'shell', f'CLASSPATH={SERVER_DEVICE_JAR}', 'app_process', '/system/bin', 'UiServer'],
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        self.answers = queue.Queue()
+        threading.Thread(target=self._read, daemon=True).start()
+        try:
+            hello = self.answers.get(timeout=10)
+        except queue.Empty:
+            hello = None
+        if hello != b'READY':
+            self.close()
+            raise OSError(f'no server: {hello!r}')
+
+    def _read(self):
+        out = self.proc.stdout
+        self.answers.put(out.readline().strip())
+        while True:
+            head = out.readline().strip()
+            if not head.isdigit():
+                self.answers.put(None)  # it died
+                return
+            self.answers.put(out.read(int(head)))
+
+    def dump(self):
+        self.proc.stdin.write(f'dump {QUIET_MS} {QUIET_TIMEOUT_MS}\n'.encode())
+        self.proc.stdin.flush()
+        xml = self.answers.get(timeout=15)
+        if xml is None:
+            raise OSError('the server died')
+        return xml.decode('utf-8', 'replace')
+
+    def close(self):
+        try:
+            self.proc.stdin.close()
+            self.proc.wait(timeout=3)
+        except (OSError, subprocess.TimeoutExpired):
+            self.proc.kill()
+
+
+_servers = {}  # serial -> UiServer, or None once it failed there (then `uiautomator dump`, as always)
+
+
+def ui_server(serial):
+    if os.environ.get('BB_UI_SERVER') == '0' or not SERVER_JAR.is_file():
+        return None
+    if serial not in _servers:
+        try:
+            _servers[serial] = UiServer(serial)
+            atexit.register(_servers[serial].close)
+        except OSError:
+            _servers[serial] = None
+    return _servers[serial]
+
+
+def fast(serial):
+    """True when dumps come from the server: polls can be short, their total patience stays the same."""
+    return ui_server(serial) is not None
+
+
 # ---------- find-node.ps1 ----------
 
 def ui_dump(serial, dump_path=DUMP_PATH):
+    server = ui_server(serial)
+    if server:
+        try:
+            return server.dump() or None
+        except (OSError, queue.Empty):
+            server.close()
+            _servers[serial] = None
     # uiautomator dump is flaky ("could not get idle state"): try twice.
     for _ in range(2):
         adb('shell', 'uiautomator', 'dump', dump_path, serial=serial)
@@ -314,7 +402,9 @@ def _in_dump(raw, id_=None, text=None):
     return False
 
 
-def _retry(fn, tries=4, pause=1.5):
+def _retry(fn, tries=4, pause=1.5, quick=False):
+    if quick:  # same patience as 4 slow dumps + 3 pauses, looking much more often
+        return _poll(fn, 12_000, pause=0.1)
     code, out = fn()
     for _ in range(tries - 1):
         if code == 0:
@@ -324,8 +414,10 @@ def _retry(fn, tries=4, pause=1.5):
     return code, out
 
 
-def _poll(fn, wait_ms, pause=0.5):
+def _poll(fn, wait_ms, pause=0.5, quick=False):
     """Run fn until it succeeds (code 0) or `wait_ms` ms have passed: a WAIT folded into the TAP/ASSERT after it."""
+    if quick:
+        pause = 0.1
     deadline = time.monotonic() + wait_ms / 1000
     code, out = fn()
     while code != 0:
@@ -343,6 +435,7 @@ def run_step(step, serial, pkg=PKG, wait_ms=0, cache=None):
     `cache`: dict shared by a run so consecutive ASSERTs reuse one dump; any step but ASSERT/SHOT empties it."""
     verb, _, rest = step.strip().partition(' ')
     rest = rest.strip()
+    quick = verb in ('TAP', 'ASSERT', 'ABSENT') and fast(serial)
     prior = dict(cache) if cache is not None else {}  # what the previous steps left: its dump, its TAP target
     if cache is not None and verb not in ('ASSERT', 'SHOT'):
         cache.clear()
@@ -386,9 +479,9 @@ def run_step(step, serial, pkg=PKG, wait_ms=0, cache=None):
             time.sleep(wait_ms / 1000)
             code, out = 1, []
         else:
-            code, out = _poll(fn, wait_ms) if wait_ms else (1, [])
+            code, out = _poll(fn, wait_ms, quick=quick) if wait_ms else (1, [])
         if code != 0:
-            code, out = _retry(fn)
+            code, out = _retry(fn, quick=quick)
         if cache is not None:
             cache['tap'] = target
         return code == 0, '; '.join(out)
@@ -413,9 +506,9 @@ def run_step(step, serial, pkg=PKG, wait_ms=0, cache=None):
             if cache is not None:
                 cache.pop('raw', None)  # the shared dump is stale: the next try must look at a fresh one
             return 1, out
-        code, out = _poll(fn, wait_ms) if wait_ms else (1, [])
+        code, out = _poll(fn, wait_ms, quick=quick) if wait_ms else (1, [])
         if code != 0:
-            code, out = _retry(fn)
+            code, out = _retry(fn, quick=quick)
         if code != 0:
             return False, mismatch[0] if mismatch else f'ASSERT failed: id={id_} not found'
         return True, out[0] if expect else f'ASSERT ok: id={id_} exists'
@@ -429,7 +522,7 @@ def run_step(step, serial, pkg=PKG, wait_ms=0, cache=None):
         def gone():
             code, out = find_node(serial=serial, **kw)  # no cache: always a fresh dump
             return (0, out) if code == 1 else (1, out)  # 1 = NOT FOUND (good); 0 = still there; 2 = dump failed
-        code, out = _poll(gone, wait_ms) if wait_ms else gone()
+        code, out = _poll(gone, wait_ms, quick=quick) if wait_ms else gone()
         return code == 0, ('ABSENT ok: ' + rest) if code == 0 else ('ABSENT failed, still on screen: ' + '; '.join(out))
     if verb == 'SHOT':
         code, out = capture(label=rest or None, serial=serial)

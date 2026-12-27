@@ -116,6 +116,10 @@ public class RecurrenceMaterializer {
     private void materialize(CalendarEntry template, long horizon) {
         long anchor = template.getStartMillis();
         if (anchor <= 0L || template.getRepetition() == RepetitionOptions.NONE) return;
+        // Ya rellenada hace menos de un día: el horizonte (ahora + 35 días) avanza con el reloj, y sin
+        // este corte cada arranque reescribía todas las plantillas; cada escritura en calendarEntry
+        // hace repetir sus consultas a todas las listas de la pantalla.
+        if (template.getMaterializedUntilMillis() > horizon - DAY_MILLIS) return;
 
         long backfillFloor = System.currentTimeMillis() - BACKFILL_DAYS * DAY_MILLIS;
         long afterExclusive = Math.max(template.getMaterializedUntilMillis(), backfillFloor);

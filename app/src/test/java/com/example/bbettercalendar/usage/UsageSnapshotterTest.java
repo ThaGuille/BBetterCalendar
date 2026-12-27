@@ -116,6 +116,37 @@ public class UsageSnapshotterTest {
         assertEquals(2, source.reads);
     }
 
+    /** Benchmark: lecturas de los 7 días de eventos con 12 procesos nuevos en un día (antes, 12). */
+    @Test
+    public void twelveColdStartsInADayReadTheEventsOnce() {
+        String[] mark = new String[1];
+        UsageSnapshotter.DoneStore disk = new UsageSnapshotter.DoneStore() {
+            @Override
+            public String get() {
+                return mark[0];
+            }
+
+            @Override
+            public void set(@NonNull String day) {
+                mark[0] = day;
+            }
+        };
+        source.usage.put("com.video", new long[]{0, 0, 0, 0, 0, 0, 30 * MIN});
+        for (int i = 0; i < 12; i++) snapshotter().snapshotNow(); // sin marca en disco: como antes
+        int before = source.reads;
+        source.reads = 0;
+        for (int i = 0; i < 12; i++) {
+            new UsageSnapshotter(source, dao, queued::add, () -> today, disk).snapshotNow();
+        }
+        System.out.println("BENCH instantanea-uso: lecturas de 7 dias de eventos con 12 arranques al dia "
+                + before + " -> " + source.reads);
+        assertEquals(1, source.reads);
+
+        today = TODAY.plusDays(1);
+        new UsageSnapshotter(source, dao, queued::add, () -> today, disk).snapshotNow();
+        assertEquals("the next day it reads again", 2, source.reads);
+    }
+
     @Test
     public void withoutAccessTheDayIsNotMarkedDoneSoGrantingAccessLaterWorks() {
         UsageSnapshotter s = snapshotter();

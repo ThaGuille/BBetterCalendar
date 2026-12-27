@@ -29,8 +29,9 @@ public class UsageLimitReceiver extends BroadcastReceiver {
     public void onReceive(Context context, Intent intent) {
         final PendingResult pendingResult = goAsync();
         IO.execute(() -> {
+            long next = 0L;
             try {
-                checker.run();
+                next = checker.run();
             } catch (Exception e) {
                 Log.e(TAG, "onReceive failed", e);
             }
@@ -40,7 +41,7 @@ public class UsageLimitReceiver extends BroadcastReceiver {
                 Log.e(TAG, "usage snapshot failed", e);
             } finally {
                 // Reprograma el siguiente tick (o desarma si ya no quedan límites pendientes hoy).
-                scheduler.arm();
+                scheduler.armAfterTick(next);
                 pendingResult.finish();
             }
         });

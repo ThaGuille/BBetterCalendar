@@ -25,8 +25,10 @@ import dagger.hilt.android.qualifiers.ApplicationContext;
 
 // Arma/desarma el chequeo periódico de límites: una única alarma global auto-reprogramable, igual
 // patrón que EventReminderScheduler (exact-with-inexact-fallback). Sólo se arma mientras haya alguna
-// regla encendida con límites; la alarma siguiente es lo que llegue antes entre dentro de 5 min y el
-// final del tramo más cercano (lo decide LimitWarnPlanner).
+// regla encendida con límites. Cada tick deja armado el siguiente para cuando pueda haber algo nuevo que
+// avisar (LimitWarnPlanner.Plan); sin conocer el uso, como mucho dentro de 5 min.
+// La alarma NO despierta el móvil (RTC, no RTC_WAKEUP): el uso solo crece con la pantalla encendida, y
+// una alarma vencida mientras dormía llega en cuanto se despierta.
 @Singleton
 public class UsageLimitScheduler {
 
@@ -62,9 +64,10 @@ public class UsageLimitScheduler {
     // arranque de la app y tras el boot; el propio receiver la vuelve a llamar en cada disparo.
     // Idempotente vía KEY_NEXT_TRIGGER_AT (no vía PendingIntent.FLAG_NO_CREATE: el registro de un
     // PendingIntent sobrevive a que la alarma dispare, así que esa comprobación daría siempre
-    // "ya armado" tras el primer tick y dejaría de reprogramar para siempre). Sólo reprograma si no
-    // hay un trigger futuro ya guardado — evita que llamadas frecuentes (p.ej.
+    // "ya armado" tras el primer tick y dejaría de reprogramar para siempre). Sólo adelanta: un
+    // trigger futuro ya guardado que llegue antes se queda — evita que llamadas frecuentes (p.ej.
     // ProgressFragment.onResume()) pospongan el chequeo indefinidamente y salten la ventana de aviso.
+    // Uno más lejano (el tick lo calculó con las reglas de entonces) se adelanta al sondeo de 5 min.
     public void arm() {
         Set<String> tracked = new HashSet<>();
         for (AppRule r : appRuleDao.getTracked()) tracked.add(r.packageName);
@@ -73,13 +76,24 @@ public class UsageLimitScheduler {
             disarm();
             return;
         }
-        if (prefs.getLong(KEY_NEXT_TRIGGER_AT, 0L) > System.currentTimeMillis()) return;
-
         // La alarma es real (RTC) aunque el reloj de limites esté sustituido en depuración: se
         // convierte la espera calculada en el reloj de limites a un instante del reloj del sistema.
         LimitClock clock = LimitClocks.current();
         long next = new LimitWarnPlanner(clock).nextAlarmMillis(watched);
         long wait = Math.max(1_000L, next - clock.nowMillis());
+        long triggerAt = System.currentTimeMillis() + wait;
+        long armed = prefs.getLong(KEY_NEXT_TRIGGER_AT, 0L);
+        if (armed > System.currentTimeMillis() && armed <= triggerAt) return;
+        scheduleAt(triggerAt);
+    }
+
+    /** Tras un tick: {@code nextMillis} es lo que devolvió UsageLimitChecker.run() (0 = no se sabe). */
+    public void armAfterTick(long nextMillis) {
+        if (nextMillis <= 0L) {
+            arm();
+            return;
+        }
+        long wait = Math.max(1_000L, nextMillis - LimitClocks.current().nowMillis());
         scheduleAt(System.currentTimeMillis() + wait);
     }
 
@@ -95,11 +109,11 @@ public class UsageLimitScheduler {
     private void scheduleAt(long triggerAt) {
         PendingIntent pi = buildPendingIntent(PendingIntent.FLAG_UPDATE_CURRENT);
         try {
-            alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pi);
+            alarmManager.setExact(AlarmManager.RTC, triggerAt, pi);
         } catch (SecurityException e) {
             // Dispositivo denegó alarmas exactas — caer a inexacta para que el chequeo igual corra.
             Log.w(TAG, "Exact alarm denied, falling back to inexact", e);
-            alarmManager.set(AlarmManager.RTC_WAKEUP, triggerAt, pi);
+            alarmManager.set(AlarmManager.RTC, triggerAt, pi);
         }
         prefs.edit().putLong(KEY_NEXT_TRIGGER_AT, triggerAt).apply();
     }

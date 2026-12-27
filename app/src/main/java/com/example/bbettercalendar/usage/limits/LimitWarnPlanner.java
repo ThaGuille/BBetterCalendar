@@ -28,8 +28,15 @@ import java.util.Set;
  */
 public final class LimitWarnPlanner {
 
-    /** Cada cuanto se sondea como mucho. */
+    /** Sondeo cuando no se conoce el uso (sin acceso de uso, o justo tras cambiar una regla). */
     public static final long CHECK_INTERVAL_MILLIS = 5 * 60_000L;
+    /**
+     * Espera maxima de un tick que si conoce el uso: red de seguridad por si el uso contado cambia de
+     * golpe (se quita una app de las siempre permitidas, por ejemplo).
+     */
+    public static final long MAX_WAIT_MILLIS = 30 * 60_000L;
+    /** Espera minima: el retraso maximo de un aviso, y evita ticks seguidos cerca del umbral. */
+    public static final long MIN_WAIT_MILLIS = 60_000L;
 
     public enum Kind { BEFORE, REACHED }
 
@@ -213,6 +220,7 @@ public final class LimitWarnPlanner {
 
         // Pasada 2: el estado real de cada limite y los avisos que tocan.
         List<Warning> warnings = new ArrayList<>();
+        long next = Long.MAX_VALUE;
         for (final RuleSpec rule : rules) {
             RuleState state = evaluator.evaluate(rule,
                     (from, to) -> {
@@ -222,9 +230,28 @@ public final class LimitWarnPlanner {
             for (LimitState ls : state.limits()) {
                 Warning w = warningFor(rule, ls, now, zone, marks);
                 if (w != null) warnings.add(w);
+                next = Math.min(next, earliestNewsMillis(rule, ls, now));
             }
         }
-        return new Plan(warnings, nextAlarmMillis(allRules));
+        if (next == Long.MAX_VALUE) return new Plan(warnings, 0L);
+        return new Plan(warnings, Math.min(now + MAX_WAIT_MILLIS, Math.max(now + MIN_WAIT_MILLIS, next)));
+    }
+
+    /**
+     * Lo antes que este limite puede tener algo nuevo que avisar. El uso no crece mas deprisa que el
+     * reloj (solo hay una app delante), asi que si faltan N ms de uso para el siguiente umbral no hace
+     * falta mirar antes de N ms. Pasado el ultimo umbral, o si no cabe en el tramo, cuenta el primer
+     * umbral del tramo siguiente, que empieza de cero.
+     */
+    private static long earliestNewsMillis(RuleSpec rule, LimitState ls, long now) {
+        long limit = ls.limit().minutes() * 60_000L;
+        long warn = rule.warnBeforeMinutes() * 60_000L;
+        long before = warn > 0 && limit > warn ? limit - warn : limit;
+        long used = ls.usedMillis();
+        long tramoEnd = ls.tramo().endMillis();
+        long threshold = used < before ? before : limit;
+        if (used < threshold && now + (threshold - used) < tramoEnd) return now + (threshold - used);
+        return tramoEnd + before;
     }
 
     private static Warning warningFor(RuleSpec rule, LimitState ls, long now, ZoneId zone,

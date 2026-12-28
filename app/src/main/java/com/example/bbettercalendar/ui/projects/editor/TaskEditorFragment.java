@@ -633,6 +633,7 @@ public class TaskEditorFragment extends Fragment implements PickerHost, InsetsHe
     }
 
     private void requestClose() {
+        if (openPicker != null) openPicker.commitPending(); // minutes or a subtask still being typed
         if (!hasChanges()) {
             pop();
             return;

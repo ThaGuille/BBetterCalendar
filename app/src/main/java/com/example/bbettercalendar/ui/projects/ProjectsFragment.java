@@ -31,6 +31,7 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.widget.PopupMenu;
 import androidx.appcompat.widget.TooltipCompat;
 import androidx.core.content.ContextCompat;
+import androidx.core.view.OneShotPreDrawListener;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
@@ -102,6 +103,8 @@ public class ProjectsFragment extends Fragment {
     @Nullable private Snackbar messageUp;
     private boolean scrolledDown;
     private int completedEntryId;
+    /** Subtask whose check completed the task, while that message is up; 0 = none. */
+    private int completingSubtaskId;
     private final Runnable dismissCompleted = () -> {
         if (completedSnack != null) completedSnack.dismiss();
     };
@@ -187,6 +190,7 @@ public class ProjectsFragment extends Fragment {
         HapticFeedback.confirm(binding.getRoot());
         SoundFeedback.get(requireContext()).playSuccess();
         session.onAutoCompletedTaskShown(title);
+        viewModel.keepInPlace(entryId);
         showCompleted(entryId, R.string.projects_focus_time_reached);
     }
 
@@ -360,6 +364,8 @@ public class ProjectsFragment extends Fragment {
         if (sameProject && animateNextRender) animateList();
         animateNextRender = false;
         listAdapter.submit(model);
+        // Folding can leave nothing to scroll: size the button again once the new list is laid out.
+        OneShotPreDrawListener.add(binding.projectsList, this::sizeFab);
         if (!sameProject) {
             binding.projectsList.scrollToPosition(0);
             scrolledDown = false;
@@ -374,6 +380,8 @@ public class ProjectsFragment extends Fragment {
      */
     private void sizeFab() {
         if (binding == null) return;
+        // With nothing above there is no way to scroll up and get the text back.
+        if (!binding.projectsList.canScrollVertically(-1)) scrolledDown = false;
         if (scrolledDown || messageUp != null) {
             binding.projectsFab.shrink();
         } else {
@@ -477,10 +485,18 @@ public class ProjectsFragment extends Fragment {
         @Override
         public void onSubtaskToggle(@NonNull ProjectsScreenModel.Row row, @NonNull TaskSubtask subtask) {
             int entryId = (int) row.task.id;
-            if (row.isLastPending(subtask)) {
+            // The id covers a second tap before the list is redrawn: the row still says "not done".
+            if (row.task.done || subtask.id == completingSubtaskId) { // this toggle reopens the task
+                animateNextRender = true;
+                dismissCompletedNow();
+                viewModel.toggleSubtask(subtask.id);
+            } else if (row.isLastPending(subtask)) {
                 viewModel.completeWithSubtask(entryId, subtask.id);
-                showCompleted(entryId, R.string.projects_main_completed,
-                        () -> viewModel.toggleSubtask(subtask.id));
+                showCompleted(entryId, R.string.projects_main_completed, () -> {
+                    completingSubtaskId = 0;
+                    viewModel.toggleSubtask(subtask.id);
+                });
+                completingSubtaskId = subtask.id;
             } else {
                 viewModel.toggleSubtask(subtask.id);
             }
@@ -640,6 +656,7 @@ public class ProjectsFragment extends Fragment {
             public void onDismissed(Snackbar transientBottomBar, int event) {
                 if (completedSnack == transientBottomBar) {
                     completedSnack = null;
+                    completingSubtaskId = 0;
                     handler.removeCallbacks(dismissCompleted);
                     closeNoteBar();
                     animateNextRender = true;
@@ -653,6 +670,7 @@ public class ProjectsFragment extends Fragment {
     }
 
     private void dismissCompletedNow() {
+        completingSubtaskId = 0;
         handler.removeCallbacks(dismissCompleted);
         if (completedSnack != null) completedSnack.dismiss();
     }
@@ -796,6 +814,7 @@ public class ProjectsFragment extends Fragment {
         viewModel.flushPendingDeletes();
         viewModel.settleCompleted();
         completedSnack = null;
+        completingSubtaskId = 0;
         messageUp = null;
         binding = null;
     }

@@ -156,7 +156,7 @@ Salto debug: `am start -n ...SplashActivity --es bb_debug_nav cycle_complete`.
 
 ## Projects (rediseno-proyectos)
 
-Walks (`steps/`, run with `run-steps`, on a seeded 1080x1920 emulator): `rp-widgets` (debug gallery), `rp-pickers` (debug gallery), `rp-main`, `rp-sections`, `rp-quick-add`, `rp-editor`, `rp-project-form`, `rp-area-filter`, `rp-agenda`, `rp-focus-engine`, `rp-focus`, `rp-task-start`, `rp-lifecycle`, `rp-lifecycle-home`, and the whole tour in three parts, `rp-tour`, `rp-tour-focus`, `rp-tour-lifecycle`. `action_global_project_detail` opens `navigation_projects` with the project selected (arg `projectId`).
+Walks (`steps/`, run with `run-steps`, on a seeded 1080x1920 emulator): `rp-widgets` (debug gallery), `rp-pickers` (debug gallery), `rp-main`, `rp-sections`, `rp-quick-add`, `rp-editor`, `rp-typed` (text typed but not confirmed), `rp-project-form`, `rp-area-filter`, `rp-agenda`, `rp-focus-engine`, `rp-focus`, `rp-task-start`, `rp-lifecycle`, `rp-lifecycle-home`, and the whole tour in three parts, `rp-tour`, `rp-tour-focus`, `rp-tour-lifecycle`. `action_global_project_detail` opens `navigation_projects` with the project selected (arg `projectId`).
 
 Ids by part:
 - Main screen: `projectsRoot`, `projectsToolbar`, `projectsTitle`, `projectsAgendaButton`, `projectsMenuButton`, `projectsSelector`, `projectsList`, `projectsFab` (text "New task", shrunk to "+" going down), `projectsFirstState` (`projectsCreateFirst`, `projectsAddFirstTask`), `projectsFilterState` (`projectsClearFilter`), `projectsNoteBar` (`projectsNoteInput`, `projectsNoteDone`), `projectsSnackNote`; selector `projectsBubble`, `projectsNewButton`; inside the list `projectsSortButton` (`projectsSortLabel`; opens a menu), `projectsAddSection`.

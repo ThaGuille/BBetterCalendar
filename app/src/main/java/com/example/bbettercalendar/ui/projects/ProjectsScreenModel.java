@@ -79,11 +79,11 @@ public final class ProjectsScreenModel {
         }
 
         /**
-         * The timer button only makes sense on a pending task with a time to focus: "take out the trash" has
-         * none. One rule for the rows and for the next task of the summary.
+         * The timer button is only for a pending task with Pomodoro on: with just a duration, the tap would
+         * turn Pomodoro on for good without saying so. One rule for the rows and for the next task of the summary.
          */
         public boolean offersFocus() {
-            return !task.done && minutes > 0;
+            return !task.done && task.targetMinutes > 0;
         }
 
         /** Checking this subtask leaves all of them done, which completes the task. */
@@ -128,7 +128,7 @@ public final class ProjectsScreenModel {
     public final int percent;
     /** The "next task" of the summary card; null unless {@link #summaryState} is NEXT. */
     public final TaskSnapshot next;
-    /** Row data of {@link #next} (its minutes decide whether the summary offers to focus); null without next. */
+    /** Row data of {@link #next} (decides whether the summary offers to focus); null without next. */
     public final Row nextRow;
     /** Done and total tasks of the project. */
     public final int done;
@@ -187,13 +187,18 @@ public final class ProjectsScreenModel {
 
     /**
      * The summary names the next task only when there is something to choose: with a single pending task the
-     * card just repeated the only row below it and looked like a second task. The tasks just checked still
-     * count, so the card does not shrink (and move the list) under the finger.
+     * card just repeated the only row below it and looked like a second task, unless that row's section is
+     * collapsed and nothing pending is visible. The tasks just checked still count, so the card does not
+     * shrink (and move the list) under the finger.
      */
     public boolean showsNext() {
         int shown = 0;
-        for (Section s : sections) shown += s.rows.size();
-        return nextRow != null && shown > 1;
+        boolean folded = false;
+        for (Section s : sections) {
+            shown += s.rows.size();
+            folded |= s.collapsed && !s.rows.isEmpty();
+        }
+        return nextRow != null && (shown > 1 || folded);
     }
 
     // ---------------------------------------------------------------- rules

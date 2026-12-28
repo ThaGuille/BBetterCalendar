@@ -208,6 +208,12 @@ public class ProjectsViewModel extends AndroidViewModel {
         tasksRepository.toggleSubtask(subtaskId);
     }
 
+    /** A task completed elsewhere (focus goal reached) also waits in its place while its message is up. */
+    public void keepInPlace(int entryId) {
+        settling.add(entryId);
+        refresh();
+    }
+
     /** The "Completed" message is gone: the checked tasks move to the Done group of their section. */
     public void settleCompleted() {
         if (settling.isEmpty()) return;

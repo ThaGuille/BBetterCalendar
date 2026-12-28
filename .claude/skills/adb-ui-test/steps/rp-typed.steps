@@ -1,0 +1,107 @@
+# What is typed but not confirmed is never lost, and the messages of the list never undo backwards: minutes edited
+# without the keyboard's Done, a subtask still in its field when the editor is closed, the stopwatch only with
+# Pomodoro on, and the last subtask unchecked by hand while "Completed" is up.
+# Positions are for a 1080x1920 emulator (adb shell wm size).
+# Needs the seed: python .claude/scripts/seed_progress_db.py --device (it changes Reunión con la tutora).
+# Run: python bbadb.py run-steps .claude/skills/adb-ui-test/steps/rp-typed.steps --save rp-typed
+GRANT android.permission.POST_NOTIFICATIONS
+START .configuration.SplashActivity
+WAIT 5000
+TAP id=navigation_projects
+WAIT 2500
+TAP text=Tesis final,
+WAIT 1500
+# Other minutes: 40, saved without the keyboard's Done.
+TAP id=projectsSummaryNextOpen
+WAIT 2000
+ASSERT id=taskEditorTitle expect~=Reunión con la tutora
+TAP id=taskEditorFocus
+WAIT 600
+WAIT 800
+TAP id=pickerDurOther
+WAIT 600
+WAIT 800
+TYPE 40
+TAP id=taskEditorSave
+WAIT 2500
+ASSERT id=projectsSummaryTitle expect~=tutora
+# A duration without Pomodoro has no stopwatch.
+ABSENT text=Focus on Reunión|Enfocar en Reunión
+SHOT rp-typed-duration-only
+# The minutes already there, edited to 45 and saved the same way.
+TAP id=projectsSummaryNextOpen
+WAIT 2000
+ASSERT id=taskEditorFocusValue expect~=40
+TAP id=taskEditorFocus
+WAIT 600
+WAIT 800
+TAP id=pickerDurInput
+WAIT 600
+KEY KEYCODE_MOVE_END
+KEY KEYCODE_DEL
+KEY KEYCODE_DEL
+TYPE 45
+SHOT rp-typed-minutes
+TAP id=taskEditorSave
+WAIT 2500
+ASSERT id=projectsSummaryTitle expect~=tutora
+TAP id=projectsSummaryNextOpen
+WAIT 2000
+ASSERT id=taskEditorFocusValue expect~=45
+# A subtask still in its field: closing asks before losing it, and the task is left as it was.
+SWIPE 540 1400 540 700 900
+WAIT 600
+TAP id=taskEditorSubtasks
+WAIT 600
+WAIT 800
+TAP id=pickerSubtaskInput
+WAIT 600
+TYPE Llevar el borrador
+TAP id=taskEditorClose
+WAIT 1500
+ASSERT id=alertTitle expect~=Discard|Descartar
+SHOT rp-typed-discard
+TAP id=button1
+WAIT 2500
+ASSERT id=projectsSummaryDone expect~=4 of 16|4 de 16
+# With Pomodoro on, the stopwatch is there.
+TAP id=projectsSummaryNextOpen
+WAIT 2000
+TAP id=taskEditorFocus
+WAIT 600
+WAIT 800
+TAP id=pickerPomodoroSwitch
+WAIT 600
+TAP id=taskEditorSave
+WAIT 2500
+ASSERT id=projectsSummaryTitle expect~=tutora
+SHOT rp-typed-pomodoro
+# A swipe that starts on the message does not scroll the list: wait for it to go.
+WAIT 8000
+ABSENT id=snackbar_text
+SWIPE 540 1500 540 900 900
+WAIT 800
+TAP text=Show subtasks, 2 of 5|Ver subtareas, 2 de 5
+WAIT 600
+WAIT 800
+SWIPE 540 1400 540 900 900
+WAIT 800
+# Check what is left: the task completes. Uncheck the last one by hand: the message goes and the task is pending.
+# (Pasar a limpio, the last of the list, would be under the message.)
+TAP text=Complete: Primer borrador|Completar: Primer borrador
+WAIT 1200
+TAP text=Complete: Pasar a limpio|Completar: Pasar a limpio
+WAIT 1200
+TAP text=Complete: Revisar las citas|Completar: Revisar las citas
+WAIT 1200
+ASSERT id=snackbar_text expect~=Completed|Completada
+SHOT rp-typed-subtask-completed
+TAP text=Uncheck: Revisar las citas|Desmarcar: Revisar las citas
+WAIT 2500
+ABSENT id=snackbar_text
+SHOT rp-typed-subtask-reopened
+SWIPE 540 700 540 1500 900
+SWIPE 540 700 540 1500 900
+SWIPE 540 700 540 1500 900
+WAIT 1000
+ASSERT id=projectsSummaryDone expect~=4 of 16|4 de 16

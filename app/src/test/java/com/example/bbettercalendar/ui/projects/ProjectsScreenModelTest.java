@@ -88,6 +88,13 @@ public class ProjectsScreenModelTest {
                 Collections.<Long>emptySet(), hiddenTasks, settling, NOW, ZONE);
     }
 
+    private static ProjectsScreenModel buildCollapsed(List<ProjectWithBadge> projects, ProjectBoard board,
+                                                      long sectionId) {
+        return ProjectsScreenModel.build(projects, 1, 0, Collections.<Integer>emptySet(), board,
+                Collections.<TagRef>emptyList(), TaskOrdering.Mode.UPCOMING, Collections.<Long>emptySet(),
+                Collections.singleton(sectionId), null, null, NOW, ZONE);
+    }
+
     private static List<Long> doneIds(ProjectsScreenModel.Section s) {
         List<Long> out = new ArrayList<>();
         for (ProjectsScreenModel.Row r : s.doneRows) out.add(r.task.id);
@@ -247,6 +254,10 @@ public class ProjectsScreenModelTest {
                 TaskOrdering.Mode.UPCOMING, null, null);
         assertEquals(1, one.next.id);
         assertFalse(one.showsNext());
+        // The only row is folded away: nothing pending is visible without the summary.
+        ProjectBoard single = board(0, task(1, 1, 0, 0, 0, false));
+        assertTrue(buildCollapsed(all, single, 1).showsNext());
+        assertFalse("another section folded", buildCollapsed(all, single, 2).showsNext());
 
         ProjectBoard two = board(0, task(1, 1, 0, 0, 0, false), task(2, 2, 1, 0, 0, false));
         assertTrue(build(all, 1, 0, two, TaskOrdering.Mode.UPCOMING, null, null).showsNext());
@@ -270,7 +281,7 @@ public class ProjectsScreenModelTest {
     }
 
     @Test
-    public void onlyAPendingTaskWithATimeOffersToFocus() {
+    public void onlyAPendingTaskWithPomodoroOffersToFocus() {
         CalendarEntry fifty = new CalendarEntry.EventBuilder().setEventTitle("t").build();
         fifty.setDuration(50 * 60_000);
         Map<Long, CalendarEntry> entries = new HashMap<>();
@@ -288,7 +299,7 @@ public class ProjectsScreenModelTest {
         Map<Long, ProjectsScreenModel.Row> rows = new HashMap<>();
         for (ProjectsScreenModel.Row r : s.rows) rows.put(r.task.id, r);
         assertFalse("no time: take out the trash", rows.get(1L).offersFocus());
-        assertTrue("a duration", rows.get(2L).offersFocus());
+        assertFalse("a duration without Pomodoro", rows.get(2L).offersFocus());
         assertEquals(50, rows.get(2L).minutes);
         assertTrue("a pomodoro goal", rows.get(4L).offersFocus());
         assertEquals(25, rows.get(4L).minutes);

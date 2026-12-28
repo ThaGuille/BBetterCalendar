@@ -64,7 +64,9 @@ contradiga las decisiones de arriba o la §3, manda esto. Cómo ha quedado: [`pr
 | D-P06 y §3.3: crear rápido A2, con fila de iconos y selectores en el sitio del teclado | Caja corta: título, Hoy / Mañana / Otro día, la sección si hay varias, «Más opciones» y «Añadir tarea» | Los iconos y las dos flechas no se entendían. El usuario pidió ir a la pantalla completa o hacer «algo muy corto» |
 | §3.1: «Añadir sección» con borde discontinuo; añadir tarea solo con un «+» | «+ Añadir tarea» en cada sección y «Nueva tarea» en el botón flotante; «Añadir sección», discreto, al final | Pesaba más lo que menos se usa |
 | §3.1: las hechas bajan al final al momento; «Ocultar hechas» | La tarea se queda tachada en su sitio mientras se puede deshacer y después pasa a «Hechas · n», plegado, en su sección | Parecía que la tarea desaparecía |
-| d9: cronómetro en tareas sin duración, con 25 min | Sin duración no hay cronómetro, ni en la fila ni en el resumen | «Tirar la basura» ofrecía un pomodoro |
+| d9: cronómetro en tareas sin meta, que les activa el Pomodoro (25 min si no tienen duración) | Solo hay cronómetro con el Pomodoro activado, en la fila y en el resumen | «Tirar la basura» ofrecía un pomodoro, y pulsar el cronómetro cambiaba la tarea sin decirlo |
+| §3.1: el resumen siempre muestra la siguiente tarea | No sale si solo queda una pendiente y ya se ve en la lista; con su sección plegada, sí | Repetía la única fila y parecía otra tarea |
+| §3.3: la hora, el aviso y la repetición se eligen sin fecha y ponen Hoy | Aparecen al elegir una fecha | Sin fecha no significan nada, y llenaban el selector |
 | Orden: el botón cambiaba al siguiente sin decir cuáles hay | Menú con los tres y el actual marcado | Se cambiaba a ciegas |
 | Renombrar o eliminar una sección, solo manteniendo pulsado | Menú ⋮ en la sección (mantener pulsado sigue sirviendo) | Nadie lo encontraba |
 | Etiqueta y prioridad, solo con icono o color | Icono y nombre | No se entendían sin tocar |

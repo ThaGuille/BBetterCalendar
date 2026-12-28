@@ -123,7 +123,8 @@ public class DurationPickerView extends PickerView {
     /** Leaving with minutes typed but not confirmed must not lose them. */
     @Override
     public void commitPending() {
-        if (otherOpen && input.getText().length() > 0) commitMinutes();
+        // The field also shows without otherOpen: a saved value that is not a preset.
+        if (input.getVisibility() == VISIBLE && input.getText().length() > 0) commitMinutes();
     }
 
     private void commitMinutes() {

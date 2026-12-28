@@ -15,6 +15,8 @@ TAP text=Collapse Redacción|Plegar Redacción
 WAIT 800
 TAP text=Collapse Defensa|Plegar Defensa
 WAIT 800
+SWIPE 540 1400 540 900 900
+WAIT 800
 ASSERT id=projectsAddSection expect~=Add section|Añadir sección
 SHOT rp-sections-collapsed
 # Add a section (Save waits for a name), rename it and delete it from its own menu.

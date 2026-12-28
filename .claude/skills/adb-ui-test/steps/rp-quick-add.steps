@@ -57,7 +57,7 @@ ASSERT id=snackbar_text expect~=Added to|Añadida a
 TAP id=projectsFab
 WAIT 2000
 ASSERT id=quickAddTitle
-SWIPE 540 200 540 200 100
+SWIPE 540 110 540 110 100
 WAIT 1200
 ABSENT id=quickAddTitle
 ASSERT id=projectsFab
@@ -67,12 +67,12 @@ WAIT 1500
 WAIT 1500
 TYPE Sin perder
 WAIT 800
-SWIPE 540 200 540 200 100
+SWIPE 540 110 540 110 100
 WAIT 1500
 WAIT 500
 ASSERT id=quickAddTitle expect~=Sin perder
 SHOT rp-quick-add-outside
-SWIPE 540 200 540 200 100
+SWIPE 540 110 540 110 100
 WAIT 1200
 ABSENT id=quickAddTitle
 ASSERT id=projectsFab

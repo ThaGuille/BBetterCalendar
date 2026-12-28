@@ -19,7 +19,7 @@ import java.util.Set;
  * so opening ANOTHER activity of the app (AddEventActivity, AppPickerActivity…) with a running
  * concentration counted as "leaving the app" and failed the session after the grace period. It
  * now observes {@link ProcessLifecycleOwner}: ON_STOP only when NO activity of the app is started
- * (HOME key, recents, another app, screen off), ON_START when any of them is visible again.
+ * (HOME key, recents, another app, or screen off, which {@link BackgroundGrace} holds), ON_START when any of them is visible again.
  * In-app navigation, dialogs, sheets and the app's own activities never fire it; rotation does not
  * either (ProcessLifecycleOwner delays ON_STOP by ~700 ms precisely to absorb configuration
  * changes). The effective delay before a fail is therefore ~700 ms + {@code FAIL_GRACE_MILLIS}.

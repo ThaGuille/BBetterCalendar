@@ -16,11 +16,15 @@ SHOT notif-ask-denied-3
 TAP id=permission_deny_and_dont_ask_again_button
 WAIT 2500
 SHOT notif-ask-denied-4
+KEY KEYCODE_BACK
+WAIT 2000
+SHOT notif-ask-denied-5
 START .configuration.SplashActivity
 WAIT 8000
 TAP id=homePlayButton
 WAIT 6000
 ASSERT id=notifAskTitle
+SHOT notif-ask-denied-sheet
 TAP id=notifAskYes
 WAIT 1500
 SHOT notif-ask-denied-toast

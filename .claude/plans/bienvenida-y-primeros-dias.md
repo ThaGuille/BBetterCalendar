@@ -149,6 +149,8 @@ Son las del final del prototipo; bloquean las fases 1 (segunda mitad), 2 y 3.
 
 ### Para el plan de la fase 2
 
+- Hasta que la bienvenida de la fase 2 ofrezca los avisos a todo el mundo, a quien solo use tareas sin hora (avisos
+  diarios) o amigos no se le preguntan.
 - La hora del paso 3 no puede ser un aviso diario suelto: «Tu día» solo sale si hay algo planeado. Sirve de hora por
   defecto para la sesión que se planea en el paso 6, y es esa tarea la que avisa.
 - Quien rechaza los avisos en el paso 3 no debe volver a verlos ofrecidos al empezar la primera sesión: la bienvenida

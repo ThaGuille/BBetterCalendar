@@ -281,7 +281,8 @@ tests de sus puntos (JUnit en `app/src/test`, suite de Firebase con `bash fireba
   política dice que el año se queda «en el dispositivo», y un `install_referrer_checked = true` restaurado hace que un móvil nuevo
   instalado desde una invitación la pierda. Arreglo: excluirlos explícitamente.
 - **U11.2 [BAJA][A]** Sin petición contextual de `POST_NOTIFICATIONS` al entrar en Amigos o al enviar el primer ánimo; con el permiso
-  denegado los push se pierden en silencio y el token sigue registrado (`J/MainActivity.java:341`).
+  denegado los push se pierden en silencio y el token sigue registrado. La petición al arrancar la app ya no existe desde el
+  2026-12-28: antes de encender social en release, una `AskReason` de amigos tiene que llamar a `PermissionGate.want`.
 - **U11.3 [nit][A]** Códigos de invitación en logcat (INFO) en release (`J/ui/social/InviteLinkActivity.java:47`,
   `J/social/invite/InstallReferrerReader.java:118`).
 - **U11.4 [nit][A]** Cualquier app instalada puede dejar una invitación pendiente con un intent explícito a `InviteLinkActivity`

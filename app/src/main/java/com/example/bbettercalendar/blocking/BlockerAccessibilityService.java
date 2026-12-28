@@ -438,8 +438,10 @@ public class BlockerAccessibilityService extends AccessibilityService {
 
     private void onCoverTick() {
         if (destroyed || coverView == null) return;
-        // El fin de la concentración lo avisa FocusBlockState; aquí solo se repinta.
-        if (coveredDecision.focusMode) {
+        // El fin de la concentración lo avisa FocusBlockState y aquí solo se repinta; pasada la hora se
+        // vuelve a decidir, por si una decisión anterior al aviso puso la portada después.
+        if (coveredDecision.focusMode
+                && System.currentTimeMillis() < coveredDecision.releaseAtMillis) {
             cover.refreshTime(coverView, coveredDecision);
         } else {
             recheckForeground();

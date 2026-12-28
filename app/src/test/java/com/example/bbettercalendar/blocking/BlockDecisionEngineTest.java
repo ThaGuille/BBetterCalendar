@@ -73,12 +73,17 @@ public class BlockDecisionEngineTest {
     @Test
     public void notAllowedApp_isBlockedDuringFocus() {
         env.focus = true;
+        env.focusEndsAt = at(10, 25);
+        env.focusPauseSpent = true;
         allow(DIALER);
 
         BlockDecisionEngine.Decision d = engine.decide(VIDEO);
 
         assertTrue(d.block);
         assertTrue(d.focusMode);
+        // La portada saca de aqui los minutos que quedan y la pista de la pausa.
+        assertEquals(at(10, 25), d.releaseAtMillis);
+        assertTrue(d.focusPauseSpent);
     }
 
     @Test
@@ -754,6 +759,8 @@ public class BlockDecisionEngineTest {
 
     private static final class FakeEnv implements BlockDecisionEngine.Env {
         boolean focus;
+        long focusEndsAt;
+        boolean focusPauseSpent;
         boolean enforcement = true;
         long now;
         int snapshots;
@@ -777,6 +784,16 @@ public class BlockDecisionEngineTest {
         @Override
         public boolean isFocusBlockActive() {
             return focus;
+        }
+
+        @Override
+        public long focusEndsAtMillis() {
+            return focusEndsAt;
+        }
+
+        @Override
+        public boolean isFocusPauseSpent() {
+            return focusPauseSpent;
         }
 
         @Override

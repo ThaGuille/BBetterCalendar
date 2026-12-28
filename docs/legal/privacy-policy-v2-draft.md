@@ -24,7 +24,9 @@ alone could not settle is listed in .claude/plans/social-l/notes/u13.md.
 Design source: docs/social/04-cumplimiento.md §2–§4 and docs/social/03-arquitectura.md §5.
 Consent note: the usage-access and accessibility disclosures do NOT need re-consent for v2, because
 the data they cover still never leaves the device (the "Phone & app usage" sections below are
-unchanged in substance). Friends gets its own consent at account creation (terms + this policy).
+unchanged in substance). The accessibility disclosure was renewed on its own (consent version 3, when it
+began to name the focus block mode); this policy must keep naming that case too. Friends gets its own
+consent at account creation (terms + this policy).
 -->
 
 # BBetter — Privacy Policy
@@ -53,7 +55,8 @@ With your explicit consent (you grant **Usage access** in system Settings), BBet
 - **The list of installed apps**, via `PackageManager`, so you can pick which apps to limit.
 - **The foreground app's package name, only if you turn on the service that pauses apps**, through an **Accessibility
   service** that reads only the package name of the app that comes to the foreground, to decide
-  whether to cover it because one of your limits (for that app or for the whole phone) was reached. It does not retrieve window content
+  whether to cover it because one of your limits (for that app or for the whole phone) was reached, or because a
+  focus round with its block mode on is running. It does not retrieve window content
   (`canRetrieveWindowContent="false"`), read text on screen, capture keystrokes or observe any other
   app.
 

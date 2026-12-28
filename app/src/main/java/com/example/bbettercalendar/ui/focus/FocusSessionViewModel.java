@@ -1,10 +1,14 @@
 package com.example.bbettercalendar.ui.focus;
 
+import android.app.KeyguardManager;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.PowerManager;
 import android.os.SystemClock;
 import android.util.Log;
 
@@ -54,7 +58,8 @@ import dagger.hilt.android.qualifiers.ApplicationContext;
  *
  * <p>The grace period ({@link BackgroundGrace}) is fed by {@link FocusBackgroundObserver}, a
  * <b>process-level</b> observer (u14): only the whole app going to background counts, never
- * in-app navigation or opening another of the app's activities.
+ * in-app navigation or opening another of the app's activities. Turning the screen off does not
+ * count either ({@link #screenReceiver}).
  */
 @HiltViewModel
 public class FocusSessionViewModel extends ViewModel implements FocusTimerStateMachine.Listener,
@@ -131,6 +136,20 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
 
     private final Runnable tick = this::onTick;
 
+    // Apagar la pantalla nunca es fallo: la gracia espera a que el móvil se desbloquee.
+    private final BroadcastReceiver screenReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            String action = intent.getAction();
+            if (Intent.ACTION_SCREEN_OFF.equals(action)) {
+                grace.onScreenOff();
+            } else if (Intent.ACTION_USER_PRESENT.equals(action) || isDeviceInUse()) {
+                // SCREEN_ON sólo cuenta si no hay pantalla de bloqueo que pasar.
+                grace.onUnlocked(machine.shouldArmBackgroundGrace(starter.isBlockModeArmed()));
+            }
+        }
+    };
+
     @Inject
     public FocusSessionViewModel(SavedStateHandle savedState,
                                  ConfigurationManager configurationManager,
@@ -172,13 +191,14 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
             public void cancel(@NonNull Runnable task) {
                 handler.removeCallbacks(task);
             }
-        }, FocusSessionConstants.FAIL_GRACE_MILLIS, this::onGraceExpired);
+        }, FocusSessionConstants.FAIL_GRACE_MILLIS, this::isDeviceInUse, this::onGraceExpired);
         repository.refreshToday();
         restoreFromSavedState();
         // u14: gracia a nivel de PROCESO (ver FocusBackgroundObserver): sólo cuenta que la app
         // entera pase a segundo plano, no navegar dentro de ella ni abrir otra de sus Activities.
         backgroundObserver = FocusBackgroundObserver.get();
         backgroundObserver.addListener(this);
+        registerScreenReceiver();
         // Plan sistema-notificaciones (B.1): la alarma de fin de fase hace avanzar ESTA sesión.
         FocusPhaseAlarm.attach(this);
     }
@@ -454,6 +474,26 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
         if (!machine.isTicking() || !advanceAndNotify()) {
             syncPhaseAlarm();
         }
+    }
+
+    private void registerScreenReceiver() {
+        IntentFilter filter = new IntentFilter();
+        filter.addAction(Intent.ACTION_SCREEN_OFF);
+        filter.addAction(Intent.ACTION_SCREEN_ON);
+        filter.addAction(Intent.ACTION_USER_PRESENT);
+        // EXPORTED: USER_PRESENT lo envía SystemUI, que no es el uid del sistema. Las tres acciones
+        // están protegidas: ninguna otra app puede enviarlas.
+        ContextCompat.registerReceiver(appContext, screenReceiver, filter,
+                ContextCompat.RECEIVER_EXPORTED);
+    }
+
+    /** Pantalla encendida y sin pantalla de bloqueo: el usuario puede estar en otra app. */
+    private boolean isDeviceInUse() {
+        PowerManager power = (PowerManager) appContext.getSystemService(Context.POWER_SERVICE);
+        KeyguardManager keyguard =
+                (KeyguardManager) appContext.getSystemService(Context.KEYGUARD_SERVICE);
+        return (power == null || power.isInteractive())
+                && (keyguard == null || !keyguard.isKeyguardLocked());
     }
 
     private void onGraceExpired() {
@@ -800,6 +840,7 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
     @Override
     protected void onCleared() {
         backgroundObserver.removeListener(this);
+        appContext.unregisterReceiver(screenReceiver);
         // B.1 / B.3: sin timer vivo no hay fin de fase que avisar ni concentración en marcha.
         FocusPhaseAlarm.detach(this);
         FocusPhaseAlarm.sync(appContext, FocusPhaseAlarm.Plan.NONE);

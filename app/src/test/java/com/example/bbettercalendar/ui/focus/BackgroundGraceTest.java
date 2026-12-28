@@ -84,13 +84,15 @@ public class BackgroundGraceTest {
 
     private FakeScheduler scheduler;
     private int expired;
+    private boolean deviceInUse;
     private BackgroundGrace grace;
 
     @Before
     public void setUp() {
         scheduler = new FakeScheduler();
         expired = 0;
-        grace = new BackgroundGrace(scheduler, GRACE, () -> expired++);
+        deviceInUse = true;
+        grace = new BackgroundGrace(scheduler, GRACE, () -> deviceInUse, () -> expired++);
     }
 
     // ------------------------------------------------------------------ BackgroundGrace
@@ -189,7 +191,7 @@ public class BackgroundGraceTest {
             public void cancel(@NonNull Runnable task) {
                 // no-op on purpose
             }
-        }, GRACE, () -> expired++);
+        }, GRACE, () -> deviceInUse, () -> expired++);
 
         leaky.onBackgrounded(true);
         leaky.onForegrounded();
@@ -205,6 +207,78 @@ public class BackgroundGraceTest {
 
         assertFalse(grace.isArmed());
         assertEquals(0, expired);
+    }
+
+    // ------------------------------------------------------------------ screen off
+
+    @Test
+    public void screenOffInTheApp_neverFails() {
+        deviceInUse = false;
+        assertFalse(grace.onBackgrounded(true));
+        scheduler.advance(GRACE * 100);
+        assertEquals(0, expired);
+
+        // Unlock: the app comes back in front.
+        deviceInUse = true;
+        grace.onUnlocked(true);
+        scheduler.advance(500);
+        grace.onForegrounded();
+        scheduler.advance(GRACE * 2);
+        assertEquals(0, expired);
+    }
+
+    @Test
+    public void unlockIntoAnotherApp_failsAfterTheFullGrace() {
+        deviceInUse = false;
+        grace.onBackgrounded(true);
+        scheduler.advance(GRACE * 2);
+
+        deviceInUse = true;
+        grace.onUnlocked(true);
+        scheduler.advance(GRACE - 1);
+        assertEquals(0, expired);
+        scheduler.advance(1);
+        assertEquals(1, expired);
+    }
+
+    @Test
+    public void screenOffDuringTheGrace_holdsItUntilUnlock() {
+        grace.onBackgrounded(true);
+        scheduler.advance(GRACE - 1000);
+        deviceInUse = false;
+        grace.onScreenOff();
+        scheduler.advance(GRACE * 10);
+        assertEquals(0, expired);
+
+        deviceInUse = true;
+        grace.onUnlocked(true);
+        scheduler.advance(GRACE);
+        assertEquals(1, expired);
+    }
+
+    @Test
+    public void timeoutBeforeTheScreenOffBroadcast_isHeld() {
+        grace.onBackgrounded(true);
+        deviceInUse = false;
+        scheduler.advance(GRACE);
+        assertEquals(0, expired);
+
+        deviceInUse = true;
+        grace.onUnlocked(true);
+        assertTrue(grace.isArmed());
+    }
+
+    @Test
+    public void unlock_armsNothingWithoutAHeldGraceOrWhenTheSessionSaysNo() {
+        grace.onUnlocked(true);
+        assertFalse(grace.isArmed());
+
+        deviceInUse = false;
+        grace.onBackgrounded(true);
+        deviceInUse = true;
+        grace.onUnlocked(false); // the concentration ended meanwhile
+        assertFalse(grace.isArmed());
+        assertEquals(0, scheduler.pendingCount());
     }
 
     // ------------------------------------------------------------- FocusBackgroundObserver

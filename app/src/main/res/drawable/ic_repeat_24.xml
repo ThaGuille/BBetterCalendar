@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- rediseno-proyectos u3: Material icon, 24dp. The root tint is overridden by app:tint / setImageTintList. -->
+<!-- Familia de iconos BBetter: rejilla de 24, trazo de 1.8 con remates redondos (style_guide.md, «Iconos»). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
@@ -7,6 +7,9 @@
     android:viewportHeight="24"
     android:tint="?attr/colorControlNormal">
     <path
-        android:fillColor="@color/bb_on_surface"
-        android:pathData="M7,7h10v3l4,-4 -4,-4v3H5v6h2V7zM17,17H7v-3l-4,4 4,4v-3h12v-6h-2v4z" />
+        android:pathData="M17,3.5l3,3 -3,3M20,6.5H7.5a3.5,3.5 0 0,0 -3.5,3.5v1M7,20.5l-3,-3 3,-3M4,17.5h12.5a3.5,3.5 0 0,0 3.5,-3.5v-1"
+        android:strokeColor="@color/bb_on_surface"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.8" />
 </vector>

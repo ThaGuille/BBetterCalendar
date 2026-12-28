@@ -1,14 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Material Symbols Outlined "calendar_today" (weight 400, grade 0, optical size 24), barra inferior (html 04). El tinte de la raíz lo pisa el itemIconTint del BottomNavigationView. -->
+<!-- Familia de iconos BBetter: rejilla de 24, trazo de 1.8 con remates redondos (style_guide.md, «Iconos»). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="960"
-    android:viewportHeight="960"
+    android:viewportWidth="24"
+    android:viewportHeight="24"
     android:tint="?attr/colorControlNormal">
-    <group android:translateY="960">
-        <path
-            android:fillColor="@color/bb_on_surface"
-            android:pathData="M200-80q-33 0-56.5-23.5T120-160v-560q0-33 23.5-56.5T200-800h40v-80h80v80h320v-80h80v80h40q33 0 56.5 23.5T840-720v560q0 33-23.5 56.5T760-80H200Zm0-80h560v-400H200v400Zm0-480h560v-80H200v80Zm0 0v-80 80Z" />
-    </group>
+    <path
+        android:pathData="M6.5,5h11.0a2.5,2.5 0 0,1 2.5,2.5v10.0a2.5,2.5 0 0,1 -2.5,2.5h-11.0a2.5,2.5 0 0,1 -2.5,-2.5v-10.0a2.5,2.5 0 0,1 2.5,-2.5zM8,3v4M16,3v4M4,10h16"
+        android:strokeColor="@color/bb_on_surface"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.8" />
+    <path
+        android:fillColor="@color/bb_on_surface"
+        android:pathData="M7.3,14.8a1.4,1.4 0 1,0 2.8,0a1.4,1.4 0 1,0 -2.8,0z" />
 </vector>

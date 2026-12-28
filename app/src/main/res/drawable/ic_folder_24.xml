@@ -1,14 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Material Symbols Outlined "folder" (weight 400, grade 0, optical size 24), barra inferior (html 04). El tinte de la raíz lo pisa el itemIconTint del BottomNavigationView. -->
+<!-- Familia de iconos BBetter: rejilla de 24, trazo de 1.8 con remates redondos (style_guide.md, «Iconos»). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="960"
-    android:viewportHeight="960"
+    android:viewportWidth="24"
+    android:viewportHeight="24"
     android:tint="?attr/colorControlNormal">
-    <group android:translateY="960">
-        <path
-            android:fillColor="@color/bb_on_surface"
-            android:pathData="M160-160q-33 0-56.5-23.5T80-240v-480q0-33 23.5-56.5T160-800h240l80 80h320q33 0 56.5 23.5T880-640v400q0 33-23.5 56.5T800-160H160Zm0-80h640v-400H447l-80-80H160v480Zm0 0v-480 480Z" />
-    </group>
+    <path
+        android:pathData="M4,7.5a2,2 0 0,1 2,-2h3.3l2.5,2.5h6.2a2,2 0 0,1 2,2v7.5a2,2 0 0,1 -2,2H6a2,2 0 0,1 -2,-2z"
+        android:strokeColor="@color/bb_on_surface"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.8" />
 </vector>

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Cuatro cuadros: todas las apps, plantillas. -->
+<!-- Familia de iconos BBetter: rejilla de 24, trazo de 1.8 con remates redondos (style_guide.md, «Iconos»). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
@@ -7,7 +7,9 @@
     android:viewportWidth="24"
     android:viewportHeight="24">
     <path
-        android:fillColor="@color/bb_on_surface"
-        android:fillType="evenOdd"
-        android:pathData="M4,4h7v7H4zM6,6v3h3V6zM13,4h7v7h-7zM15,6v3h3V6zM4,13h7v7H4zM6,15v3h3v-3zM13,13h7v7h-7zM15,15v3h3v-3z" />
+        android:pathData="M6.0,4.5h3.0a1.5,1.5 0 0,1 1.5,1.5v3.0a1.5,1.5 0 0,1 -1.5,1.5h-3.0a1.5,1.5 0 0,1 -1.5,-1.5v-3.0a1.5,1.5 0 0,1 1.5,-1.5zM15.0,4.5h3.0a1.5,1.5 0 0,1 1.5,1.5v3.0a1.5,1.5 0 0,1 -1.5,1.5h-3.0a1.5,1.5 0 0,1 -1.5,-1.5v-3.0a1.5,1.5 0 0,1 1.5,-1.5zM6.0,13.5h3.0a1.5,1.5 0 0,1 1.5,1.5v3.0a1.5,1.5 0 0,1 -1.5,1.5h-3.0a1.5,1.5 0 0,1 -1.5,-1.5v-3.0a1.5,1.5 0 0,1 1.5,-1.5zM15.0,13.5h3.0a1.5,1.5 0 0,1 1.5,1.5v3.0a1.5,1.5 0 0,1 -1.5,1.5h-3.0a1.5,1.5 0 0,1 -1.5,-1.5v-3.0a1.5,1.5 0 0,1 1.5,-1.5z"
+        android:strokeColor="@color/bb_on_surface"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.8" />
 </vector>

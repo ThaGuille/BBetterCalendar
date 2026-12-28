@@ -45,4 +45,6 @@
     <dimen name="focus_project_chip_icon">24dp</dimen>
     <dimen name="focus_project_chip_icon_padding">5dp</dimen>
     <dimen name="focus_project_chip_max_width">220dp</dimen>
+    <!-- FocusPausePopup countdown: fits the card on a 360dp screen at font scale 1.3. -->
+    <dimen name="focus_pause_popup_time">60sp</dimen>
 </resources>

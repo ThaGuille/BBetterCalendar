@@ -44,4 +44,7 @@
     <string name="progress_summary_tasks_less">%1$d fewer than the previous</string>
     <string name="progress_summary_tasks_same">Same as the previous</string>
     <string name="progress_summary_spark_cd">Focus time of each day of the period</string>
+
+    <!-- One line for whoever opens the tab before there is anything in it (welcome plan). -->
+    <string name="progress_first_hint">Every session you finish adds up here: your hours and how many days you keep it going.</string>
 </resources>

@@ -453,7 +453,10 @@ def run_step(step, serial, pkg=PKG, wait_ms=0, cache=None):
     if verb == 'START':
         # applicationId (-n prefix) != namespace (class names): expand ".foo.Bar" against the namespace.
         # Anything after the component goes to am start as-is (extras: START .configuration.SplashActivity --es k v).
+        # A fresh install opens the welcome; walks skip it unless the step sets bb_skip_welcome itself.
         comp, *extra = rest.split()
+        if 'bb_skip_welcome' not in extra:
+            extra += ['--ez', 'bb_skip_welcome', 'true']
         cls = f'{NAMESPACE}{comp}' if comp.startswith('.') else comp
         adb('shell', 'am', 'force-stop', pkg, serial=serial)  # a walk must not depend on who killed the app before
         adb('shell', 'am', 'start', '-n', f'{pkg}/{cls}', *extra, serial=serial)
@@ -461,6 +464,10 @@ def run_step(step, serial, pkg=PKG, wait_ms=0, cache=None):
     if verb == 'GRANT':
         adb('shell', 'pm', 'grant', pkg, rest, serial=serial)
         return True, f'granted {rest}'
+    if verb == 'APPOP':
+        # pm clear keeps the special accesses; a walk that needs one granted or not sets it here (GET_USAGE_STATS default)
+        adb('shell', 'appops', 'set', pkg, *rest.split(), serial=serial)
+        return True, f'appop {rest}'
     if verb == 'CLEAR':
         adb('shell', 'pm', 'clear', pkg, serial=serial)
         return True, f'cleared {pkg}'

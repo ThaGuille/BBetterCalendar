@@ -40,6 +40,15 @@
             android:paddingStart="@dimen/spacing_md"
             android:paddingEnd="@dimen/spacing_md">
 
+            <!-- Solo mientras no hay nada: qué se verá aquí (plan de bienvenida). -->
+            <TextView
+                android:id="@+id/blockingFirstHint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/blocking_first_hint"
+                android:textAppearance="@style/TextAppearance.BBetter.BodyMuted"
+                android:visibility="gone" />
+
             <!-- ============ Falta un permiso ============ -->
             <LinearLayout
                 android:id="@+id/blockingPermission"

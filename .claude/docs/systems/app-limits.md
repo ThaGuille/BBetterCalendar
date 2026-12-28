@@ -1,6 +1,6 @@
 # System — App usage limits (`usage/` + `usage/limits/` + `blocking/`)
 
-**Last verified:** 2026-12-28 (DB v22, una pausa acaba si se quita la regla o se sube el limite; bloqueo-f2: pestaña Bloqueo; pausa limitada en modo bloqueo; alarma de avisos sin despertar el movil) · Code wins on conflict — if you find drift, fix this doc and bump the date.
+**Last verified:** 2026-12-28 (DB v22, una pausa acaba si se quita la regla o se sube el limite; explicaciones de permisos a pantalla completa y Protección avanzada; bloqueo-f2: pestaña Bloqueo; pausa limitada en modo bloqueo; alarma de avisos sin despertar el movil) · Code wins on conflict — if you find drift, fix this doc and bump the date.
 
 Measure → warn → enforce pipeline for per-app daily usage limits. Reads real usage via
 `UsageStatsManager` (special-access permission, no runtime dialog), lets the user set one or two
@@ -49,7 +49,7 @@ Desde la entrega F1 de `bloqueo-por-tramos` el limite ya no es solo "minutos al 
 | `WarnedTodayStore` | `usage/limits/WarnedTodayStore.java` | `SharedPreferences` day+package de-dup (no schema column) for both warn and reached notifications |
 | `UsageLimitNotifier` | `notifications/usage/UsageLimitNotifier.java` | Builds the warn/reached `NotificationSpec`s (per-package IDs, `CHANNEL_USAGE_LIMITS`); see `notifications.md` for the shared `BBetterNotifier` it posts through |
 | `AccessibilityAccess` | `blocking/AccessibilityAccess.java` | `isEnabled()` via `Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES`; settings-intent helper |
-| `AccessibilityDisclosureDialog` | `blocking/AccessibilityDisclosureDialog.java` | Consent dialog before sending the user to enable the accessibility service |
+| `AccessibilityDisclosureDialog` | `blocking/AccessibilityDisclosureDialog.java` | Full-screen explanation and consent before sending the user to enable the accessibility service; on return it says whether it works. Shares `PermissionDisclosureDialog` with `UsageDisclosureDialog` (see `welcome.md`). With Android's Advanced Protection on (`AdvancedProtection`, Android 17 / API 37) it says the phone does not allow it and does not open Settings |
 | `BlockerAccessibilityService` | `blocking/BlockerAccessibilityService.java` | Handles `TYPE_WINDOW_STATE_CHANGED`; on foreground event, asks `BlockDecisionEngine`; shows cover / `GLOBAL_ACTION_HOME` fallback |
 | `BlockDecisionEngine` | `blocking/BlockDecisionEngine.java` | In-memory rules + stored pauses + `LimitEvaluator`; short memory of negative results |
 | `BlockingSettings` | `blocking/BlockingSettings.java` | Master "enforce app limits" off-switch (disables enforcement without touching OS grants) |

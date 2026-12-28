@@ -1,6 +1,6 @@
 # System — Startup & configuration (`configuration/`)
 
-**Last verified:** 2026-10-13 (DB v10) · Code wins on conflict — if you find drift, fix this doc and bump the date.
+**Last verified:** 2026-12-28 (new-install detection; the rest, 2026-10-13, DB v10) · Code wins on conflict — if you find drift, fix this doc and bump the date.
 
 App entry point and the timer/rest/cycle settings that back the Pomodoro screen. `SplashActivity`
 is the real `LAUNCHER` activity: it does first-run DB seeding, the daily-stats reset, and streak
@@ -22,7 +22,7 @@ singleton that caches `Configuration` in memory.
 | `ConfigurationManager` | `configuration/ConfigurationManager.java` | Plain thread-safe singleton (own `getInstance()`, not Hilt-scoped directly); loads config async on construction, caches in memory, writes back via its own `ExecutorService` |
 | `ConfigurationDatabaseModule` | `configuration/ConfigurationDatabaseModule.java` | Hilt `@Module` — `@Provides AppDatabase` via `AppDatabase.getDatabase()` |
 | `ConfigurationModule` | `configuration/ConfigurationModule.java` | Hilt `@Module` — `@Provides ConfigurationDAO`, `@Provides ConfigurationManager` (delegates to `ConfigurationManager.getInstance()`) |
-| `SplashActivity` | `configuration/SplashActivity.java` | Real entry point; seeds `Stats`+`Configuration` rows, persists yesterday's `DailyStat`, resets today's counters, updates streak, launches `MainActivity` |
+| `SplashActivity` | `configuration/SplashActivity.java` | Real entry point; marks a new install for the welcome (`welcome.md`), seeds `Stats`+`Configuration` rows, persists yesterday's `DailyStat`, resets today's counters, updates streak, launches `MainActivity` |
 | `InitialConfiguration` | `configuration/InitialConfiguration.java` | **Legacy**, superseded by `SplashActivity` — extends `AppCompatActivity` but is used as a singleton (`getInstance()`); duplicates the same seed/reset/streak logic behind a `LiveData<Boolean>` + `CountDownLatch` init signal. `MainActivity`'s call to it is commented out |
 | `MainActivity` | `MainActivity.java` | Root activity `SplashActivity` launches into; hosts the bottom-nav `NavHostFragment` for all 5 tabs, creates the foreground-service notification channel |
 
@@ -32,6 +32,8 @@ singleton that caches `Configuration` in memory.
 2. **`resetDailyStats` persists history *before* zeroing counters**: it upserts a `DailyStat` row keyed by `lastDayStreak` (the last day the user was actually active, not necessarily yesterday) via `persistDailyStat()`, then calls `statsDao.resetDailyStats()`. Reordering this would silently lose a day of chart history.
 3. **`ConfigurationManager` is a singleton constructed once via `getInstance(dao)`**, not re-created per Hilt scope — `ConfigurationModule.provideConfigurationManager()` just forwards to it, so injecting it in a test or a second Hilt component still returns the same instance app-wide.
 4. **`InitialConfiguration` is dead code in practice** (the wiring call in `MainActivity` is commented out) but still compiles and duplicates `SplashActivity`'s logic almost line-for-line — don't fix a bug in one without checking whether it's mirrored in the other, since some future re-enable could resurrect it.
+
+5. **A new install is «no `Stats` row yet»**: `initializeStats()` calls `WelcomePrefs.markFreshInstall()` before inserting it, and `MainActivity` then opens the welcome. Inserting that row anywhere earlier would hide the welcome from everybody. Debug only: the extra `bb_skip_welcome` enters without it.
 
 ## Contracts
 - Reads/Writes: `Stats`, `DailyStat`, `Configuration` (owner: `data-model.md#per-entity-readerswriters-contract-table`) · Shared with: `pomodoro-timer.md` (`Configuration` values), `progress-screen.md`/`app-limits.md` (`DailyStat` history, `AppRule` scheduler arm happens in `database.md`'s `DBMigration`, not here)
@@ -47,4 +49,5 @@ singleton that caches `Configuration` in memory.
 
 | Date | Change | Ref |
 |---|---|---|
+| 2026-12-28 | New installs are marked for the welcome | `welcome.md` |
 | 2026-06-28 | `SplashActivity`/`InitialConfiguration` both gained `persistDailyStat()` before daily reset | — |

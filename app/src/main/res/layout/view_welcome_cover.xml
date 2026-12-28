@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Welcome cover; the invited variant only changes the texts. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_gravity="center_vertical"
+    android:gravity="center_horizontal"
+    android:orientation="vertical">
+
+    <ImageView
+        android:layout_width="@dimen/welcome_illustration"
+        android:layout_height="@dimen/welcome_illustration"
+        android:background="@drawable/bg_glow_sage"
+        android:importantForAccessibility="no"
+        android:padding="@dimen/spacing_lg"
+        android:src="@drawable/ic_celebration_sprout" />
+
+    <TextView
+        android:id="@+id/welcomeTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_md"
+        android:accessibilityHeading="true"
+        android:gravity="center"
+        tools:targetApi="28"
+        tools:text="@string/welcome_cover_title"
+        android:textAppearance="@style/TextAppearance.BBetter.Headline" />
+
+    <TextView
+        android:id="@+id/welcomeCoverBody"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_sm"
+        android:gravity="center"
+        tools:text="@string/welcome_cover_body"
+        android:textAppearance="@style/TextAppearance.BBetter.BodyMuted" />
+</LinearLayout>

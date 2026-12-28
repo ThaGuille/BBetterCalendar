@@ -60,6 +60,16 @@
             android:orientation="vertical"
             android:paddingBottom="@dimen/progress_bottom_clearance">
 
+            <!-- Solo mientras no hay nada: qué se verá aquí (plan de bienvenida). -->
+            <TextView
+                android:id="@+id/progressFirstHint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/spacing_md"
+                android:text="@string/progress_first_hint"
+                android:textAppearance="@style/TextAppearance.BBetter.BodyMuted"
+                android:visibility="gone" />
+
             <!-- ============ Week / Month / Year + navegador de periodo ============ -->
             <com.example.bbettercalendar.ui.common.widget.SegmentedControlView
                 android:id="@+id/progressGranularity"

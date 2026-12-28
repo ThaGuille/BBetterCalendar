@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Welcome, account offer, next session, First steps and permission screens. -->
+<resources>
+    <dimen name="welcome_header_height">56dp</dimen>
+    <dimen name="welcome_touch_target">48dp</dimen>
+    <dimen name="welcome_segment_height">4dp</dimen>
+    <dimen name="welcome_segment_gap">4dp</dimen>
+    <dimen name="welcome_illustration">200dp</dimen>
+    <dimen name="welcome_illustration_small">128dp</dimen>
+    <dimen name="welcome_chip_height">44dp</dimen>
+    <dimen name="welcome_day_dot">40dp</dimen>
+    <dimen name="welcome_option_padding">14dp</dimen>
+    <dimen name="welcome_app_icon">46dp</dimen>
+    <dimen name="welcome_avatar">64dp</dimen>
+    <dimen name="plan_next_day_width">32dp</dimen>
+    <dimen name="plan_next_day_height">8dp</dimen>
+    <dimen name="welcome_check">24dp</dimen>
+    <dimen name="welcome_check_padding">4dp</dimen>
+    <dimen name="welcome_notification_icon">18dp</dimen>
+    <dimen name="welcome_permission_icon">56dp</dimen>
+    <dimen name="welcome_permission_icon_padding">15dp</dimen>
+</resources>

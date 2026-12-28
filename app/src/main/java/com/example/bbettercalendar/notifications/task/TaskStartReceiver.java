@@ -20,6 +20,7 @@ import com.example.bbettercalendar.notifications.NotificationChannels;
 import com.example.bbettercalendar.notifications.NotificationSpec;
 import com.example.bbettercalendar.projects.Project;
 import com.example.bbettercalendar.projects.ProjectDAO;
+import com.example.bbettercalendar.projects.domain.TaskDraft;
 
 import java.util.List;
 import java.util.TimeZone;
@@ -100,13 +101,14 @@ public class TaskStartReceiver extends BroadcastReceiver {
         scheduler.snooze(entryId, System.currentTimeMillis());
     }
 
-    /** Sigue siendo una tarea pendiente de un proyecto activo (la hora ya pasó cuando se pospone). */
+    /** Sigue pendiente y su dueño vigente (la hora ya pasó cuando se pospone). */
     private boolean isPending(CalendarEntry entry) {
-        if (entry.getProjectId() == 0) return false;
         Project project = projectDao.getById(entry.getProjectId());
-        return project != null && project.status == Project.STATUS_ACTIVE
-                && TaskStartPolicy.isEligible(true, entry.getDuration(), entry.getTargetMinutes(),
-                entry.isDone(), entry.isTemplate(), entry.isDismissed(), true, true);
+        boolean ownerActive = TaskStartPolicy.isOwnerActive(entry.getProjectId(),
+                project != null && project.status == Project.STATUS_ACTIVE,
+                TaskDraft.hasAtTimeFlag(entry.getNotifications()));
+        return TaskStartPolicy.isEligible(true, entry.getDuration(), entry.getTargetMinutes(),
+                entry.isDone(), entry.isTemplate(), entry.isDismissed(), ownerActive, true);
     }
 
     private CalendarEntry firstEligibleBlocking() {

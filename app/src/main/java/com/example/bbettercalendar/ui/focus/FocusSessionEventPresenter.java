@@ -114,7 +114,7 @@ public final class FocusSessionEventPresenter implements OnPopupListener<Object>
         }
         Bundle args = new Bundle();
         args.putInt(CycleCompleteFragment.ARG_CYCLES, cycles == null ? 0 : cycles);
-        args.putLong(CycleCompleteFragment.ARG_FOCUS_MILLIS, session.getConfiguredFocusMillis());
+        args.putLong(CycleCompleteFragment.ARG_FOCUS_MILLIS, session.getFinishedCycleMillis());
         nav.navigate(R.id.navigation_cycle_complete, args, options.build());
     }
 
@@ -133,8 +133,10 @@ public final class FocusSessionEventPresenter implements OnPopupListener<Object>
         if (daysThisMonth == null || cannotShow()) {
             return;
         }
-        FirstFocusCelebrationPopup.newInstance(daysThisMonth)
-                .show(host.getParentFragmentManager(), FirstFocusCelebrationPopup.POPUP_TAG);
+        if (!session.isFirstSession()) {
+            FirstFocusCelebrationPopup.newInstance(daysThisMonth)
+                    .show(host.getParentFragmentManager(), FirstFocusCelebrationPopup.POPUP_TAG);
+        }
         session.clearFirstFocusOfDay();
     }
 

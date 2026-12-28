@@ -173,9 +173,9 @@
     <string name="projects_main_filter_hides_title">El filtro de área oculta todos los proyectos</string>
     <string name="projects_main_filter_hides_message">Hay proyectos, pero ninguno es de esta área. Quita el filtro para verlos.</string>
     <string name="projects_main_filter_clear">Mostrar todas las áreas</string>
-    <string name="projects_main_first_title">Tu primer proyecto</string>
-    <string name="projects_main_first_message">Algo grande que quieras partir en pasos: un trabajo, una mudanza, un viaje.</string>
-    <string name="projects_main_first_button">Crear proyecto</string>
+    <string name="projects_main_first_title">Un proyecto es algo que quieres acabar</string>
+    <string name="projects_main_first_message">Un examen, un trabajo o una idea. Le pones tareas y fecha, y cada sesión suma en él.</string>
+    <string name="projects_main_first_button">Crear mi primer proyecto</string>
     <string name="projects_main_ready_title">Proyecto listo</string>
     <string name="projects_main_ready_message">Añade la primera tarea; lo demás puede esperar.</string>
     <string name="projects_main_ready_button">Añadir tarea</string>

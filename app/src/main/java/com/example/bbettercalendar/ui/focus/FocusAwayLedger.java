@@ -36,13 +36,16 @@ public final class FocusAwayLedger {
     /** The timer as it was after its last transition. */
     public static final class Latest {
         public final Snapshot timer;
+        /** See {@link FocusedTotal#millis()}. */
+        public final long focusedMillis;
         public final boolean blockArmed;
         /** See {@link TaskFocusStarter#getArmedBeforeTask()}: null when no task armed the block. */
         @Nullable
         public final Boolean armedBeforeTask;
 
-        Latest(Snapshot timer, boolean blockArmed, @Nullable Boolean armedBeforeTask) {
+        Latest(Snapshot timer, long focusedMillis, boolean blockArmed, @Nullable Boolean armedBeforeTask) {
             this.timer = timer;
+            this.focusedMillis = focusedMillis;
             this.blockArmed = blockArmed;
             this.armedBeforeTask = armedBeforeTask;
         }
@@ -61,6 +64,7 @@ public final class FocusAwayLedger {
     private static final String KEY_COUNTDOWN = "timer_countdown";
     private static final String KEY_SESSION = "timer_session";
     private static final String KEY_CYCLES = "timer_cycles";
+    private static final String KEY_FOCUSED = "timer_focused";
     private static final String KEY_FOCUS_PAUSES = "timer_focus_pauses";
     private static final String KEY_PLAN_BLOCKS = "timer_plan_blocks";
     private static final String KEY_PLAN_INDEX = "timer_plan_index";
@@ -83,8 +87,8 @@ public final class FocusAwayLedger {
     // ------------------------------------------------------------------------- latest state
 
     /** @param owner identifies the session in its {@code SavedStateHandle}, so no other one restores it. */
-    public void saveLatest(@NonNull String owner, @NonNull Snapshot s, boolean blockArmed,
-                           @Nullable Boolean armedBeforeTask) {
+    public void saveLatest(@NonNull String owner, @NonNull Snapshot s, long focusedMillis,
+                           boolean blockArmed, @Nullable Boolean armedBeforeTask) {
         SharedPreferences.Editor e = prefs.edit()
                 .putString(KEY_OWNER, owner)
                 .putString(KEY_STATE, s.state.name())
@@ -93,6 +97,7 @@ public final class FocusAwayLedger {
                 .putLong(KEY_COUNTDOWN, s.countdownMillis)
                 .putLong(KEY_SESSION, s.sessionMillis)
                 .putInt(KEY_CYCLES, s.cyclesCompleted)
+                .putLong(KEY_FOCUSED, focusedMillis)
                 .putInt(KEY_FOCUS_PAUSES, s.focusPauseCount)
                 .putString(KEY_PLAN_BLOCKS, join(s.planBlocksMillis))
                 .putInt(KEY_PLAN_INDEX, s.planBlockIndex)
@@ -130,7 +135,7 @@ public final class FocusAwayLedger {
                 prefs.getInt(KEY_PLAN_INDEX, 0),
                 prefs.getLong(KEY_LIMITED_PAUSE_END, 0L),
                 prefs.getBoolean(KEY_LIMITED_PAUSE_ACTIVE, false));
-        return new Latest(s, prefs.getBoolean(KEY_BLOCK_ARMED, false),
+        return new Latest(s, prefs.getLong(KEY_FOCUSED, 0L), prefs.getBoolean(KEY_BLOCK_ARMED, false),
                 prefs.contains(KEY_ARMED_BEFORE_TASK)
                         ? (Boolean) prefs.getBoolean(KEY_ARMED_BEFORE_TASK, false) : null);
     }

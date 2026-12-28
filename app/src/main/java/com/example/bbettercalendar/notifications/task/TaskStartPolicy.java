@@ -29,6 +29,14 @@ public final class TaskStartPolicy {
         return durationMillis > 0L || targetMinutes > 0 || atTimeReminder;
     }
 
+    /**
+     * ¿Está vigente lo que contiene la tarea? Una de proyecto, si el proyecto sigue activo. Una suelta, solo
+     * si su recordatorio es «A la hora»: las demás sueltas con duración no han pedido ningún aviso.
+     */
+    public static boolean isOwnerActive(int projectId, boolean projectActive, boolean atTimeReminder) {
+        return projectId == 0 ? atTimeReminder : projectActive;
+    }
+
     /** Las tareas con fecha pero sin hora se guardan a las 00:00: esa hora exacta cuenta como «sin hora». */
     public static boolean hasTimeOfDay(long startMillis, TimeZone zone) {
         if (startMillis <= 0L) return false;

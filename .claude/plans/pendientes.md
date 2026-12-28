@@ -23,7 +23,7 @@ tema; el detalle vive en el plan enlazado.
 
 | # | Tema | Estado | Lo siguiente |
 |---|---|---|---|
-| 1 | Bienvenida y primeros días | En curso: prototipo v1 | Cinco decisiones del prototipo; pantallas de uso y accesibilidad |
+| 1 | Bienvenida y primeros días | Hecha, a falta de verla con personas | Probarla con cinco personas nuevas |
 | 2 | Amigos y parte social | Construido, apagado en release | Pulido final |
 | 3 | Icono de la app | Sin empezar | Propuestas de icono |
 | 4 | Pulido visual: botones e iconos | Iconos hechos, botones no | Inventario de botones con capturas |
@@ -39,9 +39,12 @@ tema; el detalle vive en el plan enlazado.
 - **Objetivo:** que quien instala la app la entienda, no se asuste con los permisos y tenga un motivo para volver al día
   siguiente.
 - **Estado:** investigación, recorrido y fases en [`bienvenida-y-primeros-dias.md`](bienvenida-y-primeros-dias.md).
-  Prototipo v1 en `docs/bienvenida/`. El permiso de avisos ya no se pide al abrir la app.
-- **Sin el usuario:** nada hasta tener sus respuestas; luego, las pantallas de permisos y la bienvenida.
-- **Necesita al usuario:** las preguntas P1 a P5 del plan, que son las del final del prototipo.
+  Todo programado y visto en el emulador (2026-12-28, [`bienvenida-f2-implementacion.md`](bienvenida-f2-implementacion.md)):
+  bienvenida, permisos explicados y dados ahí mismo, primera sesión en Focus, cuenta al acabarla y «Primeros pasos». Cómo
+  funciona: [`welcome.md`](../docs/systems/welcome.md). La oferta de cuenta solo sale con `FEATURE_SOCIAL`.
+- **Sin el usuario:** ajustes según lo que se vea en la prueba.
+- **Necesita al usuario:** la prueba con cinco personas nuevas, y ver en su móvil la advertencia de accesibilidad del
+  fabricante y la entrada con Google real.
 
 ### 2. Amigos y parte social
 
@@ -134,7 +137,7 @@ tema; el detalle vive en el plan enlazado.
 Propuesta de Claude, sin confirmar por el usuario.
 
 1. Crear ya la cuenta de Play, porque la verificación tarda y no depende de nada más.
-2. Icono (3), bienvenida (1) y pulido social (2).
+2. Icono (3), prueba de la bienvenida con personas (1) y pulido social (2).
 3. Prueba cerrada de Play (9), aprovechando a los mismos testers para la semana de prueba social.
 4. Mientras corre la prueba: pulido visual (4) e investigación de ingresos (8).
 5. Marketing (10) al abrir al público. La gamificación (5) puede ser la primera gran actualización.

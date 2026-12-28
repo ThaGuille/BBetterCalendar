@@ -48,7 +48,8 @@ def main():
                                env=dict(os.environ, BB_UI_SERVER=mode), capture_output=True, text=True, encoding='utf-8')
             fails = [l for l in r.stdout.splitlines() if '[FAIL]' in l]
             print(f"BENCH recorrido [{'antes' if mode == '0' else 'despues'}] {r.stdout.strip().splitlines()[-1]}", *fails, sep='\n  ')
-    bbadb.adb('shell', 'am', 'start', '-n', f'{a.pkg}/{bbadb.NAMESPACE}.configuration.SplashActivity', serial=serial)
+    bbadb.adb('shell', 'am', 'start', '-n', f'{a.pkg}/{bbadb.NAMESPACE}.configuration.SplashActivity',
+              '--ez', 'bb_skip_welcome', 'true', serial=serial)
     time.sleep(4)
     os.environ['BB_UI_SERVER'] = '0'
     old, slow = timed(serial, a.n)

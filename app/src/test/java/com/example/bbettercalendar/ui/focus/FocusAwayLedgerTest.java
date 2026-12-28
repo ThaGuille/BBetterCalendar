@@ -64,13 +64,14 @@ public class FocusAwayLedgerTest {
     @Test
     public void theLatestTimerComesBackWholeAndOnlyToItsSession() {
         ledger.saveLatest("mine", new Snapshot(State.PAUSED, 1L, 2L, 3L, 4L, 5, 6,
-                new long[]{1_500_000L, 600_000L}, 1, 7L, true), true, false);
+                new long[]{1_500_000L, 600_000L}, 1, 7L, true), 8L, true, false);
 
         FocusAwayLedger afterDeath = new FocusAwayLedger(prefs);
         assertNull(afterDeath.latest("other"));
         assertNull(afterDeath.latest(null));
         FocusAwayLedger.Latest latest = afterDeath.latest("mine");
         assertNotNull(latest);
+        assertEquals(8L, latest.focusedMillis);
         assertTrue(latest.blockArmed);
         assertEquals(Boolean.FALSE, latest.armedBeforeTask);
         Snapshot s = latest.timer;
@@ -89,8 +90,8 @@ public class FocusAwayLedgerTest {
 
     @Test
     public void withoutATaskThereIsNoPlanNorPreviousBlock() {
-        ledger.saveLatest("mine", new Snapshot(State.STOPPED, 0L, 0L, 0L, 0L, 0), false, true);
-        ledger.saveLatest("mine", new Snapshot(State.STOPPED, 0L, 0L, 0L, 0L, 0), false, null);
+        ledger.saveLatest("mine", new Snapshot(State.STOPPED, 0L, 0L, 0L, 0L, 0), 0L, false, true);
+        ledger.saveLatest("mine", new Snapshot(State.STOPPED, 0L, 0L, 0L, 0L, 0), 0L, false, null);
         FocusAwayLedger.Latest latest = ledger.latest("mine");
         assertNotNull(latest);
         assertNull(latest.armedBeforeTask);
@@ -104,11 +105,11 @@ public class FocusAwayLedgerTest {
         int[] completed = {0};
         FocusTimerStateMachine alive = machine(now, completed);
         alive.startFocus(1_500_000L);
-        ledger.saveLatest("mine", alive.snapshot(), false, null);
+        ledger.saveLatest("mine", alive.snapshot(), 0L, false, null);
         while (alive.isTicking()) { // con el ciclo automático apagado, para tras el descanso
             now[0] = alive.getEndsAtMillis();
             assertTrue(alive.advance());
-            ledger.saveLatest("mine", alive.snapshot(), false, null);
+            ledger.saveLatest("mine", alive.snapshot(), 0L, false, null);
         }
         assertEquals(1, completed[0]);
         int cycles = alive.getCyclesCompleted();

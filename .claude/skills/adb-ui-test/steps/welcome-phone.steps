@@ -1,0 +1,47 @@
+# Bienvenida, «Usar menos el móvil»: sin avisos, explicación del uso, primer límite y pestaña Bloqueo.
+CLEAR
+APPOP GET_USAGE_STATS default
+START .configuration.SplashActivity --ez bb_skip_welcome false
+WAIT 9000
+TAP id=welcomePrimary
+WAIT 2500
+TAP text=Usar menos el móvil|Use my phone less
+TAP id=welcomePrimary
+WAIT 2500
+TAP id=welcomePrimary
+WAIT 2500
+TAP id=welcomeSecondary
+WAIT 2500
+ASSERT id=welcomePermissions
+SHOT welcome-phone-perms
+TAP text=Permitir: Acceso al uso|Allow: Usage access
+WAIT 2500
+ASSERT id=disclosureTitle
+SHOT welcome-phone-usage
+TAP id=disclosureSecondary
+WAIT 2000
+TAP text=Permitir: Accesibilidad|Allow: Accessibility
+WAIT 2500
+ASSERT id=disclosureTitle
+SHOT welcome-phone-accessibility
+TAP id=disclosureClose
+WAIT 2000
+START .configuration.SplashActivity --ez bb_skip_welcome false
+WAIT 9000
+ASSERT id=welcomePermissions
+TAP id=welcomePrimary
+WAIT 4000
+ASSERT id=welcomeApps
+SHOT welcome-phone-limit-empty
+TAP id=appIcon
+WAIT 1500
+ASSERT id=welcomeLimitCard
+SHOT welcome-phone-limit
+TAP id=welcomePrimary
+WAIT 5000
+ASSERT id=blockingAdd
+SHOT welcome-phone-blocking
+TAP id=navigation_home
+WAIT 2500
+ASSERT id=firstStepsProgress expect~=2
+SHOT welcome-phone-home

@@ -173,4 +173,7 @@
     <string name="blocking_sheet_pick_title">Apps in the rule</string>
     <string name="blocking_sheet_pick_check">Include in the rule</string>
     <string name="blocking_sheet_pick_empty">Every app already has a rule.</string>
+
+    <!-- One line for whoever opens the tab before there is anything in it (welcome plan). -->
+    <string name="blocking_first_hint">Choose how long you want to use an app. When you get there, BBetter covers it.</string>
 </resources>

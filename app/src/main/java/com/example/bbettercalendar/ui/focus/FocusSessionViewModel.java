@@ -48,6 +48,7 @@ import com.example.bbettercalendar.sound.FocusSound;
 import com.example.bbettercalendar.sound.FocusSoundController;
 import com.example.bbettercalendar.feedback.SoundFeedback;
 import com.example.bbettercalendar.ui.home.HomeForegroundService;
+import com.example.bbettercalendar.welcome.WelcomePrefs;
 
 import java.util.UUID;
 
@@ -86,6 +87,7 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
     private static final String KEY_COUNTDOWN = "bb_focus_countdown_millis";
     private static final String KEY_SESSION = "bb_focus_session_millis";
     private static final String KEY_CYCLES = "bb_focus_cycles_completed";
+    private static final String KEY_FOCUSED = "bb_focus_session_focused_millis";
     private static final String KEY_BLOCK_ARMED = "bb_focus_block_mode_armed";
     private static final String KEY_ARMED_BEFORE_TASK = "bb_focus_armed_before_task";
     private static final String KEY_FOCUS_PAUSES = "bb_focus_pause_count";
@@ -121,6 +123,7 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
     // F4-u3: presencia en directo (03 §8). Lazy y tras el flag: en release nunca se crea ni toca Firebase.
     private final Lazy<PresencePublisher> presence;
     private final FocusSoundController sound;
+    private final WelcomePrefs welcome;
     // Forever: the sound also turns itself off (headphones unplugged, another player) with the screen off.
     private final Observer<FocusSoundController.State> soundObserver = state -> refreshServiceType();
     private final FocusTimerStateMachine machine;
@@ -147,6 +150,8 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
     // Antes lo arrancaba/paraba HomeFragment en onStart/onStop; Home ya no está a la vista
     // mientras corre la sesión (Play navega a Focus).
     private boolean foregroundServiceOn;
+
+    private final FocusedTotal focused = new FocusedTotal();
 
     // El aviso de «queda un minuto de pausa» ya salió en esta pausa.
     private boolean pauseWarned;
@@ -177,10 +182,12 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
                                  @ApplicationContext Context appContext,
                                  AccessibilityConsent accessibilityConsent,
                                  Lazy<PresencePublisher> presence,
-                                 FocusSoundController sound) {
+                                 FocusSoundController sound,
+                                 WelcomePrefs welcome) {
         this.savedState = savedState;
         this.presence = presence;
         this.sound = sound;
+        this.welcome = welcome;
         sound.getState().observeForever(soundObserver);
         this.configurationManager = configurationManager;
         this.repository = repository;
@@ -376,6 +383,7 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
     private boolean beginTaskSession(int goalMinutes, int attributedMinutes, boolean blockOnFocus) {
         startToken++;
         boolean started = starter.begin(goalMinutes, attributedMinutes, blockOnFocus);
+        if (started && machine.hasPlan()) focused.planStarted();
         onTransition();
         return started;
     }
@@ -574,6 +582,8 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
         repository.recordFocusCompleted((int) sessionMillis, FocusTarget.getEntryId(),
                 FormatHelper.millisToMinutes((int) machine.getLastFocusElapsedMillis()),
                 machine.getFocusPauseCount());
+        focused.add(sessionMillis);
+        welcome.focusCompleted();
         focusCompleted.setValue(new SingleEvent<>(sessionMillis));
         if (FocusPhaseAlarm.isAppInForeground()) { // fuera de la app ya suena el aviso
             SoundFeedback.get(appContext).playSuccess();
@@ -583,6 +593,7 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
     @Override
     public void onAllCyclesCompleted(int cycles) {
         starter.onTaskSessionEnded(); // lo aplica el onTransition() que sigue a advance()
+        focused.finished(cycles);
         cycleCompleted.setValue(new SingleEvent<>(cycles));
     }
 
@@ -656,6 +667,7 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
 
     /** After any transition: persist, push the block flag, publish and (re)arm the ticker. */
     private void onTransition() {
+        focused.settle(machine.getState() == State.STOPPED, machine.getCyclesCompleted(), machine.hasPlan());
         saveState();
         syncBlockState();
         syncRunningFlag();
@@ -816,6 +828,7 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
         savedState.set(KEY_COUNTDOWN, s.countdownMillis);
         savedState.set(KEY_SESSION, s.sessionMillis);
         savedState.set(KEY_CYCLES, s.cyclesCompleted);
+        savedState.set(KEY_FOCUSED, focused.millis());
         savedState.set(KEY_FOCUS_PAUSES, s.focusPauseCount);
         savedState.set(KEY_LIMITED_PAUSE_END, s.limitedPauseEndsAtMillis);
         savedState.set(KEY_LIMITED_PAUSE_ACTIVE, s.limitedPauseActive);
@@ -829,7 +842,8 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
             owner = UUID.randomUUID().toString();
             savedState.set(KEY_OWNER, owner);
         }
-        awayLedger.saveLatest(owner, s, starter.isBlockModeArmed(), starter.getArmedBeforeTask());
+        awayLedger.saveLatest(owner, s, focused.millis(), starter.isBlockModeArmed(),
+                starter.getArmedBeforeTask());
     }
 
     /** La tarea ligada a una sesión viva, para devolverla a FocusTarget tras la muerte del proceso. */
@@ -887,6 +901,7 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
         }
         if (timer != null) {
             machine.restore(timer);
+            focused.restore(latest != null ? latest.focusedMillis : longOr(KEY_FOCUSED, 0L));
             // Antes del advance() de abajo: un bloque que acabó con el proceso muerto se
             // atribuye a su tarea.
             if (isLive(timer)) {
@@ -942,9 +957,17 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
         return value != null ? value : fallback;
     }
 
-    /** u15: configured concentration length (Cycle complete multiplies it by the cycles done). */
-    public long getConfiguredFocusMillis() {
-        return currentSettings().focusMillis;
+    /**
+     * Length of each concentration of the session that has just finished, on average (Cycle complete
+     * multiplies it by the cycles done); the configured length when there is none.
+     */
+    public long getFinishedCycleMillis() {
+        return focused.finishedCycle(currentSettings().focusMillis);
+    }
+
+    /** The first session after the welcome: its own ending says it all, without the daily celebration. */
+    public boolean isFirstSession() {
+        return welcome.isFirstSession();
     }
 
     private Settings currentSettings() {

@@ -54,9 +54,13 @@ public final class InsetsHelper {
      * A sangre completa con barras transparentes e iconos claros (el tema es oscuro). Llamar en
      * {@code onCreate}, antes de {@code setContentView}.
      */
-    @SuppressWarnings("deprecation")
     public static void enableEdgeToEdge(@NonNull Activity activity) {
-        Window window = activity.getWindow();
+        enableEdgeToEdge(activity.getWindow());
+    }
+
+    /** Lo mismo para un diálogo a pantalla completa. */
+    @SuppressWarnings("deprecation")
+    public static void enableEdgeToEdge(@NonNull Window window) {
         WindowCompat.setDecorFitsSystemWindows(window, false);
         // Desde API 35 estos colores no tienen efecto (las barras ya son transparentes), pero en
         // API 24-34 hay que quitarlos o la barra seguiría opaca encima del contenido.

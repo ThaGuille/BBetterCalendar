@@ -94,6 +94,15 @@
             </FrameLayout>
         </LinearLayout>
 
+        <!-- «Primeros pasos» (FirstStepsCard): solo tras la bienvenida, hasta siete días. -->
+        <include
+            android:id="@+id/homeFirstSteps"
+            layout="@layout/card_first_steps"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_md"
+            android:visibility="gone" />
+
         <!-- ============ Timer card: luz tintada + halo ámbar (recortado por la tarjeta) ============ -->
         <FrameLayout
             android:id="@+id/homeTimerCard"

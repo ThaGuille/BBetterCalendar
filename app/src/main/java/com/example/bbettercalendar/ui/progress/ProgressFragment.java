@@ -213,6 +213,9 @@ public class ProgressFragment extends Fragment {
                 : getString(R.string.progress_summary_tasks_same));
 
         renderConsistency(o);
+        // Sin una sola sesión en este periodo ni en las 24 semanas de la tendencia.
+        boolean nothingYet = o.sessions == 0 && o.trendCurrentMinutes == 0 && o.trendDeltaMinutes == 0;
+        binding.progressFirstHint.setVisibility(nothingYet ? View.VISIBLE : View.GONE);
     }
 
     // Pie de constancia (plan racha-semanal-y-constancia): "18/30 días" + delta + tira.

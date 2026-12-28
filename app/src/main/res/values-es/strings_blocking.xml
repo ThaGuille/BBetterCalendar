@@ -173,4 +173,7 @@
     <string name="blocking_sheet_pick_title">Apps de la regla</string>
     <string name="blocking_sheet_pick_check">Incluir en la regla</string>
     <string name="blocking_sheet_pick_empty">Todas las apps tienen ya una regla.</string>
+
+    <!-- Una frase para quien abre la pestaña sin nada todavía (plan de bienvenida). -->
+    <string name="blocking_first_hint">Elige cuánto rato quieres usar una app. Cuando llegues, BBetter la tapa.</string>
 </resources>

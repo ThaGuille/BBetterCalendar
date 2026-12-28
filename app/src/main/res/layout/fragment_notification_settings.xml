@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Notifications screen (plan sistema-notificaciones, part D). Rows are inflated from view_notif_row by
+<!-- "Notifications and permissions" screen (plan sistema-notificaciones, part D). Permission rows come from
+     PermissionRows; the other rows are inflated from view_notif_row by
      NotificationSettingsFragment into the section cards below. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -30,32 +31,24 @@
             android:paddingBottom="@dimen/spacing_lg">
 
             <com.google.android.material.card.MaterialCardView
-                android:id="@+id/notifStatusCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/spacing_md"
-                android:visibility="gone">
+                app:contentPadding="0dp">
 
                 <LinearLayout
+                    android:id="@+id/notifPermissionRows"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="@string/notif_settings_off_message"
-                        android:textAppearance="@style/TextAppearance.BBetter.Body" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/notifTurnOnButton"
-                        style="@style/Widget.BBetter.Button.Primary"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_sm"
-                        android:text="@string/notif_settings_turn_on" />
-                </LinearLayout>
+                    android:orientation="vertical" />
             </com.google.android.material.card.MaterialCardView>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/notifPermissionRemove"
+                style="@style/Widget.BBetter.Button.Text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/spacing_sm"
+                android:text="@string/perm_remove" />
 
             <com.example.bbettercalendar.ui.common.widget.SectionHeaderView
                 android:layout_width="match_parent"
@@ -151,6 +144,13 @@
                     android:layout_height="wrap_content"
                     android:orientation="vertical" />
             </com.google.android.material.card.MaterialCardView>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/notifSeeWelcome"
+                style="@style/Widget.BBetter.Button.Text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/notif_settings_see_welcome" />
 
         </LinearLayout>
     </ScrollView>

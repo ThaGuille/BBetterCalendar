@@ -49,7 +49,7 @@ or get alarms.
 
 ## Flow — non-obvious hops only
 
-0. **New entries come with a default reminder ticked** (`NotificationPrefs`, 10 min before unless the user changed it in «Notificaciones»); reminders are cancelled when the entry is marked done or deleted (2026-11-17, `sistema-notificaciones.md` A).
+0. **New entries come with a default reminder ticked** (`NotificationPrefs`, 10 min before unless the user changed it in «Avisos y permisos»); reminders are cancelled when the entry is marked done or deleted (2026-11-17, `sistema-notificaciones.md` A).
 1. **Reminder scheduling is per-offset, not per-entry.** `EventReminderScheduler.scheduleFor(entry)` reads `entry.getNotifications()` (a `boolean[]` of offset slots, see `notifications/NotificationOffsets`) and delegates to the shared `AlarmReminderCore` (`notifications.md`), which schedules one `AlarmManager` alarm per enabled offset, each with its own `PendingIntent` (`requestCode = entryId * 10 + offsetIndex`, reproduced via a `RequestCodeNamespace` lambda) — cancelling an entry means cancelling all its offset alarms individually (`cancelFor`), not one alarm.
 2. **`CalendarItemMapper` has a legacy-data fallback**: if `startMillis`/`endMillis` are both 0 (pre-`MIGRATION_6_7` rows that never got backfilled), it falls back to reading the JSON-serialized `Calendar` fields — a call graph won't show this defensive branch is load-bearing for old data, not dead code.
 3. **`CalendarViewModel.refresh()` was deleted (repository-layer-consolidation, T2)** — it existed

@@ -6,6 +6,7 @@
         START <component> [am-args]       am start -n <pkg>/<component> [extras]
         GRANT <permission>                 pm grant <pkg> <permission>
         CLEAR                              pm clear <pkg>
+        APPOP <op> <mode>                  appops set <pkg> <op> <mode>  (GET_USAGE_STATS default|allow)
         TAP id=<idSuffix>                  find-node -Id ... -Tap
         TAP text=<substring>               find-node -Text ... -Tap
         TYPE <text>                        input text (spaces -> %s)
@@ -47,6 +48,8 @@ function Invoke-BBStep {
             $tokens = $rest -split '\s+'
             $comp = $tokens[0]
             $extra = @($tokens | Select-Object -Skip 1)
+            # A fresh install opens the welcome; walks skip it unless the step sets bb_skip_welcome itself.
+            if ($extra -notcontains 'bb_skip_welcome') { $extra += @('--ez', 'bb_skip_welcome', 'true') }
             $cls = if ($comp.StartsWith('.')) { "com.example.bbettercalendar$comp" } else { $comp }
             & adb -s $Serial shell am force-stop $Pkg | Out-Null   # a walk must not depend on who killed the app before
             & adb -s $Serial shell am start -n "$Pkg/$cls" @extra | Out-Null
@@ -55,6 +58,12 @@ function Invoke-BBStep {
         'GRANT' {
             & adb -s $Serial shell pm grant $Pkg $rest | Out-Null
             return @{ ok = $true; info = "granted $rest" }
+        }
+        'APPOP' {
+            # pm clear keeps the special accesses; a walk that needs one granted or not sets it here (GET_USAGE_STATS default)
+            $p = $rest -split '\s+'
+            & adb -s $Serial shell appops set $Pkg @p | Out-Null
+            return @{ ok = $true; info = "appop $rest" }
         }
         'CLEAR' {
             & adb -s $Serial shell pm clear $Pkg | Out-Null

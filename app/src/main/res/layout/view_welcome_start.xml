@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Step 5 (study, tasks, project): what to focus on and for how long. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+    <TextView
+        android:id="@+id/welcomeTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:accessibilityHeading="true"
+        tools:targetApi="28"
+        tools:text="@string/welcome_start_study_title"
+        android:textAppearance="@style/TextAppearance.BBetter.Headline" />
+
+    <TextView
+        android:id="@+id/welcomeStartBody"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_sm"
+        tools:text="@string/welcome_start_study_body"
+        android:textAppearance="@style/TextAppearance.BBetter.BodyMuted" />
+
+    <com.google.android.material.chip.ChipGroup
+        android:id="@+id/welcomeWhat"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_md"
+        app:chipSpacingHorizontal="@dimen/spacing_sm"
+        app:selectionRequired="true"
+        app:singleSelection="true">
+
+        <com.google.android.material.chip.Chip
+            android:id="@+id/welcomeWhatNotes"
+            style="@style/Widget.BBetter.Chip"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/welcome_what_notes"
+            app:chipMinHeight="@dimen/welcome_chip_height" />
+
+        <com.google.android.material.chip.Chip
+            android:id="@+id/welcomeWhatHomework"
+            style="@style/Widget.BBetter.Chip"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/welcome_what_homework"
+            app:chipMinHeight="@dimen/welcome_chip_height" />
+
+        <com.google.android.material.chip.Chip
+            android:id="@+id/welcomeWhatRead"
+            style="@style/Widget.BBetter.Chip"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/welcome_what_read"
+            app:chipMinHeight="@dimen/welcome_chip_height" />
+
+        <com.google.android.material.chip.Chip
+            android:id="@+id/welcomeWhatOther"
+            style="@style/Widget.BBetter.Chip"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/welcome_what_other"
+            app:chipMinHeight="@dimen/welcome_chip_height" />
+    </com.google.android.material.chip.ChipGroup>
+
+    <EditText
+        android:id="@+id/welcomeInput"
+        style="@style/Widget.BBetter.Social.Input"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_md"
+        android:imeOptions="actionDone"
+        android:inputType="textCapSentences"
+        android:maxLength="80"
+        tools:hint="@string/welcome_start_tasks_hint" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_lg"
+        android:text="@string/welcome_start_minutes_title"
+        android:textAppearance="@style/TextAppearance.BBetter.BodyStrong" />
+
+    <com.google.android.material.chip.ChipGroup
+        android:id="@+id/welcomeMinutes"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_sm"
+        app:chipSpacingHorizontal="@dimen/spacing_sm"
+        app:selectionRequired="true"
+        app:singleSelection="true">
+
+        <com.google.android.material.chip.Chip
+            android:id="@+id/welcomeMinutes10"
+            style="@style/Widget.BBetter.Chip"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:chipMinHeight="@dimen/welcome_chip_height" />
+
+        <com.google.android.material.chip.Chip
+            android:id="@+id/welcomeMinutes15"
+            style="@style/Widget.BBetter.Chip"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:chipMinHeight="@dimen/welcome_chip_height" />
+
+        <com.google.android.material.chip.Chip
+            android:id="@+id/welcomeMinutes20"
+            style="@style/Widget.BBetter.Chip"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:chipMinHeight="@dimen/welcome_chip_height" />
+    </com.google.android.material.chip.ChipGroup>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_md"
+        android:text="@string/welcome_start_hint"
+        android:textAppearance="@style/TextAppearance.BBetter.Caption" />
+</LinearLayout>

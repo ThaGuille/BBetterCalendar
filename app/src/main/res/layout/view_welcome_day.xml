@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One day of the weekly goal: a sprout when it is inside the goal. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="0dp"
+    android:layout_height="wrap_content"
+    android:layout_weight="1"
+    android:background="?attr/selectableItemBackgroundBorderless"
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="center_horizontal"
+    android:minHeight="@dimen/welcome_touch_target"
+    android:orientation="vertical"
+    android:paddingTop="@dimen/spacing_xs"
+    android:paddingBottom="@dimen/spacing_xs">
+
+    <ImageView
+        android:id="@+id/dayDot"
+        android:layout_width="@dimen/welcome_day_dot"
+        android:layout_height="@dimen/welcome_day_dot"
+        android:background="@drawable/bg_welcome_dot"
+        android:importantForAccessibility="no"
+        android:padding="@dimen/spacing_sm" />
+
+    <TextView
+        android:id="@+id/dayNumber"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_xs"
+        android:importantForAccessibility="no"
+        android:textAppearance="@style/TextAppearance.BBetter.BodyStrong"
+        tools:text="1" />
+</LinearLayout>

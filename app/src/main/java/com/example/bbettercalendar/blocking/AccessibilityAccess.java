@@ -36,7 +36,8 @@ public final class AccessibilityAccess {
     // enlazar directamente a nuestra fila, así que abrimos la lista completa (como Usage Access).
     public static Intent accessibilitySettingsIntent() {
         Intent intent = new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS);
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        // CLEAR_TASK: sin una pantalla vieja de Ajustes debajo, atrás vuelve a BBetter.
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         return intent;
     }
 }

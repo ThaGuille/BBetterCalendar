@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Step 3: time of the day, and what the reminder will look like. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+    <TextView
+        android:id="@+id/welcomeTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:accessibilityHeading="true"
+        tools:targetApi="28"
+        android:text="@string/welcome_hour_title"
+        android:textAppearance="@style/TextAppearance.BBetter.Headline" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_sm"
+        android:text="@string/welcome_hour_body"
+        android:textAppearance="@style/TextAppearance.BBetter.BodyMuted" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_lg"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageButton
+            android:id="@+id/welcomeHourEarlier"
+            android:layout_width="@dimen/welcome_touch_target"
+            android:layout_height="@dimen/welcome_touch_target"
+            android:background="@drawable/bg_stepper_button"
+            android:contentDescription="@string/welcome_hour_earlier"
+            android:src="@drawable/ic_remove_24"
+            app:tint="@color/bb_on_surface" />
+
+        <TextView
+            android:id="@+id/welcomeHourValue"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:accessibilityLiveRegion="polite"
+            android:gravity="center"
+            android:textAppearance="@style/TextAppearance.BBetter.Display"
+            android:textSize="@dimen/text_display_compact"
+            tools:text="18:00" />
+
+        <ImageButton
+            android:id="@+id/welcomeHourLater"
+            android:layout_width="@dimen/welcome_touch_target"
+            android:layout_height="@dimen/welcome_touch_target"
+            android:background="@drawable/bg_stepper_button"
+            android:contentDescription="@string/welcome_hour_later"
+            android:src="@drawable/ic_add_24"
+            app:tint="@color/bb_on_surface" />
+    </LinearLayout>
+
+    <com.google.android.material.chip.ChipGroup
+        android:id="@+id/welcomeHourChips"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="@dimen/spacing_md"
+        app:chipSpacingHorizontal="@dimen/spacing_sm">
+
+        <com.google.android.material.chip.Chip
+            android:id="@+id/welcomeHourMorning"
+            style="@style/Widget.BBetter.Chip"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/welcome_hour_morning"
+            app:chipMinHeight="@dimen/welcome_chip_height" />
+
+        <com.google.android.material.chip.Chip
+            android:id="@+id/welcomeHourAfternoon"
+            style="@style/Widget.BBetter.Chip"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/welcome_hour_afternoon"
+            app:chipMinHeight="@dimen/welcome_chip_height" />
+
+        <com.google.android.material.chip.Chip
+            android:id="@+id/welcomeHourNight"
+            style="@style/Widget.BBetter.Chip"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/welcome_hour_night"
+            app:chipMinHeight="@dimen/welcome_chip_height" />
+    </com.google.android.material.chip.ChipGroup>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_lg"
+        android:text="@string/welcome_hour_preview"
+        android:textAppearance="@style/TextAppearance.BBetter.Caption" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_sm"
+        android:background="@drawable/bg_card"
+        android:orientation="vertical"
+        android:padding="@dimen/spacing_md">
+
+        <TextView
+            android:id="@+id/welcomeHourPreview"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:drawablePadding="@dimen/spacing_sm"
+            android:gravity="center_vertical"
+            android:textAppearance="@style/TextAppearance.BBetter.Caption"
+            tools:text="BBetter, 18:00" />
+
+        <!-- Con los mismos textos que TaskStartReceiver, que es quien lo publica -->
+        <TextView
+            android:id="@+id/welcomeHourPreviewTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_sm"
+            android:textAppearance="@style/TextAppearance.BBetter.BodyStrong"
+            tools:text="Empieza: Rato de concentración" />
+
+        <TextView
+            android:id="@+id/welcomeHourPreviewBody"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            tools:text="10 min"
+            android:textAppearance="@style/TextAppearance.BBetter.BodyMuted" />
+    </LinearLayout>
+</LinearLayout>

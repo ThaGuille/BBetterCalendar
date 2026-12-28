@@ -247,6 +247,15 @@ public class LimitRulesRepository {
     }
 
     /**
+     * Primer limite de un ambito desde la bienvenida. Si ya tiene regla no se le cambia nada (podria aflojarla):
+     * solo se enciende. Si no, la crea con ese limite diario.
+     */
+    public RuleValidator.Result startDailyLimit(String target, int minutes, LimitClock clock) {
+        RuleSpec rule = get(target);
+        return rule == null ? saveDailyLimit(target, minutes, clock) : save(rule.withEnabled(true), clock);
+    }
+
+    /**
      * Quita el limite diario del ambito, y con el su pausa. Si la regla se queda sin limites se borra
      * (d4). Sin limite diario no hace nada.
      */

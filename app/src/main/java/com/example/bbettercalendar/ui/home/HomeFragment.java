@@ -57,6 +57,7 @@ import com.example.bbettercalendar.ui.social.StudyingSummary;
 import com.example.bbettercalendar.ui.social.EntryTarget;
 import com.example.bbettercalendar.ui.social.SocialEntryNavigator;
 import com.example.bbettercalendar.ui.social.SocialEntryViewModel;
+import com.example.bbettercalendar.ui.welcome.FirstStepsCard;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.snackbar.Snackbar;
 
@@ -93,6 +94,7 @@ public class HomeFragment extends Fragment implements View.OnClickListener, OnPo
     private FocusUiState lastRenderedState;
     private final TimerPopup timerPopup = new TimerPopup();
     private FocusSessionEventPresenter sessionEvents;
+    private FirstStepsCard firstSteps;
     // Solo con SocialFeature.isAccountEnabled(); lo comparten el avatar y el diálogo del nombre.
     @Nullable private SocialEntryViewModel socialEntry;
 
@@ -172,6 +174,8 @@ public class HomeFragment extends Fragment implements View.OnClickListener, OnPo
         });
 
         homeViewModel.getNextUp().observe(getViewLifecycleOwner(), this::renderNextUp);
+
+        firstSteps = new FirstStepsCard(this, binding.homeFirstSteps.getRoot());
 
         setUpTaskList();
 
@@ -733,6 +737,7 @@ public class HomeFragment extends Fragment implements View.OnClickListener, OnPo
         super.onResume();
         // The accessibility service clears the live block flag when it reconnects: re-assert it.
         focusSession.syncBlockState();
+        firstSteps.refresh();
         // Recalcula [startOfToday, endOfToday] (sólo re-dispara la query si el día cambió) y
         // re-ancla la ventana de "Next up" a ahora.
         homeViewModel.refreshToday();

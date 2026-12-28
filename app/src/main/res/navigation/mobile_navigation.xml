@@ -137,7 +137,13 @@
         android:id="@+id/navigation_age_gate"
         android:name="com.example.bbettercalendar.ui.social.AgeGateFragment"
         android:label="@string/age_gate_top_title"
-        tools:layout="@layout/fragment_age_gate" />
+        tools:layout="@layout/fragment_age_gate">
+        <!-- JoinMethod.ARG: how to sign in, when it was already chosen in the account offer. -->
+        <argument
+            android:name="method"
+            android:defaultValue="ASK"
+            app:argType="string" />
+    </fragment>
 
     <fragment
         android:id="@+id/navigation_underage"
@@ -149,6 +155,11 @@
         android:id="@+id/navigation_join_friends"
         android:name="com.example.bbettercalendar.ui.social.JoinFriendsSheet"
         tools:layout="@layout/sheet_join_friends">
+        <!-- JoinMethod.ARG: how to sign in, when it was already chosen in the account offer. -->
+        <argument
+            android:name="method"
+            android:defaultValue="ASK"
+            app:argType="string" />
         <!-- La hoja sale de la pila al pasar al email: atrás vuelve al origen. -->
         <action
             android:id="@+id/action_join_to_email"
@@ -239,5 +250,25 @@
         android:name="com.example.bbettercalendar.ui.notifications.NotificationSettingsFragment"
         android:label="@string/notif_settings_title"
         tools:layout="@layout/fragment_notification_settings" />
+
+    <!-- Bienvenida (plan bienvenida-f2-implementacion). mode = WelcomeViewModel.Mode: SETUP la abre MainActivity en una
+         instalación nueva, REPLAY «Avisos y permisos» y SESSION (solo el último paso) «Primeros pasos». -->
+    <fragment
+        android:id="@+id/navigation_welcome"
+        android:name="com.example.bbettercalendar.ui.welcome.WelcomeFragment"
+        android:label=""
+        tools:layout="@layout/fragment_welcome">
+        <argument
+            android:name="mode"
+            android:defaultValue="SETUP"
+            app:argType="string" />
+    </fragment>
+
+    <!-- La cuenta, al acabar la primera sesión (WelcomeFollowUp) o desde «Primeros pasos». -->
+    <fragment
+        android:id="@+id/navigation_account_offer"
+        android:name="com.example.bbettercalendar.ui.welcome.AccountOfferFragment"
+        android:label=""
+        tools:layout="@layout/fragment_account_offer" />
 
 </navigation>

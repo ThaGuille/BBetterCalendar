@@ -6,6 +6,7 @@ import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 import com.example.bbettercalendar.notifications.event.EventReminderScheduler;
@@ -368,12 +369,27 @@ public class RecurrenceMaterializerTest {
     public void calendarTemplateWithoutProject_stillMaterializes_withoutStartAlarm() {
         InMemoryEntries table = new InMemoryEntries();
         TaskStartAlarm startAlarm = mock(TaskStartAlarm.class);
-        int templateId = table.put(projectTemplate(0, threeHoursAgo()));
+        CalendarEntry template = projectTemplate(0, threeHoursAgo());
+        template.setNotifications(new boolean[8]);
+        int templateId = table.put(template);
 
         new RecurrenceMaterializer(table.dao, mock(EventReminderScheduler.class), startAlarm).materializeAll();
 
         assertFalse(table.occurrencesOf(templateId).isEmpty());
         verify(startAlarm, never()).schedule(any());
+    }
+
+    @Test
+    public void looseSeriesAtTime_armsTheStartAlarmOfEveryOccurrence() {
+        InMemoryEntries table = new InMemoryEntries();
+        TaskStartAlarm startAlarm = mock(TaskStartAlarm.class);
+        int templateId = table.put(projectTemplate(0, threeHoursAgo())); // con «A la hora»
+
+        new RecurrenceMaterializer(table.dao, mock(EventReminderScheduler.class), startAlarm).materializeAll();
+
+        int occurrences = table.occurrencesOf(templateId).size();
+        assertTrue(occurrences > 1);
+        verify(startAlarm, times(occurrences)).schedule(any());
     }
 
     @Test

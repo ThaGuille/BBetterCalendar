@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Selectable option of the welcome: icon, title and what it means. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/spacing_card_gap"
+    android:background="@drawable/bg_welcome_option"
+    android:clickable="true"
+    android:focusable="true"
+    android:foreground="?attr/selectableItemBackground"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:padding="@dimen/welcome_option_padding">
+
+    <ImageView
+        android:id="@+id/optionIcon"
+        style="@style/Widget.BBetter.IconBox"
+        android:importantForAccessibility="no"
+        tools:src="@drawable/ic_project_book" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/widget_row_padding"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/optionTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.BBetter.BodyStrong"
+            tools:text="@string/welcome_goal_study" />
+
+        <TextView
+            android:id="@+id/optionDescription"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.BBetter.Label"
+            android:textColor="@color/bb_on_surface_muted"
+            tools:text="@string/welcome_goal_study_desc" />
+    </LinearLayout>
+</LinearLayout>

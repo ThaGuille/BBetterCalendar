@@ -31,6 +31,8 @@ import com.example.bbettercalendar.databinding.FragmentBlockingBinding;
 import com.example.bbettercalendar.feedback.HapticFeedback;
 import com.example.bbettercalendar.limits.RuleDraft;
 import com.example.bbettercalendar.limits.RuleSpec;
+import com.example.bbettercalendar.notifications.AskReason;
+import com.example.bbettercalendar.notifications.PermissionGate;
 import com.example.bbettercalendar.ui.blocking.sheet.CoverPhraseSheet;
 import com.example.bbettercalendar.ui.blocking.sheet.RuleSheet;
 import com.example.bbettercalendar.ui.common.motion.Motion;
@@ -71,6 +73,7 @@ public class BlockingFragment extends Fragment
     private static final String STATE_ALL_APPS = "all_apps";
 
     @Inject AccessibilityConsent accessibilityConsent;
+    @Inject PermissionGate permissionGate;
 
     private BlockingViewModel viewModel;
     private FocusSessionViewModel session;
@@ -119,7 +122,10 @@ public class BlockingFragment extends Fragment
             if (bindingSwitches) return;
             HapticFeedback.lightTap(b);
             viewModel.setPhoneEnabled(checked);
-            if (checked) askForPermissions();
+            if (checked) {
+                permissionGate.want(AskReason.LIMIT); // sale después de los permisos del límite, si faltan
+                askForPermissions();
+            }
         });
         binding.blockingPhoneEdit.setOnClickListener(v -> viewModel.toggle(RuleSpec.PHONE));
         binding.blockingPhoneLimits.setListener(draft -> viewModel.editLimits(RuleSpec.PHONE, draft));
@@ -321,6 +327,7 @@ public class BlockingFragment extends Fragment
     public void onLimit(String target) {
         HapticFeedback.confirm(binding.getRoot());
         viewModel.limit(target);
+        permissionGate.want(AskReason.LIMIT); // sale después de los permisos del límite, si faltan
         askForPermissions();
     }
 

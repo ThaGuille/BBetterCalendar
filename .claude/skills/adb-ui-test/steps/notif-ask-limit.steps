@@ -8,8 +8,9 @@ WAIT 3000
 SHOT notif-ask-limit-tab
 TAP id=blockingAdd
 WAIT 3000
-TAP id=blockingPickIcon
+TAP id=ruleSheetAllApps
 WAIT 3000
+ASSERT id=app_picker_save
 TAP text=Chrome
 TAP id=app_picker_save
 WAIT 2500

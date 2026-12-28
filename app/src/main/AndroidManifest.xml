@@ -51,15 +51,14 @@
         </intent>
         <!-- Limite del movil: ExemptPackages.resolveDialerAndCallScreens busca los servicios de
              llamada en curso (InCallService) para no tapar la pantalla de una llamada. -->
-        <!-- ExemptPackages.resolveNeverBlocked: el diálogo de permisos no se tapa. -->
-        <intent>
-            <action android:name="android.content.pm.action.REQUEST_PERMISSIONS" />
-        </intent>
         <intent>
             <action android:name="android.telecom.InCallService" />
         </intent>
         <!-- Lo que nunca se tapa (ExemptPackages.resolveNeverBlocked): Ajustes, los ajustes de
-             accesibilidad y la ventana de desinstalar. -->
+             accesibilidad, la ventana de desinstalar y el diálogo de permisos. -->
+        <intent>
+            <action android:name="android.content.pm.action.REQUEST_PERMISSIONS" />
+        </intent>
         <intent>
             <action android:name="android.settings.SETTINGS" />
         </intent>

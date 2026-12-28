@@ -9,8 +9,8 @@ import androidx.annotation.Nullable;
 
 import com.example.bbettercalendar.R;
 import com.example.bbettercalendar.projects.domain.SectionRef;
+import com.example.bbettercalendar.ui.common.widget.OptionGridLayout;
 import com.google.android.material.chip.Chip;
-import com.google.android.material.chip.ChipGroup;
 
 import java.util.Collections;
 import java.util.List;
@@ -30,20 +30,10 @@ public class SectionPickerView extends PickerView {
     }
 
     @Override
-    protected int headerIconRes() {
-        return R.drawable.ic_section_24;
-    }
-
-    @Override
-    protected int titleRes() {
-        return R.string.projects_picker_title_section;
-    }
-
-    @Override
     public void refresh() {
         if (draft == null) return;
         content().removeAllViews();
-        ChipGroup group = addGroup(content());
+        OptionGridLayout group = addGroup(content(), 2, 3);
         List<SectionRef> sections = host != null ? host.getSections() : Collections.<SectionRef>emptyList();
         for (int i = 0; i < sections.size(); i++) {
             final SectionRef section = sections.get(i);

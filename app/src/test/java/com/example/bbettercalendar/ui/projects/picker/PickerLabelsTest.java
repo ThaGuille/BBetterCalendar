@@ -48,6 +48,16 @@ public class PickerLabelsTest {
     }
 
     @Test
+    public void aDayOutsideThisMonthSaysItsMonth() {
+        LocalDate today = LocalDate.of(2026, 12, 28);
+        assertEquals("Thu 31", PickerLabels.nearDayLabel(LocalDate.of(2026, 12, 31), today, Locale.ENGLISH));
+        assertEquals("Wed 6 Jan", PickerLabels.nearDayLabel(LocalDate.of(2027, 1, 6), today, Locale.ENGLISH));
+        assertEquals("Mon 28 Dec", PickerLabels.nearDayLabel(LocalDate.of(2026, 12, 28), LocalDate.of(2027, 1, 2),
+                Locale.ENGLISH));
+        assertEquals("Mié 6 ene", PickerLabels.nearDayLabel(LocalDate.of(2027, 1, 6), today, new Locale("es", "ES")));
+    }
+
+    @Test
     public void timeLabelsHaveNoLeadingZeroOnTheHour() {
         assertEquals("9:00", PickerLabels.timeLabel(9 * 60));
         assertEquals("17:05", PickerLabels.timeLabel(17 * 60 + 5));

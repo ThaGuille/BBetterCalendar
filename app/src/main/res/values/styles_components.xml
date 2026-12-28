@@ -25,6 +25,12 @@
         <item name="cornerSize">50%</item>
     </style>
 
+    <!-- Options of a picker grid and snackbars: 12dp. -->
+    <style name="ShapeAppearance.BBetter.Medium" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">@dimen/radius_md</item>
+    </style>
+
     <!-- Bottom sheets: 24dp on top, square at the screen edge. -->
     <style name="ShapeAppearance.BBetter.Sheet" parent="">
         <item name="cornerFamily">rounded</item>
@@ -306,6 +312,28 @@
         <item name="shapeAppearance">@style/ShapeAppearance.BBetter.Sheet</item>
         <item name="shapeAppearanceOverlay">@null</item>
         <item name="shouldRemoveExpandedCorners">false</item>
+    </style>
+
+    <!-- ===== Snackbar (theme snackbarStyle, snackbarTextViewStyle, snackbarButtonStyle) ===== -->
+    <!-- The stock one is light grey (made for a light theme) and its sage action was hardly readable on it.
+         Here: highest pine surface, light text, bright sage action. -->
+    <style name="Widget.BBetter.Snackbar" parent="Widget.MaterialComponents.Snackbar">
+        <item name="backgroundTint">@color/bb_surface_highest</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.BBetter.Medium</item>
+        <item name="shapeAppearanceOverlay">@null</item>
+        <item name="actionTextColorAlpha">1</item>
+    </style>
+
+    <style name="Widget.BBetter.SnackbarText" parent="Widget.MaterialComponents.Snackbar.TextView">
+        <item name="android:alpha">1</item>
+        <item name="android:textAppearance">@style/TextAppearance.BBetter.Body</item>
+        <item name="android:textColor">@color/bb_on_surface</item>
+    </style>
+
+    <style name="Widget.BBetter.SnackbarButton" parent="Widget.BBetter.Button.Text">
+        <item name="android:paddingStart">@dimen/spacing_card_gap</item>
+        <item name="android:paddingEnd">@dimen/spacing_card_gap</item>
+        <item name="android:minWidth">@dimen/touch_target_min</item>
     </style>
 
 </resources>

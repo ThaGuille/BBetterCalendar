@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="focus_sound_turn_on">Activar el sonido de fondo</string>
+    <string name="focus_sound_turn_off">Desactivar el sonido de fondo</string>
+    <string name="focus_sound_pick_desc">Sonido de fondo: %1$s. Elegir otro</string>
+    <string name="focus_sound_ambient">Ambiente</string>
+    <string name="focus_sound_choir">Coro lejano</string>
+    <string name="focus_sound_glimmer">Destellos</string>
+    <string name="focus_sound_drift">Deriva</string>
+    <string name="focus_sound_air">Aire</string>
+    <string name="focus_sound_bells">Campanas</string>
+    <string name="focus_sound_alpha">Ondas alfa</string>
+    <string name="focus_sound_alpha_hint">Con auriculares</string>
+    <string name="focus_sound_rain">Lluvia</string>
+    <string name="focus_sound_stream">Arroyo</string>
+</resources>

@@ -49,7 +49,10 @@ no `flagRetrieveInteractiveWindows`, no gesture flags). Nothing is transmitted o
 A prominent in-app disclosure (`AccessibilityDisclosureDialog`) is shown and an affirmative "Enable"
 is recorded (`ConsentRecord("accessibility_blocking", …)`) **before** the app deep-links to the
 system Accessibility settings, where the user makes the actual grant. The user can remove any limit in the
-Blocking tab without revoking, or revoke fully in Settings → Accessibility.
+Blocking tab without revoking, or revoke fully in Settings → Accessibility. The system Settings app and the
+uninstall dialog are **never covered**, not even by a limit or during a focus round, so the app never stands in
+the way of turning it off or uninstalling it. Someone who accepted an earlier text that did not mention focus
+rounds is asked again; until they accept, focus rounds cover nothing.
 
 ---
 
@@ -73,6 +76,14 @@ A bound AccessibilityService is OS-managed; the battery-exemption prompt + keep-
 **deferred** ([`docs/defered.md`](../defered.md)). No foreground-service type declaration is needed
 for the blocking feature. (The unrelated Pomodoro `HomeForegroundService` keeps its existing
 `specialUse` declaration.)
+
+**Background sound in Focus (2026-12-28):** `HomeForegroundService` also declares `mediaPlayback`, used only while the
+user has the background sound on. Play Console → App content → Foreground service permissions needs, for that type:
+
+- **Use:** "Plays the background sound the user chose while a focus session runs, also with the screen off."
+- **If interrupted:** the sound stops in the middle of the session.
+- **Video:** Focus screen → open the sound dropdown → choose a sound → press play → the sound starts → turn the screen off
+  and it goes on. Google requires playback to be started by the user; the sound is off by default.
 
 ---
 

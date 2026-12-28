@@ -20,13 +20,14 @@ import androidx.core.content.ContextCompat;
 
 import com.example.bbettercalendar.R;
 import com.example.bbettercalendar.projects.domain.TaskDraft;
+import com.example.bbettercalendar.ui.common.widget.OptionGridLayout;
 import com.google.android.material.chip.Chip;
-import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.switchmaterial.SwitchMaterial;
 
 /**
- * Duration picker: Free, 25 min, 50 min, 1 h 30, 2 h and Other (a minutes input), plus the switches
- * "Pomodoro: when it ends, it completes" (amber timer icon) and "Soft block when focusing".
+ * Duration picker: None, 25 min, 50 min, 1 h 30, 2 h and Other (a minutes input), plus the switches
+ * "Pomodoro" (amber timer icon; its second line says that the task completes itself) and "Block apps while
+ * focusing".
  */
 public class DurationPickerView extends PickerView {
     private static final int[] PRESETS = {0, 25, 50, 90, 120};
@@ -47,11 +48,11 @@ public class DurationPickerView extends PickerView {
     public DurationPickerView(@NonNull Context context, @Nullable AttributeSet attrs) {
         super(context, attrs);
         LinearLayout c = content();
-        ChipGroup group = addGroup(c);
+        OptionGridLayout group = addGroup(c, 1, 3);
         int[] ids = {R.id.pickerDurFree, R.id.pickerDur25, R.id.pickerDur50, R.id.pickerDur90, R.id.pickerDur120};
         for (int i = 0; i < PRESETS.length; i++) {
             final int minutes = PRESETS[i];
-            String label = minutes == 0 ? context.getString(R.string.projects_picker_dur_free)
+            String label = minutes == 0 ? context.getString(R.string.projects_picker_dur_none)
                     : PickerLabels.durationLabel(minutes);
             presetChips[i] = addChip(group, ids[i], label, v -> {
                 otherOpen = false;
@@ -63,7 +64,11 @@ public class DurationPickerView extends PickerView {
             otherOpen = true;
             refresh();
             View field = findViewById(R.id.pickerDurInput);
-            if (field != null) field.requestFocus();
+            if (field != null) {
+                field.requestFocus();
+                InputMethodManager imm = ContextCompat.getSystemService(context, InputMethodManager.class);
+                if (imm != null) imm.showSoftInput(field, InputMethodManager.SHOW_IMPLICIT);
+            }
         });
 
         input = (EditText) LayoutInflater.from(context).inflate(R.layout.picker_input, c, false);
@@ -81,12 +86,12 @@ public class DurationPickerView extends PickerView {
         c.addView(input);
 
         pomodoro = addSwitch(c, R.id.pickerPomodoroSwitch, R.drawable.ic_timer_24, R.color.bb_sanct_primary,
-                R.string.projects_picker_dur_pomodoro, on -> {
+                R.string.projects_picker_dur_pomodoro, R.string.projects_picker_dur_pomodoro_help, on -> {
                     if (draft != null) draft.setPomodoro(on);
                     changed();
                 });
         block = addSwitch(c, R.id.pickerBlockSwitch, R.drawable.ic_lock_24, R.color.bb_on_surface_muted,
-                R.string.projects_picker_dur_block, on -> {
+                R.string.projects_picker_dur_block, 0, on -> {
                     if (draft != null) draft.setBlockOnFocus(on);
                     changed();
                 });
@@ -97,28 +102,29 @@ public class DurationPickerView extends PickerView {
     }
 
     private SwitchMaterial addSwitch(LinearLayout parent, @IdRes int switchId, @DrawableRes int icon, int colorRes,
-                                     int label, OnSwitch listener) {
+                                     int label, int help, OnSwitch listener) {
         View row = LayoutInflater.from(getContext()).inflate(R.layout.picker_switch_row, parent, false);
         ((ImageView) row.findViewById(R.id.pickerSwitchIcon)).setImageDrawable(tintedIcon(icon, colorRes));
         ((TextView) row.findViewById(R.id.pickerSwitchLabel)).setText(label);
+        TextView helpLine = row.findViewById(R.id.pickerSwitchHelp);
+        helpLine.setVisibility(help == 0 ? GONE : VISIBLE);
+        if (help != 0) helpLine.setText(help);
         SwitchMaterial sw = row.findViewById(R.id.pickerSwitch);
         sw.setId(switchId);
         sw.setContentDescription(getContext().getString(label));
         sw.setOnCheckedChangeListener((b, on) -> {
             if (!refreshing) listener.onChanged(on);
         });
+        row.setOnClickListener(v -> sw.toggle()); // the text is part of the target, not only the switch
         parent.addView(row);
         return sw;
     }
 
+    /** Leaving with minutes typed but not confirmed must not lose them. */
     @Override
-    protected int headerIconRes() {
-        return R.drawable.ic_timer_24;
-    }
-
-    @Override
-    protected int titleRes() {
-        return R.string.projects_picker_title_duration;
+    public void commitPending() {
+        // The field also shows without otherOpen: a saved value that is not a preset.
+        if (input.getVisibility() == VISIBLE && input.getText().length() > 0) commitMinutes();
     }
 
     private void commitMinutes() {

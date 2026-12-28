@@ -39,6 +39,7 @@ public class BlockDecisionEngineTest {
     private static final String ASSIST = "com.google.android.googlequicksearchbox";
     private static final String DIALER = "com.android.dialer";
     private static final String MAPS = "com.google.android.apps.maps";
+    private static final String SETTINGS = "com.android.settings";
     private static final String VIDEO = "com.google.android.youtube";
     private static final String CHAT = "com.whatsapp";
     private static final String PHONE = RuleSpec.PHONE;
@@ -68,6 +69,25 @@ public class BlockDecisionEngineTest {
 
         assertFalse(d.block);
         assertFalse(d.focusMode);
+    }
+
+    // Quitar el permiso o desinstalar tiene que poder hacerse siempre (norma de Google Play).
+    @Test
+    public void neverBlockedApp_isFreeInFocusAndWithEveryLimitExhausted() {
+        dailyLimit(SETTINGS, 30);
+        dailyLimit(PHONE, 30);
+        env.use(SETTINGS, at(10, 0), at(10, 31));
+        env.use(VIDEO, at(11, 0), at(11, 31));
+        assertTrue(engine.decide(SETTINGS).block); // sin la exencion, su limite la tapa y queda en pausa
+        env.focus = true;
+
+        engine.setNeverBlockedPackages(Collections.singleton(SETTINGS));
+
+        assertFalse(engine.decide(SETTINGS).block);
+        assertTrue(engine.decide(VIDEO).block);
+        env.focus = false;
+        assertFalse(engine.decide(SETTINGS).block);
+        assertTrue(engine.decide(VIDEO).block);
     }
 
     @Test

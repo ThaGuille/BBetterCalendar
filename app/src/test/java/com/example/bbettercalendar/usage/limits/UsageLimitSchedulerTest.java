@@ -27,7 +27,9 @@ import org.junit.Test;
 
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 
 /** La alarma de limites: con que llamada se arma y que trigger guardado sobrevive. */
 public class UsageLimitSchedulerTest {
@@ -37,6 +39,7 @@ public class UsageLimitSchedulerTest {
 
     private final Map<String, Long> stored = new HashMap<>();
     private final AlarmManager alarmManager = mock(AlarmManager.class);
+    private final Set<String> never = new HashSet<>();
     private UsageLimitScheduler scheduler;
 
     @Before
@@ -68,7 +71,20 @@ public class UsageLimitSchedulerTest {
             @Override
             void logExactDenied(SecurityException e) {
             }
+
+            @Override
+            Set<String> neverBlocked() {
+                return never;
+            }
         };
+    }
+
+    @Test
+    public void unaReglaSoloSobreLoQueNuncaSeTapaNoArma() {
+        never.add("com.example.app");
+        scheduler.arm();
+        verify(alarmManager, org.mockito.Mockito.never())
+                .setExactAndAllowWhileIdle(anyInt(), anyLong(), any());
     }
 
     /** setExact a secas pierde las exenciones de ahorro de bateria y de cuota por uso de la app. */

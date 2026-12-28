@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- rediseno-proyectos: one section card: header (name, thin progress, n/m, chevron, plus) and its task rows. -->
+<!-- rediseno-proyectos: one section card: header (name, n/m, chevron, menu), the pending tasks, "Add task"
+     where the next one would go, and the done ones folded in their own group. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -14,7 +15,8 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:orientation="horizontal"
+        android:paddingEnd="@dimen/spacing_xs">
 
         <LinearLayout
             android:id="@+id/projectsSectionHeader"
@@ -25,28 +27,19 @@
             android:clickable="true"
             android:focusable="true"
             android:gravity="center_vertical"
-            android:minHeight="@dimen/touch_target_min"
+            android:minHeight="@dimen/projects_main_section_header"
             android:orientation="horizontal"
             android:paddingStart="@dimen/spacing_md">
 
             <TextView
                 android:id="@+id/projectsSectionName"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:textAppearance="@style/TextAppearance.BBetter.BodyStrong"
                 tools:text="Redacción" />
-
-            <com.google.android.material.progressindicator.LinearProgressIndicator
-                android:id="@+id/projectsSectionBar"
-                android:layout_width="@dimen/projects_main_section_bar_width"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/spacing_card_gap"
-                android:max="100"
-                app:trackThickness="@dimen/projects_main_section_bar_height"
-                tools:progress="40" />
 
             <TextView
                 android:id="@+id/projectsSectionCount"
@@ -61,23 +54,99 @@
                 android:layout_width="@dimen/project_chevron_size"
                 android:layout_height="@dimen/project_chevron_size"
                 android:layout_marginStart="@dimen/spacing_xs"
-                android:layout_marginEnd="@dimen/spacing_sm"
+                android:layout_marginEnd="@dimen/spacing_xs"
                 android:importantForAccessibility="no"
-                android:src="@drawable/ic_chevron_right_24"
+                android:src="@drawable/ic_expand_more_24"
                 app:tint="@color/bb_on_surface_muted" />
         </LinearLayout>
 
         <ImageButton
-            android:id="@+id/projectsSectionAdd"
+            android:id="@+id/projectsSectionMenu"
             style="@style/Widget.BBetter.ProjectsToolButton"
-            android:src="@drawable/ic_add_24"
-            app:tint="@color/bb_primary" />
+            android:src="@drawable/ic_more_vert_24"
+            app:tint="@color/bb_on_surface_muted" />
     </LinearLayout>
 
     <LinearLayout
-        android:id="@+id/projectsSectionRows"
+        android:id="@+id/projectsSectionBody"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingBottom="@dimen/spacing_xs" />
+        android:paddingBottom="@dimen/spacing_xs">
+
+        <LinearLayout
+            android:id="@+id/projectsSectionRows"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+
+        <!-- Lines up with the rows above: the plus sits where their check is. -->
+        <LinearLayout
+            android:id="@+id/projectsSectionAdd"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="?attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:minHeight="@dimen/touch_target_min"
+            android:orientation="horizontal"
+            android:paddingStart="@dimen/spacing_xs"
+            android:paddingEnd="@dimen/spacing_md">
+
+            <ImageView
+                android:layout_width="@dimen/widget_task_check_touch"
+                android:layout_height="@dimen/projects_main_add_icon"
+                android:importantForAccessibility="no"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_add_24"
+                app:tint="@color/bb_primary" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/spacing_xs"
+                android:text="@string/projects_main_add_task"
+                android:textAppearance="@style/TextAppearance.BBetter.Body.Medium"
+                android:textColor="@color/bb_primary_bright" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/projectsSectionDoneHeader"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="?attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:minHeight="@dimen/touch_target_min"
+            android:orientation="horizontal"
+            android:paddingStart="@dimen/spacing_xs"
+            android:paddingEnd="@dimen/spacing_md">
+
+            <ImageView
+                android:id="@+id/projectsSectionDoneChevron"
+                android:layout_width="@dimen/widget_task_check_touch"
+                android:layout_height="@dimen/projects_main_add_icon"
+                android:importantForAccessibility="no"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_expand_more_24"
+                app:tint="@color/bb_on_surface_muted" />
+
+            <TextView
+                android:id="@+id/projectsSectionDoneTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/spacing_xs"
+                android:textAppearance="@style/TextAppearance.BBetter.Label"
+                android:textColor="@color/bb_on_surface_muted"
+                tools:text="Hechas · 4" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/projectsSectionDoneRows"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+    </LinearLayout>
 </LinearLayout>

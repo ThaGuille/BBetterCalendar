@@ -19,6 +19,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.bbettercalendar.R;
+import com.example.bbettercalendar.blocking.ExemptPackages;
 import com.example.bbettercalendar.blocking.FocusAllowlist;
 import com.example.bbettercalendar.database.IoExecutor;
 import com.example.bbettercalendar.ui.common.InsetsHelper;
@@ -128,6 +129,8 @@ public class AppPickerActivity extends AppCompatActivity {
                 addExtra(EXTRA_PACKAGES, preset);
                 addExtra(EXTRA_EXCLUDED, excluded);
             }
+            // Ajustes no se tapa nunca: ni se limita ni hace falta permitirlo.
+            excluded.addAll(ExemptPackages.resolveNeverBlocked(this));
 
             Intent launchable = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
             List<ResolveInfo> infos = pm.queryIntentActivities(launchable, 0);

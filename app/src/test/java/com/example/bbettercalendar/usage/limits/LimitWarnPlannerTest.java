@@ -381,6 +381,20 @@ public class LimitWarnPlannerTest {
         assertTrue(LimitWarnPlanner.watched(rules(phone.withEnabled(false))).isEmpty());
     }
 
+    // ---- Ajustes no se tapa nunca: una regla antigua sobre el ya no avisa
+
+    @Test
+    public void unaReglaSobreUnaAppQueNuncaSeTapaNoSeVigila() {
+        Set<String> never = new HashSet<>(Arrays.asList("com.android.settings", UsageSource.PHONE));
+        RuleSpec settings = RuleSpec.of("com.android.settings", new LimitSpec(1, 1));
+        RuleSpec app = RuleSpec.of(APP, new LimitSpec(20, 1));
+        RuleSpec phone = RuleSpec.of(UsageSource.PHONE, new LimitSpec(30, 1));
+
+        assertEquals(Arrays.asList(app, phone),
+                LimitWarnPlanner.watched(rules(settings, app, phone), never));
+        assertTrue(LimitWarnPlanner.watched(rules(settings), never).isEmpty());
+    }
+
     // ---- F2 de la revision: fuera del horario el uso no cuenta, no hay nada que mirar cada minuto
 
     @Test

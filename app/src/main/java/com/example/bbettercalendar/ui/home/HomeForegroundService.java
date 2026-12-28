@@ -8,6 +8,7 @@ import android.os.Build;
 import android.os.IBinder;
 
 import com.example.bbettercalendar.notifications.focus.FocusOngoingNotification;
+import com.example.bbettercalendar.sound.FocusSoundController;
 
 public class HomeForegroundService extends Service {
 
@@ -25,8 +26,12 @@ public class HomeForegroundService extends Service {
         Notification notification = FocusOngoingNotification.build(this);
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            startForeground(FocusOngoingNotification.ID, notification,
-                    ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+            // Con el sonido de fondo activado, además, reproduce audio.
+            int type = ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE;
+            if (FocusSoundController.isEnabled(this)) {
+                type |= ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK;
+            }
+            startForeground(FocusOngoingNotification.ID, notification, type);
         } else {
             startForeground(FocusOngoingNotification.ID, notification);
         }

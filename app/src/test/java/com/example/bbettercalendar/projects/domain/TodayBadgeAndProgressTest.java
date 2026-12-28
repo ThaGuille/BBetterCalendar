@@ -35,6 +35,15 @@ public class TodayBadgeAndProgressTest {
                 task(2).due(day(2026, 11, 24)).build()), NOW, ZONE);
         assertEquals(2, b.count);
         assertTrue(b.late);
+        assertEquals(1, b.lateCount);
+        assertEquals(1, b.todayCount());
+    }
+
+    @Test
+    public void badge_showsTheLateOnesOnlyOrElseTheOnesForToday() {
+        assertEquals(1, TodayBadge.shownCount(3, 1));
+        assertEquals(3, TodayBadge.shownCount(3, 0));
+        assertEquals(0, TodayBadge.shownCount(0, 0));
     }
 
     @Test

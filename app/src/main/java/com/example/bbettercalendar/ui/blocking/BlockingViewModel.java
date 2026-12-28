@@ -17,6 +17,7 @@ import androidx.lifecycle.Observer;
 import androidx.lifecycle.SavedStateHandle;
 
 import com.example.bbettercalendar.blocking.BlockingSettings;
+import com.example.bbettercalendar.blocking.ExemptPackages;
 import com.example.bbettercalendar.blocking.FocusAllowlist;
 import com.example.bbettercalendar.blocking.UsageSnapshots;
 import com.example.bbettercalendar.database.DbWriteExecutor;
@@ -317,17 +318,18 @@ public class BlockingViewModel extends AndroidViewModel {
         return in;
     }
 
-    // Apps con icono en el lanzador (menos BBetter) y las que ya tienen regla aunque no lo tengan. Nombres
-    // e iconos se cargan una vez por paquete: es lo mas lento de la pantalla.
+    // Apps con icono en el lanzador (menos BBetter y Ajustes, que nunca se tapa) y las que ya tienen regla
+    // aunque no lo tengan. Nombres e iconos se cargan una vez por paquete: es lo mas lento de la pantalla.
     private synchronized Map<String, String> loadApps(List<String> targets) {
         PackageManager pm = getApplication().getPackageManager();
         String own = getApplication().getPackageName();
+        Set<String> neverBlocked = ExemptPackages.resolveNeverBlocked(getApplication());
         Map<String, String> labels = new HashMap<>();
         Map<String, Drawable> nextIcons = new HashMap<>(icons);
         for (ResolveInfo info : pm.queryIntentActivities(
                 new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)) {
             String pkg = info.activityInfo.packageName;
-            if (own.equals(pkg) || labels.containsKey(pkg)) continue;
+            if (own.equals(pkg) || neverBlocked.contains(pkg) || labels.containsKey(pkg)) continue;
             labels.put(pkg, loadLabel(pm, pkg, nextIcons));
         }
         for (String target : targets) {

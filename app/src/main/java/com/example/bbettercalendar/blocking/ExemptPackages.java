@@ -5,6 +5,8 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
+import android.net.Uri;
+import android.provider.Settings;
 import android.telecom.TelecomManager;
 import android.view.inputmethod.InputMethodInfo;
 import android.view.inputmethod.InputMethodManager;
@@ -20,12 +22,14 @@ import java.util.Set;
 /**
  * Paquetes exentos, en un solo sitio: el modo enfoque (launcher + asistente + FocusAllowlist, como
  * siempre) y el movil entero de los limites por tramo (P-02: ademas BBetter, teclados, interfaz del
- * sistema, marcador por defecto y su pantalla de llamada). Las funciones de conjunto son puras; las
+ * sistema, marcador por defecto y su pantalla de llamada). Aparte, lo que no se tapa nunca, ni con un
+ * limite propio: Ajustes y la ventana de desinstalar. Las funciones de conjunto son puras; las
  * que reciben Context solo resuelven paquetes.
  */
 public final class ExemptPackages {
 
     public static final String SYSTEM_UI = "com.android.systemui";
+    private static final String AOSP_SETTINGS = "com.android.settings";
 
     private ExemptPackages() { }
 
@@ -53,19 +57,22 @@ public final class ExemptPackages {
 
     /**
      * Exentos del movil: BBetter, launcher + asistente, teclados, com.android.systemui, marcador por
-     * defecto y pantalla(s) de llamada, y la lista FocusAllowlist. Nunca null; ignora nulos y vacios.
+     * defecto y pantalla(s) de llamada, lo que nunca se tapa y la lista FocusAllowlist. Nunca null;
+     * ignora nulos y vacios.
      */
     @NonNull
     public static Set<String> phoneExempt(@Nullable String ownPackage,
                                           @Nullable Collection<String> homeAndAssist,
                                           @Nullable Collection<String> keyboards,
                                           @Nullable Collection<String> dialerAndCallScreens,
+                                          @Nullable Collection<String> neverBlocked,
                                           @Nullable Collection<String> allowlist) {
         Set<String> out = new HashSet<>(focusExempt(homeAndAssist, allowlist));
         addClean(out, Collections.singleton(ownPackage));
         addClean(out, Collections.singleton(SYSTEM_UI));
         addClean(out, keyboards);
         addClean(out, dialerAndCallScreens);
+        addClean(out, neverBlocked);
         return Collections.unmodifiableSet(out);
     }
 
@@ -109,7 +116,27 @@ public final class ExemptPackages {
             // Sin acceso a los teclados: solo se eximen los demas.
         }
         return phoneExempt(context.getPackageName(), resolveHomeAndAssist(context), keyboards,
-                resolveDialerAndCallScreens(context), FocusAllowlist.get(context));
+                resolveDialerAndCallScreens(context), resolveNeverBlocked(context),
+                FocusAllowlist.get(context));
+    }
+
+    /**
+     * Ajustes, los ajustes de accesibilidad (en algunas marcas van en otro paquete) y la ventana que
+     * desinstala: Google Play prohibe impedir que el usuario quite el permiso o desinstale una app.
+     */
+    @NonNull
+    public static Set<String> resolveNeverBlocked(@NonNull Context context) {
+        PackageManager pm = context.getPackageManager();
+        Set<String> out = new HashSet<>();
+        out.add(AOSP_SETTINGS);
+        addResolved(out, pm.resolveActivity(new Intent(Settings.ACTION_SETTINGS),
+                PackageManager.MATCH_DEFAULT_ONLY));
+        addResolved(out, pm.resolveActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS),
+                PackageManager.MATCH_DEFAULT_ONLY));
+        addResolved(out, pm.resolveActivity(new Intent(Intent.ACTION_DELETE,
+                Uri.fromParts("package", context.getPackageName(), null)),
+                PackageManager.MATCH_DEFAULT_ONLY));
+        return out;
     }
 
     /** Marcador por defecto y los servicios de llamada en curso (BIND_INCALL_SERVICE). */

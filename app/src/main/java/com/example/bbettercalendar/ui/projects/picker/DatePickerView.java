@@ -8,11 +8,12 @@ import android.widget.LinearLayout;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.fragment.app.FragmentManager;
 
 import com.example.bbettercalendar.R;
 import com.example.bbettercalendar.projects.domain.DateChoices;
+import com.example.bbettercalendar.ui.common.widget.OptionGridLayout;
 import com.google.android.material.chip.Chip;
-import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.datepicker.MaterialDatePicker;
 import com.google.android.material.timepicker.MaterialTimePicker;
 import com.google.android.material.timepicker.TimeFormat;
@@ -21,8 +22,9 @@ import java.time.ZoneId;
 import java.util.Locale;
 
 /**
- * Date picker (Today, Tomorrow, next Saturday, No date, Other = MaterialDatePicker) with its TIME row
- * (No time, 9:00, 17:00, 20:00, Other = MaterialTimePicker).
+ * Date picker (Today, Tomorrow, next Saturday, Other day = MaterialDatePicker) and, once there is a day, its
+ * time (9:00, 17:00, 20:00, Other = MaterialTimePicker). "Remove date" and "Remove time" are buttons beside
+ * the labels: as one more option each ("No date") they took a place among the days and made two rows of one.
  */
 public class DatePickerView extends PickerView {
     private static final int[] TIME_PRESETS = {9 * 60, 17 * 60, 20 * 60};
@@ -30,9 +32,10 @@ public class DatePickerView extends PickerView {
     private final Chip today;
     private final Chip tomorrow;
     private final Chip saturday;
-    private final Chip none;
+    private final View removeDay;
     private final Chip otherDay;
-    private final Chip timeNone;
+    private final LinearLayout timeBlock;
+    private final View removeTime;
     private final Chip[] timeChips = new Chip[3];
     private final Chip timeOther;
 
@@ -43,26 +46,30 @@ public class DatePickerView extends PickerView {
     public DatePickerView(@NonNull Context context, @Nullable AttributeSet attrs) {
         super(context, attrs);
         LinearLayout c = content();
-        ChipGroup days = addGroup(c);
+        removeDay = addLabelWithAction(c, R.string.projects_picker_date_label, R.id.pickerDateNone,
+                R.string.projects_picker_date_remove, v -> {
+                    if (draft != null) draft.setDay(null);
+                    changed();
+                });
+        OptionGridLayout days = addGroup(c, 1, 4);
         today = addChip(days, R.id.pickerDateToday, context.getString(R.string.projects_picker_date_today),
                 v -> setDay(DateChoices.startOfToday(now(), zone())));
         tomorrow = addChip(days, R.id.pickerDateTomorrow, context.getString(R.string.projects_picker_date_tomorrow),
                 v -> setDay(DateChoices.tomorrow(now(), zone())));
         saturday = addChip(days, R.id.pickerDateSat, "",
                 v -> setDay(DateChoices.nextSaturday(now(), zone())));
-        none = addChip(days, R.id.pickerDateNone, context.getString(R.string.projects_picker_date_none), v -> {
-            if (draft != null) draft.setDay(null);
-            changed();
-        });
-        otherDay = addChip(days, R.id.pickerDateOther, context.getString(R.string.projects_picker_other),
-                v -> pickDay());
+        otherDay = addChip(days, R.id.pickerDateOther, context.getString(R.string.projects_picker_date_other),
+                v -> pickOtherDay());
 
-        addLabel(c, R.string.projects_picker_time_label);
-        ChipGroup times = addGroup(c);
-        timeNone = addChip(times, R.id.pickerTimeNone, context.getString(R.string.projects_picker_time_none), v -> {
-            if (draft != null) draft.setTime(null);
-            changed();
-        });
+        timeBlock = new LinearLayout(context);
+        timeBlock.setOrientation(VERTICAL);
+        c.addView(timeBlock, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+        removeTime = addLabelWithAction(timeBlock, R.string.projects_picker_time_label, R.id.pickerTimeNone,
+                R.string.projects_picker_time_remove, v -> {
+                    if (draft != null) draft.setTime(null);
+                    changed();
+                });
+        OptionGridLayout times = addGroup(timeBlock, 1, 4);
         int[] ids = {R.id.pickerTime0900, R.id.pickerTime1700, R.id.pickerTime2000};
         for (int i = 0; i < TIME_PRESETS.length; i++) {
             final int minutes = TIME_PRESETS[i];
@@ -73,16 +80,6 @@ public class DatePickerView extends PickerView {
         }
         timeOther = addChip(times, R.id.pickerTimeOther, context.getString(R.string.projects_picker_other),
                 v -> pickTime());
-    }
-
-    @Override
-    protected int headerIconRes() {
-        return R.drawable.ic_calendar_24;
-    }
-
-    @Override
-    protected int titleRes() {
-        return R.string.projects_picker_title_date;
     }
 
     private static long now() {
@@ -116,14 +113,15 @@ public class DatePickerView extends PickerView {
         today.setChecked(day != null && day == todayStart);
         tomorrow.setChecked(day != null && day == tomorrowStart);
         saturday.setChecked(satShown && day != null && day == satStart);
-        none.setChecked(day == null);
+        removeDay.setVisibility(day == null ? INVISIBLE : VISIBLE);
         boolean customDay = day != null && day != todayStart && day != tomorrowStart && !(satShown && day == satStart);
         otherDay.setChecked(customDay);
         otherDay.setText(customDay ? PickerLabels.dayLabel(day, zone, locale)
-                : getContext().getString(R.string.projects_picker_other));
+                : getContext().getString(R.string.projects_picker_date_other));
+        timeBlock.setVisibility(day == null ? GONE : VISIBLE); // a time without a day means nothing
 
         Integer time = draft.getTimeOfDayMinutes();
-        timeNone.setChecked(time == null);
+        removeTime.setVisibility(time == null ? INVISIBLE : VISIBLE);
         boolean preset = false;
         for (int i = 0; i < TIME_PRESETS.length; i++) {
             boolean on = time != null && time == TIME_PRESETS[i];
@@ -136,18 +134,27 @@ public class DatePickerView extends PickerView {
                 : getContext().getString(R.string.projects_picker_other));
     }
 
-    private void pickDay() {
+    private void pickOtherDay() {
         if (draft == null || host == null) return;
-        long base = draft.getDayStartMillis() != null ? draft.getDayStartMillis()
-                : DateChoices.startOfToday(now(), zone());
+        pickDay(host.getPickerFragmentManager(), draft.getDayStartMillis(), this::setDay);
+        refresh(); // the Other chip toggled itself on the tap: restore it until a day is chosen
+    }
+
+    /** What to do with the start of the chosen day. */
+    public interface OnDay {
+        void onDay(long dayStartMillis);
+    }
+
+    /** The calendar dialog, opened on {@code current} or today; the quick add uses it too. */
+    public static void pickDay(FragmentManager manager, @Nullable Long current, OnDay listener) {
+        long base = current != null ? current : DateChoices.startOfToday(now(), zone());
         MaterialDatePicker<Long> picker = MaterialDatePicker.Builder.datePicker()
                 .setTitleText(R.string.projects_picker_date_dialog_title)
                 .setSelection(PickerLabels.dayToPickerSelection(base, zone()))
                 .build();
         picker.addOnPositiveButtonClickListener(selection ->
-                setDay(PickerLabels.pickerSelectionToDay(selection, zone())));
-        picker.show(host.getPickerFragmentManager(), "projects_picker_date");
-        refresh(); // the Other chip toggled itself on the tap: restore it until a day is chosen
+                listener.onDay(PickerLabels.pickerSelectionToDay(selection, zone())));
+        picker.show(manager, "projects_picker_date");
     }
 
     private void pickTime() {

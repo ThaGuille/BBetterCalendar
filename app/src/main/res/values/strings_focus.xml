@@ -9,6 +9,8 @@
     <string name="focus_block_mode_desc_off">Turn on block mode</string>
     <string name="focus_block_mode_desc_on">Turn off block mode</string>
     <string name="focus_block_mode_desc_pending">Block mode needs the accessibility permission</string>
+    <string name="focus_block_mode_not_accepted">Block mode: notice not accepted</string>
+    <string name="focus_block_mode_desc_not_accepted">Tap to read it. Until you accept it, Focus does not cover any app</string>
     <string name="focus_friend_paused">Paused</string>
     <string name="focus_friends_empty">No friends here yet. Invite someone to study together.</string>
     <string name="focus_settings_desc">Pomodoro settings</string>

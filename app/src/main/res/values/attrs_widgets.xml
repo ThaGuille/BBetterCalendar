@@ -191,4 +191,17 @@
         </attr>
     </declare-styleable>
 
+    <!-- WrapRowLayout: gap between the facts of a line and between lines. -->
+    <declare-styleable name="WrapRowLayout">
+        <attr name="wrapGapH" format="dimension" />
+        <attr name="wrapGapV" format="dimension" />
+    </declare-styleable>
+
+    <!-- OptionGridLayout: most and fewest columns of the grid, and the gap between columns. -->
+    <declare-styleable name="OptionGridLayout">
+        <attr name="optionColumns" format="integer" />
+        <attr name="optionMinColumns" format="integer" />
+        <attr name="optionGap" format="dimension" />
+    </declare-styleable>
+
 </resources>

@@ -144,6 +144,7 @@ public class BlockingFragment extends Fragment
         binding.blockingPermissionAction.setOnClickListener(v -> askForPermissions());
 
         viewModel.getState().observe(getViewLifecycleOwner(), this::render);
+        accessibilityConsent.focusAccepted().observe(getViewLifecycleOwner(), accepted -> renderShield());
         viewModel.getAllowedCount().observe(getViewLifecycleOwner(), n ->
                 binding.blockingAllowedCount.setText(getResources().getQuantityString(
                         R.plurals.blocking_apps_count, n, n)));
@@ -389,9 +390,13 @@ public class BlockingFragment extends Fragment
     }
 
     private void showAccessibilityDisclosure() {
+        showDisclosure(AccessibilityDisclosureDialog.newInstance());
+    }
+
+    private void showDisclosure(AccessibilityDisclosureDialog dialog) {
         if (getChildFragmentManager().isStateSaved()
                 || getChildFragmentManager().findFragmentByTag(DISCLOSURE_TAG) != null) return;
-        AccessibilityDisclosureDialog.newInstance().show(getChildFragmentManager(), DISCLOSURE_TAG);
+        dialog.show(getChildFragmentManager(), DISCLOSURE_TAG);
     }
 
     // ---------------------------------------------------------------- escudo de enfoque
@@ -401,12 +406,12 @@ public class BlockingFragment extends Fragment
     private void onShieldToggled(boolean checked) {
         if (!checked) {
             setShield(false);
-        } else if (AccessibilityAccess.isEnabled(requireContext())) {
+        } else if (accessibilityConsent.canFocusBlock(requireContext())) {
             setShield(true);
         } else {
             renderShield();
             pendingShield = true;
-            showAccessibilityDisclosure();
+            showDisclosure(accessibilityConsent.focusDialog(requireContext()));
         }
     }
 
@@ -437,7 +442,9 @@ public class BlockingFragment extends Fragment
     private void renderShield() {
         if (binding == null) return;
         bindingSwitches = true;
-        binding.blockingShieldSwitch.setChecked(BlockingSettings.isFocusShieldEnabled(requireContext()));
+        // Sin aceptar el texto que cuenta el bloqueo de Focus, el escudo no tapa nada: se ve apagado.
+        binding.blockingShieldSwitch.setChecked(BlockingSettings.isFocusShieldEnabled(requireContext())
+                && !accessibilityConsent.isFocusRenewalPending(requireContext()));
         bindingSwitches = false;
     }
 }

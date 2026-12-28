@@ -56,14 +56,10 @@ public class SubtasksPickerView extends PickerView {
         content().addView(input);
     }
 
+    /** The line being written counts too when the picker closes or the task is saved. */
     @Override
-    protected int headerIconRes() {
-        return R.drawable.ic_subtasks_24;
-    }
-
-    @Override
-    protected int titleRes() {
-        return R.string.projects_picker_title_subtasks;
+    public void commitPending() {
+        addFromInput();
     }
 
     private void addFromInput() {

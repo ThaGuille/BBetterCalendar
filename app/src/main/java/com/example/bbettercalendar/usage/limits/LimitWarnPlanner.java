@@ -140,6 +140,16 @@ public final class LimitWarnPlanner {
     }
 
     /**
+     * Las de {@link #watched(List)} sin las de apps que nunca se tapan (una regla sobre Ajustes guardada
+     * antes): no se puede avisar de un bloqueo que no llega. La del movil se queda siempre.
+     */
+    public static List<RuleSpec> watched(List<RuleSpec> rules, Set<String> neverBlocked) {
+        List<RuleSpec> out = watched(rules);
+        out.removeIf(r -> !RuleSpec.PHONE.equals(r.target()) && neverBlocked.contains(r.target()));
+        return out;
+    }
+
+    /**
      * Proxima alarma: lo que llegue antes entre ahora + 5 min y el final del tramo mas cercano de
      * cualquier limite vigilado. 0 si no hay nada que vigilar.
      */

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Projects (rediseno-proyectos): the single screen. Toolbar, selector of active projects, then one list
-     (summary R2, sort label, section cards, add-section button). The CoordinatorLayout lets the FAB rise
+     (summary R2, sort control, section cards, add-section button). The CoordinatorLayout lets the FAB rise
      with the snackbars. Without projects: the first-project state replaces everything but the title. -->
 <androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -38,13 +38,6 @@
                 style="@style/Widget.BBetter.ProjectsToolButton"
                 android:contentDescription="@string/projects_main_agenda_desc"
                 android:src="@drawable/ic_agenda_24"
-                app:tint="@color/bb_on_surface" />
-
-            <ImageButton
-                android:id="@+id/projectsSortButton"
-                style="@style/Widget.BBetter.ProjectsToolButton"
-                android:contentDescription="@string/projects_main_sort_desc"
-                android:src="@drawable/ic_sort_24"
                 app:tint="@color/bb_on_surface" />
 
             <ImageButton
@@ -197,13 +190,16 @@
             android:text="@string/projects_main_note_done" />
     </LinearLayout>
 
-    <com.google.android.material.floatingactionbutton.FloatingActionButton
+    <!-- With its text: a lone "+" did not say what it adds. It shrinks to the icon while scrolling down. -->
+    <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
         android:id="@+id/projectsFab"
+        style="@style/Widget.BBetter.FAB.Extended"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|end"
         android:layout_margin="@dimen/spacing_md"
-        android:contentDescription="@string/projects_main_fab_desc"
-        app:srcCompat="@drawable/ic_add_24" />
+        android:contentDescription="@string/projects_main_new_task"
+        android:text="@string/projects_main_new_task"
+        app:icon="@drawable/ic_add_24" />
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

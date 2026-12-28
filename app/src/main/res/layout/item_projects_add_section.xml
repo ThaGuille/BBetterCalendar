@@ -1,28 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- rediseno-proyectos: dashed "Add section" button at the end of the list. -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- rediseno-proyectos: "Add section" at the end of the list. Quiet on purpose: it is used a few times per
+     project, and adding tasks (the FAB and the row of each section) is what must stand out. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:id="@+id/projectsAddSection"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:background="@drawable/bg_projects_add_section"
-    android:clickable="true"
-    android:focusable="true"
-    android:gravity="center"
-    android:minHeight="@dimen/touch_target_min"
-    android:orientation="horizontal">
+    android:layout_height="wrap_content">
 
-    <ImageView
-        android:layout_width="@dimen/projects_main_summary_icon"
-        android:layout_height="@dimen/projects_main_summary_icon"
-        android:importantForAccessibility="no"
-        android:src="@drawable/ic_section_24"
-        app:tint="@color/bb_on_surface_muted" />
-
-    <TextView
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/projectsAddSection"
+        style="@style/Widget.BBetter.Button.Text"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginStart="@dimen/spacing_sm"
+        android:minHeight="@dimen/touch_target_min"
         android:text="@string/projects_main_add_section"
-        android:textAppearance="@style/TextAppearance.BBetter.Label" />
-</LinearLayout>
+        android:textColor="@color/bb_on_surface_muted"
+        app:icon="@drawable/ic_section_24"
+        app:iconSize="@dimen/projects_main_add_icon"
+        app:iconTint="@color/bb_on_surface_muted" />
+</FrameLayout>

@@ -36,8 +36,17 @@ public final class PickerLabels {
         return shortDay(dayStartMillis, zone, locale, "EEE d MMM");
     }
 
+    /** Label of a day in the lists: "Thu 31", and "Wed 6 Jan" outside this month, where the number alone misleads. */
+    public static String nearDayLabel(LocalDate date, LocalDate today, Locale locale) {
+        boolean thisMonth = date.getYear() == today.getYear() && date.getMonthValue() == today.getMonthValue();
+        return shortDay(date, locale, thisMonth ? "EEE d" : "EEE d MMM");
+    }
+
     private static String shortDay(long dayStartMillis, ZoneId zone, Locale locale, String pattern) {
-        LocalDate date = Instant.ofEpochMilli(dayStartMillis).atZone(zone).toLocalDate();
+        return shortDay(Instant.ofEpochMilli(dayStartMillis).atZone(zone).toLocalDate(), locale, pattern);
+    }
+
+    private static String shortDay(LocalDate date, Locale locale, String pattern) {
         String text = DateTimeFormatter.ofPattern(pattern, locale).format(date).replace(".", "");
         return text.isEmpty() ? text : text.substring(0, 1).toUpperCase(locale) + text.substring(1);
     }

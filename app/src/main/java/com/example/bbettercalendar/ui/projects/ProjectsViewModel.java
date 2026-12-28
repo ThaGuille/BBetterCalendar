@@ -35,7 +35,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel;
 /**
  * State of the single Projects screen (rediseno-proyectos): one {@link ProjectsScreenModel} built off the
  * main thread from the repositories and the user's settings. The settings (selection, sort, area filter,
- * Hide done, collapsed sections) live here and in {@link ProjectsPrefs}; items pending deletion (D-P17) are
+ * collapsed sections, Done groups) live here and in {@link ProjectsPrefs}; items pending deletion (D-P17) are
  * hidden here until the screen commits or cancels them.
  */
 @HiltViewModel
@@ -71,8 +71,10 @@ public class ProjectsViewModel extends AndroidViewModel {
     private int preferredId;
     private int areaFilter;
     private TaskOrdering.Mode sort;
-    private final Set<Integer> hideDoneProjects;
     private final Set<Long> collapsed;
+    private final Set<Long> openDone;
+    // Tasks checked a moment ago: they keep their place until settleCompleted().
+    private final Set<Integer> settling = new HashSet<>();
     private final Set<Integer> hiddenProjects = new HashSet<>();
     private final Set<Integer> hiddenTasks = new HashSet<>();
     // A selection asked by a link (Progress row, Calendar marker, notification): it may need the area filter off.
@@ -94,8 +96,8 @@ public class ProjectsViewModel extends AndroidViewModel {
         this.preferredId = prefs.getSelectedProject();
         this.areaFilter = prefs.getAreaFilter();
         this.sort = prefs.getSort();
-        this.hideDoneProjects = prefs.getHideDoneProjects();
         this.collapsed = prefs.getCollapsedSections();
+        this.openDone = prefs.getOpenDoneSections();
 
         badgeDay.setValue(LocalDate.now().toEpochDay());
         allProjects = Transformations.switchMap(badgeDay, d -> projectsRepository.observeActiveProjects(0));
@@ -154,24 +156,19 @@ public class ProjectsViewModel extends AndroidViewModel {
         refresh();
     }
 
-    /** Upcoming first -> Priority first -> Recent -> Upcoming first. */
-    public TaskOrdering.Mode cycleSort() {
-        TaskOrdering.Mode[] modes = TaskOrdering.Mode.values();
-        sort = modes[(sort.ordinal() + 1) % modes.length];
-        prefs.setSort(sort);
-        refresh();
-        return sort;
-    }
-
-    public void toggleHideDone(int projectId) {
-        boolean hide = !hideDoneProjects.contains(projectId);
-        if (hide) hideDoneProjects.add(projectId); else hideDoneProjects.remove(projectId);
-        prefs.setHideDone(projectId, hide);
+    public void setSort(@NonNull TaskOrdering.Mode mode) {
+        if (mode == sort) return;
+        sort = mode;
+        prefs.setSort(mode);
         refresh();
     }
 
-    public boolean isHideDone(int projectId) {
-        return hideDoneProjects.contains(projectId);
+    /** Folds or unfolds the "Done" group of a section. */
+    public void toggleDoneOpen(long sectionId) {
+        boolean now = !openDone.contains(sectionId);
+        if (now) openDone.add(sectionId); else openDone.remove(sectionId);
+        prefs.setDoneOpen(sectionId, now);
+        refresh();
     }
 
     /** D-P14: limits the selector only. 0 = all areas. */
@@ -195,12 +192,33 @@ public class ProjectsViewModel extends AndroidViewModel {
         tasksRepository.ensurePomodoro(entryId, callback);
     }
 
+    /** A task checked here stays where it is until {@link #settleCompleted()}: it must not vanish on the tap. */
     public void setTaskDone(int entryId, boolean done) {
+        if (done) settling.add(entryId); else settling.remove(entryId);
         tasksRepository.setDone(entryId, done);
     }
 
     public void toggleSubtask(int subtaskId) {
         tasksRepository.toggleSubtask(subtaskId);
+    }
+
+    /** The last pending subtask was checked: the task completes with it and also waits in its place. */
+    public void completeWithSubtask(int entryId, int subtaskId) {
+        settling.add(entryId);
+        tasksRepository.toggleSubtask(subtaskId);
+    }
+
+    /** A task completed elsewhere (focus goal reached) also waits in its place while its message is up. */
+    public void keepInPlace(int entryId) {
+        settling.add(entryId);
+        refresh();
+    }
+
+    /** The "Completed" message is gone: the checked tasks move to the Done group of their section. */
+    public void settleCompleted() {
+        if (settling.isEmpty()) return;
+        settling.clear();
+        refresh();
     }
 
     public void setCompletionNote(int entryId, String text) {
@@ -328,7 +346,8 @@ public class ProjectsViewModel extends AndroidViewModel {
         final Set<Integer> hiddenT = new HashSet<>(hiddenTasks);
         final Set<Long> collapsedInput = new HashSet<>(collapsed);
         final TaskOrdering.Mode sortInput = sort;
-        final boolean hideDone = hideDoneProjects.contains(resolved);
+        final Set<Long> openDoneInput = new HashSet<>(openDone);
+        final Set<Integer> settlingInput = new HashSet<>(settling);
         final List<TagRef> refs = new ArrayList<>();
         for (Tag t : tagRows) refs.add(new TagRef(t.id, t.name, t.iconKey, t.colorKey, t.kind));
         final int mine;
@@ -337,7 +356,7 @@ public class ProjectsViewModel extends AndroidViewModel {
         }
         ioExecutor.execute(() -> {
             ProjectsScreenModel built = ProjectsScreenModel.build(all, preferred, area, hiddenP,
-                    boardInput, refs, sortInput, hideDone, collapsedInput, hiddenT,
+                    boardInput, refs, sortInput, openDoneInput, collapsedInput, hiddenT, settlingInput,
                     System.currentTimeMillis(), ZoneId.systemDefault());
             synchronized (postLock) {
                 if (mine == generation) model.postValue(built);

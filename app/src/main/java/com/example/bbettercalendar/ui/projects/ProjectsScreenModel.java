@@ -12,6 +12,7 @@ import com.example.bbettercalendar.projects.domain.ProjectProgress;
 import com.example.bbettercalendar.projects.domain.TagRef;
 import com.example.bbettercalendar.projects.domain.TaskOrdering;
 import com.example.bbettercalendar.projects.domain.TaskSnapshot;
+import com.example.bbettercalendar.projects.domain.TodayBadge;
 
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -23,8 +24,8 @@ import java.util.Set;
 
 /**
  * Everything the Projects screen draws, as one immutable value (rediseno-proyectos, spec 3.1). Pure Java:
- * {@link #build} applies the domain rules (area filter, badge, summary, section order for each sort, hide
- * done, items pending deletion) so the ViewModel can run it off the main thread and the JVM can test it.
+ * {@link #build} applies the domain rules (area filter, badge, summary, section order for each sort, done
+ * group, items pending deletion) so the ViewModel can run it off the main thread and the JVM can test it.
  */
 public final class ProjectsScreenModel {
 
@@ -56,7 +57,8 @@ public final class ProjectsScreenModel {
     /** One task row with what its icon row needs. */
     public static final class Row {
         public final TaskSnapshot task;
-        public final boolean hasDuration;
+        /** Minutes to show next to the date: the pomodoro goal, else the duration; 0 = none. */
+        public final int minutes;
         public final boolean repeats;
         public final boolean hasReminder;
         public final boolean hasNote;
@@ -64,10 +66,10 @@ public final class ProjectsScreenModel {
         public final List<TaskSubtask> subtasks;
         public final int subtasksDone;
 
-        Row(TaskSnapshot task, boolean hasDuration, boolean repeats, boolean hasReminder,
+        Row(TaskSnapshot task, int minutes, boolean repeats, boolean hasReminder,
             boolean hasNote, TagRef tag, List<TaskSubtask> subtasks, int subtasksDone) {
             this.task = task;
-            this.hasDuration = hasDuration;
+            this.minutes = minutes;
             this.repeats = repeats;
             this.hasReminder = hasReminder;
             this.hasNote = hasNote;
@@ -75,9 +77,26 @@ public final class ProjectsScreenModel {
             this.subtasks = subtasks;
             this.subtasksDone = subtasksDone;
         }
+
+        /**
+         * The timer button is only for a pending task with Pomodoro on: with just a duration, the tap would
+         * turn Pomodoro on for good without saying so. One rule for the rows and for the next task of the summary.
+         */
+        public boolean offersFocus() {
+            return !task.done && task.targetMinutes > 0;
+        }
+
+        /** Checking this subtask leaves all of them done, which completes the task. */
+        public boolean isLastPending(TaskSubtask subtask) {
+            return !task.done && !subtask.done && subtasksDone == subtasks.size() - 1;
+        }
     }
 
-    /** One section card. {@code done}/{@code total} count every visible task, also the ones hidden by Hide done. */
+    /**
+     * One section card: {@code rows} are the pending tasks (plus the ones just checked, which wait there until
+     * {@code settling} lets them go) and {@code doneRows} the folded "Done" group. {@code done}/{@code total}
+     * count every task of the section.
+     */
     public static final class Section {
         public final int id;
         public final String name;
@@ -85,14 +104,19 @@ public final class ProjectsScreenModel {
         public final int total;
         public final boolean collapsed;
         public final List<Row> rows;
+        public final List<Row> doneRows;
+        public final boolean doneOpen;
 
-        Section(int id, String name, int done, int total, boolean collapsed, List<Row> rows) {
+        Section(int id, String name, int done, int total, boolean collapsed, List<Row> rows,
+                List<Row> doneRows, boolean doneOpen) {
             this.id = id;
             this.name = name;
             this.done = done;
             this.total = total;
             this.collapsed = collapsed;
             this.rows = rows;
+            this.doneRows = doneRows;
+            this.doneOpen = doneOpen;
         }
     }
 
@@ -104,32 +128,43 @@ public final class ProjectsScreenModel {
     public final int percent;
     /** The "next task" of the summary card; null unless {@link #summaryState} is NEXT. */
     public final TaskSnapshot next;
+    /** Row data of {@link #next} (decides whether the summary offers to focus); null without next. */
+    public final Row nextRow;
+    /** Done and total tasks of the project. */
+    public final int done;
+    public final int total;
+    /** Pending tasks due before today, and due today. */
+    public final int late;
+    public final int dueToday;
     public final int focusedWeekMinutes;
     /** Days to the deadline (negative when past); null without deadline. */
     public final Integer daysToDue;
     public final List<Section> sections;
     public final TaskOrdering.Mode sort;
-    public final boolean hideDone;
     /** The area filter hides every active project while some exist (F4): not the "first project" state. */
     private final boolean filterHidesAll;
 
     private ProjectsScreenModel(List<Bubble> bubbles, int selectedProjectId, Project selectedProject,
-                                NextTaskRule.SummaryState summaryState, int percent, TaskSnapshot next,
+                                NextTaskRule.SummaryState summaryState, int percent, Row nextRow,
+                                int done, int total, TodayBadge due,
                                 int focusedWeekMinutes, Integer daysToDue, List<Section> sections,
-                                TaskOrdering.Mode sort, boolean hideDone,
-                                boolean filterHidesAll) {
+                                TaskOrdering.Mode sort, boolean filterHidesAll) {
         this.filterHidesAll = filterHidesAll;
         this.bubbles = bubbles;
         this.selectedProjectId = selectedProjectId;
         this.selectedProject = selectedProject;
         this.summaryState = summaryState;
         this.percent = percent;
-        this.next = next;
+        this.nextRow = nextRow;
+        this.next = nextRow == null ? null : nextRow.task;
+        this.done = done;
+        this.total = total;
+        this.late = due == null ? 0 : due.lateCount;
+        this.dueToday = due == null ? 0 : due.todayCount();
         this.focusedWeekMinutes = focusedWeekMinutes;
         this.daysToDue = daysToDue;
         this.sections = sections;
         this.sort = sort;
-        this.hideDone = hideDone;
     }
 
     /** No active project (after the area filter and the pending deletions): the "Your first project" state. */
@@ -148,6 +183,22 @@ public final class ProjectsScreenModel {
     /** A project is selected and it has no tasks at all: the "Project ready" state. */
     public boolean noTasks() {
         return selectedProjectId != 0 && summaryState == NextTaskRule.SummaryState.EMPTY;
+    }
+
+    /**
+     * The summary names the next task only when there is something to choose: with a single pending task the
+     * card just repeated the only row below it and looked like a second task, unless that row's section is
+     * collapsed and nothing pending is visible. The tasks just checked still count, so the card does not
+     * shrink (and move the list) under the finger.
+     */
+    public boolean showsNext() {
+        int shown = 0;
+        boolean folded = false;
+        for (Section s : sections) {
+            shown += s.rows.size();
+            folded |= s.collapsed && !s.rows.isEmpty();
+        }
+        return nextRow != null && (shown > 1 || folded);
     }
 
     // ---------------------------------------------------------------- rules
@@ -177,12 +228,15 @@ public final class ProjectsScreenModel {
     /**
      * Builds the screen. {@code board} must be the board of the resolved selection (null when none is
      * selected). Pending-deletion tasks are removed before every rule, so counts and the summary ignore them.
+     * {@code openDone} = sections with their Done group unfolded; {@code settling} = tasks checked a moment ago,
+     * which stay where they were instead of moving to that group.
      */
     public static ProjectsScreenModel build(List<ProjectWithBadge> allProjects, int preferredId,
                                             int areaFilter, Set<Integer> hiddenProjects,
                                             ProjectBoard board, List<TagRef> tags,
-                                            TaskOrdering.Mode sort, boolean hideDone,
+                                            TaskOrdering.Mode sort, Set<Long> openDone,
                                             Set<Long> collapsedSections, Set<Integer> hiddenTasks,
+                                            Set<Integer> settling,
                                             long nowMillis, ZoneId zone) {
         List<ProjectWithBadge> visible = visibleProjects(allProjects, areaFilter, hiddenProjects);
         int selected = resolveSelection(preferredId, visible);
@@ -196,12 +250,13 @@ public final class ProjectsScreenModel {
             if (isSelected) selectedProject = p.project;
             float progress = p.totalCount <= 0 ? 0f : (float) p.doneCount / p.totalCount;
             bubbles.add(new Bubble(p.project.id, p.project.name, p.project.colorIndex,
-                    p.project.iconKey, progress, p.dueTodayCount, p.lateCount > 0, isSelected));
+                    p.project.iconKey, progress, TodayBadge.shownCount(p.dueTodayCount, p.lateCount),
+                    p.lateCount > 0, isSelected));
         }
         if (selected == 0 || board == null) {
             return new ProjectsScreenModel(bubbles, selected, selectedProject,
-                    NextTaskRule.SummaryState.EMPTY, 0, null, 0, null,
-                    Collections.<Section>emptyList(), sort, hideDone, filterHidesAll);
+                    NextTaskRule.SummaryState.EMPTY, 0, null, 0, 0, null, 0, null,
+                    Collections.<Section>emptyList(), sort, filterHidesAll);
         }
 
         // Tasks without the ones pending deletion; templates stay out of rows (their occurrences are the tasks).
@@ -215,6 +270,9 @@ public final class ProjectsScreenModel {
             for (TagRef t : tags) tagById.put(t.id, t);
         }
 
+        Set<Integer> inPlace = settling == null ? Collections.<Integer>emptySet() : settling;
+        int doneAll = 0;
+        int totalAll = 0;
         List<Section> sections = new ArrayList<>();
         for (ProjectSection s : board.sections) {
             List<TaskSnapshot> inSection = new ArrayList<>();
@@ -225,15 +283,17 @@ public final class ProjectsScreenModel {
                 if (t.done) done++;
             }
             int total = inSection.size();
-            List<TaskSnapshot> shown = new ArrayList<>();
-            for (TaskSnapshot t : TaskOrdering.sort(inSection, sort, zone)) {
-                if (hideDone && t.done) continue;
-                shown.add(t);
-            }
+            doneAll += done;
+            totalAll += total;
             List<Row> rows = new ArrayList<>();
-            for (TaskSnapshot t : shown) rows.add(rowFor(t, board, tagById));
+            List<Row> doneRows = new ArrayList<>();
+            for (TaskSnapshot t : TaskOrdering.sort(inSection, sort, zone, inPlace)) {
+                boolean grouped = t.done && !inPlace.contains((int) t.id);
+                (grouped ? doneRows : rows).add(rowFor(t, board, tagById));
+            }
             boolean collapsed = collapsedSections != null && collapsedSections.contains((long) s.id);
-            sections.add(new Section(s.id, s.name, done, total, collapsed, rows));
+            boolean doneOpen = openDone != null && openDone.contains((long) s.id);
+            sections.add(new Section(s.id, s.name, done, total, collapsed, rows, doneRows, doneOpen));
         }
 
         NextTaskRule.SummaryState state = NextTaskRule.summaryState(tasks);
@@ -241,18 +301,19 @@ public final class ProjectsScreenModel {
         Integer days = selectedProject == null ? null
                 : DueDays.until(selectedProject.softDeadlineMillis, nowMillis, zone);
         return new ProjectsScreenModel(bubbles, selected, selectedProject, state,
-                ProjectProgress.percent(tasks), next, board.focusedWeekMinutes, days,
-                sections, sort, hideDone, filterHidesAll);
+                ProjectProgress.percent(tasks), next == null ? null : rowFor(next, board, tagById),
+                doneAll, totalAll, TodayBadge.of(tasks, nowMillis, zone), board.focusedWeekMinutes, days,
+                sections, sort, filterHidesAll);
     }
 
     private static Row rowFor(TaskSnapshot t, ProjectBoard board, Map<Long, TagRef> tagById) {
         CalendarEntry entry = board.entries.get(t.id);
-        boolean hasDuration = false;
+        int minutes = t.targetMinutes;
         boolean repeats = false;
         boolean hasReminder = false;
         boolean hasNote = false;
         if (entry != null) {
-            hasDuration = entry.getDuration() > 0;
+            if (minutes <= 0) minutes = (int) (entry.getDuration() / 60_000L);
             repeats = entry.getRepetition() != 0 || entry.getTemplateId() != 0;
             boolean[] notifications = entry.getNotifications();
             if (notifications != null) {
@@ -266,7 +327,7 @@ public final class ProjectsScreenModel {
         for (TaskSubtask s : subs) {
             if (s.done) subsDone++;
         }
-        return new Row(t, hasDuration, repeats, hasReminder, hasNote,
+        return new Row(t, minutes, repeats, hasReminder, hasNote,
                 t.tagId == 0 ? null : tagById.get(t.tagId), subs, subsDone);
     }
 

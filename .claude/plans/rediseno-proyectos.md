@@ -2,7 +2,7 @@
 
 Status: in progress
 Created: 2026-11-24
-Last updated: 2026-11-25
+Last updated: 2026-12-28
 
 Especificación completa y tablero del rediseño de Proyectos. Está escrita para quien no estuvo en la conversación de diseño: todo lo necesario para construirlo está aquí o en los ficheros que se enlazan.
 
@@ -52,6 +52,24 @@ Cada decisión lleva su motivo. No se reabren sin preguntar al usuario.
 | D-P17 | Archivar = `Project.status` ARCHIVED. Completar = COMPLETED. Eliminar un proyecto o una tarea muestra un snackbar con «Deshacer» y no borra de verdad hasta que el snackbar se va. | El estado ya existe en `Project`. |
 
 ---
+
+### 1.1 Cambios tras probarlo en el móvil (28 de diciembre de 2026)
+
+El usuario probó la pantalla, señaló lo que no se entendía y pidió dejarla más clara con criterio propio. Donde esto
+contradiga las decisiones de arriba o la §3, manda esto. Cómo ha quedado: [`projects.md`](../docs/systems/projects.md).
+
+| Antes | Ahora | Motivo |
+|---|---|---|
+| D-P05: el aviso suma hoy y atrasadas, en rojo si hay alguna atrasada | En rojo cuenta solo las atrasadas; sin atrasadas, en salvia las de hoy. El resumen lo dice con palabras («1 atrasada», «2 para hoy») | No se sabía qué marcaba el «1» rojo |
+| D-P06 y §3.3: crear rápido A2, con fila de iconos y selectores en el sitio del teclado | Caja corta: título, Hoy / Mañana / Otro día, la sección si hay varias, «Más opciones» y «Añadir tarea» | Los iconos y las dos flechas no se entendían. El usuario pidió ir a la pantalla completa o hacer «algo muy corto» |
+| §3.1: «Añadir sección» con borde discontinuo; añadir tarea solo con un «+» | «+ Añadir tarea» en cada sección y «Nueva tarea» en el botón flotante; «Añadir sección», discreto, al final | Pesaba más lo que menos se usa |
+| §3.1: las hechas bajan al final al momento; «Ocultar hechas» | La tarea se queda tachada en su sitio mientras se puede deshacer y después pasa a «Hechas · n», plegado, en su sección | Parecía que la tarea desaparecía |
+| d9: cronómetro en tareas sin meta, que les activa el Pomodoro (25 min si no tienen duración) | Solo hay cronómetro con el Pomodoro activado, en la fila y en el resumen | «Tirar la basura» ofrecía un pomodoro, y pulsar el cronómetro cambiaba la tarea sin decirlo |
+| §3.1: el resumen siempre muestra la siguiente tarea | No sale si solo queda una pendiente y ya se ve en la lista; con su sección plegada, sí | Repetía la única fila y parecía otra tarea |
+| §3.3: la hora, el aviso y la repetición se eligen sin fecha y ponen Hoy | Aparecen al elegir una fecha | Sin fecha no significan nada, y llenaban el selector |
+| Orden: el botón cambiaba al siguiente sin decir cuáles hay | Menú con los tres y el actual marcado | Se cambiaba a ciegas |
+| Renombrar o eliminar una sección, solo manteniendo pulsado | Menú ⋮ en la sección (mantener pulsado sigue sirviendo) | Nadie lo encontraba |
+| Etiqueta y prioridad, solo con icono o color | Icono y nombre | No se entendían sin tocar |
 
 ## 2. Lo que ya existe (sacado del código el 24 de noviembre de 2026)
 
@@ -432,3 +450,4 @@ Compartir proyectos necesita lo que no existe:
 ### Diario
 - **2026-11-24:** diseño cerrado. Decisiones D-P11 (ciclos), D-P13 (sin miel), D-P14 (filtro por área, provisional) y D-P15 (fase 3 después). Especificación escrita para big-task.
 - **2026-11-25:** fases 1 y 2 construidas en la rama de la tarea `rediseno-proyectos` (el usuario fusiona; aquí nunca se fusiona). Pantalla única de Proyectos (selector, resumen R2, secciones en tarjetas, filas con casilla y cronómetro), crear rápido A2, editor completo D1, formulario de proyecto, hoja de agenda, base de datos v16 con `MIGRATION_15_16`, Focus de una tarea en ciclos con el bloqueo armado solo y «Terminar antes» que guarda los minutos enteros, aviso de empezar con Empezar y En 10 min, Repetir hasta completar el proyecto y tareas de proyectos archivados fuera del Calendario. Decisiones del usuario en palabras llanas: «A la hora» avisa a la hora para toda tarea que lo tenga; dos canales nuevos, el del bloqueo con vibración larga; sin permiso de accesibilidad la tarea empieza sin bloqueo y se enseña la explicación una vez; terminar antes guarda una sesión normal con la tarea, solo minutos enteros; editar una ocurrencia afecta solo a esa y el valor de Repetir edita la serie; completar el proyecto va en el menú ⋮ y detiene lo que se repite; tocar una tarea en el Calendario abre la pantalla del Calendario; las etiquetas y áreas de inicio salen en el idioma del móvil; el cronómetro grande sin meta activa un pomodoro con su duración o 25 min. Todo se verificó en el emulador solamente (recorridos `rp-*.steps`, `rp-tour` de 345 pasos sin cierres); nada se probó en el móvil. Fase 3 sigue aplazada.
+- **2026-12-28:** pulido tras la prueba del usuario en el móvil (§1.1), revisado en el emulador en español e inglés.

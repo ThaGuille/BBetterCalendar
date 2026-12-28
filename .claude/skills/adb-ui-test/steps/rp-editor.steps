@@ -10,9 +10,10 @@ TAP id=navigation_projects
 WAIT 2500
 TAP text=Tesis final,
 WAIT 1500
-# The second row of Redacción (the AVD is 1080x1920; the check before a title has the same words in its description,
-# so a text tap would complete the task: open the row by a tap on its title instead).
-SWIPE 500 1180 500 1180 60
+# Complete the late task first: Escribir el capítulo 3 becomes the next one, and the summary opens it.
+TAP text=Complete: Reunión con la tutora|Completar: Reunión con la tutora
+WAIT 1500
+TAP id=projectsSummaryNextOpen
 WAIT 2000
 ASSERT id=taskEditorTitle expect~=Escribir el capítulo 3
 ASSERT id=taskEditorWhen
@@ -44,8 +45,8 @@ TAP id=taskEditorSave
 WAIT 2000
 ASSERT id=snackbar_text expect~=Changes saved|Cambios guardados
 SHOT rp-editor-saved
-# Reopen it (same place: the order is by date), mark it done and write the completion note.
-SWIPE 500 1180 500 1180 60
+# Reopen it, mark it done and write the completion note.
+TAP id=projectsSummaryNextOpen
 WAIT 2000
 ASSERT id=taskEditorTitle expect~=Escribir el capítulo 3
 ASSERT id=taskEditorPriority expect~=Medium|Media
@@ -60,15 +61,15 @@ SHOT rp-editor-done
 TAP id=taskEditorSave
 WAIT 2000
 SHOT rp-editor-done-saved
-# Another task (Reunión con la tutora, first row): the trash closes the screen and the snackbar offers Undo.
-SWIPE 500 1030 500 1030 60
+# Another task (the next one is Entregar la práctica): the trash closes the screen and the snackbar offers Undo.
+TAP id=projectsSummaryNextOpen
 WAIT 2000
-ASSERT id=taskEditorTitle expect~=Reunión con la tutora
+ASSERT id=taskEditorTitle expect~=Entregar la práctica
 TAP id=taskEditorDelete
 WAIT 1500
 # Finding the Undo button is the proof that the snackbar is up. No assert or capture before the tap: two UI dumps
 # would outlast the snackbar (a few seconds).
 TAP id=snackbar_action
 WAIT 2500
-ASSERT id=projectsSummaryTitle expect~=tutora
+ASSERT id=projectsSummaryTitle expect~=Entregar la práctica
 SHOT rp-editor-undone

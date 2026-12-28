@@ -1,4 +1,4 @@
-# rediseno-proyectos u14: Repeat is on in the quick add (More shows the Repeat row), and the tasks of the ARCHIVED
+# rediseno-proyectos u14: Repeat is in the task editor (When, once the task has a date), and the tasks of the ARCHIVED
 # project Huerto leave the Calendar. Seed: ARCHIVED Huerto with the weekly template "Regar el huerto" and the task
 # "Comprar semillas" dated today; ACTIVE Tesis final with "Escribir el capitulo 3" today at 17:00.
 # The walk ends on today's day list; the check then confirms with find-node that neither "Comprar semillas" nor
@@ -8,7 +8,7 @@
 GRANT android.permission.POST_NOTIFICATIONS
 START .configuration.SplashActivity
 WAIT 5000
-# Quick add: More now has the Repeat row (it was hidden until repetition existed). Nothing is saved.
+# Quick add with a day, then More options: When shows Reminder and Repeat under the date. Nothing is saved.
 TAP id=navigation_projects
 WAIT 2500
 ASSERT id=projectsSelector
@@ -17,17 +17,25 @@ WAIT 1200
 TAP id=projectsFab
 WAIT 2000
 ASSERT id=quickAddTitle
-TAP id=quickAddMore
+TAP id=quickAddTomorrow
+WAIT 500
+TAP id=quickAddExpand
+WAIT 2000
+TAP id=taskEditorWhen
 WAIT 1200
+SWIPE 540 1600 540 900 400
+WAIT 600
 ASSERT id=pickerRepeatGroup
 ASSERT id=pickerRepWeekly expect~=Every week|Cada semana
+TAP id=pickerRepWeekly
+WAIT 500
 ASSERT id=pickerRepeatNote expect~=until the project ends|hasta que termine el proyecto
 SHOT rp-lifecycle-repeat-row
-TAP id=pickerHeaderDone
+# Closing asks because there are changes: discard.
+TAP id=taskEditorClose
 WAIT 1200
-# Tapping outside (on the scrim) closes the box without saving.
-SWIPE 540 200 540 200 100
-WAIT 1200
+TAP id=button1
+WAIT 1500
 ASSERT id=projectsFab
 # Calendar: today's day list lists the ACTIVE project's task and none of the ARCHIVED project's.
 TAP id=navigation_calendar_month
@@ -40,8 +48,12 @@ SWIPE 540 1400 540 500 300
 WAIT 1000
 ASSERT id=dayDetailRecycler
 ASSERT id=eventTitle
-# A day-list row of a task does nothing on tap: the TAP only proves the row is listed.
+# Tapping the row opens its details.
 TAP text=Escribir el cap
-WAIT 800
+WAIT 1200
+WAIT 300
+ASSERT id=calendarItemTitle expect~=Escribir el cap
+KEY KEYCODE_BACK
+WAIT 1000
 ASSERT id=dayDetailRecycler
 SHOT rp-lifecycle-calendar-today

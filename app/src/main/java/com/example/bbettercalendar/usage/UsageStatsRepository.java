@@ -116,6 +116,24 @@ public final class UsageStatsRepository {
         walkIntervals(begin, end, sink::onInterval);
     }
 
+    // La última app que pasó a primer plano en los `windowMillis` últimos (reloj real), incluida la
+    // nuestra, o null si ninguna o sin acceso al uso. Ventana corta: es una consulta barata.
+    public String lastResumedPackage(long windowMillis) {
+        UsageStatsManager usm =
+                (UsageStatsManager) appContext.getSystemService(Context.USAGE_STATS_SERVICE);
+        if (usm == null) return null;
+        long now = System.currentTimeMillis();
+        UsageEvents events = usm.queryEvents(now - windowMillis, now + 1_000L);
+        if (events == null) return null;
+        String last = null;
+        UsageEvents.Event ev = new UsageEvents.Event();
+        while (events.hasNextEvent()) {
+            events.getNextEvent(ev);
+            if (ev.getEventType() == UsageEvents.Event.MOVE_TO_FOREGROUND) last = ev.getPackageName();
+        }
+        return last;
+    }
+
     // Recorre el flujo de eventos de [begin, end) y entrega cada intervalo MOVE_TO_FOREGROUND ->
     // cierre (sin recortar: el sink recorta). Nuestro propio paquete participa en la maquina de
     // estados; el sink decide si lo descarta.

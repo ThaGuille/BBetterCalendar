@@ -88,7 +88,8 @@ of the last 90 days and the check itself never leave your phone.
 **Pausing apps (optional, Phase 4a):** if you also turn on the Accessibility service, BBetter covers the app
 with a full-screen notice once a limit is reached, until the hour or the day it counts ends. A limit for the
 whole phone covers every app except the ones that must keep working (phone calls, the home screen, the
-keyboard, the system) and the ones you mark as always allowed. This, and the focus shield you can turn on for
+keyboard, the system) and the ones you mark as always allowed. The phone's **Settings** and the uninstall
+dialog are never covered, so you can always turn BBetter off or remove it. This, and the focus shield you can turn on for
 a pomodoro, are the **only** things the Accessibility service does — it is not a screen reader or assistive
 tool, and it reads no screen content.
 

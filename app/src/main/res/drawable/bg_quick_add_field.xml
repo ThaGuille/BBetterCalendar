@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- rediseno-proyectos: pill that the tag icon of a task row expands into. -->
+<!-- Title field of the quick add: a filled box, so it reads as the place to write. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
     <solid android:color="@color/bb_surface_raised" />
-    <corners android:radius="@dimen/projects_main_pill_radius" />
+    <corners android:radius="@dimen/radius_md" />
 </shape>

@@ -53,7 +53,8 @@ public class UsageLimitChecker {
      * acceso de uso): el llamador rearma entonces con el sondeo de siempre.
      */
     public long run() {
-        List<RuleSpec> watched = LimitWarnPlanner.watched(rules.getAll());
+        List<RuleSpec> watched = LimitWarnPlanner.watched(rules.getAll(),
+                ExemptPackages.resolveNeverBlocked(appContext));
         if (watched.isEmpty()) return 0L;
 
         LimitClock clock = LimitClocks.current();

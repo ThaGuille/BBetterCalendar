@@ -28,9 +28,12 @@ public final class TaskFocusStarter {
     /** Lo que dura como mucho la única pausa de una concentración en modo bloqueo. */
     public static final long BLOCK_PAUSE_MILLIS = 5 * MINUTE_MILLIS;
 
-    /** El permiso que necesita el bloqueo (prod: {@code AccessibilityAccess}) y su aviso. */
+    /** El permiso y el texto aceptado que necesita el bloqueo (prod: {@code AccessibilityConsent}) y su aviso. */
     public interface BlockAccess {
-        /** El servicio de accesibilidad que bloquea las apps está activo. */
+        /**
+         * El servicio de accesibilidad que bloquea las apps está activo y su texto, aceptado o aún sin
+         * leer de la base.
+         */
         boolean isAvailable();
 
         /** Una tarea pidió el bloqueo sin el permiso: la sesión va sin él (aviso de una vez). */

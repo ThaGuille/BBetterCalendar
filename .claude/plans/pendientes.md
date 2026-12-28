@@ -28,7 +28,7 @@ tema; el detalle vive en el plan enlazado.
 | 3 | Icono de la app | Sin empezar | Propuestas de icono |
 | 4 | Pulido visual: botones e iconos | Sin empezar | Inventario con capturas |
 | 5 | Progreso, social y recompensas | Idea | Explorar conceptos |
-| 6 | Música de fondo en Focus | En diseño | El usuario escucha el prototipo |
+| 6 | Música de fondo en Focus | Hecha, en `main` | Probarla en el móvil |
 | 7 | Más efectos de sonido | Sin empezar | Elegir los cuatro que faltan |
 | 8 | Modelo de ingresos | Sin investigar | Investigación |
 | 9 | Google Play y parte legal | Textos en borrador | Crear la cuenta de desarrollador |
@@ -73,8 +73,9 @@ tema; el detalle vive en el plan enlazado.
 ### 4. Pulido visual: botones e iconos
 
 - **Objetivo:** que la app se vea acabada. Hay botones feos e iconos por mejorar.
-- **Estado:** la paleta y las pantallas ya se rediseñaron ([`mejora-visual.md`](mejora-visual.md)). El usuario aún no ha
-  dicho qué botones e iconos concretos no le gustan.
+- **Estado:** la paleta y las pantallas ya se rediseñaron ([`mejora-visual.md`](mejora-visual.md)). Proyectos ya pasó su
+  pulido con lo que señaló el usuario (2026-12-28, [`rediseno-proyectos.md`](rediseno-proyectos.md) §1.1). Del resto de
+  pantallas aún no ha dicho qué botones e iconos no le gustan.
 - **Sin el usuario:** inventario con capturas de los botones e iconos de cada pantalla, incoherencias señaladas y una
   propuesta de familia única de iconos. Con `impeccable` y [`style_guide.md`](../docs/style_guide.md).
 - **Necesita al usuario:** señalar los que no le gustan y aprobar la propuesta antes de cambiar toda la app.
@@ -95,12 +96,10 @@ tema; el detalle vive en el plan enlazado.
 ### 6. Música de fondo en Focus
 
 - **Objetivo:** sonido opcional que ayude a concentrarse, apagado por defecto.
-- **Estado:** en diseño, sin plan en el repo. Elegidos tres sonidos CC0 de Freesound: lluvia (525046), arroyo (514683) y
-  ambiental (883279). Para no engordar la app se prueban fragmentos cortos (1,8 MB en total) enlazados con fundidos, más
-  ruido marrón y rosa generado al momento.
-- **Sin el usuario:** el plan y la construcción, cuando dé por bueno el prototipo.
-- **Necesita al usuario:** escucharlo.
-- **Ojo:** apagar la pantalla no debe hacer fallar la sesión. Tiene que estar resuelto antes de sacar el sonido.
+- **Estado:** construida el 2026-12-28: nueve sonidos (8,2 MB) hechos con fragmentos cortos que se encadenan sin fin, icono
+  para activarla y desplegable en Focus. Probada en el emulador (`steps/focus-sound.steps`). Cómo funciona: `systems/pomodoro-timer.md`, «Sonido de fondo».
+- **Necesita al usuario:** probarla en el móvil (sonido real, batería, pantalla apagada en una sesión larga) y, al publicar,
+  el vídeo y la declaración de Google Play (`docs/legal/play-declarations-phase4.md` §3).
 
 ### 7. Más efectos de sonido
 

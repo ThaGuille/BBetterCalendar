@@ -106,7 +106,7 @@
             android:layout_height="match_parent"
             android:visibility="gone" />
 
-        <com.example.bbettercalendar.ui.projects.picker.MorePickerView
+        <com.example.bbettercalendar.ui.projects.picker.ReminderRepeatPickerView
             android:id="@+id/galleryPickerMore"
             android:layout_width="match_parent"
             android:layout_height="match_parent"

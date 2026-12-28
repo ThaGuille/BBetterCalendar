@@ -7,8 +7,8 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.example.bbettercalendar.R;
+import com.example.bbettercalendar.ui.common.widget.OptionGridLayout;
 import com.google.android.material.chip.Chip;
-import com.google.android.material.chip.ChipGroup;
 
 /** Priority picker: None, Low, Medium, High, each with a dot in its D-P03 colour and the name in words. */
 public class PriorityPickerView extends PickerView {
@@ -29,25 +29,15 @@ public class PriorityPickerView extends PickerView {
 
     public PriorityPickerView(@NonNull Context context, @Nullable AttributeSet attrs) {
         super(context, attrs);
-        ChipGroup group = addGroup(content());
+        OptionGridLayout group = addGroup(content(), 1, 4);
         for (int i = 0; i < chips.length; i++) {
             final int priority = i;
             chips[i] = addChip(group, IDS[i], context.getString(NAMES[i]), v -> {
                 if (draft != null) draft.priority = priority;
                 changed();
             });
-            setIcon(chips[i], dot(COLORS[i]));
+            if (i > 0) setIcon(chips[i], dot(COLORS[i])); // "None" with the grey dot of "Low" looked the same
         }
-    }
-
-    @Override
-    protected int headerIconRes() {
-        return R.drawable.ic_flag_24;
-    }
-
-    @Override
-    protected int titleRes() {
-        return R.string.projects_picker_title_priority;
     }
 
     @Override

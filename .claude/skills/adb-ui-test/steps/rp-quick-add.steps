@@ -1,6 +1,6 @@
-# rediseno-proyectos u8: the quick add "A2" on the seeded app. The box sits on the keyboard; each icon shows its
-# picker in the keyboard's place; Send saves into the chosen section and the main screen says "Added to ...".
-# Repeat stays inert and hidden (user decision): this walk never touches it.
+# Quick add on the seeded app (pulido de Proyectos, 2026-12): a short box on the keyboard with the title, the day
+# (Today / Tomorrow / Other day) and, when the project has several sections, the section. Everything else is in the
+# full editor, behind "More options". The main screen says "Added to ..." when it is saved.
 # Needs the seed: python .claude/scripts/seed_progress_db.py --device
 # Run: python bbadb.py run-steps .claude/skills/adb-ui-test/steps/rp-quick-add.steps --save rp-quick-add
 GRANT android.permission.POST_NOTIFICATIONS
@@ -11,109 +11,68 @@ WAIT 2500
 ASSERT id=projectsSelector
 TAP text=Tesis final,
 WAIT 1200
-ASSERT id=projectsFab
-# FAB: the box opens with the keyboard up and the title field above it.
+ASSERT id=projectsFab expect~=New task|Nueva tarea
+# The button opens the box with the keyboard up.
 TAP id=projectsFab
 WAIT 2000
 ASSERT id=quickAddTitle
-ASSERT id=quickAddSend
-ASSERT id=quickAddDate
-ASSERT id=quickAddDuration
-ASSERT id=quickAddPriority
-ASSERT id=quickAddTag
-ASSERT id=quickAddSubtasks
-ASSERT id=quickAddMore
-ASSERT id=quickAddExpand
+ASSERT id=quickAddToday expect~=Today|Hoy
+ASSERT id=quickAddTomorrow expect~=Tomorrow|Mañana
+ASSERT id=quickAddOtherDay expect~=Other day|Otro día
+ASSERT id=quickAddSectionName expect~=Redacci
+ASSERT id=quickAddExpand expect~=More options|Más opciones
+ASSERT id=quickAddSend expect~=Add task|Añadir tarea
 TYPE Prueba del crear rapido
 WAIT 500
-ASSERT id=quickAddSend
-SHOT rp-quick-add-keyboard
-# Date: Tomorrow at 17:00 (the picker takes the keyboard's place).
-TAP id=quickAddDate
-WAIT 1200
-ASSERT id=pickerDateTomorrow
-SHOT rp-quick-add-date-picker
-TAP id=pickerDateTomorrow
+TAP id=quickAddTomorrow
 WAIT 500
-TAP id=pickerTime1700
-WAIT 500
-ASSERT id=quickAddChipDate expect~=Tomorrow|Mañana
-# Duration: 50 min with pomodoro on.
-TAP id=quickAddDuration
-WAIT 800
-TAP id=pickerDur50
-WAIT 500
-TAP id=pickerPomodoroSwitch
-WAIT 500
-ASSERT id=quickAddChipDuration expect~=50
-# Priority: High.
-TAP id=quickAddPriority
-WAIT 800
-TAP id=pickerPriHigh
-WAIT 500
-ASSERT id=quickAddChipPriority expect~=High|Alta
-# Tag: the first tag.
-TAP id=quickAddTag
-WAIT 800
-TAP id=pickerTagItem0
-WAIT 500
-ASSERT id=quickAddChipTag
-# Subtasks: add one with the keyboard action.
-TAP id=quickAddSubtasks
-WAIT 800
-TAP id=pickerSubtaskInput
-WAIT 500
-TYPE Primer paso
-KEY KEYCODE_ENTER
-WAIT 500
-ASSERT id=pickerSubtaskList
-# More: a note, then Done brings the keyboard back.
-TAP id=quickAddMore
-WAIT 800
-# Repeat and Reminder (u14) fill the first screen of More: the note sits below them.
-SWIPE 540 1700 540 1000 400
-WAIT 600
-ASSERT id=pickerNoteInput
-TAP id=pickerNoteInput
-WAIT 500
-TYPE Una nota
-WAIT 500
-SHOT rp-quick-add-more
-TAP id=pickerHeaderDone
-WAIT 1200
-ASSERT id=quickAddTitle
-# While a picker has the keyboard the chips step aside; with Done they are all back.
-ASSERT id=quickAddChipSubtasks expect~=1
-ASSERT id=quickAddChipNote expect~=note|nota
-SHOT rp-quick-add-chips
-# Send: the box closes, the screen says Added to <section> and the row is in the list.
+SHOT rp-quick-add-filled
 TAP id=quickAddSend
 WAIT 2000
 ASSERT id=snackbar_text expect~=Added to|Añadida a
 ASSERT id=projectsList
 SHOT rp-quick-add-saved
-# The new task is in Redacción, ordered by date (tomorrow), so it sits below the fold: scroll to it.
-SWIPE 540 1600 540 700 1500
-WAIT 800
-SHOT rp-quick-add-row
-TAP text=Prueba del crear rapido
-WAIT 800
-SWIPE 540 600 540 1700 300
-WAIT 800
-# Opening the box from a section plus button, then changing the section from the context line.
-TAP id=projectsSectionAdd
-WAIT 2000
-ASSERT id=quickAddSectionName expect~=Redacci
+# The section is chosen from its row.
+TAP id=projectsFab
+WAIT 1500
+WAIT 1500
 TAP id=quickAddSection
 WAIT 1200
-ASSERT id=pickerSectionItem1
-TAP id=pickerSectionItem1
-WAIT 600
+SHOT rp-quick-add-sections
+TAP text=Defensa
+WAIT 800
 ASSERT id=quickAddSectionName expect~=Defensa
-SHOT rp-quick-add-section
-TAP id=pickerHeaderDone
-WAIT 1000
-# Tapping outside (on the scrim) closes without saving.
-SWIPE 540 200 540 200 100
+TYPE Con seccion
+WAIT 500
+# More options opens the full editor with what was written.
+TAP id=quickAddExpand
+WAIT 2000
+ASSERT id=taskEditorTitle expect~=Con seccion
+ASSERT id=taskEditorSection expect~=Defensa
+SHOT rp-quick-add-expanded
+TAP id=taskEditorSave
+WAIT 2000
+ASSERT id=snackbar_text expect~=Added to|Añadida a
+# Tapping outside (on the scrim) closes the box without saving.
+TAP id=projectsFab
+WAIT 2000
+ASSERT id=quickAddTitle
+SWIPE 540 110 540 110 100
 WAIT 1200
+ABSENT id=quickAddTitle
+ASSERT id=projectsFab
+# With something written, the first tap outside only closes the keyboard; the second one closes the box.
+TAP id=projectsFab
+WAIT 1500
+WAIT 1500
+TYPE Sin perder
+WAIT 800
+SWIPE 540 110 540 110 100
+WAIT 1500
+WAIT 500
+ASSERT id=quickAddTitle expect~=Sin perder
+SHOT rp-quick-add-outside
+SWIPE 540 110 540 110 100
+WAIT 1200
+ABSENT id=quickAddTitle
 ASSERT id=projectsFab

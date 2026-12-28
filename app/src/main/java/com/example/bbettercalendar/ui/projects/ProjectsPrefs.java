@@ -12,7 +12,7 @@ import java.util.Set;
 
 /**
  * What the Projects screen remembers between openings (rediseno-proyectos): selected project, sort,
- * area filter, projects with Hide done on, and the collapsed sections. Tiny values written with
+ * area filter, the collapsed sections and the unfolded Done groups. Tiny values written with
  * {@code apply()} (background write), so the UI thread may call it.
  */
 public final class ProjectsPrefs {
@@ -21,8 +21,8 @@ public final class ProjectsPrefs {
     private static final String KEY_SELECTED = "selected_project";
     private static final String KEY_SORT = "sort_mode";
     private static final String KEY_AREA = "area_filter";
-    private static final String KEY_HIDE_DONE = "hide_done_projects";
     private static final String KEY_COLLAPSED = "collapsed_sections";
+    private static final String KEY_DONE_OPEN = "open_done_sections";
 
     private final SharedPreferences prefs;
 
@@ -58,19 +58,26 @@ public final class ProjectsPrefs {
         prefs.edit().putInt(KEY_AREA, areaId).apply();
     }
 
-    public Set<Integer> getHideDoneProjects() {
-        return toInts(prefs.getStringSet(KEY_HIDE_DONE, null));
-    }
-
-    public void setHideDone(int projectId, boolean hide) {
-        Set<Integer> now = getHideDoneProjects();
-        if (hide) now.add(projectId); else now.remove(projectId);
-        prefs.edit().putStringSet(KEY_HIDE_DONE, toStrings(now)).apply();
-    }
-
     public Set<Long> getCollapsedSections() {
+        return getLongs(KEY_COLLAPSED);
+    }
+
+    public void setCollapsed(long sectionId, boolean collapsed) {
+        putLong(KEY_COLLAPSED, sectionId, collapsed);
+    }
+
+    /** Sections whose "Done" group is unfolded (folded by default). */
+    public Set<Long> getOpenDoneSections() {
+        return getLongs(KEY_DONE_OPEN);
+    }
+
+    public void setDoneOpen(long sectionId, boolean open) {
+        putLong(KEY_DONE_OPEN, sectionId, open);
+    }
+
+    private Set<Long> getLongs(String key) {
         Set<Long> out = new HashSet<>();
-        Set<String> raw = prefs.getStringSet(KEY_COLLAPSED, null);
+        Set<String> raw = prefs.getStringSet(key, null);
         if (raw != null) {
             for (String s : raw) {
                 try {
@@ -83,31 +90,11 @@ public final class ProjectsPrefs {
         return out;
     }
 
-    public void setCollapsed(long sectionId, boolean collapsed) {
-        Set<Long> now = getCollapsedSections();
-        if (collapsed) now.add(sectionId); else now.remove(sectionId);
+    private void putLong(String key, long id, boolean present) {
+        Set<Long> now = getLongs(key);
+        if (present) now.add(id); else now.remove(id);
         Set<String> out = new HashSet<>();
-        for (Long id : now) out.add(String.valueOf(id));
-        prefs.edit().putStringSet(KEY_COLLAPSED, out).apply();
-    }
-
-    private static Set<Integer> toInts(Set<String> raw) {
-        Set<Integer> out = new HashSet<>();
-        if (raw != null) {
-            for (String s : raw) {
-                try {
-                    out.add(Integer.parseInt(s));
-                } catch (NumberFormatException ignored) {
-                    // a corrupt entry is dropped
-                }
-            }
-        }
-        return out;
-    }
-
-    private static Set<String> toStrings(Set<Integer> ints) {
-        Set<String> out = new HashSet<>();
-        for (Integer i : ints) out.add(String.valueOf(i));
-        return out;
+        for (Long l : now) out.add(String.valueOf(l));
+        prefs.edit().putStringSet(key, out).apply();
     }
 }

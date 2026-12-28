@@ -36,6 +36,7 @@ import dagger.hilt.android.AndroidEntryPoint;
 public class AccessibilityDisclosureDialog extends DialogFragment {
 
     private static final String ARG_RENEWAL = "renewal";
+    private static final String ARG_NOTIFY_HOST = "notify_host";
 
     @Inject ConsentRecordDAO consentRecordDao;
     @Inject @IoExecutor ExecutorService executor;
@@ -53,11 +54,12 @@ public class AccessibilityDisclosureDialog extends DialogFragment {
     }
 
     // El permiso ya está dado pero el texto ha cambiado: solo se pide aceptar el nuevo, sin los pasos
-    // de Ajustes ni avisar al host.
-    public static AccessibilityDisclosureDialog renewal() {
+    // de Ajustes. notifyHost: el usuario acaba de pedir el bloqueo y, si acepta, el host lo arma.
+    public static AccessibilityDisclosureDialog renewal(boolean notifyHost) {
         AccessibilityDisclosureDialog dialog = new AccessibilityDisclosureDialog();
         Bundle args = new Bundle();
         args.putBoolean(ARG_RENEWAL, true);
+        args.putBoolean(ARG_NOTIFY_HOST, notifyHost);
         dialog.setArguments(args);
         return dialog;
     }
@@ -80,6 +82,7 @@ public class AccessibilityDisclosureDialog extends DialogFragment {
         view.findViewById(R.id.accessibility_disclosure_continue).setOnClickListener(v -> {
             persistConsent();
             if (renewal) {
+                if (getArguments().getBoolean(ARG_NOTIFY_HOST)) armEnforce();
                 dismiss();
                 return;
             }

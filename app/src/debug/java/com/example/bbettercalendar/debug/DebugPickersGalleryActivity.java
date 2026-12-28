@@ -71,7 +71,6 @@ public class DebugPickersGalleryActivity extends AppCompatActivity implements Pi
                 findViewById(R.id.galleryPickerSubtasks), findViewById(R.id.galleryPickerMore),
                 findViewById(R.id.galleryPickerSection)};
         for (PickerView p : pickers) {
-            p.setHeaderVisible(true);
             p.bind(draft, this);
         }
         int[] tabs = {R.id.galleryTabDate, R.id.galleryTabDuration, R.id.galleryTabPriority, R.id.galleryTabTag,
@@ -79,7 +78,7 @@ public class DebugPickersGalleryActivity extends AppCompatActivity implements Pi
         ChipGroup group = findViewById(R.id.galleryPickerTabs);
         group.setOnCheckedStateChangeListener((g, ids) -> {
             if (ids.isEmpty()) return;
-            // The quick add hides the keyboard when a picker takes its place; the gallery does the same.
+            // The editor hides the keyboard when a picker opens; the gallery does the same.
             InputMethodManager imm = getSystemService(InputMethodManager.class);
             if (imm != null) imm.hideSoftInputFromWindow(group.getWindowToken(), 0);
             for (int i = 0; i < tabs.length; i++) {
@@ -137,11 +136,6 @@ public class DebugPickersGalleryActivity extends AppCompatActivity implements Pi
         for (PickerView p : pickers) {
             if (p.getVisibility() != View.VISIBLE) p.refresh();
         }
-    }
-
-    @Override
-    public void onDone() {
-        Toast.makeText(this, "Done", Toast.LENGTH_SHORT).show();
     }
 
     @Override

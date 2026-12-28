@@ -28,34 +28,48 @@ public class CoverGateTest {
 
     private static final String LAUNCHER = "launcher";
     private static final String CHROME = "com.android.chrome";
+    private static final String UNINSTALLER = "com.google.android.packageinstaller";
     private static final String WIDGET = "com.google.android.googlequicksearchbox";
 
     @Test
     public void unaActivitySiempreCuenta_sinPreguntarAlSistema() {
-        assertTrue(CoverGate.isAppChange(true, CHROME, LAUNCHER, null));
+        assertTrue(CoverGate.isAppChange(true, CHROME, LAUNCHER, false, null));
     }
 
     @Test
     public void elDialogoDeLaAppRecienAbiertaCuenta() {
-        assertTrue(CoverGate.isAppChange(false, CHROME, LAUNCHER, front(CHROME, true)));
+        assertTrue(CoverGate.isAppChange(false, CHROME, LAUNCHER, false, front(CHROME, true)));
     }
 
     @Test
     public void laVentanaDeUnaAppQueNoEstaDelanteNoCuenta() {
         // El buscador de Google al ir a inicio, o una app exenta con la bloqueada todavia delante.
-        assertFalse(CoverGate.isAppChange(false, WIDGET, CHROME, front(LAUNCHER, true)));
-        assertFalse(CoverGate.isAppChange(false, WIDGET, CHROME, front(CHROME, true)));
+        assertFalse(CoverGate.isAppChange(false, WIDGET, CHROME, false, front(LAUNCHER, true)));
+        assertFalse(CoverGate.isAppChange(false, WIDGET, CHROME, false, front(CHROME, true)));
     }
 
     @Test
     public void unDialogoDeLaAppYaAplicadaNoSeVuelveADecidir() {
-        assertFalse(CoverGate.isAppChange(false, CHROME, CHROME, null));
+        assertFalse(CoverGate.isAppChange(false, CHROME, CHROME, false, null));
     }
 
     @Test
     public void sinAccesoAlUsoOSinIconoNoCuenta() {
-        assertFalse(CoverGate.isAppChange(false, CHROME, LAUNCHER, front(null, true)));
-        assertFalse(CoverGate.isAppChange(false, "permisos", LAUNCHER, front("permisos", false)));
+        assertFalse(CoverGate.isAppChange(false, CHROME, LAUNCHER, false, front(null, true)));
+        assertFalse(CoverGate.isAppChange(false, "permisos", LAUNCHER, false, front("permisos", false)));
+    }
+
+    @Test
+    public void laVentanaDeDesinstalarCuentaAunqueSoloAviseSuDialogo() {
+        // No sale en el lanzador; sin acceso al uso (solo Focus) tampoco se puede quedar tapada.
+        assertTrue(CoverGate.isAppChange(false, UNINSTALLER, CHROME, true, front(UNINSTALLER, false)));
+        assertTrue(CoverGate.isAppChange(false, UNINSTALLER, CHROME, true, front(null, false)));
+    }
+
+    @Test
+    public void unaVentanaSueltaDeAjustesNoDestapaLaAppDeDelante() {
+        assertFalse(CoverGate.isAppChange(false, UNINSTALLER, CHROME, true, front(CHROME, true)));
+        assertFalse(CoverGate.isAppChange(false, UNINSTALLER, UNINSTALLER, true, null));
     }
 
     private static CoverGate.FrontApp front(String lastResumed, boolean launchable) {

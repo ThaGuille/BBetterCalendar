@@ -52,6 +52,24 @@ public class AccessibilityConsent {
         return record != null && record.disclosureVersion >= version;
     }
 
+    /**
+     * Una tarea puede armar el 🚫: servicio activo y texto aceptado, o aún sin leer (si luego resulta
+     * que no, no se tapa nada).
+     */
+    static boolean mayArm(boolean serviceEnabled, @Nullable Boolean focusAccepted) {
+        return serviceEnabled && !Boolean.FALSE.equals(focusAccepted);
+    }
+
+    /** Focus puede tapar apps: servicio activo y texto aceptado. */
+    static boolean mayCover(boolean serviceEnabled, @Nullable Boolean focusAccepted) {
+        return serviceEnabled && Boolean.TRUE.equals(focusAccepted);
+    }
+
+    /** El permiso está dado y el texto, sin aceptar: el 🚫 armado no impide que salir cuente. */
+    static boolean renewalPending(boolean serviceEnabled, @Nullable Boolean focusAccepted) {
+        return serviceEnabled && Boolean.FALSE.equals(focusAccepted);
+    }
+
     /** Si se ha aceptado el texto que cuenta el bloqueo de Focus; sin valor hasta leer la base. */
     @NonNull
     public LiveData<Boolean> focusAccepted() {
@@ -59,17 +77,22 @@ public class AccessibilityConsent {
     }
 
     public boolean isFocusAccepted() {
-        return Boolean.TRUE.equals(focusAccepted.getValue());
+        return mayCover(true, focusAccepted.getValue()); // el servicio no se mira aquí
     }
 
     /** Focus puede tapar apps: permiso dado y texto aceptado. */
     public boolean canFocusBlock(@NonNull Context context) {
-        return isFocusAccepted() && AccessibilityAccess.isEnabled(context);
+        return mayCover(AccessibilityAccess.isEnabled(context), focusAccepted.getValue());
+    }
+
+    /** Ver {@link #mayArm}. */
+    public boolean mayArmFocusBlock(@NonNull Context context) {
+        return mayArm(AccessibilityAccess.isEnabled(context), focusAccepted.getValue());
     }
 
     /** El permiso está dado, pero falta aceptar el texto que cuenta el bloqueo de Focus. */
     public boolean isFocusRenewalPending(@NonNull Context context) {
-        return Boolean.FALSE.equals(focusAccepted.getValue()) && AccessibilityAccess.isEnabled(context);
+        return renewalPending(AccessibilityAccess.isEnabled(context), focusAccepted.getValue());
     }
 
     /** Lo que hay que enseñar a quien quiere bloquear en Focus y aún no puede. Avisa al host si acepta. */

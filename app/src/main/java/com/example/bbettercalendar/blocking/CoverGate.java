@@ -18,12 +18,17 @@ final class CoverGate {
      * ¿El aviso de ventana de {@code pkg} significa que el usuario ha cambiado de app? Una Activity,
      * siempre. Otra ventana (un diálogo, un widget) solo si {@code pkg} es de verdad la última app abierta:
      * una app que abre con un diálogo encima puede no avisar nunca de su Activity, y se quedaba sin tapar.
-     * Las que no salen en el lanzador (permisos, instalador) no cuentan.
+     * Las que no salen en el lanzador (permisos) no cuentan, salvo lo que no se tapa nunca
+     * ({@code neverBlocked}: Ajustes y la ventana de desinstalar, que es un diálogo). Eso cuenta también
+     * sin saber qué app se abrió la última: es peor dejarlo tapado que destapar de más.
      */
-    static boolean isAppChange(boolean activityWindow, String pkg, String appliedPackage, FrontApp front) {
+    static boolean isAppChange(boolean activityWindow, String pkg, String appliedPackage,
+                               boolean neverBlocked, FrontApp front) {
         if (activityWindow) return true;
-        return !pkg.equals(appliedPackage) && pkg.equals(front.lastResumedPackage())
-                && front.isLaunchable(pkg);
+        if (pkg.equals(appliedPackage)) return false;
+        String last = front.lastResumedPackage();
+        if (neverBlocked) return last == null || pkg.equals(last);
+        return pkg.equals(last) && front.isLaunchable(pkg);
     }
 
     static boolean mayShowCover(boolean keyguardLocked, boolean interactive) {

@@ -179,7 +179,7 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
                 new TaskFocusStarter.BlockAccess() {
                     @Override
                     public boolean isAvailable() {
-                        return accessibilityConsent.canFocusBlock(appContext);
+                        return accessibilityConsent.mayArmFocusBlock(appContext);
                     }
 
                     @Override

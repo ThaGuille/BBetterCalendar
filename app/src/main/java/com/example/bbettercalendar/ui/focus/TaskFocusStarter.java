@@ -30,7 +30,10 @@ public final class TaskFocusStarter {
 
     /** El permiso y el texto aceptado que necesita el bloqueo (prod: {@code AccessibilityConsent}) y su aviso. */
     public interface BlockAccess {
-        /** El servicio de accesibilidad que bloquea las apps está activo y su texto, aceptado. */
+        /**
+         * El servicio de accesibilidad que bloquea las apps está activo y su texto, aceptado o aún sin
+         * leer de la base.
+         */
         boolean isAvailable();
 
         /** Una tarea pidió el bloqueo sin el permiso: la sesión va sin él (aviso de una vez). */

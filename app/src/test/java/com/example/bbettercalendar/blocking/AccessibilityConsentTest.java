@@ -31,6 +31,34 @@ public class AccessibilityConsentTest {
                 accepted(ConsentRecord.ACCESSIBILITY_DISCLOSURE_VERSION), WITH_FOCUS));
     }
 
+    // null = aún sin leer de la base.
+    @Test
+    public void unaTareaSoloNoArmaSinServicioOSabiendoQueElTextoNoSeAcepto() {
+        assertTrue(AccessibilityConsent.mayArm(true, null));
+        assertTrue(AccessibilityConsent.mayArm(true, true));
+        assertFalse(AccessibilityConsent.mayArm(true, false));
+        assertFalse(AccessibilityConsent.mayArm(false, null));
+        assertFalse(AccessibilityConsent.mayArm(false, true));
+        assertFalse(AccessibilityConsent.mayArm(false, false));
+    }
+
+    @Test
+    public void soloSeTapaConElServicioYElTextoAceptado() {
+        assertTrue(AccessibilityConsent.mayCover(true, true));
+        assertFalse(AccessibilityConsent.mayCover(true, null));
+        assertFalse(AccessibilityConsent.mayCover(true, false));
+        assertFalse(AccessibilityConsent.mayCover(false, true));
+    }
+
+    // Con el 🚫 armado, salir solo cuenta como fallo si falta aceptar el texto con el permiso dado.
+    @Test
+    public void conElServicioYElTextoSinAceptarSalirCuenta() {
+        assertTrue(AccessibilityConsent.renewalPending(true, false));
+        assertFalse(AccessibilityConsent.renewalPending(true, null));
+        assertFalse(AccessibilityConsent.renewalPending(true, true));
+        assertFalse(AccessibilityConsent.renewalPending(false, false));
+    }
+
     private static ConsentRecord accepted(int version) {
         return new ConsentRecord(ConsentRecord.KEY_ACCESSIBILITY_BLOCKING, 1L, version);
     }

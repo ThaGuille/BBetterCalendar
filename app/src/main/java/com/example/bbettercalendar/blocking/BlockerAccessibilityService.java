@@ -111,7 +111,7 @@ public class BlockerAccessibilityService extends AccessibilityService {
     // Launcher + asistente resueltos al conectar; base del conjunto exento del modo bloqueo total.
     private Set<String> systemExemptPackages = Collections.emptySet();
     // Ajustes y la ventana de desinstalar: no se tapan nunca.
-    private Set<String> neverBlockedPackages = Collections.emptySet();
+    private volatile Set<String> neverBlockedPackages = Collections.emptySet(); // lo lee el executor
     // Escucha de FocusAllowlist (u10). Retiene el listener (SharedPreferences lo guarda débil);
     // se cancela en teardown().
     private FocusAllowlist.Subscription allowlistSubscription;
@@ -253,7 +253,8 @@ public class BlockerAccessibilityService extends AccessibilityService {
             // Sólo una ventana que sea una Activity REAL del paquete cuenta como "el usuario cambió
             // de app". La consulta a PackageManager es I/O -> aquí en el executor, no en el hilo
             // principal (regla #3). Un diálogo de la app que se acaba de abrir también cuenta.
-            if (!CoverGate.isAppChange(isActivityWindow(fg, className), fg, foregroundPackage, frontApp)) return;
+            if (!CoverGate.isAppChange(isActivityWindow(fg, className), fg, foregroundPackage,
+                    neverBlockedPackages.contains(fg), frontApp)) return;
             BlockDecisionEngine.Decision decision = engine.decide(fg);
             mainHandler.post(() -> {
                 if (destroyed) return;

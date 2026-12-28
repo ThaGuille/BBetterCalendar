@@ -7,12 +7,14 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.util.Log;
 
+import com.example.bbettercalendar.blocking.ExemptPackages;
 import com.example.bbettercalendar.limits.LimitClock;
 import com.example.bbettercalendar.limits.LimitClocks;
 import com.example.bbettercalendar.limits.RuleSpec;
 import com.example.bbettercalendar.limits.data.LimitRulesRepository;
 
 import java.util.List;
+import java.util.Set;
 
 import javax.inject.Inject;
 import javax.inject.Singleton;
@@ -68,7 +70,7 @@ public class UsageLimitScheduler {
     // ProgressFragment.onResume()) pospongan el chequeo indefinidamente y salten la ventana de aviso.
     // Uno más lejano (el tick lo calculó con las reglas de entonces) se adelanta al sondeo de 5 min.
     public void arm() {
-        List<RuleSpec> watched = LimitWarnPlanner.watched(rules.getAll());
+        List<RuleSpec> watched = LimitWarnPlanner.watched(rules.getAll(), neverBlocked());
         if (watched.isEmpty()) {
             disarm();
             return;
@@ -134,6 +136,11 @@ public class UsageLimitScheduler {
             alarmManager.setAndAllowWhileIdle(AlarmManager.RTC, triggerAt, pi);
         }
         prefs.edit().putLong(KEY_NEXT_TRIGGER_AT, triggerAt).apply();
+    }
+
+    /** De paquete: los tests JVM lo sustituyen (PackageManager no existe en la JVM). */
+    Set<String> neverBlocked() {
+        return ExemptPackages.resolveNeverBlocked(appContext);
     }
 
     /** De paquete, como el de abajo: android.util.Log tampoco existe en la JVM. */

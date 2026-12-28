@@ -4,7 +4,8 @@
 // sesión. Sea amigo, solicitante en cualquiera de las dos direcciones o un desconocido:
 //   1. borra la amistad en los dos lados y el espejo RTDB friends/;
 //   2. borra las dos solicitudes (me_uid y uid_me);
-//   3. borra de la bandeja de quien bloquea los avisos con from == uid;
+//   3. después, borra de la bandeja de quien bloquea los avisos con from == uid (en este orden: los avisos se escriben
+//      en transacciones que leen la amistad o la solicitud, así que tras 1 y 2 ya no puede aparecer ninguno nuevo);
 //   4. por último escribe blocks/{me}/blocked/{uid} con since (hora del servidor), handle, displayName y avatarColor
 //      (cadenas vacías si el perfil ya no existe) y responde {status:'blocked'}.
 // El documento de bloqueo va al final: si algo falla a medias no existe y repetir la llamada termina el trabajo.
@@ -57,19 +58,19 @@ export const blockUser = onCall(callableOptions, async (request): Promise<BlockU
   }
 
   // Borrar un documento que no existe no falla: amistad completa, de un solo lado o ninguna, da igual.
-  const inbox = await db.collection("users").doc(me).collection("inbox").where("from", "==", uid).get();
   const batch = db.batch();
   batch.delete(db.collection("users").doc(me).collection("friends").doc(uid));
   batch.delete(db.collection("users").doc(uid).collection("friends").doc(me));
   batch.delete(db.collection("friendRequests").doc(`${me}_${uid}`));
   batch.delete(db.collection("friendRequests").doc(`${uid}_${me}`));
-  inbox.docs.slice(0, 400).forEach((d) => batch.delete(d.ref));
   await batch.commit();
-  // Más de 400 avisos de la misma persona: el resto, en lotes (el tope de un lote es 500 operaciones).
-  for (let i = 400; i < inbox.docs.length; i += 400) {
-    const more = db.batch();
-    inbox.docs.slice(i, i + 400).forEach((d) => more.delete(d.ref));
-    await more.commit();
+  // La bandeja se lee después de ese lote: leída antes, un aviso escrito entre medias se quedaría.
+  const inbox = await db.collection("users").doc(me).collection("inbox").where("from", "==", uid).get();
+  // En lotes: el tope de un lote es 500 operaciones.
+  for (let i = 0; i < inbox.docs.length; i += 400) {
+    const notices = db.batch();
+    inbox.docs.slice(i, i + 400).forEach((d) => notices.delete(d.ref));
+    await notices.commit();
   }
   await getDatabase().ref().update({ [`friends/${me}/${uid}`]: null, [`friends/${uid}/${me}`]: null });
 

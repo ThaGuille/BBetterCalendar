@@ -244,6 +244,23 @@ describe("Functions L: blockUser", function () {
     assert.strictEqual(await exists("users", b.uid, "inbox", `cheer_${a.uid}_${todayKey()}`), true);
   });
 
+  it("bloquear justo después de recibir la solicitud no deja su aviso, aunque el trigger llegue tarde", async () => {
+    const a = await person("ana", 3);
+    const others = await Promise.all([1, 2, 3, 4, 5, 6].map((n) => person(`beto${n}`, 5)));
+    // El trigger de cada solicitud corre a la vez que su bloqueo: en unas llega antes y en otras después.
+    await Promise.all(
+      others.map(async (b, i) => {
+        await send(b, a);
+        await new Promise((r) => setTimeout(r, i * 60));
+        assert.deepStrictEqual((await attempt(a.c.blockUser, { uid: b.uid })).ok, { status: "blocked" });
+      }),
+    );
+    await new Promise((r) => setTimeout(r, 4000));
+    for (const b of others) {
+      assert.strictEqual(await exists("users", a.uid, "inbox", `request_${b.uid}`), false, `aviso de ${b.handle}`);
+    }
+  });
+
   it("a un desconocido: bloquea con su tarjeta; a un uid sin perfil, con tarjeta vacía", async () => {
     const a = await person("ana", 3);
     const b = await person("beto", 5);

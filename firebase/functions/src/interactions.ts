@@ -12,10 +12,10 @@
 // cliente puede mandar hasta 3 por día real y amigo (±1 día); el servidor no añade marca por pareja.
 //
 // onFriendRequestCreated (Firestore onDocumentCreated friendRequests/{id}): escribe users/{to}/inbox/request_<from>
-// con la tarjeta de la solicitud, read=false y el createdAt de la solicitud, y hace push a 'to'. Sin users/{to} no
-// escribe nada. Idempotente: si request_<from> ya existe con el mismo createdAt (reintento del trigger) no escribe
-// ni envía; una solicitud reenviada tras un rechazo trae otro createdAt, sobrescribe el item con read=false y avisa
-// de nuevo.
+// con la tarjeta de la solicitud, read=false y el createdAt de la solicitud, y hace push a 'to'. Sin users/{to}, o si
+// la solicitud ya no existe cuando llega el evento (bloqueo, rechazo), no escribe nada. Idempotente: si request_<from>
+// ya existe con el mismo createdAt (reintento del trigger) no escribe ni envía; una solicitud reenviada tras un
+// rechazo trae otro createdAt, sobrescribe el item con read=false y avisa de nuevo.
 //
 // Tras cada escritura se borran de esa bandeja los items de más de 30 días (d2); el push va por push.ts. Ninguna
 // Function se dispara con RTDB: no hay «tu amigo empezó a estudiar».
@@ -224,6 +224,7 @@ export async function processRequestCreated(
   const inboxId = `request_${from}`;
   const userRef: DocumentReference = db.collection("users").doc(to);
   const inboxRef = userRef.collection("inbox").doc(inboxId);
+  const requestRef = db.collection("friendRequests").doc(`${from}_${to}`);
   // Un evento tardío o reintentado no resucita nada: si deleteAccount ya barrió al remitente (users/{from}) no se
   // escribe ni se avisa. Lectura fuera de la transacción: dentro, su bloqueo de lectura choca con las escrituras de
   // users/{from} (contador diario de solicitudes) y da «Transaction lock timeout» en el emulador.
@@ -231,9 +232,17 @@ export async function processRequestCreated(
     return "skipped";
   }
   const outcome = await db.runTransaction(async (tx): Promise<RequestOutcome> => {
+    // La solicitud, primero: es el orden en que clearFirestore toma los bloqueos en los tests; al revés, los dos se
+    // esperan y el emulador corta con «Transaction lock timeout».
+    const live = await tx.get(requestRef);
     const [user, existing] = await Promise.all([tx.get(userRef), tx.get(inboxRef)]);
     if (!user.exists) {
       return "no-user";
+    }
+    // Dentro de la transacción: si blockUser borra la solicitud a la vez, o este aviso se escribe antes (y blockUser
+    // lo borra) o no se escribe. Fuera quedaría el hueco entre leer y escribir.
+    if (!live.exists) {
+      return "skipped";
     }
     // Un evento igual o más viejo que el aviso vigente (reintento, solicitud reenviada) no lo pisa.
     const prev = existing.exists ? existing.get("createdAt") : undefined;

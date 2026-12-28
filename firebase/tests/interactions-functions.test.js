@@ -500,6 +500,22 @@ describe("Functions F5: sendCheer, sendNudge y onFriendRequestCreated", function
       assert.deepStrictEqual(await pushesTo(b.uid), []);
     });
 
+    it("un evento tardío con la solicitud ya borrada (bloqueo, rechazo) no escribe aviso ni push", async () => {
+      process.env.FUNCTIONS_EMULATOR = "true";
+      process.env.GCLOUD_PROJECT = PROJECT;
+      const fn = path.join(__dirname, "..", "functions");
+      const { processRequestCreated } = require(path.join(fn, "lib", "interactions.js"));
+      const { Timestamp: AdminTimestamp } = require("module").createRequire(path.join(fn, "package.json"))("firebase-admin/firestore");
+      const a = await person("ana", 2);
+      const b = await person("beto", 3);
+      await seedTokens(b.uid, ["tok-b-1"]);
+      // Los dos existen, pero friendRequests/{a}_{b} ya no: blockUser la borró antes de que el trigger llegase.
+      const data = { from: a.uid, to: b.uid, status: "pending", createdAt: AdminTimestamp.now(), fromHandle: a.handle, fromName: "Ana", fromColor: 2 };
+      assert.strictEqual(await processRequestCreated(data), "skipped");
+      assert.strictEqual(await inboxItem(b.uid, `request_${a.uid}`), null);
+      assert.deepStrictEqual(await pushesTo(b.uid), []);
+    });
+
     it("el reintento de un evento viejo no pisa el aviso de una solicitud reenviada (review F3)", async () => {
       process.env.FUNCTIONS_EMULATOR = "true";
       process.env.GCLOUD_PROJECT = PROJECT;

@@ -608,7 +608,7 @@ def device_run(serial, empty):
         sys.exit("%s is not installed on %s: install the debug build first" % (APP_ID, dev.serial))
     dev.shell("am force-stop " + APP_ID)
     if not dev.db_exists():
-        dev.shell("am start -n " + SPLASH)
+        dev.shell("am start -n " + SPLASH + " --ez bb_skip_welcome true")
         for _ in range(30):
             time.sleep(1)
             if dev.db_exists():
@@ -630,7 +630,7 @@ def device_run(serial, empty):
                 break
             c.close()
             if attempt == 0:
-                dev.shell("am start -n " + SPLASH)
+                dev.shell("am start -n " + SPLASH + " --ez bb_skip_welcome true")
             time.sleep(2)
         else:
             sys.exit("the app did not migrate its database to version %d in 30 s (it is at %d)" % (want, have))

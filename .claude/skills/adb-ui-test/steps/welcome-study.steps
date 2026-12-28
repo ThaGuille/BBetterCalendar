@@ -1,0 +1,29 @@
+# Bienvenida, «Organizar mis tareas»: escribe la tarea y arranca 10 minutos de verdad. Diez minutos después, sin soltar
+# el emulador: welcome-study-end.steps.
+CLEAR
+APPOP GET_USAGE_STATS default
+START .configuration.SplashActivity --ez bb_skip_welcome false
+WAIT 9000
+TAP id=welcomePrimary
+WAIT 2500
+TAP text=Organizar mis tareas|Organise my tasks|Organize my tasks
+TAP id=welcomePrimary
+WAIT 2500
+TAP id=welcomePrimary
+WAIT 2500
+TAP id=welcomeSecondary
+WAIT 2500
+TAP id=welcomePrimary
+WAIT 2500
+ASSERT id=welcomeInput
+SHOT welcome-study-empty
+TAP id=welcomeInput
+TYPE Resumen de Historia
+KEY KEYCODE_BACK
+WAIT 1000
+SHOT welcome-study-typed
+TAP id=welcomePrimary
+WAIT 6000
+ASSERT id=focusRingBox
+ABSENT id=notifAskTitle
+SHOT welcome-study-focus

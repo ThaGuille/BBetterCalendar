@@ -1,0 +1,76 @@
+# Bienvenida, «Estudiar»: los cinco pasos, avisos concedidos, primera sesión en Focus y cortada con Terminar.
+# La cuenta sale al cortarla; planear la siguiente sigue cerrado en «Primeros pasos».
+CLEAR
+APPOP GET_USAGE_STATS default
+START .configuration.SplashActivity --ez bb_skip_welcome false
+WAIT 9000
+ASSERT id=welcomeTitle expect~=days a week|días a la semana
+ABSENT id=navigation_home
+SHOT welcome-1-cover
+TAP id=welcomePrimary
+WAIT 2500
+ASSERT id=welcomeGoals
+TAP text=Estudiar con constancia|Study regularly|Study consistently
+WAIT 800
+SHOT welcome-2-goal
+TAP id=welcomePrimary
+WAIT 2500
+ASSERT id=welcomeDaysValue expect~=3
+TAP text=4 días|4 days
+WAIT 1200
+ASSERT id=welcomeDaysValue expect~=4
+TAP text=3 días|3 days
+WAIT 1200
+SHOT welcome-3-days
+TAP id=welcomePrimary
+WAIT 2500
+ASSERT id=welcomeHourValue
+TAP id=welcomeHourLater
+WAIT 600
+SHOT welcome-4-hour
+TAP id=welcomePrimary
+WAIT 3000
+TAP id=permission_allow_button
+WAIT 3000
+ASSERT id=welcomePermissions
+ASSERT id=permOn
+SHOT welcome-5-perms
+TAP id=welcomeBack
+WAIT 1500
+ASSERT id=welcomeHourValue
+TAP id=welcomeSecondary
+WAIT 2000
+TAP id=welcomePrimary
+WAIT 2500
+ASSERT id=welcomeMinutes10
+SHOT welcome-6-start
+TAP id=welcomePrimary
+WAIT 5000
+ASSERT id=focusRingBox
+SHOT welcome-7-focus
+ABSENT id=notifAskTitle
+TAP id=focusStopButton
+WAIT 4000
+ASSERT id=accountOfferTitle
+SHOT welcome-8-account
+TAP id=accountOfferNo
+WAIT 3000
+ASSERT id=firstStepsProgress expect~=1
+ABSENT id=planNextDay
+SHOT welcome-9-home
+TAP text=Planear la siguiente|Plan the next one
+WAIT 1500
+ABSENT id=planNextDay
+TAP text=Primera sesión|First session
+WAIT 2500
+ASSERT id=welcomeMinutes10
+SHOT welcome-10-session
+TAP id=welcomeBack
+WAIT 2000
+ASSERT id=firstStepsClose
+START .configuration.SplashActivity --ez bb_skip_welcome false
+WAIT 8000
+ASSERT id=firstStepsClose
+TAP id=firstStepsClose
+WAIT 1500
+ABSENT id=firstStepsClose

@@ -87,8 +87,11 @@ re-derive ids.
 2. **Grant the runtime permission** (no on-screen tap needed) and **launch**:
    ```powershell
    adb -s <serial> shell pm grant io.github.thaguille.bbettercalendar android.permission.POST_NOTIFICATIONS
-   adb -s <serial> shell am start -n io.github.thaguille.bbettercalendar/com.example.bbettercalendar.configuration.SplashActivity
+   adb -s <serial> shell am start -n io.github.thaguille.bbettercalendar/com.example.bbettercalendar.configuration.SplashActivity --ez bb_skip_welcome true
    ```
+   After `pm clear` (or on a new install) the app opens the welcome. `bb_skip_welcome` (debug only) enters like someone who
+   already used the app; `START` adds it by itself. To test the welcome, write `START .configuration.SplashActivity --ez
+   bb_skip_welcome false`: it also comes back at the step where it was left.
 
 3. **Navigate by id** with the locator (resolves id → center → tap; never dumps raw XML
    into context):
@@ -144,7 +147,7 @@ cd .claude\skills\adb-ui-test\scripts
 ```
 
 Recordings are flat text under `recordings/<scenario>.log` (epoch-ms `\t` STEP). The
-grammar (START / GRANT / CLEAR / TAP / TYPE / KEY / SWIPE / WAIT / ASSERT / ABSENT / SHOT) is
+grammar (START / GRANT / CLEAR / APPOP / TAP / TYPE / KEY / SWIPE / WAIT / ASSERT / ABSENT / SHOT) is
 documented in [`scripts/_steps.ps1`](scripts/_steps.ps1). `SHOT <label>` (recorder flag
 `-Shot <label>`) drops a visual-checkpoint PNG into `captures/` — include it in a flow only
 when that scenario renders a chart you need to eyeball.

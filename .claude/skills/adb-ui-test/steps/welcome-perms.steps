@@ -1,0 +1,32 @@
+# «Avisos y permisos»: las cuatro filas, y el acceso al uso concedido de verdad en Ajustes de Android.
+CLEAR
+APPOP GET_USAGE_STATS default
+START .configuration.SplashActivity
+WAIT 9000
+ABSENT id=welcomeTitle
+ABSENT id=firstStepsClose
+TAP id=homeBellButton
+WAIT 3000
+ASSERT id=notifPermissionRows
+SHOT welcome-perms-rows
+TAP text=Permitir: Acceso al uso|Allow: Usage access
+WAIT 2500
+TAP id=disclosurePrimary
+WAIT 4000
+SHOT welcome-perms-settings
+START .configuration.SplashActivity
+WAIT 8000
+TAP id=navigation_projects
+WAIT 3000
+SHOT welcome-hint-projects
+TAP id=navigation_calendar_month
+WAIT 3000
+SHOT welcome-hint-calendar
+TAP id=navigation_progress
+WAIT 3000
+ASSERT id=progressFirstHint
+SHOT welcome-hint-progress
+TAP id=navigation_blocking
+WAIT 3000
+ASSERT id=blockingFirstHint
+SHOT welcome-hint-blocking

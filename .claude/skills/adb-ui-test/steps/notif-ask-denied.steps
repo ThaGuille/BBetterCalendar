@@ -4,13 +4,13 @@ START .configuration.SplashActivity
 WAIT 8000
 TAP id=homeBellButton
 WAIT 3000
-TAP id=notifTurnOnButton
+TAP text=Permitir: Avisos|Allow: Notifications
 WAIT 2500
 SHOT notif-ask-denied-1
 TAP id=permission_deny_button
 WAIT 2500
 SHOT notif-ask-denied-2
-TAP id=notifTurnOnButton
+TAP text=Permitir: Avisos|Allow: Notifications
 WAIT 2500
 SHOT notif-ask-denied-3
 TAP id=permission_deny_and_dont_ask_again_button

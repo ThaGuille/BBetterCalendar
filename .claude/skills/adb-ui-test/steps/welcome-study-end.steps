@@ -1,0 +1,24 @@
+# Diez minutos después de welcome-study: Ciclo completado, la cuenta, y entonces la siguiente sesión.
+ASSERT id=cycleSummary expect~=10 min
+SHOT welcome-end-1-complete
+TAP id=cycleContinueButton
+WAIT 3000
+ASSERT id=accountOfferTitle
+ABSENT id=planNextDay
+SHOT welcome-end-2-account
+TAP id=accountOfferNo
+WAIT 4000
+ASSERT id=planNextDay expect~=1
+SHOT welcome-end-3-plan
+TAP id=planNextTomorrow
+WAIT 1500
+SHOT welcome-end-4-toast
+WAIT 3000
+ASSERT id=notifAskTitle
+SHOT welcome-end-5-notif
+TAP id=notifAskYes
+WAIT 2500
+TAP id=permission_allow_button
+WAIT 2500
+ASSERT id=firstStepsProgress expect~=3
+SHOT welcome-end-6-home

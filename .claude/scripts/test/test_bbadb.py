@@ -170,6 +170,11 @@ with tempfile.TemporaryDirectory() as tmp:
     fake = bbadb.adb = FakeAdb(['emulator-5554'], [dump(A)])
     bbadb.run_step('START .main.MainActivity', 'emulator-5554')
     check('run_step (record) force-stops too', fake.count('shell', 'am', 'force-stop', bbadb.PKG) == 1, fake.calls)
+    check('START skips the welcome unless the step says otherwise', fake.calls[-1][-3:] == ('--ez', 'bb_skip_welcome', 'true'), fake.calls)
+    bbadb.run_step('START .main.MainActivity --ez bb_skip_welcome false', 'emulator-5554')
+    check('START keeps an explicit bb_skip_welcome', fake.calls[-1].count('bb_skip_welcome') == 1 and fake.calls[-1][-1] == 'false', fake.calls)
+    bbadb.run_step('APPOP GET_USAGE_STATS default', 'emulator-5554')
+    check('APPOP sets the special access', fake.calls[-1] == ('shell', 'appops', 'set', bbadb.PKG, 'GET_USAGE_STATS', 'default'), fake.calls)
 
     recording('cap', (0, 'WAIT 3000'), (0, 'TAP id=a'), (0, 'WAIT 2500'), (0, 'ASSERT id=b'), (0, 'WAIT 1000'), (0, 'KEY 4'))
     code, out = run('cap', [dump(A, B)])

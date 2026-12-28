@@ -76,6 +76,9 @@ public class NotificationAskSheet extends BottomSheetDialogFragment {
         ((TextView) view.findViewById(R.id.notifAskTitle)).setText(titleOf(reason));
         ((TextView) view.findViewById(R.id.notifAskBody)).setText(bodyOf(reason));
         view.findViewById(R.id.notifAskYes).setOnClickListener(v -> {
+            // Una segunda pulsación con la petición en vuelo recibe un «no» inmediato. No hace falta
+            // reactivarlo: la respuesta siempre cierra la hoja.
+            v.setEnabled(false);
             rationaleBefore = shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS);
             launchedAt = SystemClock.elapsedRealtime();
             permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);

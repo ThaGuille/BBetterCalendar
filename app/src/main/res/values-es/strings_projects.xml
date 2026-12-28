@@ -164,7 +164,6 @@
     <string name="projects_main_added_to">Añadida a %1$s</string>
     <string name="projects_main_task_added">Tarea añadida</string>
     <string name="projects_main_changes_saved">Cambios guardados</string>
-    <string name="projects_main_project_created">Proyecto creado</string>
     <string name="projects_main_project_archived">Proyecto archivado</string>
     <string name="projects_main_project_completed">Proyecto completado</string>
     <string name="projects_main_project_deleted">Proyecto eliminado</string>

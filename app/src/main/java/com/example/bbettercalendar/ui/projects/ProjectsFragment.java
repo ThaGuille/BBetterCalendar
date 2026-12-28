@@ -486,7 +486,7 @@ public class ProjectsFragment extends Fragment {
         public void onSubtaskToggle(@NonNull ProjectsScreenModel.Row row, @NonNull TaskSubtask subtask) {
             int entryId = (int) row.task.id;
             // The id covers a second tap before the list is redrawn: the row still says "not done".
-            if (row.task.done || subtask.id == completingSubtaskId) { // this toggle reopens the task
+            if ((row.task.done && subtask.done) || subtask.id == completingSubtaskId) { // this reopens the task
                 animateNextRender = true;
                 dismissCompletedNow();
                 viewModel.toggleSubtask(subtask.id);
@@ -771,8 +771,8 @@ public class ProjectsFragment extends Fragment {
                 (key, bundle) -> {
                     int projectId = ProjectsResults.projectId(bundle);
                     if (ProjectsResults.isNew(bundle)) {
+                        // No message: "Project ready" already says it, and a message would cover its button.
                         if (projectId > 0) viewModel.selectProject(projectId);
-                        showMessage(getString(R.string.projects_main_project_created));
                     } else {
                         showMessage(getString(R.string.projects_main_changes_saved));
                     }

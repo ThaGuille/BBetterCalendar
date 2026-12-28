@@ -87,16 +87,16 @@ WAIT 800
 SWIPE 540 1400 540 900 900
 WAIT 800
 # Check what is left: the task completes. Uncheck the last one by hand: the message goes and the task is pending.
-# (Pasar a limpio, the last of the list, would be under the message.)
-TAP text=Complete: Primer borrador|Completar: Primer borrador
+# (The first pending one goes last: the others can end up under the message.)
+TAP text=Complete: Revisar las citas|Completar: Revisar las citas
 WAIT 1200
 TAP text=Complete: Pasar a limpio|Completar: Pasar a limpio
 WAIT 1200
-TAP text=Complete: Revisar las citas|Completar: Revisar las citas
+TAP text=Complete: Primer borrador|Completar: Primer borrador
 WAIT 1200
 ASSERT id=snackbar_text expect~=Completed|Completada
 SHOT rp-typed-subtask-completed
-TAP text=Uncheck: Revisar las citas|Desmarcar: Revisar las citas
+TAP text=Uncheck: Primer borrador|Desmarcar: Primer borrador
 WAIT 2500
 ABSENT id=snackbar_text
 SHOT rp-typed-subtask-reopened

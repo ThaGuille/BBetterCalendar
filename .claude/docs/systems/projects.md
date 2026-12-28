@@ -27,7 +27,7 @@ delete. Phase 3 (shared projects with friends) is deferred and nothing of it exi
 - **Task row**: `TaskCheckView` (priority = border colour), title (2 lines), then a `WrapRowLayout` with day · time ("Late · Yesterday" in red, the month when it is not this one, `PickerLabels.nearDayLabel`), duration, priority flag and name (medium and high), tag icon and name, and the repeat / reminder / lock / note icons; subtasks `n/m` with a chevron, and `FocusTimerButton` **only when the task has a Pomodoro goal** (`Row.offersFocus`).
 - **Sort** (`projectsSortButton`, first line of the list, hidden with a single task): menu with UPCOMING / PRIORITY / RECENT and the current one marked.
 - **Toolbar menu** (`projectsMenuButton`): edit project, add section, filter by area, complete, archive. The **area filter** is deliberately easy to remove (D-P14): one menu entry plus `ProjectsViewModel.setAreaFilter` and the pure filter in `ProjectsScreenModel`.
-- **New task** (`projectsFab`, extended): shrinks to "+" going down the list and while any message is up (every snackbar goes through `ProjectsFragment.show`); hidden in a project without tasks, whose empty state has its own button.
+- **New task** (`projectsFab`, extended): shrinks to "+" going down the list and while any message is up (every snackbar goes through `ProjectsFragment.show`); hidden in a project without tasks, whose empty state has its own button (creating a project shows no message, because it would cover that button on a small screen).
 - **Agenda** (`AgendaSheet`): pending dated tasks grouped by day (Yesterday / Today / Tomorrow / dates), the deadline row, then undated; built by pure `AgendaGrouping.build(...)`.
 
 ## Files

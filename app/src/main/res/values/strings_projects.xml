@@ -173,7 +173,6 @@
     <string name="projects_main_added_to">Added to %1$s</string>
     <string name="projects_main_task_added">Task added</string>
     <string name="projects_main_changes_saved">Changes saved</string>
-    <string name="projects_main_project_created">Project created</string>
     <string name="projects_main_project_archived">Project archived</string>
     <string name="projects_main_project_completed">Project completed</string>
     <string name="projects_main_project_deleted">Project deleted</string>

@@ -24,7 +24,8 @@ import dagger.hilt.android.qualifiers.ApplicationContext;
 // regla encendida con límites. Cada tick deja armado el siguiente para cuando pueda haber algo nuevo que
 // avisar (LimitWarnPlanner.Plan); sin conocer el uso, como mucho dentro de 5 min.
 // La alarma NO despierta el móvil (RTC, no RTC_WAKEUP): el uso solo crece con la pantalla encendida, y
-// una alarma vencida mientras dormía llega en cuanto se despierta.
+// una alarma vencida mientras dormía llega en cuanto se despierta. Es "AndAllowWhileIdle": sin esa marca
+// el ahorro de batería y la cuota por uso de la app (standby) la aplazan también con la pantalla encendida.
 @Singleton
 public class UsageLimitScheduler {
 
@@ -33,6 +34,10 @@ public class UsageLimitScheduler {
 
     private static final String PREFS_NAME = "usage_limit_scheduler";
     private static final String KEY_NEXT_TRIGGER_AT = "next_trigger_at";
+
+    // Leer, comparar y escribir el trigger va junto: arm() y el tick corren en hilos distintos, y hay
+    // más de una instancia (DBMigration y ProgressViewModel crean la suya), por eso es de clase.
+    private static final Object LOCK = new Object();
 
     private final Context appContext;
     private final AlarmManager alarmManager;
@@ -73,10 +78,20 @@ public class UsageLimitScheduler {
         LimitClock clock = LimitClocks.current();
         long next = new LimitWarnPlanner(clock).nextAlarmMillis(watched);
         long wait = Math.max(1_000L, next - clock.nowMillis());
-        long triggerAt = System.currentTimeMillis() + wait;
-        long armed = prefs.getLong(KEY_NEXT_TRIGGER_AT, 0L);
-        if (armed > System.currentTimeMillis() && armed <= triggerAt) return;
-        scheduleAt(triggerAt);
+        scheduleIfSooner(System.currentTimeMillis() + wait);
+    }
+
+    /**
+     * La alarma acaba de sonar: su trigger ya no está pendiente aunque el reloj del sistema haya
+     * retrocedido unos segundos. Un trigger más lejano es de un arm() posterior y se queda.
+     */
+    public void onFired() {
+        synchronized (LOCK) {
+            if (prefs.getLong(KEY_NEXT_TRIGGER_AT, 0L)
+                    <= System.currentTimeMillis() + LimitWarnPlanner.MIN_WAIT_MILLIS) {
+                prefs.edit().remove(KEY_NEXT_TRIGGER_AT).apply();
+            }
+        }
     }
 
     /** Tras un tick: {@code nextMillis} es lo que devolvió UsageLimitChecker.run() (0 = no se sabe). */
@@ -86,31 +101,48 @@ public class UsageLimitScheduler {
             return;
         }
         long wait = Math.max(1_000L, nextMillis - LimitClocks.current().nowMillis());
-        scheduleAt(System.currentTimeMillis() + wait);
+        // Tampoco aquí se retrasa: una regla guardada mientras corría el tick ya armó antes.
+        scheduleIfSooner(System.currentTimeMillis() + wait);
+    }
+
+    private void scheduleIfSooner(long triggerAt) {
+        synchronized (LOCK) {
+            long armed = prefs.getLong(KEY_NEXT_TRIGGER_AT, 0L);
+            if (armed > System.currentTimeMillis() && armed <= triggerAt) return;
+            scheduleAt(triggerAt);
+        }
     }
 
     public void disarm() {
-        PendingIntent pi = buildPendingIntent(PendingIntent.FLAG_NO_CREATE);
-        if (pi != null) {
-            alarmManager.cancel(pi);
-            pi.cancel();
+        synchronized (LOCK) {
+            PendingIntent pi = buildPendingIntent(PendingIntent.FLAG_NO_CREATE);
+            if (pi != null) {
+                alarmManager.cancel(pi);
+                pi.cancel();
+            }
+            prefs.edit().remove(KEY_NEXT_TRIGGER_AT).apply();
         }
-        prefs.edit().remove(KEY_NEXT_TRIGGER_AT).apply();
     }
 
     private void scheduleAt(long triggerAt) {
         PendingIntent pi = buildPendingIntent(PendingIntent.FLAG_UPDATE_CURRENT);
         try {
-            alarmManager.setExact(AlarmManager.RTC, triggerAt, pi);
+            alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC, triggerAt, pi);
         } catch (SecurityException e) {
             // Dispositivo denegó alarmas exactas — caer a inexacta para que el chequeo igual corra.
-            Log.w(TAG, "Exact alarm denied, falling back to inexact", e);
-            alarmManager.set(AlarmManager.RTC, triggerAt, pi);
+            logExactDenied(e);
+            alarmManager.setAndAllowWhileIdle(AlarmManager.RTC, triggerAt, pi);
         }
         prefs.edit().putLong(KEY_NEXT_TRIGGER_AT, triggerAt).apply();
     }
 
-    private PendingIntent buildPendingIntent(int extraFlags) {
+    /** De paquete, como el de abajo: android.util.Log tampoco existe en la JVM. */
+    void logExactDenied(SecurityException e) {
+        Log.w(TAG, "Exact alarm denied, falling back to inexact", e);
+    }
+
+    /** De paquete: los tests JVM lo sustituyen (PendingIntent e Intent no existen en la JVM). */
+    PendingIntent buildPendingIntent(int extraFlags) {
         Intent intent = new Intent(appContext, UsageLimitReceiver.class);
         int flags = PendingIntent.FLAG_IMMUTABLE | extraFlags;
         return PendingIntent.getBroadcast(appContext, REQUEST_CODE, intent, flags);

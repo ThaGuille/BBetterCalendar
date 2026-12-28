@@ -31,6 +31,7 @@ public class UsageLimitReceiver extends BroadcastReceiver {
         IO.execute(() -> {
             long next = 0L;
             try {
+                scheduler.onFired();
                 next = checker.run();
             } catch (Exception e) {
                 Log.e(TAG, "onReceive failed", e);

@@ -169,7 +169,7 @@ public class WelcomeSetup {
     private void book(long when) {
         String title = prefs.sessionTitle();
         Project project = activeProject(prefs.sessionProjectId());
-        save(appointment(), title == null ? context.getString(R.string.welcome_session_default) : title,
+        save(appointment(), title == null ? defaultTitle() : title,
                 prefs.sessionMinutes(), project == null ? 0 : project.id, when, id -> prefs.setAppointment(id, when));
     }
 
@@ -189,10 +189,17 @@ public class WelcomeSetup {
             reused = last;
         }
         long start = reused != null && reused.getStartMillis() > now ? KEEP_START : TODAY;
+        // La cita de otro día se puso antes de elegir en qué: toma lo elegido, salvo que ya tenga nombre.
+        boolean renames = booked != null && booked != reused && defaultTitle().equals(booked.getTitle());
         save(reused, title, minutes, projectId, start, id -> {
             prefs.setSession(id, title, minutes, projectId);
+            if (renames) io.execute(() -> book(booked.getStartMillis()));
             saved.onResult(id);
         });
+    }
+
+    private String defaultTitle() {
+        return context.getString(R.string.welcome_session_default);
     }
 
     /** La cita, si la persona no la ha hecho, movido ni borrado y aún no ha llegado. */

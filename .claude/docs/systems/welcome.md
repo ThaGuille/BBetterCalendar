@@ -42,8 +42,9 @@ prototype, in [`bienvenida-f2-implementacion.md`](../../plans/bienvenida-f2-impl
 - **Planning the next session is locked until the first one is completed** (`FollowUp`, and `FirstSteps.Item.locked`).
 - **A notice the user asked for is kept.** «Notify me at 18:00» books the task at that moment (`WelcomeSetup.bookNotice`), so
   closing the app, skipping, leaving it for later or cutting the session cannot lose it. «Start now» reuses that task when it
-  is for today and keeps its time. `WelcomePrefs` remembers id **and** time: a task the user moved, finished or deleted is no
-  longer the appointment, and is not touched.
+  is for today and keeps its time; one for tomorrow that still has the default title takes what was just chosen.
+  `WelcomePrefs` remembers id **and** time: a task the user moved, finished or deleted is no longer the appointment, and is
+  not touched.
 - **A repeating task is never reused** (`WelcomeSetup.pending`): saving a draft without its repetition deletes the series.
 - **The session can end with no activity alive**, so `MainActivity` compares with `WelcomePrefs.isSessionRunning()` on start.
 - **Existing limits are never loosened**: `LimitRulesRepository.startDailyLimit` only switches on a rule that already exists.

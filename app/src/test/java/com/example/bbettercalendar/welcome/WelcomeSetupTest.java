@@ -41,6 +41,7 @@ import java.util.TimeZone;
 public class WelcomeSetupTest {
 
     private static final int NEW_ID = 50;
+    private static final String DEFAULT_TITLE = "Tu sesión";
 
     private final WelcomePrefs prefs = mock(WelcomePrefs.class);
     private final CalendarEntryDAO entries = mock(CalendarEntryDAO.class);
@@ -61,7 +62,15 @@ public class WelcomeSetupTest {
             done.onResult(draft.editId == 0 ? NEW_ID : (int) draft.editId);
             return null;
         }).when(tasks).saveDraft(any(), any());
-        setup = new WelcomeSetup(mock(Context.class), prefs, entries, mock(TaskSubtaskDAO.class),
+        Context context = mock(Context.class);
+        when(context.getString(anyInt())).thenReturn(DEFAULT_TITLE);
+        // Como las preferencias de verdad: lo que se elige es lo que se lee después.
+        doAnswer(call -> {
+            when(prefs.sessionTitle()).thenReturn(call.getArgument(1));
+            when(prefs.sessionMinutes()).thenReturn(call.getArgument(2));
+            return null;
+        }).when(prefs).setSession(anyInt(), any(), anyInt(), anyInt());
+        setup = new WelcomeSetup(context, prefs, entries, mock(TaskSubtaskDAO.class),
                 mock(ProjectDAO.class), tasks, mock(ProjectsRepository.class), mock(TaskStartLauncher.class), gate,
                 mock(LimitRulesRepository.class), mock(UsageLimitChecker.class), mock(UsageLimitScheduler.class),
                 Runnable::run, new DirectExecutor(), new DirectExecutor());
@@ -112,6 +121,21 @@ public class WelcomeSetupTest {
         assertEquals(1, saved.size());
         assertEquals(0, saved.get(0).editId);
         assertNull(saved.get(0).getTimeOfDayMinutes());
+    }
+
+    @Test
+    public void laCitaDeManana_tomaElNombreDeLaSesionElegida() {
+        when(prefs.sessionTitle()).thenReturn(null); // aún no había elegido nada al aceptar el aviso
+        appointment(7, tomorrowAt(9));
+        entries.getEventById(7).setTitle(DEFAULT_TITLE);
+
+        setup.startSession("Leer", 20, null, request -> { });
+
+        assertEquals(2, saved.size());
+        assertEquals(7, saved.get(1).editId);
+        assertEquals("Leer", saved.get(1).title);
+        assertEquals(20, saved.get(1).getDurationMinutes());
+        assertDraftAt(tomorrowAt(9), saved.get(1));
     }
 
     @Test

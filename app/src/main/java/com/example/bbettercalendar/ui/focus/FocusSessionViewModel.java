@@ -13,6 +13,7 @@ import android.os.SystemClock;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
@@ -48,6 +49,8 @@ import com.example.bbettercalendar.sound.FocusSoundController;
 import com.example.bbettercalendar.feedback.SoundFeedback;
 import com.example.bbettercalendar.ui.home.HomeForegroundService;
 
+import java.util.UUID;
+
 import javax.inject.Inject;
 
 import dagger.Lazy;
@@ -76,6 +79,8 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
     // SavedStateHandle keys (survive process death). The countdown is stored as its end instant
     // on SystemClock.elapsedRealtime(), never as accumulated ticks.
     private static final String KEY_STATE = "bb_focus_state";
+    /** Con qué sesión casa el estado de {@link FocusAwayLedger}, que sigue al día en segundo plano. */
+    private static final String KEY_OWNER = "bb_focus_owner";
     private static final String KEY_REMAINING = "bb_focus_remaining_millis";
     private static final String KEY_ENDS_AT = "bb_focus_ends_at_elapsed";
     private static final String KEY_COUNTDOWN = "bb_focus_countdown_millis";
@@ -510,6 +515,7 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
     @Override
     public void onAppForegrounded() {
         grace.onForegrounded();
+        awayLedger.onFailSeen(); // el aviso de fallo lo enseña esta sesión, que sigue viva
         // B.1: el aviso de fin de fase sólo tiene sentido con la app fuera; al volver, se retira.
         FocusPhaseEndNotifier.cancel(appContext);
     }
@@ -550,9 +556,8 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
     }
 
     private void onGraceExpired() {
-        long phaseEndsAt = machine.getEndsAtMillis();
         if (machine.fail()) {
-            awayLedger.onPhaseClosed(phaseEndsAt, true);
+            awayLedger.onFailRecorded();
             onTransition();
         } else {
             awayLedger.onGraceStopped(); // la concentración acabó dentro de la gracia
@@ -614,11 +619,10 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
      */
     private boolean advanceAndNotify() {
         FocusPhaseAlarm.Plan ending = currentPhasePlan();
-        long phaseEndsAt = machine.getEndsAtMillis();
         if (!machine.advance()) {
             return false;
         }
-        awayLedger.onPhaseClosed(phaseEndsAt, false);
+        awayLedger.onGraceStopped(); // la fase acabó a tiempo: haberse ido ya no la hace fallar
         onTransition();
         if (!FocusPhaseAlarm.isAppInForeground()) {
             FocusPhaseEndNotifier.post(appContext, ending);
@@ -819,8 +823,13 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
         savedState.set(KEY_ARMED_BEFORE_TASK, starter.getArmedBeforeTask());
         savedState.set(KEY_PLAN_BLOCKS, s.planBlocksMillis);
         savedState.set(KEY_PLAN_INDEX, s.planBlockIndex);
-        boolean live = s.state != State.STOPPED || s.planBlocksMillis != null;
-        savedState.set(KEY_TARGET, live ? targetBundle(FocusTarget.toRequest()) : null);
+        savedState.set(KEY_TARGET, isLive(s) ? targetBundle(FocusTarget.toRequest()) : null);
+        String owner = savedState.get(KEY_OWNER);
+        if (owner == null) {
+            owner = UUID.randomUUID().toString();
+            savedState.set(KEY_OWNER, owner);
+        }
+        awayLedger.saveLatest(owner, s, starter.isBlockModeArmed(), starter.getArmedBeforeTask());
     }
 
     /** La tarea ligada a una sesión viva, para devolverla a FocusTarget tras la muerte del proceso. */
@@ -855,52 +864,72 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
     }
 
     private void restoreFromSavedState() {
-        String stateName = savedState.get(KEY_STATE);
-        Boolean armed = savedState.get(KEY_BLOCK_ARMED);
+        // El estado guardado es el de cuando la app pasó a segundo plano; lo que ocurrió después, hasta
+        // morir el proceso, sólo está en FocusAwayLedger. Si es de esta sesión, manda.
+        FocusAwayLedger.Latest latest = awayLedger.latest(savedState.<String>get(KEY_OWNER));
+        Snapshot timer = latest != null ? latest.timer : savedSnapshot();
+        Boolean armed = latest != null ? (Boolean) latest.blockArmed
+                : savedState.<Boolean>get(KEY_BLOCK_ARMED);
         // u19: sin estado guardado (sesion nueva) arranca como diga "Focus shield" de Screen time.
         starter.restoreBlockModeArmed(
                 armed != null ? armed : BlockingSettings.isFocusShieldEnabled(appContext));
-        starter.restoreArmedBeforeTask(savedState.<Boolean>get(KEY_ARMED_BEFORE_TASK));
-        // El estado guardado es el de cuando la app pasó a segundo plano. Lo que ocurrió después, con el
-        // proceso ya muerto, está en FocusAwayLedger: una fase cerrada no se vuelve a contar.
+        starter.restoreArmedBeforeTask(latest != null
+                ? latest.armedBeforeTask : savedState.<Boolean>get(KEY_ARMED_BEFORE_TASK));
         FocusAwayLedger.Abandoned abandoned = awayLedger.takeAbandoned(System.currentTimeMillis());
-        boolean closed = awayLedger.isPhaseClosed(longOr(KEY_ENDS_AT, 0L));
+        boolean unseenFail = awayLedger.takeUnseenFail();
         if (abandoned != null) {
             Log.i(TAG, "The round was abandoned and the process died: recorded as failed");
             repository.recordFail(abandoned.entryId, abandoned.elapsedMinutes, abandoned.pauseCount);
+            timer = timer == null ? null : timer.asFailed();
         }
-        if (abandoned != null || (closed && awayLedger.wasClosedByFail())) {
+        if (abandoned != null || unseenFail) {
             sessionFailed.setValue(new SingleEvent<>(Boolean.TRUE));
         }
-        if (stateName != null && abandoned == null && !closed) {
-            try {
-                machine.restore(new Snapshot(
-                        State.valueOf(stateName),
-                        longOr(KEY_REMAINING, machine.getRemainingMillis()),
-                        longOr(KEY_ENDS_AT, 0L),
-                        longOr(KEY_COUNTDOWN, machine.getCountdownMillis()),
-                        longOr(KEY_SESSION, machine.getSessionMillis()),
-                        intOr(KEY_CYCLES, 0),
-                        intOr(KEY_FOCUS_PAUSES, 0),
-                        savedState.<long[]>get(KEY_PLAN_BLOCKS),
-                        intOr(KEY_PLAN_INDEX, 0),
-                        longOr(KEY_LIMITED_PAUSE_END, 0L),
-                        Boolean.TRUE.equals(savedState.<Boolean>get(KEY_LIMITED_PAUSE_ACTIVE))));
-                // Antes del advance() de abajo: un bloque que acabó con el proceso muerto se
-                // atribuye a su tarea.
+        if (timer != null) {
+            machine.restore(timer);
+            // Antes del advance() de abajo: un bloque que acabó con el proceso muerto se
+            // atribuye a su tarea.
+            if (isLive(timer)) {
                 restoreTarget();
-            } catch (IllegalArgumentException e) {
-                Log.e(TAG, "Unknown saved timer state " + stateName, e);
             }
         }
         // A countdown that expired while the process was dead finishes right here (an expired
         // block-mode pause resumes).
-        long phaseEndsAt = machine.getEndsAtMillis();
         if (machine.isTicking() && machine.advance()) {
-            awayLedger.onPhaseClosed(phaseEndsAt, false);
             Log.i(TAG, "Restored countdown had already expired: finished on restore");
         }
         onTransition();
+    }
+
+    /** Hay sesión: algo en marcha o en pausa, o el plan de una tarea entre dos bloques. */
+    private static boolean isLive(Snapshot s) {
+        return s.state != State.STOPPED || s.planBlocksMillis != null;
+    }
+
+    /** El temporizador como quedó en el SavedStateHandle; null si no hay (sesión nueva). */
+    @Nullable
+    private Snapshot savedSnapshot() {
+        String stateName = savedState.get(KEY_STATE);
+        if (stateName == null) {
+            return null;
+        }
+        try {
+            return new Snapshot(
+                    State.valueOf(stateName),
+                    longOr(KEY_REMAINING, machine.getRemainingMillis()),
+                    longOr(KEY_ENDS_AT, 0L),
+                    longOr(KEY_COUNTDOWN, machine.getCountdownMillis()),
+                    longOr(KEY_SESSION, machine.getSessionMillis()),
+                    intOr(KEY_CYCLES, 0),
+                    intOr(KEY_FOCUS_PAUSES, 0),
+                    savedState.<long[]>get(KEY_PLAN_BLOCKS),
+                    intOr(KEY_PLAN_INDEX, 0),
+                    longOr(KEY_LIMITED_PAUSE_END, 0L),
+                    Boolean.TRUE.equals(savedState.<Boolean>get(KEY_LIMITED_PAUSE_ACTIVE)));
+        } catch (IllegalArgumentException e) {
+            Log.e(TAG, "Unknown saved timer state " + stateName, e);
+            return null;
+        }
     }
 
     private long longOr(String key, long fallback) {

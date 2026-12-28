@@ -104,6 +104,13 @@ public final class FocusTimerStateMachine {
         /** The pause in progress is the limited one; false for a free pause, even after a spent one. */
         public final boolean limitedPauseActive;
 
+        /** As {@link FocusTimerStateMachine#fail()} leaves it: stopped, with its cycles and its plan. */
+        public Snapshot asFailed() {
+            return new Snapshot(State.STOPPED, remainingMillis, endsAtMillis, countdownMillis,
+                    sessionMillis, cyclesCompleted, focusPauseCount, planBlocksMillis, planBlockIndex,
+                    limitedPauseEndsAtMillis, limitedPauseActive);
+        }
+
         public Snapshot(State state, long remainingMillis, long endsAtMillis, long countdownMillis,
                         long sessionMillis, int cyclesCompleted) {
             this(state, remainingMillis, endsAtMillis, countdownMillis, sessionMillis, cyclesCompleted, 0);

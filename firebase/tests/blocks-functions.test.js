@@ -261,6 +261,40 @@ describe("Functions L: blockUser", function () {
     }
   });
 
+  it("una solicitud enviada justo antes de escribirse el bloqueo no sobrevive, ni su aviso", async () => {
+    process.env.FUNCTIONS_EMULATOR = "true";
+    process.env.GCLOUD_PROJECT = PROJECT;
+    process.env.FIREBASE_CONFIG = JSON.stringify({ projectId: PROJECT, databaseURL: `https://${PROJECT}-default-rtdb.firebaseio.com` });
+    const fn = path.join(__dirname, "..", "functions");
+    const { blockUser } = require(path.join(fn, "lib", "blocks.js"));
+    const { DocumentReference } = require("module").createRequire(path.join(fn, "package.json"))("firebase-admin/firestore");
+    const a = await person("ana", 3);
+    const b = await person("beto", 5);
+    // blockUser lee el perfil después de limpiar y antes de escribir el bloqueo: ahí b envía, bajo las reglas, y su
+    // aviso llega antes de que siga. Con el handler en este proceso el momento es siempre el mismo.
+    const get = DocumentReference.prototype.get;
+    let sent = false;
+    DocumentReference.prototype.get = async function (...args) {
+      if (this.path === `profiles/${b.uid}` && !sent) {
+        await send(b, a);
+        for (let i = 0; i < 100 && !(await exists("users", a.uid, "inbox", `request_${b.uid}`)); i++) {
+          await new Promise((r) => setTimeout(r, 100));
+        }
+        sent = await exists("users", a.uid, "inbox", `request_${b.uid}`);
+      }
+      return get.apply(this, args);
+    };
+    try {
+      assert.deepStrictEqual(await blockUser.run({ auth: { uid: a.uid }, data: { uid: b.uid } }), { status: "blocked" });
+    } finally {
+      DocumentReference.prototype.get = get;
+    }
+    assert.strictEqual(sent, true, "la solicitud y su aviso tenían que existir antes del bloqueo");
+    assert.strictEqual(await exists("blocks", a.uid, "blocked", b.uid), true);
+    assert.strictEqual(await exists("friendRequests", `${b.uid}_${a.uid}`), false, "la solicitud sobrevive al bloqueo");
+    assert.strictEqual(await exists("users", a.uid, "inbox", `request_${b.uid}`), false, "su aviso sobrevive al bloqueo");
+  });
+
   it("a un desconocido: bloquea con su tarjeta; a un uid sin perfil, con tarjeta vacía", async () => {
     const a = await person("ana", 3);
     const b = await person("beto", 5);

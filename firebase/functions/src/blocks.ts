@@ -5,9 +5,10 @@
 //   1. borra la amistad en los dos lados y el espejo RTDB friends/;
 //   2. borra las dos solicitudes (me_uid y uid_me);
 //   3. después, borra de la bandeja de quien bloquea los avisos con from == uid (en este orden: los avisos se escriben
-//      en transacciones que leen la amistad o la solicitud, así que tras 1 y 2 ya no puede aparecer ninguno nuevo);
+//      en transacciones que leen la amistad o la solicitud, así que tras 1 y 2 no vuelve ninguno de los ya enviados);
 //   4. por último escribe blocks/{me}/blocked/{uid} con since (hora del servidor), handle, displayName y avatarColor
-//      (cadenas vacías si el perfil ya no existe) y responde {status:'blocked'}.
+//      (cadenas vacías si el perfil ya no existe) y responde {status:'blocked'}. En ese mismo lote vuelve a borrar las
+//      dos solicitudes y el aviso request_{uid}: hasta que existe el bloqueo, las reglas aún dejan enviar una nueva.
 // El documento de bloqueo va al final: si algo falla a medias no existe y repetir la llamada termina el trabajo.
 // Repetir con el bloqueo ya hecho responde igual y no cambia nada más. Desbloquear es borrar ese documento (el
 // dueño, por las reglas). Al bloqueado no se le avisa: su solicitud simplemente falla (reglas de friendRequests).
@@ -83,12 +84,18 @@ export const blockUser = onCall(callableOptions, async (request): Promise<BlockU
   };
   const colorValue = profile.exists ? profile.get("avatarColor") : undefined;
   const color = typeof colorValue === "number" ? colorValue : 0;
-  await blockRef.set({
+  // Todo o nada: una solicitud creada antes de este lote se borra aquí; después, las reglas la deniegan.
+  const closing = db.batch();
+  closing.delete(db.collection("friendRequests").doc(`${me}_${uid}`));
+  closing.delete(db.collection("friendRequests").doc(`${uid}_${me}`));
+  closing.delete(db.collection("users").doc(me).collection("inbox").doc(`request_${uid}`));
+  closing.set(blockRef, {
     since: FieldValue.serverTimestamp(),
     handle: str("handle"),
     displayName: str("displayName"),
     avatarColor: color,
   });
+  await closing.commit();
   logger.info("blockUser: bloqueado", { me, uid });
   return { status: "blocked" };
 });

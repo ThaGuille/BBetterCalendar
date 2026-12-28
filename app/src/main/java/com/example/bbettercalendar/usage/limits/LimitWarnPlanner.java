@@ -32,8 +32,9 @@ public final class LimitWarnPlanner {
     /** Sondeo cuando no se conoce el uso (sin acceso de uso, o justo tras cambiar una regla). */
     public static final long CHECK_INTERVAL_MILLIS = 5 * 60_000L;
     /**
-     * Espera maxima de un tick que si conoce el uso: red de seguridad por si el uso contado cambia de
-     * golpe (se quita una app de las siempre permitidas, por ejemplo).
+     * Espera maxima de un tick que si conoce el uso: red de seguridad por si el uso contado cambia sin
+     * que nadie llame a UsageLimitScheduler.arm(). Los cambios de reglas y de las apps siempre
+     * permitidas si lo llaman.
      */
     public static final long MAX_WAIT_MILLIS = 30 * 60_000L;
     /** Espera minima: el retraso maximo de un aviso, y evita ticks seguidos cerca del umbral. */

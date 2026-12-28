@@ -22,6 +22,7 @@ import com.example.bbettercalendar.R;
 import com.example.bbettercalendar.blocking.FocusAllowlist;
 import com.example.bbettercalendar.database.IoExecutor;
 import com.example.bbettercalendar.ui.common.InsetsHelper;
+import com.example.bbettercalendar.usage.limits.UsageLimitScheduler;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -67,6 +68,7 @@ public class AppPickerActivity extends AppCompatActivity {
     }
 
     @Inject @IoExecutor ExecutorService executor;
+    @Inject UsageLimitScheduler usageLimitScheduler;
 
     private AppPickerAdapter adapter;
     private ProgressBar loading;
@@ -190,6 +192,8 @@ public class AppPickerActivity extends AppCompatActivity {
                 }
             }
             FocusAllowlist.set(this, next);
+            // Lo que cuenta para el límite del móvil acaba de cambiar: la alarma no puede esperar.
+            usageLimitScheduler.arm();
             // Guardar confirma (o descarta) la sugerencia inicial: no se vuelve a proponer.
             FocusAllowlist.markSuggestionDone(this);
             runOnUiThread(() -> {

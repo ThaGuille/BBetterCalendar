@@ -19,6 +19,8 @@ import androidx.annotation.StringRes;
 import androidx.fragment.app.Fragment;
 
 import com.example.bbettercalendar.R;
+import com.example.bbettercalendar.feedback.FeedbackPrefs;
+import com.example.bbettercalendar.feedback.SoundFeedback;
 import com.example.bbettercalendar.notifications.NotificationChannels;
 import com.example.bbettercalendar.notifications.NotificationOffsets;
 import com.example.bbettercalendar.notifications.NotificationPrefs;
@@ -178,6 +180,26 @@ public class NotificationSettingsFragment extends Fragment {
         toggle.setContentDescription(getString(R.string.notif_settings_focus_end));
         toggle.setChecked(prefs.isFocusPhaseEndEnabled());
         toggle.setOnCheckedChangeListener((b, checked) -> prefs.setFocusPhaseEndEnabled(checked));
+        row.setOnClickListener(v -> toggle.toggle());
+        buildSoundEffects(parent);
+    }
+
+    /** Los efectos de la app (empezar, parar, terminar), no los sonidos de las notificaciones. */
+    private void buildSoundEffects(ViewGroup parent) {
+        FeedbackPrefs feedback = FeedbackPrefs.from(requireContext());
+        View row = newRow(parent);
+        setTexts(row, R.string.notif_settings_sound_effects, R.string.notif_settings_sound_effects_desc);
+        SwitchMaterial toggle = row.findViewById(R.id.notifRowSwitch);
+        toggle.setVisibility(View.VISIBLE);
+        toggle.setContentDescription(getString(R.string.notif_settings_sound_effects));
+        toggle.setChecked(feedback.isSoundEffectsEnabled());
+        toggle.setOnCheckedChangeListener((b, checked) -> {
+            feedback.setSoundEffectsEnabled(checked);
+            if (checked) {
+                // Al encenderlo suena uno, para saber qué se acaba de activar.
+                SoundFeedback.get(b.getContext()).playStart();
+            }
+        });
         row.setOnClickListener(v -> toggle.toggle());
     }
 

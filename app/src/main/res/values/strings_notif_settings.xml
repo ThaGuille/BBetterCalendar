@@ -13,6 +13,8 @@
     <string name="notif_settings_section_focus">Focus</string>
     <string name="notif_settings_focus_end">When a focus or break ends</string>
     <string name="notif_settings_focus_end_desc">Only when you\'re outside the app</string>
+    <string name="notif_settings_sound_effects">Sound effects</string>
+    <string name="notif_settings_sound_effects_desc">When you start, stop or finish a session</string>
 
     <string name="notif_settings_section_daily">Daily nudges</string>
     <string name="notif_settings_morning">Your day</string>

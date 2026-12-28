@@ -13,6 +13,7 @@ import com.example.bbettercalendar.R;
  *
  * tap, start, stop y success se generan con .claude/scripts/gen_ui_sounds.py (--style cambia el
  * timbre). Salen por USAGE_ASSISTANCE_SONIFICATION: con el móvil en silencio no suenan.
+ * El interruptor «Efectos de sonido» (FeedbackPrefs) los apaga todos, cadenas incluidas.
  */
 public final class SoundFeedback {
 
@@ -22,6 +23,7 @@ public final class SoundFeedback {
 
     private static SoundFeedback instance;
 
+    private final FeedbackPrefs prefs;
     private final SoundPool pool;
     private final int tapId;
     private final int successId;
@@ -39,6 +41,7 @@ public final class SoundFeedback {
     private int chainsStream;
 
     private SoundFeedback(Context context) {
+        prefs = FeedbackPrefs.from(context);
         AudioAttributes attrs = new AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
@@ -95,6 +98,10 @@ public final class SoundFeedback {
 
     /** Returns the stream id, or 0 when nothing played. */
     private int play(int id) {
+        if (!prefs.isSoundEffectsEnabled()) {
+            pendingId = 0;
+            return 0;
+        }
         try {
             int stream = pool.play(id, 1f, 1f, 1, 0, 1f);
             pendingId = stream == 0 ? id : 0;

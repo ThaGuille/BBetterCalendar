@@ -26,9 +26,8 @@ tema; el detalle vive en el plan enlazado.
 | 1 | Bienvenida y primeros días | En curso: prototipo v1 | Cinco decisiones del prototipo; pantallas de uso y accesibilidad |
 | 2 | Amigos y parte social | Construido, apagado en release | Pulido final |
 | 3 | Icono de la app | Sin empezar | Propuestas de icono |
-| 4 | Pulido visual: botones e iconos | Sin empezar | Inventario con capturas |
+| 4 | Pulido visual: botones e iconos | Iconos hechos, botones no | Inventario de botones con capturas |
 | 5 | Progreso, social y recompensas | Idea | Explorar conceptos |
-| 7 | Más efectos de sonido | Sin empezar | Elegir los cuatro que faltan |
 | 8 | Modelo de ingresos | Sin investigar | Investigación |
 | 9 | Google Play y parte legal | Textos en borrador | Crear la cuenta de desarrollador |
 | 10 | Marketing | Sin empezar | Propuesta de Instagram y contenido |
@@ -74,9 +73,9 @@ tema; el detalle vive en el plan enlazado.
 - **Objetivo:** que la app se vea acabada. Hay botones feos e iconos por mejorar.
 - **Estado:** la paleta y las pantallas ya se rediseñaron ([`mejora-visual.md`](mejora-visual.md)). Proyectos ya pasó su
   pulido con lo que señaló el usuario (2026-12-28, [`rediseno-proyectos.md`](rediseno-proyectos.md) §1.1). Del resto de
-  pantallas aún no ha dicho qué botones e iconos no le gustan.
-- **Sin el usuario:** inventario con capturas de los botones e iconos de cada pantalla, incoherencias señaladas y una
-  propuesta de familia única de iconos. Con `impeccable` y [`style_guide.md`](../docs/style_guide.md).
+  pantallas aún no ha dicho qué botones no le gustan. Los iconos ya son una sola familia de trazo redondo, aprobada por
+  el usuario el 2026-12-28; las reglas para los nuevos están en [`style_guide.md`](../docs/style_guide.md).
+- **Sin el usuario:** inventario con capturas de los botones de cada pantalla e incoherencias señaladas. Con `impeccable`.
 - **Necesita al usuario:** señalar los que no le gustan y aprobar la propuesta antes de cambiar toda la app.
 
 ### 5. Progreso, social y recompensas
@@ -91,14 +90,6 @@ tema; el detalle vive en el plan enlazado.
 - **Ojo:** la investigación social ya recoge riesgos: los rankings pueden desmotivar a quien va último y perder una
   racha compartida sienta mal ([`01-investigacion.md`](../../docs/social/01-investigacion.md), E6 y E8). Amigos es hoy un
   destino secundario por la decisión D-012; juntar las pantallas la cambiaría.
-
-### 7. Más efectos de sonido
-
-- **Objetivo:** que las acciones importantes suenen: empezar, parar, completar una sesión, tocar un botón.
-- **Estado:** solo suenan las cadenas de Focus. `SoundFeedback` ya tiene las llamadas para `tap`, `start`, `stop` y
-  `success`, pero faltan los ficheros y hoy no suena nada. Formato y fuentes en `app/src/main/res/raw/readme.txt`.
-- **Sin el usuario:** buscar o sintetizar candidatos con licencia libre y ponerlos en una página para escucharlos.
-- **Necesita al usuario:** elegir, y decir si quiere sonido en algún otro momento.
 
 ### 8. Modelo de ingresos
 
@@ -145,7 +136,7 @@ Propuesta de Claude, sin confirmar por el usuario.
 1. Crear ya la cuenta de Play, porque la verificación tarda y no depende de nada más.
 2. Icono (3), bienvenida (1) y pulido social (2).
 3. Prueba cerrada de Play (9), aprovechando a los mismos testers para la semana de prueba social.
-4. Mientras corre la prueba: pulido visual (4), sonidos (7) e investigación de ingresos (8).
+4. Mientras corre la prueba: pulido visual (4) e investigación de ingresos (8).
 5. Marketing (10) al abrir al público. La gamificación (5) puede ser la primera gran actualización.
 
 ## Pendiente en otros planes
@@ -159,6 +150,9 @@ Propuesta de Claude, sin confirmar por el usuario.
 
 ## Hecho
 
+- **7. Más efectos de sonido** (2026-12-28): suenan empezar, parar y completar, en el estilo «madera» que eligió el
+  usuario, con un interruptor en Notificaciones. «Tocar» existe pero ningún botón lo usa. También le gustó «cristal»:
+  queda reservado para otro momento que pida un sonido distinto (`app/src/main/res/raw/readme.txt`).
 - **6. Música de fondo en Focus** (2026-12-28): nueve sonidos, apagados por defecto, con icono y desplegable en Focus. El
   usuario la probó en el móvil y la dio por buena. Cómo funciona: `systems/pomodoro-timer.md`, «Sonido de fondo». La
   declaración y el vídeo que pide Google Play por el audio (`docs/legal/play-declarations-phase4.md` §3) van con el punto 9.

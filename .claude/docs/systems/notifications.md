@@ -1,6 +1,6 @@
 # System — Notifications infra (`notifications/`)
 
-**Last verified:** 2026-12-28 (notification permission asked in context) · Code wins on conflict — if you find drift, fix this doc and bump the date.
+**Last verified:** 2026-12-28 (notification permission asked in context; sound effects switch) · Code wins on conflict — if you find drift, fix this doc and bump the date.
 
 Shared notification plumbing every feature-specific notifier builds on: channel definitions, the
 actual `NotificationManagerCompat` wrapper, a spec builder, and `POST_NOTIFICATIONS` runtime
@@ -62,7 +62,7 @@ User-facing rationale (which notifications and why, with the research): the «No
 | `ReminderTiming` | `notifications/event/` | Pure: reminder body from the real start time (now / in N min / today / tomorrow / date), JUnit `ReminderTimingTest` |
 | `FocusPhaseAlarm` / `FocusPhaseEndReceiver` / `FocusPhaseEndNotifier` / `FocusOngoingNotification` | `notifications/focus/` | Phase-end exact alarm + notice, and the live-countdown service notification (see `pomodoro-timer.md`) |
 | `DailyNudgeScheduler` / `DailyNudgeReceiver` / `NudgePolicy` / `NudgeSchedule` / `NudgeState` / `NudgeData` / `NudgeContent` | `notifications/nudge/` | Daily nudges (Tu día, racha en juego, planear mañana) and the weekly summary |
-| `NotificationSettingsFragment` | `ui/notifications/` | «Notificaciones» screen: permission status card, per-category switches and times, links to system channel settings |
+| `NotificationSettingsFragment` | `ui/notifications/` | «Notificaciones» screen: permission status card, per-category switches and times, links to system channel settings. The Focus card also holds «Sound effects» (`feedback/FeedbackPrefs`), which mutes every `SoundFeedback` sound, chains included; it does not touch notification sounds |
 
 Flow and invariants:
 1. **Rescheduling entry points.** `BootReceiver` now also listens to `MY_PACKAGE_REPLACED`, `TIME_SET`, `TIMEZONE_CHANGED` (an app update used to drop every pending alarm until reboot). On a clock / zone change it only re-arms what depends on local time (usage-limit midnight + daily nudges; entry and deadline alarms are absolute instants), and on `LOCKED_BOOT_COMPLETED` it skips the nudges (SharedPreferences are not readable before the first unlock; `BOOT_COMPLETED` follows). Otherwise it reschedules entry reminders and project deadlines, calls `UsageLimitScheduler.forceRearm()` (clears the stale `next_trigger_at` that made `arm()` a no-op after a reboot) and `DailyNudgeScheduler.rescheduleAll()`. `DBMigration.onCreate` also calls `rescheduleAll`. Everything is idempotent.

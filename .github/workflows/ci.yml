@@ -37,6 +37,6 @@ jobs:
           java-version: '21'
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
-      - run: npm install -g firebase-tools
+          node-version: '24'
+      - run: npm install -g firebase-tools@15.34.0   # newer ones need another JDK: update both together
       - run: bash firebase/scripts/run-tests.sh

@@ -43,5 +43,6 @@ public class ManifestQueriesTest {
         assertTrue(actions.contains("android.intent.action.MAIN")); // HOME
         assertTrue(actions.contains("android.intent.action.ASSIST"));
         assertTrue(actions.contains("android.intent.action.DIAL"));
+        assertTrue(actions.contains("android.content.pm.action.REQUEST_PERMISSIONS"));
     }
 }

@@ -199,8 +199,8 @@ public class BlockDecisionEngine {
     // Exentos del móvil (P-02, ExemptPackages.phoneExempt): la regla del móvil ni los tapa ni los
     // cuenta. Su regla propia de app sí les aplica (como el límite diario de una app permitida).
     private volatile Set<String> phoneExemptPackages = Collections.emptySet();
-    // Lo que no se tapa nunca, ni con una regla propia (ExemptPackages.resolveNeverBlocked): Ajustes y
-    // la ventana de desinstalar.
+    // Lo que no se tapa nunca, ni con una regla propia (ExemptPackages.resolveNeverBlocked): Ajustes,
+    // la ventana de desinstalar y el diálogo de permisos.
     private volatile Set<String> neverBlockedPackages = Collections.emptySet();
 
     // Memoria de la última decisión negativa por paquete: cuándo se tomó y cuánto faltaba para

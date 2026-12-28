@@ -23,7 +23,7 @@ import java.util.Set;
  * Paquetes exentos, en un solo sitio: el modo enfoque (launcher + asistente + FocusAllowlist, como
  * siempre) y el movil entero de los limites por tramo (P-02: ademas BBetter, teclados, interfaz del
  * sistema, marcador por defecto y su pantalla de llamada). Aparte, lo que no se tapa nunca, ni con un
- * limite propio: Ajustes y la ventana de desinstalar. Las funciones de conjunto son puras; las
+ * limite propio: Ajustes, la ventana de desinstalar y el dialogo de permisos. Las funciones de conjunto son puras; las
  * que reciben Context solo resuelven paquetes.
  */
 public final class ExemptPackages {
@@ -123,6 +123,7 @@ public final class ExemptPackages {
     /**
      * Ajustes, los ajustes de accesibilidad (en algunas marcas van en otro paquete) y la ventana que
      * desinstala: Google Play prohibe impedir que el usuario quite el permiso o desinstale una app.
+     * Y el paquete del dialogo de permisos de Android: la portada de la sesion lo taparia.
      */
     @NonNull
     public static Set<String> resolveNeverBlocked(@NonNull Context context) {
@@ -135,6 +136,9 @@ public final class ExemptPackages {
                 PackageManager.MATCH_DEFAULT_ONLY));
         addResolved(out, pm.resolveActivity(new Intent(Intent.ACTION_DELETE,
                 Uri.fromParts("package", context.getPackageName(), null)),
+                PackageManager.MATCH_DEFAULT_ONLY));
+        addResolved(out, pm.resolveActivity(
+                new Intent("android.content.pm.action.REQUEST_PERMISSIONS"),
                 PackageManager.MATCH_DEFAULT_ONLY));
         return out;
     }

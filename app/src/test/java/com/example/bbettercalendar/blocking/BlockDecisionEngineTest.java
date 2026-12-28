@@ -90,6 +90,18 @@ public class BlockDecisionEngineTest {
         assertTrue(engine.decide(VIDEO).block);
     }
 
+    // El diálogo de permisos de Android sale en plena sesión (hoja de avisos): no se puede tapar.
+    @Test
+    public void permissionDialog_isNotCoveredByTheFocusBlock() {
+        env.focus = true;
+        String permissions = "com.google.android.permissioncontroller";
+        assertTrue(engine.decide(permissions).block);
+
+        engine.setNeverBlockedPackages(Collections.singleton(permissions));
+
+        assertFalse(engine.decide(permissions).block);
+    }
+
     @Test
     public void notAllowedApp_isBlockedDuringFocus() {
         env.focus = true;

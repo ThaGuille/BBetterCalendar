@@ -380,4 +380,32 @@ public class LimitWarnPlannerTest {
         assertEquals(1, LimitWarnPlanner.watched(rules(phone)).size());
         assertTrue(LimitWarnPlanner.watched(rules(phone.withEnabled(false))).isEmpty());
     }
+
+    // ---- F2 de la revision: fuera del horario el uso no cuenta, no hay nada que mirar cada minuto
+
+    @Test
+    public void pasadoElHorarioNoSeMiraCadaMinuto() {
+        // 24 min de 30 dentro del horario 09-17: a las 17:30 ya no puede crecer hasta manana.
+        List<RuleSpec> rules = rules(RuleSpec.of(APP, new LimitSpec(30, 24))
+                .withSchedule(RuleSpec.ALL_DAYS, 9 * 60, 17 * 60));
+        FakeClock clock = new FakeClock(at(17, 30));
+        FakeSource usage = new FakeSource().add(APP, at(10, 0), at(10, 24));
+
+        assertEquals(at(18, 0), tick(clock, rules, usage, new MemoryMarks()).nextAlarmMillis());
+    }
+
+    @Test
+    public void antesDelHorarioYEnDiaExcluidoSeMiraAlAbrirseOAlAcabarElTramo() {
+        RuleSpec hourly = RuleSpec.of(APP, new LimitSpec(20, 1))
+                .withSchedule(RuleSpec.ALL_DAYS, 9 * 60 + 30, 17 * 60);
+        FakeClock clock = new FakeClock(at(9, 10));
+        assertEquals(at(9, 30),
+                tick(clock, rules(hourly), new FakeSource(), new MemoryMarks()).nextAlarmMillis());
+
+        // 2 dic 2026 es miercoles (bit 2): fuera de dias, el final del tramo.
+        clock.now = at(9, 45);
+        RuleSpec notToday = hourly.withSchedule(RuleSpec.ALL_DAYS & ~(1 << 2), 9 * 60, 17 * 60);
+        assertEquals(at(10, 0),
+                tick(clock, rules(notToday), new FakeSource(), new MemoryMarks()).nextAlarmMillis());
+    }
 }

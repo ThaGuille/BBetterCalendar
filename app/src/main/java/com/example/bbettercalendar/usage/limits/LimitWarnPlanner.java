@@ -10,6 +10,7 @@ import com.example.bbettercalendar.limits.Tramo;
 import com.example.bbettercalendar.usage.UsageSource;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -214,7 +215,7 @@ public final class LimitWarnPlanner {
             for (LimitState ls : state.limits()) {
                 Warning w = warningFor(rule, ls, now, zone, marks);
                 if (w != null) warnings.add(w);
-                next = Math.min(next, earliestNewsMillis(rule, ls, now));
+                next = Math.min(next, earliestNewsMillis(rule, ls, now, zone));
             }
         }
         if (next == Long.MAX_VALUE) return new Plan(warnings, 0L);
@@ -225,9 +226,18 @@ public final class LimitWarnPlanner {
      * Lo antes que este limite puede tener algo nuevo que avisar. El uso no crece mas deprisa que el
      * reloj (solo hay una app delante), asi que si faltan N ms de uso para el siguiente umbral no hace
      * falta mirar antes de N ms. Pasado el ultimo umbral, o si no cabe en el tramo, cuenta el primer
-     * umbral del tramo siguiente, que empieza de cero.
+     * umbral del tramo siguiente, que empieza de cero. Fuera de dias u horario el uso no cuenta: se
+     * mira al abrirse el horario de hoy o al acabar el tramo, lo que llegue antes.
      */
-    private static long earliestNewsMillis(RuleSpec rule, LimitState ls, long now) {
+    private static long earliestNewsMillis(RuleSpec rule, LimitState ls, long now, ZoneId zone) {
+        if (ls.status() == LimitState.Status.INACTIVO) {
+            LocalDate today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate();
+            long opens = today.atStartOfDay().plusMinutes(rule.startMinute()).atZone(zone)
+                    .toInstant().toEpochMilli();
+            long tramoEnd = ls.tramo().endMillis();
+            return rule.coversDay(today.getDayOfWeek()) && now < opens
+                    ? Math.min(opens, tramoEnd) : tramoEnd;
+        }
         long limit = ls.limit().minutes() * 60_000L;
         long warn = rule.warnBeforeMinutes() * 60_000L;
         long before = warn > 0 && limit > warn ? limit - warn : limit;

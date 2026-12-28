@@ -1,6 +1,8 @@
 package com.example.bbettercalendar;
 
 
+import com.example.bbettercalendar.notifications.NotificationIds;
+import androidx.core.app.NotificationManagerCompat;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
@@ -513,5 +515,7 @@ public class MainActivity extends AppCompatActivity {
     protected void onStart() {
         super.onStart();
         NudgeState.markAppOpened(this); // avisos diarios: corta los «ignorados» (retirada tras 3)
+        NotificationManagerCompat posted = NotificationManagerCompat.from(this);
+        for (int id : NotificationIds.SEEN_IN_APP) posted.cancel(id);
     }
 }

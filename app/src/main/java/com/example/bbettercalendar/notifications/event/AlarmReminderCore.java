@@ -1,5 +1,7 @@
 package com.example.bbettercalendar.notifications.event;
 
+import java.util.function.IntUnaryOperator;
+import androidx.core.app.NotificationManagerCompat;
 import android.app.AlarmManager;
 import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
@@ -63,6 +65,15 @@ public class AlarmReminderCore {
             if (triggerAt <= now) continue;
             scheduleOne(entityId, i, triggerAt, extras);
         }
+    }
+
+    /**
+     * Removes this entity's notices that are already on screen: once it is done, moved or deleted they no
+     * longer say anything true.
+     */
+    public void cancelPosted(int offsetCount, IntUnaryOperator notificationIdFor) {
+        NotificationManagerCompat posted = NotificationManagerCompat.from(appContext);
+        for (int i = 0; i < offsetCount; i++) posted.cancel(notificationIdFor.applyAsInt(i));
     }
 
     /** Cancels any previously scheduled alarms for this entity across all {@code offsetCount} slots. */

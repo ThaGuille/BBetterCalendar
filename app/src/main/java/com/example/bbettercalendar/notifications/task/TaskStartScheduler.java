@@ -73,6 +73,7 @@ public class TaskStartScheduler implements TaskStartAlarm {
         if (entry == null) return;
         core.cancel(entry.getId(), 1, EXTRAS);
         snoozeCore.cancel(entry.getId(), 1, EXTRAS);
+        core.cancelPosted(1, i -> TaskStartIds.notificationId(entry.getId()));
     }
 
     /** "En 10 min": vuelve a avisar dentro de {@link TaskStartPolicy#SNOOZE_MILLIS}. */

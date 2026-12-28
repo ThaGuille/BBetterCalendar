@@ -99,5 +99,6 @@ public class TaskDeadlineScheduler {
     public void cancel(CalendarEntry entry) {
         if (entry == null) return;
         core.cancel(entry.getId(), OFFSET_MILLIS.length, EXTRAS);
+        core.cancelPosted(OFFSET_MILLIS.length, i -> notificationIdFor(entry.getId(), i));
     }
 }

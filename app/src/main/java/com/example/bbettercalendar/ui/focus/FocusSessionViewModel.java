@@ -136,6 +136,7 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
     // otro arranque o cancelación lo invalida.
     private int startToken;
     private final BackgroundGrace grace;
+    private final FocusAwayLedger awayLedger;
     private final FocusBackgroundObserver backgroundObserver;
     // u13: el servicio en primer plano sigue a la SESIÓN (≠ STOPPED), no a la pantalla visible.
     // Antes lo arrancaba/paraba HomeFragment en onStart/onStop; Home ya no está a la vista
@@ -197,15 +198,21 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
                         blockUnavailable.setValue(new SingleEvent<>(Boolean.TRUE));
                     }
                 });
+        this.awayLedger = FocusAwayLedger.from(appContext);
         this.grace = new BackgroundGrace(new BackgroundGrace.Scheduler() {
             @Override
             public void postDelayed(@NonNull Runnable task, long delayMillis) {
                 handler.postDelayed(task, delayMillis);
+                awayLedger.onGraceStarted(System.currentTimeMillis() + delayMillis,
+                        FocusTarget.getEntryId(),
+                        FormatHelper.millisToMinutes((int) machine.getCurrentFocusElapsedMillis()),
+                        machine.getFocusPauseCount());
             }
 
             @Override
             public void cancel(@NonNull Runnable task) {
                 handler.removeCallbacks(task);
+                awayLedger.onGraceStopped();
             }
         }, FocusSessionConstants.FAIL_GRACE_MILLIS, this::isDeviceInUse, this::onGraceExpired);
         repository.refreshToday();
@@ -491,12 +498,12 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
     }
 
     /**
-     * Con el 🚫 armado, salir no cuenta como fallo; pero si falta aceptar el texto que cuenta el bloqueo
-     * no se tapa nada, y la concentración va como una sin 🚫.
+     * Con el 🚫 armado, salir no cuenta como fallo; pero sin el permiso de accesibilidad, o si falta
+     * aceptar el texto que cuenta el bloqueo, no se tapa nada y la concentración va como una sin 🚫.
      */
     private boolean shouldArmGrace() {
         return machine.shouldArmBackgroundGrace(starter.isBlockModeArmed()
-                && !accessibilityConsent.isFocusRenewalPending(appContext));
+                && accessibilityConsent.mayArmFocusBlock(appContext));
     }
 
     /** The app is visible again: disarm a pending grace period. */
@@ -543,8 +550,12 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
     }
 
     private void onGraceExpired() {
+        long phaseEndsAt = machine.getEndsAtMillis();
         if (machine.fail()) {
+            awayLedger.onPhaseClosed(phaseEndsAt, true);
             onTransition();
+        } else {
+            awayLedger.onGraceStopped(); // la concentración acabó dentro de la gracia
         }
     }
 
@@ -603,9 +614,11 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
      */
     private boolean advanceAndNotify() {
         FocusPhaseAlarm.Plan ending = currentPhasePlan();
+        long phaseEndsAt = machine.getEndsAtMillis();
         if (!machine.advance()) {
             return false;
         }
+        awayLedger.onPhaseClosed(phaseEndsAt, false);
         onTransition();
         if (!FocusPhaseAlarm.isAppInForeground()) {
             FocusPhaseEndNotifier.post(appContext, ending);
@@ -848,7 +861,18 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
         starter.restoreBlockModeArmed(
                 armed != null ? armed : BlockingSettings.isFocusShieldEnabled(appContext));
         starter.restoreArmedBeforeTask(savedState.<Boolean>get(KEY_ARMED_BEFORE_TASK));
-        if (stateName != null) {
+        // El estado guardado es el de cuando la app pasó a segundo plano. Lo que ocurrió después, con el
+        // proceso ya muerto, está en FocusAwayLedger: una fase cerrada no se vuelve a contar.
+        FocusAwayLedger.Abandoned abandoned = awayLedger.takeAbandoned(System.currentTimeMillis());
+        boolean closed = awayLedger.isPhaseClosed(longOr(KEY_ENDS_AT, 0L));
+        if (abandoned != null) {
+            Log.i(TAG, "The round was abandoned and the process died: recorded as failed");
+            repository.recordFail(abandoned.entryId, abandoned.elapsedMinutes, abandoned.pauseCount);
+        }
+        if (abandoned != null || (closed && awayLedger.wasClosedByFail())) {
+            sessionFailed.setValue(new SingleEvent<>(Boolean.TRUE));
+        }
+        if (stateName != null && abandoned == null && !closed) {
             try {
                 machine.restore(new Snapshot(
                         State.valueOf(stateName),
@@ -871,7 +895,9 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
         }
         // A countdown that expired while the process was dead finishes right here (an expired
         // block-mode pause resumes).
+        long phaseEndsAt = machine.getEndsAtMillis();
         if (machine.isTicking() && machine.advance()) {
+            awayLedger.onPhaseClosed(phaseEndsAt, false);
             Log.i(TAG, "Restored countdown had already expired: finished on restore");
         }
         onTransition();

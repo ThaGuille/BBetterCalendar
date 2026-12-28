@@ -124,7 +124,12 @@
     <string name="blocking_more_options">More options</string>
     <string name="blocking_saves_itself">Saves itself</string>
     <string name="blocking_remove_rule">Remove rule</string>
-    <string name="blocking_after_pause">Takes effect when the pause ends</string>
+    <string name="blocking_end_pause_title">%1$s is paused %2$s</string>
+    <string name="blocking_end_pause_title_phone">The whole phone is paused %1$s</string>
+    <string name="blocking_end_pause_body">If you remove its rule, the pause ends now and you can open it again.</string>
+    <string name="blocking_end_pause_body_phone">If you turn it off, the pause ends now and your apps open again.</string>
+    <string name="blocking_end_pause_keep">Keep the pause</string>
+    <string name="blocking_end_pause_turn_off">Turn off</string>
     <string name="blocking_long_useless">With these numbers only the longer limit matters.</string>
     <string name="blocking_type_minutes">Usage time in minutes</string>
     <string name="blocking_type_minutes_range">From %1$d to %2$d minutes</string>

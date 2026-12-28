@@ -66,7 +66,7 @@ final class InMemoryLimitDao implements LimitRulesDao {
     @Override public LimitPauseEntity getActivePause(String target, long nowMillis) {
         LimitPauseEntity best = null;
         for (LimitPauseEntity p : pauses) {
-            if (p.target.equals(target) && p.releaseAtMillis > nowMillis
+            if (p.target.equals(target) && p.releaseAtMillis > nowMillis && p.endedAtMillis == 0
                     && (best == null || p.releaseAtMillis > best.releaseAtMillis)) best = p;
         }
         return best;
@@ -74,13 +74,24 @@ final class InMemoryLimitDao implements LimitRulesDao {
 
     @Override public List<LimitPauseEntity> getActivePauses(long nowMillis) {
         List<LimitPauseEntity> out = new ArrayList<>();
-        for (LimitPauseEntity p : pauses) if (p.releaseAtMillis > nowMillis) out.add(p);
+        for (LimitPauseEntity p : pauses) if (p.releaseAtMillis > nowMillis && p.endedAtMillis == 0) out.add(p);
         out.sort((a, b) -> Long.compare(a.releaseAtMillis, b.releaseAtMillis));
         return out;
     }
 
+    @Override public void endPause(int id, long nowMillis, int reason) {
+        for (LimitPauseEntity p : pauses) {
+            if (p.id == id) {
+                p.endedAtMillis = nowMillis;
+                p.endReason = reason;
+            }
+        }
+    }
+
+    @Override public void deleteAllPauses() { pauses.clear(); }
+
     @Override public void deletePausesReleasedBefore(long beforeMillis) {
-        pauses.removeIf(p -> p.releaseAtMillis < beforeMillis);
+        pauses.removeIf(p -> p.releaseAtMillis < beforeMillis && p.endReason == 0);
     }
 
     @Override public int countPauses(String target) {

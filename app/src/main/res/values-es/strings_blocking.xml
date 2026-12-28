@@ -124,7 +124,12 @@
     <string name="blocking_more_options">Más opciones</string>
     <string name="blocking_saves_itself">Se guarda solo</string>
     <string name="blocking_remove_rule">Quitar regla</string>
-    <string name="blocking_after_pause">Entra cuando termine la pausa</string>
+    <string name="blocking_end_pause_title">%1$s está en pausa %2$s</string>
+    <string name="blocking_end_pause_title_phone">Todo el móvil está en pausa %1$s</string>
+    <string name="blocking_end_pause_body">Si quitas su regla, la pausa termina ahora y podrás volver a abrirla.</string>
+    <string name="blocking_end_pause_body_phone">Si lo apagas, la pausa termina ahora y tus apps se vuelven a abrir.</string>
+    <string name="blocking_end_pause_keep">Seguir en pausa</string>
+    <string name="blocking_end_pause_turn_off">Apagar</string>
     <string name="blocking_long_useless">Con estos números solo cuenta el límite más largo.</string>
     <string name="blocking_type_minutes">Tiempo de uso en minutos</string>
     <string name="blocking_type_minutes_range">De %1$d a %2$d minutos</string>

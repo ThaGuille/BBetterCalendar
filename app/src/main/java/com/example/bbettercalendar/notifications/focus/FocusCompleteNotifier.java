@@ -5,6 +5,7 @@ import android.content.Context;
 import com.example.bbettercalendar.R;
 import com.example.bbettercalendar.notifications.BBetterNotifier;
 import com.example.bbettercalendar.notifications.NotificationChannels;
+import com.example.bbettercalendar.notifications.NotificationIds;
 import com.example.bbettercalendar.notifications.NotificationSpec;
 
 import dagger.hilt.android.qualifiers.ApplicationContext;
@@ -19,8 +20,6 @@ import javax.inject.Singleton;
 @Singleton
 public class FocusCompleteNotifier {
 
-    private static final int FOCUS_COMPLETE_NOTIFICATION_ID = 50_002;
-
     private final Context appContext;
     private final BBetterNotifier notifier;
 
@@ -33,7 +32,7 @@ public class FocusCompleteNotifier {
     public void fire(String taskTitle) {
         NotificationSpec spec = new NotificationSpec.Builder(
                 NotificationChannels.CHANNEL_FOCUS_ALERTS,
-                FOCUS_COMPLETE_NOTIFICATION_ID)
+                NotificationIds.FOCUS_COMPLETE)
                 .title(appContext.getString(R.string.notif_focus_complete_title))
                 .body(appContext.getString(R.string.notif_focus_complete_body, taskTitle))
                 .openMainActivity(appContext)

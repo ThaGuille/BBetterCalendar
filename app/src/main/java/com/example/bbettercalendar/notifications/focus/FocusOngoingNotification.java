@@ -120,7 +120,7 @@ public final class FocusOngoingNotification {
         NotificationManagerCompat.from(context.getApplicationContext()).cancel(ID);
     }
 
-    /** La notificación para el último contenido; sin contenido (reinicio STICKY), la genérica de siempre. */
+    /** La notificación para el último contenido; sin contenido (la sesión ya acabó), la genérica de siempre. */
     @NonNull
     public static Notification build(@NonNull Context context) {
         Context app = context.getApplicationContext();

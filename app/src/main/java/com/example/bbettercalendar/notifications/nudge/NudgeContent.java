@@ -119,6 +119,7 @@ final class NudgeContent {
 
         NotificationSpec spec = new NotificationSpec.Builder(
                 channelFor(NotificationPrefs.NUDGE_MORNING), NotificationIds.NUDGE_MORNING)
+                .timeoutAfter(untilMidnight(today, zone))
                 .title(title)
                 .body(body)
                 // Títulos de tareas: en la pantalla de bloqueo segura sólo se ve la versión genérica.
@@ -151,6 +152,7 @@ final class NudgeContent {
                 : variant == 1 ? R.plurals.nudge_streak_body_2 : R.plurals.nudge_streak_body_3;
         NotificationSpec spec = new NotificationSpec.Builder(
                 channelFor(NotificationPrefs.NUDGE_STREAK), NotificationIds.NUDGE_STREAK)
+                .timeoutAfter(untilMidnight(today, zone))
                 .title(res.getString(R.string.nudge_streak_title))
                 .body(res.getQuantityString(bodyRes, streak, streak))
                 .openMainActivity(context)
@@ -173,6 +175,7 @@ final class NudgeContent {
                 : variant == 1 ? R.string.nudge_evening_body_2 : R.string.nudge_evening_body_3;
         NotificationSpec spec = new NotificationSpec.Builder(
                 channelFor(NotificationPrefs.NUDGE_EVENING_PLAN), NotificationIds.NUDGE_EVENING_PLAN)
+                .timeoutAfter(untilMidnight(today, zone))
                 .title(res.getString(R.string.nudge_evening_title))
                 .body(res.getString(bodyRes))
                 .openMainActivity(context)
@@ -223,6 +226,11 @@ final class NudgeContent {
                 .openMainActivity(context)
                 .build();
         return new Built(spec, 0);
+    }
+
+    // Hablan de hoy: a medianoche se retiran solos.
+    private static long untilMidnight(LocalDate today, ZoneId zone) {
+        return startOf(today.plusDays(1), zone) - System.currentTimeMillis();
     }
 
     private static long startOf(LocalDate day, ZoneId zone) {

@@ -422,4 +422,29 @@ public class LimitWarnPlannerTest {
         assertEquals(at(10, 0),
                 tick(clock, rules(notToday), new FakeSource(), new MemoryMarks()).nextAlarmMillis());
     }
+
+    @Test
+    public void subirElLimite_retiraElAgotadoYVuelveAAvisarConElNuevo() {
+        long start = java.time.LocalDate.of(2026, 12, 2).atTime(16, 0).atZone(MADRID).toInstant().toEpochMilli();
+        long min = 60_000L;
+        FakeClock clock = new FakeClock(start + 20 * min);
+        FakeSource usage = new FakeSource().add("com.a", start, start + 20 * min);
+        MemoryMarks marks = new MemoryMarks();
+        List<RuleSpec> before = rules(RuleSpec.of("com.a", new LimitSpec(20, 1)));
+        assertEquals(LimitWarnPlanner.Kind.REACHED, tick(clock, before, usage, marks).warnings().get(0).kind());
+        assertTrue(tick(clock, before, usage, marks).outdated().isEmpty());
+
+        List<RuleSpec> after = rules(RuleSpec.of("com.a", new LimitSpec(40, 1)));
+        LimitWarnPlanner.Plan plan = tick(clock, after, usage, marks);
+        assertTrue(plan.warnings().isEmpty());
+        assertEquals(1, plan.outdated().size());
+        assertEquals(LimitWarnPlanner.Kind.REACHED, plan.outdated().get(0).kind);
+        assertTrue(plan.outdated().get(0).isWatched(after));
+        assertFalse(plan.outdated().get(0).isWatched(rules()));
+
+        marks.keys.clear(); // lo que hace el comprobador al retirarlo
+        usage.add("com.a", start + 20 * min, start + 40 * min);
+        clock.now = start + 40 * min;
+        assertEquals(LimitWarnPlanner.Kind.REACHED, tick(clock, after, usage, marks).warnings().get(0).kind());
+    }
 }

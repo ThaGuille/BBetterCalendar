@@ -14,6 +14,8 @@ import com.example.bbettercalendar.R;
 
 import dagger.hilt.android.qualifiers.ApplicationContext;
 
+import java.util.function.IntUnaryOperator;
+
 import javax.inject.Inject;
 import javax.inject.Singleton;
 
@@ -52,6 +54,10 @@ public class BBetterNotifier {
             builder.setCategory(spec.category);
         }
 
+        if (spec.timeoutMillis > 0L) {
+            builder.setTimeoutAfter(spec.timeoutMillis);
+        }
+
         if (spec.contentIntent != null) {
             builder.setContentIntent(spec.contentIntent);
         }
@@ -76,6 +82,14 @@ public class BBetterNotifier {
 
     public void cancel(int notificationId) {
         NotificationManagerCompat.from(appContext).cancel(notificationId);
+    }
+
+    /** Publica el aviso {@code index} de una serie sobre lo mismo y retira los otros: solo queda el último. */
+    public void notifyLatest(NotificationSpec spec, int index, int count, IntUnaryOperator idFor) {
+        for (int i = 0; i < count; i++) {
+            if (i != index) cancel(idFor.applyAsInt(i));
+        }
+        notify(spec);
     }
 
     private boolean canPost() {

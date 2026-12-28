@@ -37,6 +37,8 @@ public final class NotificationSpec {
     public final long[] vibrate;
     /** {@code NotificationCompat.CATEGORY_*}; null = none. */
     public final String category;
+    /** Se retira sola pasado este tiempo; 0 = se queda hasta que el usuario la quite. */
+    public final long timeoutMillis;
 
     private NotificationSpec(Builder b) {
         this.channelId = b.channelId;
@@ -52,6 +54,7 @@ public final class NotificationSpec {
         this.silent = b.silent;
         this.vibrate = b.vibrate;
         this.category = b.category;
+        this.timeoutMillis = b.timeoutMillis;
     }
 
     public static final class Builder {
@@ -68,6 +71,7 @@ public final class NotificationSpec {
         private boolean silent;
         private long[] vibrate;
         private String category;
+        private long timeoutMillis;
 
         public Builder(@NonNull String channelId, int notificationId) {
             this.channelId = channelId;
@@ -82,6 +86,9 @@ public final class NotificationSpec {
         public Builder silent(boolean v) { this.silent = v; return this; }
         public Builder vibrate(long[] pattern) { this.vibrate = pattern; return this; }
         public Builder category(String category) { this.category = category; return this; }
+
+        /** Para un aviso que deja de ser verdad a una hora. Cero o menos: no caduca. */
+        public Builder timeoutAfter(long millis) { this.timeoutMillis = Math.max(0L, millis); return this; }
 
         /** F5-u6 (d7): lo que se ve con el móvil bloqueado en vez de título y cuerpo (sin datos personales). */
         public Builder publicVersion(String title, String body) {

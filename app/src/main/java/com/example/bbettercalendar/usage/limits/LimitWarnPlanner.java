@@ -105,18 +105,50 @@ public final class LimitWarnPlanner {
         }
     }
 
-    /** Resultado de un tick: avisos a enviar y proxima alarma (0 si no queda nada que vigilar). */
+    /** Un aviso ya enviado, sin su tramo: identifica su marca y su notificacion. */
+    public static final class Sent {
+        public final Kind kind;
+        public final String target;
+        public final int periodHours;
+
+        public Sent(Kind kind, String target, int periodHours) {
+            this.kind = kind;
+            this.target = target;
+            this.periodHours = periodHours;
+        }
+
+        /** La regla que lo causo sigue ahi: vigilada y con un limite de ese periodo. */
+        public boolean isWatched(List<RuleSpec> watched) {
+            for (RuleSpec r : watched) {
+                if (!r.target().equals(target)) continue;
+                for (LimitSpec l : r.limits()) if (l.periodHours() == periodHours) return true;
+            }
+            return false;
+        }
+    }
+
+    /**
+     * Resultado de un tick: avisos a enviar, avisos enviados que ya no son verdad y proxima alarma (0 si
+     * no queda nada que vigilar).
+     */
     public static final class Plan {
         private final List<Warning> warnings;
+        private final List<Sent> outdated;
         private final long nextAlarmMillis;
 
-        Plan(List<Warning> warnings, long nextAlarmMillis) {
+        Plan(List<Warning> warnings, List<Sent> outdated, long nextAlarmMillis) {
             this.warnings = Collections.unmodifiableList(warnings);
+            this.outdated = Collections.unmodifiableList(outdated);
             this.nextAlarmMillis = nextAlarmMillis;
         }
 
         public List<Warning> warnings() {
             return warnings;
+        }
+
+        /** Avisos de este tramo que un limite subido ha dejado sin sentido: se retiran y vuelven a tocar. */
+        public List<Sent> outdated() {
+            return outdated;
         }
 
         public long nextAlarmMillis() {
@@ -216,6 +248,7 @@ public final class LimitWarnPlanner {
 
         // Pasada 2: el estado real de cada limite y los avisos que tocan.
         List<Warning> warnings = new ArrayList<>();
+        List<Sent> outdated = new ArrayList<>();
         long next = Long.MAX_VALUE;
         for (final RuleSpec rule : rules) {
             RuleState state = evaluator.evaluate(rule,
@@ -224,13 +257,15 @@ public final class LimitWarnPlanner {
                         return v == null ? 0L : v;
                     });
             for (LimitState ls : state.limits()) {
+                addOutdated(rule, ls, marks, outdated);
                 Warning w = warningFor(rule, ls, now, zone, marks);
                 if (w != null) warnings.add(w);
                 next = Math.min(next, earliestNewsMillis(rule, ls, now, zone));
             }
         }
-        if (next == Long.MAX_VALUE) return new Plan(warnings, 0L);
-        return new Plan(warnings, Math.min(now + MAX_WAIT_MILLIS, Math.max(now + MIN_WAIT_MILLIS, next)));
+        if (next == Long.MAX_VALUE) return new Plan(warnings, outdated, 0L);
+        return new Plan(warnings, outdated,
+                Math.min(now + MAX_WAIT_MILLIS, Math.max(now + MIN_WAIT_MILLIS, next)));
     }
 
     /**
@@ -257,6 +292,21 @@ public final class LimitWarnPlanner {
         long threshold = used < before ? before : limit;
         if (used < threshold && now + (threshold - used) < tramoEnd) return now + (threshold - used);
         return tramoEnd + before;
+    }
+
+    // El uso de un tramo solo crece: si un aviso ya enviado no se cumple, es que el limite ha subido.
+    private static void addOutdated(RuleSpec rule, LimitState ls, Marks marks, List<Sent> out) {
+        if (ls.status() == LimitState.Status.INACTIVO) return;
+        int period = ls.limit().periodHours();
+        long start = ls.tramo().startMillis();
+        if (ls.status() != LimitState.Status.AGOTADO
+                && marks.has(Kind.REACHED, rule.target(), period, start)) {
+            out.add(new Sent(Kind.REACHED, rule.target(), period));
+        }
+        if (ls.remainingMillis() > rule.warnBeforeMinutes() * 60_000L
+                && marks.has(Kind.BEFORE, rule.target(), period, start)) {
+            out.add(new Sent(Kind.BEFORE, rule.target(), period));
+        }
     }
 
     private static Warning warningFor(RuleSpec rule, LimitState ls, long now, ZoneId zone,

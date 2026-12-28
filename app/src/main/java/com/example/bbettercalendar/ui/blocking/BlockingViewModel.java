@@ -199,6 +199,7 @@ public class BlockingViewModel extends AndroidViewModel {
         if (target.equals(openTarget())) saved.set(KEY_OPEN, null);
         dbExecutor.execute(() -> {
             repository.delete(target);
+            checker.run(); // retira los avisos de la regla que ya no está
             scheduler.arm();
         });
         publish();
@@ -312,7 +313,8 @@ public class BlockingViewModel extends AndroidViewModel {
 
         Map<String, BlockingStateBuilder.Pause> pauses = new HashMap<>();
         for (LimitPauseEntity p : repository.currentPauses(now)) {
-            pauses.put(p.target, new BlockingStateBuilder.Pause(p.periodHours, p.releaseAtMillis));
+            pauses.put(p.target, new BlockingStateBuilder.Pause(p.minutes, p.periodHours,
+                    p.releaseAtMillis));
         }
         in.pauses = pauses;
         return in;

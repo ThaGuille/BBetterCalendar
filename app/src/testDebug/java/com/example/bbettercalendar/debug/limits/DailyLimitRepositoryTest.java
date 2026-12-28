@@ -1,5 +1,7 @@
 package com.example.bbettercalendar.debug.limits;
 
+import com.example.bbettercalendar.limits.LimitClocks;
+import org.junit.After;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
@@ -40,6 +42,12 @@ public class DailyLimitRepositoryTest {
     public void setUp() {
         dao = new InMemoryLimitDao();
         repo = new LimitRulesRepository(dao, Runnable::run);
+        LimitClocks.override(clock(NOW));
+    }
+
+    @After
+    public void tearDown() {
+        LimitClocks.reset();
     }
 
     @Test
@@ -98,8 +106,8 @@ public class DailyLimitRepositoryTest {
         repo.removeDailyLimit("com.b");
         assertNull(repo.get("com.b"));
         assertTrue(dao.limits.stream().noneMatch(l -> l.target.equals("com.b")));
-        // la pausa en curso se mantiene (D-B12)
-        assertNotNull(repo.currentPause("com.b", NOW + 1));
+        // su pausa acaba con ella
+        assertNull(repo.currentPause("com.b", NOW + 1));
         // quitar donde no hay nada no falla
         repo.removeDailyLimit("com.zzz");
     }

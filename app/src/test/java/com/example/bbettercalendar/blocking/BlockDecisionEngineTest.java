@@ -290,43 +290,46 @@ public class BlockDecisionEngineTest {
     }
 
     @Test
-    public void reglaEnPausaEditada_elCambioEntraEnLaVentanaSiguiente() {
+    public void subirElLimiteEnPausa_liberaYaYVuelveAPausarAlAgotarElNuevo() {
         rule(VIDEO, new LimitSpec(20, 1));
         env.use(VIDEO, at(16, 20), at(16, 40));
         env.now = at(16, 40);
         assertTrue(engine.decide(VIDEO).block);
 
-        // Se sube el limite a 30: con la regla nueva ya no estaria agotado, pero la pausa sigue.
+        // De 20 a 30 minutos: quedan 10.
         rule(VIDEO, new LimitSpec(30, 1));
-        env.now = at(16, 50);
-        BlockDecisionEngine.Decision still = engine.decide(VIDEO);
-        assertTrue(still.block);
-        assertEquals(at(17, 0), still.releaseAtMillis);
+        BlockDecisionEngine.Decision free = engine.decide(VIDEO);
+        assertFalse(free.block);
+        assertEquals(TimeUnit.MINUTES.toMillis(10), free.untilExhaustedMillis);
 
-        // En la ventana siguiente manda la regla editada: 25 minutos ya no pausan (con 20 si).
-        env.use(VIDEO, at(17, 0), at(17, 25));
-        env.now = at(17, 25);
-        assertFalse(engine.decide(VIDEO).block);
+        env.use(VIDEO, at(16, 40), at(16, 50));
+        env.now = at(16, 50);
+        BlockDecisionEngine.Decision again = engine.decide(VIDEO);
+        assertTrue(again.block);
+        assertEquals(30, again.limitMinutes);
+        assertEquals(2, again.pausesToday); // la pausa nueva tambien se guarda
     }
 
     @Test
-    public void reglaEnPausaQuitada_laPausaSigueHastaSuHora() {
+    public void bajarElLimiteEnPausa_noLaSuelta() {
+        rule(VIDEO, new LimitSpec(20, 1));
+        env.use(VIDEO, at(16, 20), at(16, 40));
+        env.now = at(16, 40);
+        assertTrue(engine.decide(VIDEO).block);
+
+        rule(VIDEO, new LimitSpec(10, 1));
+        assertTrue(engine.decide(VIDEO).block);
+        assertEquals(1, env.pauses.rows.size());
+    }
+
+    @Test
+    public void reglaEnPausaQuitada_laAppVuelveYa() {
         rule(VIDEO, new LimitSpec(20, 1));
         env.use(VIDEO, at(16, 0), at(16, 20));
         env.now = at(16, 20);
         assertTrue(engine.decide(VIDEO).block);
 
         removeRule(VIDEO);
-        env.now = at(16, 45);
-        BlockDecisionEngine.Decision still = engine.decide(VIDEO);
-        assertTrue(still.block);
-        assertEquals(LimitEvaluator.Source.APP, still.scope);
-        assertEquals(20, still.limitMinutes);
-        assertEquals(at(17, 0), still.releaseAtMillis);
-
-        // Pasada la hora ya no hay regla: aunque se use mucho, no vuelve a pausar.
-        env.use(VIDEO, at(17, 0), at(17, 40));
-        env.now = at(17, 40);
         assertFalse(engine.decide(VIDEO).block);
     }
 
@@ -612,17 +615,14 @@ public class BlockDecisionEngineTest {
     }
 
     @Test
-    public void laPausaDelMovilSigueAunqueSeQuiteSuRegla() {
+    public void apagarLaReglaDelMovilSueltaSuPausa() {
         phoneRule(true, new LimitSpec(30, 1));
         env.use(CHAT, at(16, 0), at(16, 30));
         env.now = at(16, 30);
         assertTrue(engine.decide(VIDEO).block);
 
-        removeRule(PHONE);
-        env.now = at(16, 40);
-        BlockDecisionEngine.Decision d = engine.decide(VIDEO);
-        assertTrue(d.block);
-        assertEquals(LimitEvaluator.Source.PHONE, d.scope);
+        phoneRule(false, new LimitSpec(30, 1));
+        assertFalse(engine.decide(VIDEO).block);
     }
 
     @Test

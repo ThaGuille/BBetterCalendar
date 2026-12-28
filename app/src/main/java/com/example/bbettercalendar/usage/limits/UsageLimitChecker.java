@@ -55,6 +55,10 @@ public class UsageLimitChecker {
     public long run() {
         List<RuleSpec> watched = LimitWarnPlanner.watched(rules.getAll(),
                 ExemptPackages.resolveNeverBlocked(appContext));
+        // Regla quitada, apagada o sin ese límite: su aviso («en pausa hasta mañana») ya no es verdad.
+        for (LimitWarnPlanner.Sent sent : warnedStore.all()) {
+            if (!sent.isWatched(watched)) retire(sent);
+        }
         if (watched.isEmpty()) return 0L;
 
         LimitClock clock = LimitClocks.current();
@@ -74,17 +78,30 @@ public class UsageLimitChecker {
         LimitWarnPlanner.Plan plan = new LimitWarnPlanner(clock)
                 .plan(watched, UsageSources.current(real), warnedStore);
 
+        for (LimitWarnPlanner.Sent sent : plan.outdated()) retire(sent);
         for (LimitWarnPlanner.Warning w : plan.warnings()) {
+            // Pasada la hora de vuelta el aviso sobra: caduca solo en vez de acumularse.
+            long expiresIn = w.releaseAtMillis() - clock.nowMillis();
             boolean phone = UsageSource.PHONE.equals(w.target());
             String label = phone ? "" : usageRepo.labelFor(w.target());
             if (w.kind() == LimitWarnPlanner.Kind.REACHED) {
                 notifier.reached(w.target(), label, w.limit().periodHours(), w.releaseAtMillis(),
-                        w.returnsTomorrow());
+                        w.returnsTomorrow(), expiresIn);
             } else {
-                notifier.warn(w.target(), label, w.minutesLeft(), w.limit().periodHours());
+                notifier.warn(w.target(), label, w.minutesLeft(), w.limit().periodHours(),
+                        expiresIn);
             }
             warnedStore.mark(w.kind(), w.target(), w.limit().periodHours(), w.tramo().startMillis());
         }
         return UsageAccess.hasUsageAccess(appContext) ? plan.nextAlarmMillis() : 0L;
+    }
+
+    private void retire(LimitWarnPlanner.Sent sent) {
+        warnedStore.clear(sent);
+        if (sent.kind == LimitWarnPlanner.Kind.REACHED) {
+            notifier.cancelReached(sent.target, sent.periodHours);
+        } else {
+            notifier.cancelWarn(sent.target, sent.periodHours);
+        }
     }
 }

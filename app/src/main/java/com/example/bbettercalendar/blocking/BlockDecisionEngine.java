@@ -36,9 +36,9 @@ import java.util.concurrent.TimeUnit;
 // la del movil, solo encendidas; la del movil, ademas, si la app no es exenta)
 // -> evaluacion con la logica de tramos (limits/LimitEvaluator).
 //
-// La pausa se guarda (limit_pause) al detectar un limite agotado: mientras su hora de vuelta no
-// pase la app sigue en pausa aunque la regla se edite o se quite (D-B12), y sobrevive a que el
-// proceso muera. Pasada la hora se evalua con las reglas vigentes.
+// La pausa se guarda (limit_pause) al detectar un limite agotado y sobrevive a que el proceso muera:
+// manda hasta su hora de vuelta mientras la regla vigente la siga pidiendo (LimitEvaluator.holdsPause).
+// Si la regla se quita, se apaga o se le sube el limite, deja de valer y decide el uso real.
 //
 // UsageStatsRepository es caro: como mucho UNA consulta de uso por decision (una instantanea del
 // dia de la que salen todos los tramos) y una memoria corta de resultados negativos por paquete.
@@ -191,7 +191,8 @@ public class BlockDecisionEngine {
 
     // Reglas por ámbito (paquete o @phone), refrescadas desde el servicio (hilo principal) y leídas
     // en decide() (executor) -> referencias volátiles a mapas/conjuntos que no se mutan.
-    private volatile Map<String, RuleSpec> rulesByTarget = Collections.emptyMap();
+    // null = aún no han llegado (servicio recién conectado): hasta entonces vale la pausa guardada.
+    private volatile Map<String, RuleSpec> rulesByTarget;
 
     // Paquetes exentos del modo bloqueo total: launcher/home + asistente ∪ apps siempre permitidas
     // del usuario (FocusAllowlist, u10; el servicio lo recalcula cuando la lista cambia).
@@ -271,14 +272,17 @@ public class BlockDecisionEngine {
         long now = clock.nowMillis();
         boolean phoneApplies = !phoneExemptPackages.contains(packageName);
 
-        // Pausa en curso: manda aunque la regla se haya editado o quitado (D-B12).
+        Map<String, RuleSpec> loaded = rulesByTarget;
+        Map<String, RuleSpec> rules = loaded == null ? Collections.<String, RuleSpec>emptyMap() : loaded;
+        LimitEvaluator evaluator = new LimitEvaluator(clock);
+
+        // Pausa en curso: manda mientras su regla la siga pidiendo.
         PauseStore pauses = env.pauses();
-        Pause appPause = pauses.current(packageName, now);
-        Pause phonePause = phoneApplies ? pauses.current(RuleSpec.PHONE, now) : null;
+        Pause appPause = heldPause(evaluator, loaded, packageName, now);
+        Pause phonePause = phoneApplies ? heldPause(evaluator, loaded, RuleSpec.PHONE, now) : null;
         boolean stored = appPause != null || phonePause != null;
 
         // Reglas aplicables: encendidas y con límites.
-        Map<String, RuleSpec> rules = rulesByTarget;
         RuleSpec appRule = usable(rules.get(packageName));
         RuleSpec phoneRule = phoneApplies ? usable(rules.get(RuleSpec.PHONE)) : null;
         if (!stored && appRule == null && phoneRule == null) return Decision.free(-1L);
@@ -300,13 +304,12 @@ public class BlockDecisionEngine {
                 .atStartOfDay(zone).toInstant().toEpochMilli();
         UsageSource usage = env.usageSnapshot(dayStart, now, phoneExemptPackages);
 
-        LimitEvaluator evaluator = new LimitEvaluator(clock);
         RuleState appState = appRule == null ? null : evaluator.evaluate(appRule, usage.forScope(packageName));
         RuleState phoneState = phoneRule == null ? null : evaluator.evaluate(phoneRule, usage.forScope(RuleSpec.PHONE));
 
         // Guarda las pausas nuevas (una por ámbito agotado y tramo).
-        if (appState != null && appState.isPaused()) recordIfNew(appState, now);
-        if (phoneState != null && phoneState.isPaused()) recordIfNew(phoneState, now);
+        if (appState != null && appState.isPaused()) recordIfNew(evaluator, loaded, appState, now);
+        if (phoneState != null && phoneState.isPaused()) recordIfNew(evaluator, loaded, phoneState, now);
 
         // Causa: entre las pausas guardadas y las recién evaluadas, la que vuelve más tarde (P-04);
         // con empate, la de la app.
@@ -344,12 +347,21 @@ public class BlockDecisionEngine {
         return rule != null && rule.enabled() && !rule.limits().isEmpty() ? rule : null;
     }
 
-    private void recordIfNew(RuleState state, long now) {
+    // Pausa guardada del ámbito que la regla vigente sostiene, o null.
+    private Pause heldPause(LimitEvaluator evaluator, Map<String, RuleSpec> loaded, String target,
+                            long now) {
+        Pause pause = env.pauses().current(target, now);
+        if (pause == null || loaded == null) return pause;
+        return evaluator.holdsPause(loaded.get(target), pause.minutes, pause.periodHours) ? pause : null;
+    }
+
+    private void recordIfNew(LimitEvaluator evaluator, Map<String, RuleSpec> loaded, RuleState state,
+                             long now) {
         LimitState limit = state.pausingLimit();
         String target = state.rule().target();
         long releaseAt = state.releaseAtMillis();
         synchronized (pauseLock) {
-            Pause current = env.pauses().current(target, now);
+            Pause current = heldPause(evaluator, loaded, target, now);
             if (current != null && current.releaseAtMillis >= releaseAt) return;
             env.pauses().record(new Pause(target, limit.limit().minutes(),
                     limit.limit().periodHours(), now, releaseAt));

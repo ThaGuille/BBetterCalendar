@@ -1,6 +1,6 @@
 # System — Data model (`stats/` + `database/`)
 
-**Last verified:** 2026-12-28 (DB v21, pomodoro-obligatorio) · Code wins on conflict — if you find drift, fix this doc and bump the date.
+**Last verified:** 2026-12-28 (DB v22, pausas cortadas) · Code wins on conflict — if you find drift, fix this doc and bump the date.
 
 The Room persistence layer: `AppDatabase` (15 entities, version 19) plus every entity/DAO under
 `stats/`. This is the **contract hub** — sibling system docs (`app-limits.md`,
@@ -16,7 +16,7 @@ link into the anchors below instead of re-describing entity shape.
 ## Files
 | Class | Path | Role |
 |---|---|---|
-| `AppDatabase` | `database/AppDatabase.java` | Room `@Database`, version 21, `fallbackToDestructiveMigration()` + real migrations registered up to `MIGRATION_20_21` |
+| `AppDatabase` | `database/AppDatabase.java` | Room `@Database`, version 22, `fallbackToDestructiveMigration()` + real migrations registered up to `MIGRATION_21_22` |
 | `DBMigration` | `database/DBMigration.java` | `Application` class + migration `Migration` constants (misleading name: it's both) |
 | `DBConverter` | `database/DBConverter.java` | `@TypeConverter`s: `Calendar`↔JSON (Gson), `boolean[]`↔JSON (Gson), `Location`→null (stub) |
 | `Stats` / `StatsDAO` | `stats/Stats.java`, `StatsDAO.java` | Single-row lifetime + today counters (time studied, tasks, streaks, fails) |
@@ -39,7 +39,7 @@ link into the anchors below instead of re-describing entity shape.
 | `ProjectsRepository` | `projects/ProjectsRepository.java` | `@Singleton`: project reads / writes on `@DbWriteExecutor` (full surface in `projects.md`) |
 | `ProjectSection` / `ProjectSectionDAO`, `TaskSubtask` / `TaskSubtaskDAO`, `Tag` / `TagDAO` (v16) | `projects/` | `project_section` rows belong to a project (`observeByProject`, `getFirstOfProject`, `nextPosition`, `deleteByProject`); `task_subtask` rows belong to a `calendarEntry` (`observeByEntry`, `observeByProject` joins `calendarEntry`, `setAllDone`, `deleteByEntry`); `tag` is one table for tags and areas (`kind`; `observeByKind`, `clearTagFromEntries`, `clearAreaFromProjects`). DAOs that reference other tables so Room invalidates: `ProjectDAO.observeAllWithCounts` and `observeActiveWithBadge` (read `calendarEntry`), the `CalendarEntryDAO` queries with `NOT_IN_ARCHIVED_PROJECT` (read `project`), `TaskSubtaskDAO.observeByProject` (reads `calendarEntry`). New `calendarEntry` columns have `EventBuilder` setters (`setPriority`, `setTagId`, `setSectionId`, `setBlockOnFocus`, `setCompletionNote`) and `copyTaskFieldsFrom(CalendarEntry)` for copies (used by `RecurrenceMaterializer.buildOccurrence`). `DatabaseModule` provides the three new DAOs |
 
-## Schema history (v6 → v21)
+## Schema history (v6 → v22)
 
 | Version | Migration | What changed |
 |---|---|---|
@@ -59,6 +59,7 @@ link into the anchors below instead of re-describing entity shape.
 | 18 → 19 | `MIGRATION_18_19` | bloqueo-f2. Data only, no schema change: deletes the `usage_limit` / `limit_rule` rows of apps with `app_rule.tracked = 0`. Until v18 those rules were dormant (the engine also asked for `tracked`); now every enabled rule pauses. Test: `Migration18To19Test` |
 | 19 → 20 | `MIGRATION_19_20` | calendario-del-movil. Additive: `calendarEntry.externalEventId`, `externalBeginMillis`, `exportedToPhone` (`INTEGER NOT NULL DEFAULT 0`), `externalSyncId` (`TEXT`) and an index on (`externalEventId`, `externalBeginMillis`). Link of a row with an event of the phone calendar (see `calendar.md`, «Phone event extras and export»); queries that list own items use `CalendarEntryDAO.NOT_PHONE_EXTRAS`. Test: `Migration19To20Test` |
 | 20 → 21 | `MIGRATION_20_21` | pomodoro-obligatorio. Additive: `calendarEntry.pomodoroOnly` (`INTEGER NOT NULL DEFAULT 0`): only a pomodoro completes the task (rule in `PomodoroLock`, see `projects.md`). Test: `Migration20To21Test` |
+| 21 → 22 | `MIGRATION_21_22` | Additive: `limit_pause.endedAtMillis` + `endReason` (`INTEGER NOT NULL DEFAULT 0`; 0 = ended on time). **Backfill:** running pauses that no enabled rule asks for any more are ended, because until v21 they kept covering the app. Test: `Migration21To22Test` |
 
 `fallbackToDestructiveMigration()` is still active for any version gap without a registered
 `Migration` — see CLAUDE.md rule #6 before bumping `@Database(version)`.

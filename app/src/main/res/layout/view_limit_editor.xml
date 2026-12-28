@@ -32,6 +32,6 @@
         android:layout_marginTop="@dimen/spacing_sm"
         android:textAppearance="@style/TextAppearance.BBetter.Label"
         android:visibility="gone"
-        tools:text="Entra cuando termine la pausa"
+        tools:text="@string/blocking_long_useless"
         tools:visibility="visible" />
 </merge>

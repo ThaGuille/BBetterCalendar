@@ -112,5 +112,6 @@ public class ProjectDeadlineScheduler {
     /** Toma el id (no el Project) porque también se cancela desde el borrado, cuando la fila ya no está. */
     public void cancelFor(int projectId) {
         core.cancel(projectId, OFFSET_MILLIS.length, EXTRAS);
+        core.cancelPosted(OFFSET_MILLIS.length, i -> notificationIdFor(projectId, i));
     }
 }

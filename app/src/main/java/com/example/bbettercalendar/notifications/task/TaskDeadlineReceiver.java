@@ -54,13 +54,14 @@ public class TaskDeadlineReceiver extends BroadcastReceiver {
                 String title = entry.getTitle() != null && !entry.getTitle().trim().isEmpty()
                         ? entry.getTitle()
                         : appContext.getString(R.string.notif_task_deadline_default_title);
-                notifier.notify(new NotificationSpec.Builder(
+                notifier.notifyLatest(new NotificationSpec.Builder(
                         NotificationChannels.CHANNEL_PROJECT_DEADLINES,
                         TaskDeadlineScheduler.notificationIdFor(entryId, offsetIndex))
                         .title(title)
                         .body(appContext.getString(TaskDeadlineScheduler.bodyResFor(offsetIndex)))
                         .openMainActivity(appContext)
-                        .build());
+                        .build(), offsetIndex, TaskDeadlineScheduler.OFFSET_MILLIS.length,
+                        i -> TaskDeadlineScheduler.notificationIdFor(entryId, i));
             } catch (Exception e) {
                 Log.e(TAG, "onReceive failed", e);
             } finally {

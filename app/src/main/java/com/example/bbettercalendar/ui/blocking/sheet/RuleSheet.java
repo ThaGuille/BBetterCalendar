@@ -258,9 +258,7 @@ public class RuleSheet extends BottomSheetDialogFragment {
     }
 
     private void renderLimits() {
-        BlockingState s = viewModel.getState().getValue();
-        BlockingState.Row row = target == null || s == null ? null : s.rowOf(target);
-        binding.ruleSheetLimits.bind(draft, row != null && row.isPaused());
+        binding.ruleSheetLimits.bind(draft);
         renderPreset();
     }
 

@@ -123,6 +123,7 @@ public final class BackgroundGrace {
         }
         // The timeout can beat the screen-off broadcast.
         if (!device.isInUse()) {
+            scheduler.cancel(expire);
             hold();
             return;
         }

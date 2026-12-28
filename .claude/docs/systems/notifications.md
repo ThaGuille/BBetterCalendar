@@ -1,6 +1,6 @@
 # System — Notifications infra (`notifications/`)
 
-**Last verified:** 2026-12-28 (notification permission asked in context; sound effects switch) · Code wins on conflict — if you find drift, fix this doc and bump the date.
+**Last verified:** 2026-12-28 (stale notices are withdrawn; notification permission asked in context; sound effects switch) · Code wins on conflict — if you find drift, fix this doc and bump the date.
 
 Shared notification plumbing every feature-specific notifier builds on: channel definitions, the
 actual `NotificationManagerCompat` wrapper, a spec builder, and `POST_NOTIFICATIONS` runtime
@@ -48,6 +48,8 @@ permission, offered in context with a backoff schedule. The four feature notifie
 - **Small icon + accent (u8):** `NotificationSpec` defaults to `R.drawable.ic_stat_bbetter` and `BBetterNotifier` / `HomeForegroundService` both call `setColor(bb_primary)`. The small icon must stay a plain vector **without** `android:tint="?attr/..."` (SystemUI inflates it without the app theme; only alpha is used). On recent Android (seen on the API 37 emulator) the shade shows the launcher icon in the row header instead of the small icon, so verify the small icon via `dumpsys notification` (`icon=` / `color=`) or the status bar.
 - **The permission is asked in context, not in `onStart`** (2026-12-28, plan `bienvenida-y-primeros-dias.md`). `MainActivity` observes `PermissionGate.getWanted()` and shows `NotificationAskSheet` 700 ms later, only if the activity has window focus. With another dialog on top or outside the app the reason stays pending and is retried in `onWindowFocusChanged`, so after saving a limit the sheet comes after the usage and accessibility disclosures. Callers of `want`: session start (idle → active, seen in `MainActivity`), `AddEventActivity`, `TaskEditorFragment`, `ProjectFormFragment` (deadline), `RuleSheet` and `BlockingFragment` (the row's «Limit» button and turning the phone limit on). **A new feature that posts notifications must call `want`**, or its user is never asked. After two refusals Android answers by itself without a dialog (`PermissionHelper.refusedWithoutDialog`): the sheet then opens the system settings; with a focus session active (whatever the reason of the ask) it only shows a toast, because leaving the app fails the concentration.
 - **`shouldOffer()` is false while `ConfigurationManager.getConfiguration()` is null** (async load not finished): that offer is dropped, not deferred.
+
+- **A notice that stops being true is withdrawn** (2026-12-28), so they do not pile up. Limit notices expire at the return time and the daily nudges at midnight (`NotificationSpec.timeoutAfter`, API 26+). A later reminder of the same entry, task deadline or project replaces the earlier ones (`BBetterNotifier.notifyLatest`). Completing, moving or deleting an entry removes the ones on screen (`AlarmReminderCore.cancelPosted`, from each scheduler's cancel). Opening the app removes `NotificationIds.SEEN_IN_APP` (fail, task complete and daily nudges; not the weekly summary). A missed reminder of a pending entry stays on purpose.
 
 ## Sistema de notificaciones (2026-11-17, plan `.claude/plans/sistema-notificaciones.md`)
 

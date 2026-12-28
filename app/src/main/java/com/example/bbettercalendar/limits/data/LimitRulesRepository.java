@@ -6,6 +6,7 @@ import androidx.lifecycle.MediatorLiveData;
 import com.example.bbettercalendar.limits.DailyLimit;
 import com.example.bbettercalendar.limits.LimitClock;
 import com.example.bbettercalendar.limits.LimitClocks;
+import com.example.bbettercalendar.limits.LimitEvaluator;
 import com.example.bbettercalendar.limits.LimitSpec;
 import com.example.bbettercalendar.limits.RuleSpec;
 import com.example.bbettercalendar.limits.RuleValidator;
@@ -109,7 +110,20 @@ public class LimitRulesRepository {
                 u.periodHours = l.periodHours();
                 dao.insertLimit(u);
             }
+            endBrokenPauses(rule.target(), rule, clock, rule.enabled()
+                    ? LimitPauseEntity.END_RULE_EDITED : LimitPauseEntity.END_RULE_OFF);
         });
+    }
+
+    // Corta las pausas en curso que la regla ya no sostiene (null = regla quitada). Dentro de la transaccion.
+    private void endBrokenPauses(String target, RuleSpec rule, LimitClock clock, int reason) {
+        long now = clock.nowMillis();
+        LimitEvaluator evaluator = new LimitEvaluator(clock);
+        for (LimitPauseEntity p : dao.getActivePauses(now)) {
+            if (p.target.equals(target) && !evaluator.holdsPause(rule, p.minutes, p.periodHours)) {
+                dao.endPause(p.id, now, reason);
+            }
+        }
     }
 
     /** Igual que {@link #save(RuleSpec, LimitClock)} con el reloj vigente. */
@@ -117,15 +131,20 @@ public class LimitRulesRepository {
         return save(rule, LimitClocks.current());
     }
 
-    /** Borra la regla y sus limites. Una pausa en curso se mantiene (D-B12). */
+    /** Borra la regla y sus limites, y corta su pausa si la hay (queda registrada como cortada). */
     public void delete(String target) {
         transaction.run(() -> {
             dao.deleteLimits(target);
             dao.deleteRule(target);
+            endBrokenPauses(target, null, LimitClocks.current(), LimitPauseEntity.END_RULE_REMOVED);
         });
     }
 
-    /** Registra una pausa: una fila cada vez que una regla entra en pausa. */
+    /**
+     * Registra una pausa: una fila cada vez que una regla entra en pausa. No escribe nada si la regla
+     * guardada ya no la pide: el motor pudo decidir con las reglas de justo antes de un cambio, y esa fila
+     * dejaria la app en pausa sin regla.
+     */
     public void recordPause(String target, int minutes, int periodHours, long startedAtMillis,
                             long releaseAtMillis) {
         LimitPauseEntity p = new LimitPauseEntity();
@@ -134,7 +153,11 @@ public class LimitRulesRepository {
         p.periodHours = periodHours;
         p.startedAtMillis = startedAtMillis;
         p.releaseAtMillis = releaseAtMillis;
-        dao.insertPause(p);
+        transaction.run(() -> {
+            if (new LimitEvaluator(LimitClocks.current()).holdsPause(get(target), minutes, periodHours)) {
+                dao.insertPause(p);
+            }
+        });
     }
 
     /** Pausa en curso del ambito (la que vuelve mas tarde) o null si no hay ninguna. */
@@ -157,7 +180,7 @@ public class LimitRulesRepository {
         return dao.countPausesSince(target, fromMillis);
     }
 
-    /** Purga las pausas cuya hora de vuelta es de hace mas de 90 dias. */
+    /** Purga las pausas cuya hora de vuelta es de hace mas de 90 dias, salvo las que corto el usuario. */
     public void purgeOldPauses(long nowMillis) {
         dao.deletePausesReleasedBefore(nowMillis - PAUSE_RETENTION_DAYS * 24L * 3_600_000L);
     }
@@ -224,8 +247,8 @@ public class LimitRulesRepository {
     }
 
     /**
-     * Quita el limite diario del ambito. Si la regla se queda sin limites se borra (d4); una pausa en
-     * curso se mantiene (D-B12). Sin limite diario no hace nada.
+     * Quita el limite diario del ambito, y con el su pausa. Si la regla se queda sin limites se borra
+     * (d4). Sin limite diario no hace nada.
      */
     public void removeDailyLimit(String target) {
         RuleSpec rule = get(target);
@@ -263,7 +286,7 @@ public class LimitRulesRepository {
 
     /** Borra todas las pausas guardadas (los escenarios de depuracion empiezan sin pausas). */
     public void clearPauses() {
-        dao.deletePausesReleasedBefore(Long.MAX_VALUE);
+        dao.deleteAllPauses();
     }
 
     private static List<RuleSpec> assemble(List<LimitRuleEntity> rules, List<UsageLimitEntity> limits) {

@@ -183,7 +183,12 @@ public class BlockerAccessibilityService extends AccessibilityService {
         // observeForever desde el hilo principal (onServiceConnected lo es); se retira en teardown().
         // Las reglas salen del repositorio nuevo (única puerta a limit_rule / usage_limit).
         limitRuleList = limitRules.observeAll();
-        limitRuleObserver = rules -> engine.setRules(rules);
+        limitRuleObserver = rules -> {
+            engine.setRules(rules);
+            // Una regla cambiada tapa o destapa la app que está delante sin esperar a otra ventana.
+            mainHandler.removeCallbacks(recheckTask);
+            mainHandler.post(recheckTask);
+        };
         limitRuleList.observeForever(limitRuleObserver);
     }
 

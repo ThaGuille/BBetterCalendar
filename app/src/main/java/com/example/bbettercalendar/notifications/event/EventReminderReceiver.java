@@ -1,5 +1,6 @@
 package com.example.bbettercalendar.notifications.event;
 
+import com.example.bbettercalendar.notifications.NotificationOffsets;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -97,7 +98,9 @@ public class EventReminderReceiver extends BroadcastReceiver {
                 ReminderActionReceiver.actionIntent(context, ReminderActionReceiver.ACTION_SNOOZE,
                         id, offsetIndex, ReminderActionReceiver.snoozeRequestCode(id, offsetIndex))));
 
-        notifier.notify(spec.build());
+        // «Dentro de 10 min» sustituye a «dentro de 1 h»: un aviso por entrada, no uno por recordatorio.
+        notifier.notifyLatest(spec.build(), offsetIndex, NotificationOffsets.OFFSET_MILLIS.length,
+                i -> notificationIdFor(id, i));
     }
 
     /** Cuerpo según la hora real de inicio (ReminderTiming), no la etiqueta del offset. */

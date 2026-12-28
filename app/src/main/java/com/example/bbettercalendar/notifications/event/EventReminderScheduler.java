@@ -72,5 +72,7 @@ public class EventReminderScheduler {
         core.cancel(entry.getId(), NotificationOffsets.OFFSET_MILLIS.length, EXTRAS);
         // Tambien las pospuestas. Se pierden al reiniciar/actualizar (aceptado, sin persistencia).
         snoozeCore.cancel(entry.getId(), NotificationOffsets.OFFSET_MILLIS.length, EXTRAS);
+        core.cancelPosted(NotificationOffsets.OFFSET_MILLIS.length,
+                i -> EventReminderReceiver.notificationIdFor(entry.getId(), i));
     }
 }

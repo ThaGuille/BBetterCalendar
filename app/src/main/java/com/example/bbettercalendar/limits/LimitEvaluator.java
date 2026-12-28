@@ -74,6 +74,19 @@ public final class LimitEvaluator {
         return minute >= rule.startMinute() && minute < rule.endMinute();
     }
 
+    /**
+     * Una pausa guardada sigue valiendo mientras la regla que la causo la siga pidiendo: encendida, en su
+     * dia y horario, y con un limite de ese periodo igual o mas estricto. Si se quita la regla, se apaga o
+     * se sube el limite, la pausa acaba y manda el uso real.
+     */
+    public boolean holdsPause(RuleSpec rule, int pausedMinutes, int pausedPeriodHours) {
+        if (rule == null || !isActiveNow(rule)) return false;
+        for (LimitSpec l : rule.limits()) {
+            if (l.periodHours() == pausedPeriodHours && l.minutes() <= pausedMinutes) return true;
+        }
+        return false;
+    }
+
     /** Estado de cada limite de la regla ahora. */
     public RuleState evaluate(RuleSpec rule, Usage usage) {
         boolean active = isActiveNow(rule);

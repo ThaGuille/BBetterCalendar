@@ -83,7 +83,7 @@ public class Migration17To18Test {
     public void lasFilasSiguenYNacenSinFechaLimite() {
         openMigrated();
         SupportSQLiteDatabase db = room.getOpenHelper().getWritableDatabase();
-        assertEquals(21, db.getVersion());
+        assertEquals(22, db.getVersion());
 
         CalendarEntry task = room.eventDao().getEventById(1);
         assertNotNull(task);
@@ -117,7 +117,7 @@ public class Migration17To18Test {
     @Test
     public void instalacionLimpiaGuardaLaFechaLimiteDelBuilder() {
         room = AppDatabase.builder(context, FRESH_DB_NAME).allowMainThreadQueries().build();
-        assertEquals(21, room.getOpenHelper().getWritableDatabase().getVersion());
+        assertEquals(22, room.getOpenHelper().getWritableDatabase().getVersion());
         Calendar start = Calendar.getInstance();
         start.setTimeInMillis(START);
         long id = room.eventDao().insert(new CalendarEntry.EventBuilder()
@@ -138,7 +138,8 @@ public class Migration17To18Test {
     private void openMigrated() {
         // SIN fallbackToDestructiveMigration: una migracion que falte o no cuadre lanza en vez de borrar.
         room = Room.databaseBuilder(context, AppDatabase.class, DB_NAME)
-                .addMigrations(DBMigration.MIGRATION_17_18, DBMigration.MIGRATION_18_19, DBMigration.MIGRATION_19_20, DBMigration.MIGRATION_20_21)
+                .addMigrations(DBMigration.MIGRATION_17_18, DBMigration.MIGRATION_18_19, DBMigration.MIGRATION_19_20, DBMigration.MIGRATION_20_21,
+                        DBMigration.MIGRATION_21_22)
                 .allowMainThreadQueries()
                 .build();
     }

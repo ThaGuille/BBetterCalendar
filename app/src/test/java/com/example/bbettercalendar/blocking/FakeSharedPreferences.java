@@ -11,7 +11,7 @@ import java.util.Set;
 
 // SharedPreferences en memoria para los tests JVM de blocking/ (sin Robolectric). Avisa a los
 // listeners al aplicar, como el real (que lo hace en el hilo principal), y copia los conjuntos.
-final class FakeSharedPreferences implements SharedPreferences {
+public final class FakeSharedPreferences implements SharedPreferences {
 
     private final Map<String, Object> values = new HashMap<>();
     private final List<OnSharedPreferenceChangeListener> listeners = new ArrayList<>();

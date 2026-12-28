@@ -48,17 +48,27 @@ public interface LimitRulesDao {
     @Insert
     void insertPause(LimitPauseEntity pause);
 
-    /** Pausa de un ambito que aun no ha llegado a su hora de vuelta (la que vuelve mas tarde). */
+    /** Pausa en curso de un ambito: ni ha llegado su hora ni se ha cortado (la que vuelve mas tarde). */
     @Query("SELECT * FROM limit_pause WHERE target = :target AND releaseAtMillis > :nowMillis "
+            + "AND endedAtMillis = 0 "
             + "ORDER BY releaseAtMillis DESC LIMIT 1")
     LimitPauseEntity getActivePause(String target, long nowMillis);
 
     /** Todas las pausas en curso; la que vuelve mas tarde de cada ambito va la ultima. */
-    @Query("SELECT * FROM limit_pause WHERE releaseAtMillis > :now ORDER BY releaseAtMillis ASC")
+    @Query("SELECT * FROM limit_pause WHERE releaseAtMillis > :now AND endedAtMillis = 0 "
+            + "ORDER BY releaseAtMillis ASC")
     List<LimitPauseEntity> getActivePauses(long now);
 
-    @Query("DELETE FROM limit_pause WHERE releaseAtMillis < :beforeMillis")
+    /** El usuario corta una pausa cambiando su regla: la fila se queda como registro. */
+    @Query("UPDATE limit_pause SET endedAtMillis = :nowMillis, endReason = :reason WHERE id = :id")
+    void endPause(int id, long nowMillis, int reason);
+
+    /** Las que corto el usuario (endReason distinto de 0) se conservan. */
+    @Query("DELETE FROM limit_pause WHERE releaseAtMillis < :beforeMillis AND endReason = 0")
     void deletePausesReleasedBefore(long beforeMillis);
+
+    @Query("DELETE FROM limit_pause")
+    void deleteAllPauses();
 
     @Query("SELECT COUNT(*) FROM limit_pause WHERE target = :target")
     int countPauses(String target);

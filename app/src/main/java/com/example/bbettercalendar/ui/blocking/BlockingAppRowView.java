@@ -96,7 +96,7 @@ class BlockingAppRowView extends LinearLayout {
         bindLines(lines, row.lines, texts, false);
         boolean editing = open && rule != null;
         editor.setVisibility(editing ? VISIBLE : GONE);
-        if (editing) limits.bind(RuleDraft.of(rule), row.isPaused());
+        if (editing) limits.bind(RuleDraft.of(rule));
     }
 
     /** Pinta las líneas de límite reutilizando las vistas que ya haya. */

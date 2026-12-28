@@ -75,7 +75,8 @@ public class Migration19To20Test {
         db.setVersion(19);
         db.close();
         room = Room.databaseBuilder(context, AppDatabase.class, DB_NAME)
-                .addMigrations(DBMigration.MIGRATION_19_20, DBMigration.MIGRATION_20_21)
+                .addMigrations(DBMigration.MIGRATION_19_20, DBMigration.MIGRATION_20_21,
+                        DBMigration.MIGRATION_21_22)
                 .allowMainThreadQueries()
                 .build();
     }
@@ -88,7 +89,7 @@ public class Migration19To20Test {
 
     @Test
     public void lasFilasSiguenYNacenSinVinculo() {
-        assertEquals(21, room.getOpenHelper().getWritableDatabase().getVersion());
+        assertEquals(22, room.getOpenHelper().getWritableDatabase().getVersion());
         CalendarEntry old = room.eventDao().getEventById(2);
         assertNotNull(old);
         assertEquals("Evento viejo", old.getTitle());

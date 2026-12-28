@@ -108,6 +108,7 @@ public class ProjectDeadlineReceiver extends BroadcastReceiver {
                 .openProjectDetail(context, project.id)
                 .build();
 
-        notifier.notify(spec);
+        notifier.notifyLatest(spec, offsetIndex, ProjectDeadlineScheduler.OFFSET_MILLIS.length,
+                i -> ProjectDeadlineScheduler.notificationIdFor(project.id, i));
     }
 }

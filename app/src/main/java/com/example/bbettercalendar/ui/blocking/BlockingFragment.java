@@ -1,5 +1,7 @@
 package com.example.bbettercalendar.ui.blocking;
 
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import androidx.annotation.StringRes;
 import android.content.ActivityNotFoundException;
 import android.content.res.ColorStateList;
 import android.os.Bundle;
@@ -121,6 +123,15 @@ public class BlockingFragment extends Fragment
         binding.blockingPhoneSwitch.setOnCheckedChangeListener((b, checked) -> {
             if (bindingSwitches) return;
             HapticFeedback.lightTap(b);
+            BlockingState s = viewModel.getState().getValue();
+            if (!checked && s != null && s.phone.isPaused()) {
+                bindingSwitches = true;
+                b.setChecked(true); // sigue encendida hasta que se confirme
+                bindingSwitches = false;
+                confirmEndPause(s.phone, R.string.blocking_end_pause_turn_off,
+                        () -> viewModel.setPhoneEnabled(false));
+                return;
+            }
             viewModel.setPhoneEnabled(checked);
             if (checked) {
                 permissionGate.want(AskReason.LIMIT); // sale después de los permisos del límite, si faltan
@@ -243,7 +254,7 @@ public class BlockingFragment extends Fragment
                 texts.duration(phone.todayMinutes)));
         binding.blockingPhoneEditor.setVisibility(open ? View.VISIBLE : View.GONE);
         binding.blockingPhoneEditLabel.setText(open ? R.string.blocking_close : R.string.blocking_edit);
-        if (open) binding.blockingPhoneLimits.bind(RuleDraft.of(phone.rule), on && phone.isPaused());
+        if (open) binding.blockingPhoneLimits.bind(RuleDraft.of(phone.rule));
     }
 
     private void renderApps(BlockingState s, @Nullable String open) {
@@ -344,7 +355,27 @@ public class BlockingFragment extends Fragment
 
     @Override
     public void onRemoveRule(String target) {
-        viewModel.removeRule(target);
+        BlockingState s = viewModel.getState().getValue();
+        BlockingState.Row row = s == null ? null : s.rowOf(target);
+        if (row != null && row.isPaused()) {
+            confirmEndPause(row, R.string.blocking_remove_rule, () -> viewModel.removeRule(target));
+        } else {
+            viewModel.removeRule(target);
+        }
+    }
+
+    // Quitar (o apagar) una regla en pausa la termina ya: se avisa antes. Que se cortó queda en limit_pause.
+    private void confirmEndPause(BlockingState.Row row, @StringRes int confirm, Runnable end) {
+        boolean phone = RuleSpec.PHONE.equals(row.target);
+        String until = texts.until(row.pausedUntilMillis, R.string.blocking_state_until,
+                R.string.blocking_state_until_tomorrow);
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(phone ? getString(R.string.blocking_end_pause_title_phone, until)
+                        : getString(R.string.blocking_end_pause_title, row.label, until))
+                .setMessage(phone ? R.string.blocking_end_pause_body_phone : R.string.blocking_end_pause_body)
+                .setPositiveButton(R.string.blocking_end_pause_keep, null)
+                .setNegativeButton(confirm, (dialog, which) -> end.run())
+                .show();
     }
 
     private void showSheet(RuleSheet sheet) {

@@ -18,8 +18,8 @@ public class HomeForegroundService extends Service {
      *
      *  Plan sistema-notificaciones (B.2): la notificación enseña la fase y una cuenta atrás en vivo.
      *  El contenido lo decide FocusSessionViewModel en cada transición (FocusOngoingNotification);
-     *  aquí sólo se lee el último al arrancar. Sin contenido (reinicio STICKY tras matar el proceso)
-     *  sale la genérica de siempre.
+     *  aquí sólo se lee el último al arrancar. Sin contenido (la sesión acabó antes
+     *  de que arrancara) sale la genérica de siempre.
      *  */
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
@@ -35,7 +35,9 @@ public class HomeForegroundService extends Service {
         } else {
             startForeground(FocusOngoingNotification.ID, notification);
         }
-        return START_STICKY;
+        // Sin reinicio: si muere el proceso, muere la sesión, y un servicio relanzado solo dejaría una
+        // notificación fija sin temporizador detrás.
+        return START_NOT_STICKY;
     }
 
     @Override

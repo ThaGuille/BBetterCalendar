@@ -3,7 +3,9 @@ package com.example.bbettercalendar.usage.limits;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -40,6 +42,27 @@ public class WarnedTodayStore implements LimitWarnPlanner.Marks {
     public void mark(LimitWarnPlanner.Kind kind, String target, int periodHours,
                      long tramoStartMillis) {
         prefs.edit().putLong(key(kind, target, periodHours), tramoStartMillis).apply();
+    }
+
+    public void clear(LimitWarnPlanner.Sent sent) {
+        prefs.edit().remove(key(sent.kind, sent.target, sent.periodHours)).apply();
+    }
+
+    /** Los avisos con marca guardada (las claves del formato anterior no cuentan). */
+    public List<LimitWarnPlanner.Sent> all() {
+        List<LimitWarnPlanner.Sent> out = new ArrayList<>();
+        for (String key : prefs.getAll().keySet()) {
+            String[] parts = key.split("\\|");
+            if (parts.length != 3) continue;
+            try {
+                out.add(new LimitWarnPlanner.Sent(
+                        LimitWarnPlanner.Kind.valueOf(parts[0].toUpperCase(java.util.Locale.ROOT)),
+                        parts[1], Integer.parseInt(parts[2])));
+            } catch (IllegalArgumentException e) {
+                // Formato anterior: lo barre prune().
+            }
+        }
+        return out;
     }
 
     // Elimina las marcas cuyo tramo empezó antes de cutoffMillis (y las del formato anterior).

@@ -22,6 +22,7 @@ import com.example.bbettercalendar.social.push.PushTokenRegistrar;
 import com.example.bbettercalendar.social.stats.StatsPublisher;
 import com.example.bbettercalendar.usage.UsageSnapshotter;
 import com.example.bbettercalendar.usage.limits.UsageLimitScheduler;
+import com.example.bbettercalendar.limits.data.LimitPauseEntity;
 import com.example.bbettercalendar.limits.data.LimitRulesRepository;
 
 import java.util.List;
@@ -355,6 +356,29 @@ public class DBMigration extends Application {
             database.execSQL("ALTER TABLE calendarEntry ADD COLUMN pomodoroOnly INTEGER NOT NULL DEFAULT 0");
         }
     };
+
+    // pausas-y-avisos (DB v22): una pausa que el usuario corta (quita la regla, la apaga o sube el limite)
+    // queda registrada. Las que ya estaban en curso sin una regla que las pida se cortan aqui: hasta v21
+    // seguian tapando la app hasta su hora.
+    static final Migration MIGRATION_21_22 = new Migration(21, 22) {
+        @Override
+        public void migrate(SupportSQLiteDatabase database) {
+            migrate21To22(database, System.currentTimeMillis());
+        }
+    };
+
+    static void migrate21To22(SupportSQLiteDatabase database, long nowMillis) {
+        database.execSQL("ALTER TABLE limit_pause ADD COLUMN endedAtMillis INTEGER NOT NULL DEFAULT 0");
+        database.execSQL("ALTER TABLE limit_pause ADD COLUMN endReason INTEGER NOT NULL DEFAULT 0");
+        database.execSQL("UPDATE limit_pause SET endedAtMillis = ?, endReason = CASE "
+                + "WHEN target NOT IN (SELECT target FROM limit_rule) THEN " + LimitPauseEntity.END_RULE_REMOVED
+                + " WHEN target IN (SELECT target FROM limit_rule WHERE enabled = 0) THEN "
+                + LimitPauseEntity.END_RULE_OFF + " ELSE " + LimitPauseEntity.END_RULE_EDITED + " END "
+                + "WHERE releaseAtMillis > ? AND NOT EXISTS (SELECT 1 FROM limit_rule r "
+                + "JOIN usage_limit l ON l.target = r.target WHERE r.target = limit_pause.target "
+                + "AND r.enabled = 1 AND l.periodHours = limit_pause.periodHours "
+                + "AND l.minutes <= limit_pause.minutes)", new Object[]{nowMillis, nowMillis});
+    }
 
     // La regla de todo el movil (D-B13): apagada, 30 minutos cada hora. Migracion 16 -> 17 y base nueva.
     static void insertPhoneRule(SupportSQLiteDatabase database, long nowMillis) {

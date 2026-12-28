@@ -23,12 +23,14 @@ import java.util.Set;
  */
 public final class BlockingStateBuilder {
 
-    /** Pausa guardada en curso de un ambito (limit_pause): manda aunque la regla se edite o se quite. */
+    /** Pausa guardada en curso de un ambito (limit_pause): vale mientras su regla la siga pidiendo. */
     public static final class Pause {
+        final int minutes;
         final int periodHours;
         final long releaseAtMillis;
 
-        public Pause(int periodHours, long releaseAtMillis) {
+        public Pause(int minutes, int periodHours, long releaseAtMillis) {
+            this.minutes = minutes;
             this.periodHours = periodHours;
             this.releaseAtMillis = releaseAtMillis;
         }
@@ -85,7 +87,7 @@ public final class BlockingStateBuilder {
         for (String pkg : in.labels.keySet()) {
             if (ruled.contains(pkg)) continue;
             BlockingState.Row row = row(pkg, null, in, today);
-            if (row.todayMinutes > 0 || row.averageMinutes > 0 || row.isPaused()) others.add(row);
+            if (row.todayMinutes > 0 || row.averageMinutes > 0) others.add(row);
         }
         Collections.sort(others, (a, b) -> {
             int c = Integer.compare(b.todayMinutes, a.todayMinutes);
@@ -97,6 +99,7 @@ public final class BlockingStateBuilder {
 
     private BlockingState.Row row(String target, RuleSpec rule, Input in, Map<String, Long> today) {
         Pause pause = in.pauses.get(target);
+        if (pause != null && !evaluator.holdsPause(rule, pause.minutes, pause.periodHours)) pause = null;
         long pausedUntil = pause == null ? 0L : pause.releaseAtMillis;
         List<BlockingState.Line> lines = new ArrayList<>();
         if (rule != null) {
@@ -137,8 +140,8 @@ public final class BlockingStateBuilder {
     }
 
     /**
-     * Una pausa en curso siempre se ve en alguna linea aunque la regla se haya editado despues (D-B12): si
-     * ningun limite esta agotado, la enseña el del mismo tramo o, si ya no existe, el primero.
+     * Una pausa en curso siempre se ve en alguna linea: si ningun limite sale agotado (tras un reinicio el
+     * sistema puede haber perdido algo de uso), la enseña el del mismo tramo.
      */
     private static void markPaused(List<BlockingState.Line> lines, Pause pause, long until) {
         for (BlockingState.Line l : lines) {

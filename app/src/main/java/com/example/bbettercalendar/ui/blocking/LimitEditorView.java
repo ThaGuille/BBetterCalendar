@@ -41,7 +41,6 @@ public class LimitEditorView extends LinearLayout {
     private final TextView note;
     @Nullable private RuleDraft draft;
     @Nullable private Listener listener;
-    private boolean paused;
 
     public LimitEditorView(@NonNull Context context) {
         this(context, null);
@@ -72,20 +71,17 @@ public class LimitEditorView extends LinearLayout {
         listener = l;
     }
 
-    /** @param paused la regla está en pausa: lo que se cambie entra al terminar (D-B12) */
-    public void bind(@NonNull RuleDraft value, boolean paused) {
+    public void bind(@NonNull RuleDraft value) {
         this.draft = value;
-        this.paused = paused;
         for (int i = 0; i < blocks.length; i++) blocks[i].bind(value);
         add.setVisibility(value.canAdd() ? VISIBLE : GONE);
-        boolean useless = value.longLimitIsUseless();
-        note.setVisibility(paused || useless ? VISIBLE : GONE);
-        note.setText(paused ? R.string.blocking_after_pause : R.string.blocking_long_useless);
+        note.setVisibility(value.longLimitIsUseless() ? VISIBLE : GONE);
+        note.setText(R.string.blocking_long_useless);
     }
 
     private void change(RuleDraft next) {
         HapticFeedback.lightTap(this);
-        bind(next, paused);
+        bind(next);
         if (listener != null) listener.onDraftChanged(next);
     }
 

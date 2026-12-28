@@ -1,5 +1,7 @@
 package com.example.bbettercalendar.limits.data;
 
+import com.example.bbettercalendar.limits.LimitClocks;
+import org.junit.After;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
@@ -40,6 +42,12 @@ public class LimitRulesRepositoryTest {
     public void setUp() {
         dao = new FakeDao();
         repo = new LimitRulesRepository(dao, Runnable::run);
+        LimitClocks.override(clock(NOW));
+    }
+
+    @After
+    public void tearDown() {
+        LimitClocks.reset();
     }
 
     @Test
@@ -110,13 +118,54 @@ public class LimitRulesRepositoryTest {
     }
 
     @Test
-    public void borrarQuitaReglaYLimitesPeroNoLaPausaEnCurso() {
-        repo.save(RuleSpec.of("com.a", new LimitSpec(20, 1)), clock(NOW));
-        repo.recordPause("com.a", 20, 1, NOW, NOW + 3_600_000L);
+    public void borrarQuitaReglaYLimitesYCortaLaPausaDejandolaRegistrada() {
+        paused("com.a", 20, 1, NOW + 3_600_000L);
+        paused("com.b", 20, 1, NOW + 3_600_000L);
         repo.delete("com.a");
         assertNull(repo.get("com.a"));
-        assertTrue(dao.limits.isEmpty());
+        assertNull(repo.currentPause("com.a", NOW + 1));
+        assertNotNull(repo.currentPause("com.b", NOW + 1)); // la de otra app no se toca
+        LimitPauseEntity cut = dao.pauses.get(0);
+        assertEquals(LimitPauseEntity.END_RULE_REMOVED, cut.endReason);
+        assertEquals(NOW, cut.endedAtMillis);
+        assertEquals(NOW + 3_600_000L, cut.releaseAtMillis); // se sabe cuanto le quedaba
+        repo.purgeOldPauses(NOW + 200 * DAY);
+        assertEquals(1, repo.pauseCount("com.a")); // el registro no se purga
+        assertEquals(0, repo.pauseCount("com.b"));
+    }
+
+    @Test
+    public void subirElLimiteCortaLaPausaYBajarloNo() {
+        paused("com.a", 20, 1, NOW + 3_600_000L);
+        repo.save(RuleSpec.of("com.a", new LimitSpec(10, 1)), clock(NOW));
         assertNotNull(repo.currentPause("com.a", NOW + 1));
+        repo.save(RuleSpec.of("com.a", new LimitSpec(30, 1)), clock(NOW));
+        assertNull(repo.currentPause("com.a", NOW + 1));
+        assertEquals(LimitPauseEntity.END_RULE_EDITED, dao.pauses.get(0).endReason);
+    }
+
+    @Test
+    public void apagarLaReglaDelMovilCortaSuPausa() {
+        paused(RuleSpec.PHONE, 30, 1, NOW + 3_600_000L);
+        repo.save(repo.get(RuleSpec.PHONE).withEnabled(false), clock(NOW));
+        assertNull(repo.currentPause(RuleSpec.PHONE, NOW + 1));
+        assertEquals(LimitPauseEntity.END_RULE_OFF, dao.pauses.get(0).endReason);
+    }
+
+    // El motor puede decidir con las reglas de justo antes del cambio y guardar la pausa despues.
+    @Test
+    public void noGuardaUnaPausaQueLaReglaYaNoPide() {
+        repo.recordPause("com.a", 20, 1, NOW, NOW + 3_600_000L);
+        assertNull(repo.currentPause("com.a", NOW + 1));
+        repo.save(RuleSpec.of("com.a", new LimitSpec(30, 1)), clock(NOW));
+        repo.recordPause("com.a", 20, 1, NOW, NOW + 3_600_000L);
+        assertNull(repo.currentPause("com.a", NOW + 1));
+    }
+
+    private void paused(String target, int minutes, int periodHours, long releaseAt) {
+        repo.save(RuleSpec.of(target, new LimitSpec(minutes, periodHours)), clock(NOW));
+        repo.recordPause(target, minutes, periodHours, NOW, releaseAt);
+        assertNotNull(repo.currentPause(target, NOW + 1));
     }
 
     @Test
@@ -133,6 +182,7 @@ public class LimitRulesRepositoryTest {
 
     @Test
     public void pausaEnCursoSoloMientrasNoPaseLaHoraDeVuelta() {
+        repo.save(RuleSpec.of("com.a", new LimitSpec(20, 1)), clock(NOW));
         repo.recordPause("com.a", 20, 1, NOW, NOW + 3_600_000L);
         LimitPauseEntity p = repo.currentPause("com.a", NOW + 10);
         assertNotNull(p);
@@ -143,6 +193,7 @@ public class LimitRulesRepositoryTest {
 
     @Test
     public void pausaEnCursoDevuelveLaQueVuelveMasTarde() {
+        repo.save(RuleSpec.of("com.a", new LimitSpec(20, 1), new LimitSpec(60, 4)), clock(NOW));
         repo.recordPause("com.a", 20, 1, NOW, NOW + 3_600_000L);
         repo.recordPause("com.a", 60, 4, NOW, NOW + 4 * 3_600_000L);
         assertEquals(NOW + 4 * 3_600_000L, repo.currentPause("com.a", NOW + 1).releaseAtMillis);
@@ -150,6 +201,7 @@ public class LimitRulesRepositoryTest {
 
     @Test
     public void purgaPausasDeMasDeNoventaDias() {
+        repo.save(RuleSpec.of("com.a", new LimitSpec(20, 1)), clock(NOW));
         repo.recordPause("com.a", 20, 1, NOW - 100 * DAY, NOW - 100 * DAY + 3_600_000L);
         repo.recordPause("com.a", 20, 1, NOW - 89 * DAY, NOW - 89 * DAY + 3_600_000L);
         repo.recordPause("com.a", 20, 1, NOW - 91 * DAY, NOW - 91 * DAY + 3_600_000L);
@@ -216,7 +268,7 @@ public class LimitRulesRepositoryTest {
         @Override public LimitPauseEntity getActivePause(String target, long nowMillis) {
             LimitPauseEntity best = null;
             for (LimitPauseEntity p : pauses) {
-                if (p.target.equals(target) && p.releaseAtMillis > nowMillis
+                if (p.target.equals(target) && p.releaseAtMillis > nowMillis && p.endedAtMillis == 0
                         && (best == null || p.releaseAtMillis > best.releaseAtMillis)) best = p;
             }
             return best;
@@ -224,13 +276,24 @@ public class LimitRulesRepositoryTest {
 
         @Override public List<LimitPauseEntity> getActivePauses(long nowMillis) {
             List<LimitPauseEntity> out = new ArrayList<>();
-            for (LimitPauseEntity p : pauses) if (p.releaseAtMillis > nowMillis) out.add(p);
+            for (LimitPauseEntity p : pauses) if (p.releaseAtMillis > nowMillis && p.endedAtMillis == 0) out.add(p);
             out.sort((a, b) -> Long.compare(a.releaseAtMillis, b.releaseAtMillis));
             return out;
         }
 
+        @Override public void endPause(int id, long nowMillis, int reason) {
+            for (LimitPauseEntity p : pauses) {
+                if (p.id == id) {
+                    p.endedAtMillis = nowMillis;
+                    p.endReason = reason;
+                }
+            }
+        }
+
+        @Override public void deleteAllPauses() { pauses.clear(); }
+
         @Override public void deletePausesReleasedBefore(long beforeMillis) {
-            pauses.removeIf(p -> p.releaseAtMillis < beforeMillis);
+            pauses.removeIf(p -> p.releaseAtMillis < beforeMillis && p.endReason == 0);
         }
 
         @Override public int countPauses(String target) {

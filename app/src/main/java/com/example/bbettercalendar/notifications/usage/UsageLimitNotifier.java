@@ -35,7 +35,8 @@ public class UsageLimitNotifier {
     }
 
     /** Aviso "antes": faltan pocos minutos en el tramo. target puede ser un paquete o "@phone". */
-    public void warn(String target, String label, int minutesLeft, int periodHours) {
+    public void warn(String target, String label, int minutesLeft, int periodHours,
+                     long expiresInMillis) {
         boolean phone = isPhone(target);
         String title = phone
                 ? appContext.getString(R.string.notif_limit_warn_title_phone)
@@ -48,6 +49,7 @@ public class UsageLimitNotifier {
                 WARN_ID_BASE + idFor(target, periodHours))
                 .title(title)
                 .body(appContext.getResources().getQuantityString(plural, minutesLeft, minutesLeft))
+                .timeoutAfter(expiresInMillis)
                 .openMainActivity(appContext)
                 .build();
 
@@ -56,7 +58,8 @@ public class UsageLimitNotifier {
 
     /** Aviso "agotado": vuelve a releaseAtMillis (o manana si el tramo acaba a medianoche). */
     public void reached(String target, String label, int periodHours, long releaseAtMillis,
-                        boolean returnsTomorrow) {
+                        boolean returnsTomorrow, long expiresInMillis) {
+        cancelWarn(target, periodHours); // «quedan 5 min» ya no es verdad
         boolean phone = isPhone(target);
         String title = phone
                 ? appContext.getString(R.string.notif_limit_reached_title_phone)
@@ -73,10 +76,19 @@ public class UsageLimitNotifier {
                 REACHED_ID_BASE + idFor(target, periodHours))
                 .title(title)
                 .body(body)
+                .timeoutAfter(expiresInMillis)
                 .openMainActivity(appContext)
                 .build();
 
         notifier.notify(spec);
+    }
+
+    public void cancelWarn(String target, int periodHours) {
+        notifier.cancel(WARN_ID_BASE + idFor(target, periodHours));
+    }
+
+    public void cancelReached(String target, int periodHours) {
+        notifier.cancel(REACHED_ID_BASE + idFor(target, periodHours));
     }
 
     private static boolean isPhone(String target) {

@@ -35,12 +35,18 @@ package com.example.bbettercalendar.notifications;
 public final class NotificationIds {
 
     // ---- Ids de notificación ----
+    public static final int FOCUS_FAIL = 50_001;
+    public static final int FOCUS_COMPLETE = 50_002;
     public static final int FOCUS_PHASE_END = 50_003;
 
     public static final int NUDGE_MORNING = 80_001;
     public static final int NUDGE_STREAK = 80_002;
     public static final int NUDGE_EVENING_PLAN = 80_003;
     public static final int WEEKLY_SUMMARY = 80_010;
+
+    /** Al abrir la app sobran: lo que dicen ya se ve dentro. El resumen semanal se queda. */
+    public static final int[] SEEN_IN_APP =
+            {FOCUS_FAIL, FOCUS_COMPLETE, NUDGE_MORNING, NUDGE_STREAK, NUDGE_EVENING_PLAN};
 
     // ---- Request codes fijos ----
     public static final int REQ_FOCUS_PHASE_END = 900_001;

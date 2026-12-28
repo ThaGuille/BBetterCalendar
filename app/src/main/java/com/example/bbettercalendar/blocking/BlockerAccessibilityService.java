@@ -24,6 +24,7 @@ import androidx.lifecycle.Observer;
 
 import com.example.bbettercalendar.R;
 import com.example.bbettercalendar.database.IoExecutor;
+import com.example.bbettercalendar.limits.LimitClocks;
 import com.example.bbettercalendar.limits.RuleSpec;
 import com.example.bbettercalendar.limits.data.LimitRulesRepository;
 
@@ -66,6 +67,12 @@ public class BlockerAccessibilityService extends AccessibilityService {
 
     private View coverView;
     private String coveredPackage;
+    private BlockCover cover;
+    private BlockDecisionEngine.Decision coveredDecision;
+    // Con la portada puesta: al cambiar de minuto pone al día lo que queda de concentración y, a la
+    // hora de vuelta de un límite, vuelve a decidir (sin cambio de ventana nadie más lo haría).
+    private final Runnable coverTick = this::onCoverTick;
+    private final Runnable recheckTask = this::recheckForeground;
 
     // Cierre estando dentro (bloqueo F1): un único temporizador para la app que está delante. Lo
     // alimentan solo las ventanas reales (ya pasadas por isNoise e isActivityWindow); su disparo
@@ -76,9 +83,11 @@ public class BlockerAccessibilityService extends AccessibilityService {
     // para que ni la portada ni el temporizador sigan a una app que ya no está delante.
     private long eventSeq;
     private long appliedSeq;
+    // Lo mismo entre dos rechecks sin cambio de ventana: solo vale el último pedido.
+    private long recheckSeq;
     // Última ventana real aplicada (hilo principal) y escucha del modo bloqueo total: si se activa con
-    // el usuario ya dentro de una app (acaba la pausa, o el descanso con auto-ciclo) no hay evento de
-    // ventana, así que se vuelve a decidir para esa app.
+    // el usuario ya dentro de una app (acaba la pausa, o el descanso con auto-ciclo), o acaba con la
+    // portada delante, no hay evento de ventana, así que se vuelve a decidir para esa app.
     private String foregroundPackage;
     private FocusAllowlist.Subscription focusBlockSubscription;
 
@@ -158,7 +167,11 @@ public class BlockerAccessibilityService extends AccessibilityService {
         // timer corre, con el servicio ya conectado), así que esto nunca corta un bloqueo real.
         FocusBlockState.setActive(this, false);
         if (focusBlockSubscription != null) focusBlockSubscription.cancel();
-        focusBlockSubscription = FocusBlockState.observeActivation(this, this::recheckForeground);
+        focusBlockSubscription = FocusBlockState.observe(this, () -> {
+            // Un cambio toca varias claves: una sola decisión para todas.
+            mainHandler.removeCallbacks(recheckTask);
+            mainHandler.post(recheckTask);
+        });
         registerScreenReceiver();
 
         // observeForever desde el hilo principal (onServiceConnected lo es); se retira en teardown().
@@ -256,22 +269,29 @@ public class BlockerAccessibilityService extends AccessibilityService {
         });
     }
 
-    // El modo bloqueo total se acaba de activar: tapa la app que ya estaba delante si le toca. Si
-    // entretanto se aplicó otra ventana, se vuelve a decidir para ella. Hilo principal.
+    // Algo cambió sin cambio de ventana (el modo bloqueo total empieza o acaba, un límite llega a su
+    // hora de vuelta, se desbloquea el móvil): tapa o destapa la app que está delante. Si entretanto se
+    // aplicó otra ventana, se vuelve a decidir para ella. Hilo principal.
     private void recheckForeground() {
         if (engine == null || destroyed || foregroundPackage == null) return;
         final String fg = foregroundPackage;
         final long seq = appliedSeq;
+        final long mine = ++recheckSeq;
         executor.execute(() -> {
             BlockDecisionEngine.Decision decision = engine.decide(fg);
             mainHandler.post(() -> {
                 if (destroyed) return;
+                if (mine != recheckSeq) return;
                 if (seq != appliedSeq) {
                     recheckForeground();
                     return;
                 }
                 exhaustionTimer.onForeground(fg, decision);
-                if (decision.block) showCover(fg, decision);
+                if (decision.block) {
+                    showCover(fg, decision);
+                } else if (fg.equals(coveredPackage)) {
+                    removeCover();
+                }
             });
         });
     }
@@ -359,11 +379,12 @@ public class BlockerAccessibilityService extends AccessibilityService {
         // Todas las vías de poner portada pasan por aquí.
         if (!mayShowCover()) return;
         if (coverView != null) {
-            if (packageName.equals(coveredPackage)) return; // ya cubierta
-            removeCover();
+            if (packageName.equals(coveredPackage) && decision.sameCover(coveredDecision)) return;
+            removeCover(); // otra app, u otro motivo u hora para la misma
         }
 
-        View view = new BlockCover(this).create(packageName, decision, stillOpenPackages(),
+        BlockCover painter = new BlockCover(this);
+        View view = painter.create(packageName, decision, stillOpenPackages(),
                 new BlockCover.Actions() {
                     @Override
                     public void onClose() {
@@ -395,6 +416,9 @@ public class BlockerAccessibilityService extends AccessibilityService {
             windowManager.addView(view, params);
             coverView = view;
             coveredPackage = packageName;
+            cover = painter;
+            coveredDecision = decision;
+            scheduleCoverTick();
         } catch (Exception e) {
             // El overlay no pudo engancharse (p. ej. tipo de ventana no soportado): rebote a inicio.
             coverView = null;
@@ -403,7 +427,28 @@ public class BlockerAccessibilityService extends AccessibilityService {
         }
     }
 
+    private void scheduleCoverTick() {
+        mainHandler.removeCallbacks(coverTick);
+        if (coverView == null || coveredDecision.releaseAtMillis <= 0L) return;
+        long end = coveredDecision.releaseAtMillis;
+        mainHandler.postDelayed(coverTick, coveredDecision.focusMode
+                ? CoverTime.untilNextMinute(System.currentTimeMillis(), end)
+                : CoverTime.untilRelease(LimitClocks.current().nowMillis(), end));
+    }
+
+    private void onCoverTick() {
+        if (destroyed || coverView == null) return;
+        // El fin de la concentración lo avisa FocusBlockState; aquí solo se repinta.
+        if (coveredDecision.focusMode) {
+            cover.refreshTime(coverView, coveredDecision);
+        } else {
+            recheckForeground();
+        }
+        scheduleCoverTick();
+    }
+
     private void removeCover() {
+        if (mainHandler != null) mainHandler.removeCallbacks(coverTick);
         if (coverView != null) {
             try {
                 windowManager.removeView(coverView);
@@ -412,6 +457,8 @@ public class BlockerAccessibilityService extends AccessibilityService {
             }
             coverView = null;
             coveredPackage = null;
+            cover = null;
+            coveredDecision = null;
         }
     }
 
@@ -452,6 +499,7 @@ public class BlockerAccessibilityService extends AccessibilityService {
             focusBlockSubscription = null;
         }
         unregisterScreenReceiver();
+        if (mainHandler != null) mainHandler.removeCallbacks(recheckTask);
         removeCover();
         // executor es el @IoExecutor compartido de la app (Hilt @Singleton) -- no se cierra aquí,
         // lo sigue usando el resto de la app tras desconectarse este servicio.

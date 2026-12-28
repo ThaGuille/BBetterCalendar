@@ -17,7 +17,7 @@ import java.util.Arrays;
 /**
  * La portada de pausa como pantalla, con cifras fijas, para capturarla sin agotar un limite de verdad.
  * Solo en debug: {@code adb shell am start -n io.github.thaguille.bbettercalendar/com.example.bbettercalendar.blocking.DebugCoverActivity
- * --es kind app} (app | hours | day | phone | focus) {@code [--es pkg com.google.android.youtube]}.
+ * --es kind app} (app | hours | day | phone | focus | focus-spent | focus-last) {@code [--es pkg com.google.android.youtube]}.
  */
 public class DebugCoverActivity extends Activity {
 
@@ -52,7 +52,11 @@ public class DebugCoverActivity extends Activity {
             case "day":
                 return paused(Source.APP, 60, 24, midnight(), 60, 60, 1, 60);
             case "focus":
-                return BlockDecisionEngine.Decision.focus();
+                return BlockDecisionEngine.Decision.focus(System.currentTimeMillis() + 12 * 60_000L, false);
+            case "focus-spent":
+                return BlockDecisionEngine.Decision.focus(System.currentTimeMillis() + 12 * 60_000L, true);
+            case "focus-last":
+                return BlockDecisionEngine.Decision.focus(System.currentTimeMillis() + 40_000L, false);
             default:
                 return paused(Source.APP, 20, 1, inHours(1), 20, 49, 2, 60);
         }

@@ -71,21 +71,64 @@ public final class BlockCover {
         if (content.showsApp()) bindApp(view, packageName);
         text(view, R.id.block_cover_title, title(content));
         text(view, R.id.block_cover_subtitle, subtitle(content));
-        text(view, R.id.block_cover_note, note(content));
+        show(view, R.id.block_cover_note, content.kind != CoverContent.Kind.FOCUS);
+        if (content.kind != CoverContent.Kind.FOCUS) text(view, R.id.block_cover_note, note(content));
+        text(view, R.id.block_cover_hint, context.getString(content.pauseSpent
+                ? R.string.blocking_cover_pause_spent : R.string.blocking_cover_pause_left));
+        refreshTime(view, decision);
         bindFigures(view, content);
         show(view, R.id.block_cover_allowed, content.showsAllowedApps() && bindAllowed(view, allowed, actions));
         View focus = view.findViewById(R.id.block_cover_focus);
         focus.setVisibility(content.offersFocus() ? View.VISIBLE : View.GONE);
-        focus.setOnClickListener(v -> actions.onOpen(new Intent(context, MainActivity.class)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP
-                        | Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                .putExtra(MainActivity.EXTRA_OPEN_FOCUS, true)));
+        focus.setOnClickListener(v -> actions.onOpen(openFocus()));
+        show(view, R.id.block_cover_open, content.offersBBetter());
+        view.findViewById(R.id.block_cover_open).setOnClickListener(v -> actions.onOpen(openFocus()));
         show(view, R.id.block_cover_close, content.offersClose());
         view.findViewById(R.id.block_cover_close).setOnClickListener(v -> actions.onClose());
         return view;
     }
 
+    /** Concentración: pone al día lo que queda y la frase. En una pausa por límite no cambia nada. */
+    public void refreshTime(@NonNull View view, @NonNull BlockDecisionEngine.Decision decision) {
+        CoverContent content = CoverContent.of(decision);
+        boolean timed = content.kind == CoverContent.Kind.FOCUS && content.releaseAtMillis > 0L;
+        int minutes = timed ? CoverTime.minutesLeft(System.currentTimeMillis(), content.releaseAtMillis) : 0;
+        show(view, R.id.block_cover_time, timed);
+        if (timed) text(view, R.id.block_cover_time, timeLeft(minutes));
+        boolean lastMinute = timed && minutes <= 1;
+        text(view, R.id.block_cover_phrase, phrase(content, lastMinute));
+        // A falta de un minuto la pausa ya no viene a cuento.
+        show(view, R.id.block_cover_hint, content.kind == CoverContent.Kind.FOCUS && !lastMinute);
+    }
+
+    private Intent openFocus() {
+        return new Intent(context, MainActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP
+                        | Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                .putExtra(MainActivity.EXTRA_OPEN_FOCUS, true);
+    }
+
     // ---------------------------------------------------------------- textos
+
+    private String timeLeft(int minutes) {
+        if (minutes <= 1) return context.getString(R.string.blocking_cover_last_minute);
+        int first = minutes >= 60 ? minutes / 60 : minutes;
+        return context.getResources().getQuantityString(R.plurals.blocking_cover_time_left, first, first,
+                duration(minutes));
+    }
+
+    // La frase del usuario vale para todas; sin ella, una por situación.
+    private String phrase(CoverContent c, boolean lastMinute) {
+        String own = BlockingSettings.getCoverPhrase(context);
+        if (!own.isEmpty()) return own;
+        if (c.kind == CoverContent.Kind.FOCUS) {
+            return context.getString(lastMinute ? R.string.blocking_cover_phrase_last
+                    : R.string.blocking_cover_phrase_focus);
+        }
+        if (c.isWholeDay()) return context.getString(R.string.blocking_cover_phrase_day);
+        return context.getString(c.kind == CoverContent.Kind.PHONE ? R.string.blocking_cover_phrase_phone
+                : R.string.blocking_cover_phrase_app);
+    }
 
     private String title(CoverContent c) {
         switch (c.kind) {
@@ -94,12 +137,17 @@ public final class BlockCover {
             case PHONE:
                 return context.getString(R.string.blocking_cover_title_phone);
             default:
-                return context.getString(R.string.blocking_cover_title_app);
+                return context.getString(c.isWholeDay() ? R.string.blocking_cover_title_day
+                        : R.string.blocking_cover_title_app);
         }
     }
 
     private String subtitle(CoverContent c) {
-        if (c.kind == CoverContent.Kind.FOCUS) return context.getString(R.string.block_cover_focus_subtitle);
+        if (c.kind == CoverContent.Kind.FOCUS) {
+            return c.releaseAtMillis <= 0L ? context.getString(R.string.block_cover_finish_pomodoro)
+                    : context.getString(R.string.blocking_cover_ends_at,
+                            DateFormat.getTimeFormat(context).format(new Date(c.releaseAtMillis)));
+        }
         String limit = duration(c.limitMinutes);
         switch (c.span) {
             case HOUR:
@@ -114,7 +162,6 @@ public final class BlockCover {
     // D-B05, sin cuenta atrás: "Vuelve a las 17:00" o "Vuelve mañana". La hora sale del reloj vigente
     // (sustituible en debug) y se formatea en su zona con el formato de hora del usuario (12 / 24 h).
     private String note(CoverContent c) {
-        if (c.kind == CoverContent.Kind.FOCUS) return context.getString(R.string.block_cover_finish_pomodoro);
         LimitClock clock = LimitClocks.current();
         if (CoverNote.returnsTomorrow(clock.nowMillis(), c.releaseAtMillis, clock.zone())) {
             return context.getString(R.string.blocking_cover_back_tomorrow);

@@ -388,6 +388,55 @@
                     android:saveEnabled="false" />
             </LinearLayout>
 
+            <!-- La frase que sale en la portada. -->
+            <LinearLayout
+                android:id="@+id/blockingPhrase"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_card"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackground"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="@dimen/spacing_md"
+                tools:targetApi="m">
+
+                <ImageView
+                    style="@style/BBetter.Blocking.Tile"
+                    android:src="@drawable/ic_edit_24"
+                    app:tint="@color/bb_primary_bright" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/blocking_phrase_title"
+                        android:textAppearance="@style/TextAppearance.BBetter.BodyStrong" />
+
+                    <TextView
+                        android:id="@+id/blockingPhraseValue"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:maxLines="2"
+                        android:textAppearance="@style/TextAppearance.BBetter.Label"
+                        tools:text="BBetter elige una según el momento" />
+                </LinearLayout>
+
+                <ImageView
+                    style="@style/BBetter.Blocking.FieldIcon"
+                    android:src="@drawable/ic_chevron_right_24"
+                    app:tint="@color/bb_on_surface_muted" />
+            </LinearLayout>
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

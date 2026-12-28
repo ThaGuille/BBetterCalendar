@@ -5,53 +5,68 @@
     android:orientation="vertical"
     android:padding="@dimen/spacing_lg">
 
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="@string/accessibility_disclosure_title"
-        android:textAppearance="@style/TextAppearance.BBetter.Headline" />
-
-    <TextView
+    <!-- El texto se desplaza y los botones se quedan a la vista: en pantallas bajas no cabe entero. -->
+    <ScrollView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/spacing_md"
-        android:text="@string/accessibility_disclosure_body"
-        android:textAppearance="@style/TextAppearance.BBetter.Body" />
+        android:layout_weight="1">
 
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/spacing_lg"
-        android:text="@string/accessibility_disclosure_steps_title"
-        android:textAppearance="@style/TextAppearance.BBetter.Title" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
 
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/spacing_sm"
-        android:lineSpacingMultiplier="1.2"
-        android:text="@string/accessibility_disclosure_steps"
-        android:textAppearance="@style/TextAppearance.BBetter.Body"
-        android:textColor="@color/bb_on_surface_muted" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/accessibility_disclosure_title"
+                android:textAppearance="@style/TextAppearance.BBetter.Headline" />
 
-    <TextView
-        android:id="@+id/accessibility_disclosure_privacy_link"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/spacing_md"
-        android:background="?attr/selectableItemBackgroundBorderless"
-        android:clickable="true"
-        android:focusable="true"
-        android:paddingTop="@dimen/spacing_sm"
-        android:paddingBottom="@dimen/spacing_sm"
-        android:text="@string/privacy_policy_label"
-        android:textAppearance="@style/TextAppearance.BBetter.Body"
-        android:textColor="@color/bb_primary_bright" />
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_md"
+                android:text="@string/accessibility_disclosure_body"
+                android:textAppearance="@style/TextAppearance.BBetter.Body" />
+
+            <TextView
+                android:id="@+id/accessibility_disclosure_steps_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_lg"
+                android:text="@string/accessibility_disclosure_steps_title"
+                android:textAppearance="@style/TextAppearance.BBetter.Title" />
+
+            <TextView
+                android:id="@+id/accessibility_disclosure_steps"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_sm"
+                android:lineSpacingMultiplier="1.2"
+                android:text="@string/accessibility_disclosure_steps"
+                android:textAppearance="@style/TextAppearance.BBetter.Body"
+                android:textColor="@color/bb_on_surface_muted" />
+
+            <TextView
+                android:id="@+id/accessibility_disclosure_privacy_link"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_md"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:focusable="true"
+                android:paddingTop="@dimen/spacing_sm"
+                android:paddingBottom="@dimen/spacing_sm"
+                android:text="@string/privacy_policy_label"
+                android:textAppearance="@style/TextAppearance.BBetter.Body"
+                android:textColor="@color/bb_primary_bright" />
+        </LinearLayout>
+    </ScrollView>
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/spacing_lg"
+        android:layout_marginTop="@dimen/spacing_md"
         android:gravity="end"
         android:orientation="horizontal">
 

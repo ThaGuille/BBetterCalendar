@@ -22,7 +22,10 @@ final class CoverContent {
     final int todayMinutes;
     final int todayLimitMinutes;
     final int pausesToday;
+    /** Hora de vuelta; en concentración, cuándo acaba (0 si no se sabe). */
     final long releaseAtMillis;
+    /** Concentración: la única pausa ya está gastada. */
+    final boolean pauseSpent;
 
     private CoverContent(Kind kind, BlockDecisionEngine.Decision d) {
         this.kind = kind;
@@ -36,6 +39,7 @@ final class CoverContent {
         // La pausa que se está viendo cuenta aunque empezara antes de medianoche.
         this.pausesToday = Math.max(1, d.pausesToday);
         this.releaseAtMillis = d.releaseAtMillis;
+        this.pauseSpent = d.focusPauseSpent;
     }
 
     static CoverContent of(BlockDecisionEngine.Decision d) {
@@ -55,6 +59,16 @@ final class CoverContent {
     /** Durante el escudo de enfoque ya hay un pomodoro en marcha. */
     boolean offersFocus() {
         return kind != Kind.FOCUS;
+    }
+
+    /** En concentración se vuelve a la sesión: ahí están el tiempo y la pausa de 5 minutos. */
+    boolean offersBBetter() {
+        return kind == Kind.FOCUS;
+    }
+
+    /** Un límite del día entero: lo de hoy se ha acabado, no es una espera de un rato. */
+    boolean isWholeDay() {
+        return kind != Kind.FOCUS && span == Span.DAY;
     }
 
     /** Con el móvil en pausa no hay app que cerrar: se sale a una de las que siguen abiertas (ref 09). */

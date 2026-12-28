@@ -18,6 +18,10 @@
     <style name="TextAppearance.BBetter.Blocking.CoverLimit" parent="TextAppearance.BBetter.Label">
         <item name="android:textColor">@color/bb_on_surface</item>
     </style>
+    <!-- «Quedan 12 min» en la portada de concentración. -->
+    <style name="TextAppearance.BBetter.Blocking.CoverTime" parent="TextAppearance.BBetter.Headline">
+        <item name="android:textColor">@color/bb_primary_bright</item>
+    </style>
     <style name="BBetter.Blocking.CoverCard" parent="">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>

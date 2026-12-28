@@ -8,6 +8,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.fragment.app.DialogFragment;
@@ -25,13 +26,16 @@ import dagger.hilt.android.AndroidEntryPoint;
 
 // Divulgación prominente del bloqueo por Accesibilidad (requisito de Play: disclosure + consentimiento
 // afirmativo ANTES del deep-link a Ajustes). Texto en lenguaje llano: el servicio SÓLO detecta la app
-// en primer plano y cubre las apps que TÚ elegiste limitar (o todas, si limitas el móvil entero); nunca lee ni transmite el contenido de la
+// en primer plano y cubre las apps que TÚ elegiste limitar (o todas, si limitas el móvil entero) y, durante una
+// concentración con el bloqueo puesto, todas menos las permitidas; nunca lee ni transmite el contenido de la
 // pantalla. Se muestra SIEMPRE que el servicio no esté activado (no sólo la 1ª vez): también hace de
 // guía de "qué tocar en Ajustes". En "Enable" persiste el ConsentRecord, avisa al host para que ARME lo
 // que disparó el diálogo (para que el bloqueo funcione en cuanto se active el servicio) y abre Ajustes ->
 // Accesibilidad; en "Not now" no cambia nada (no se arma nada sin consentimiento afirmativo).
 @AndroidEntryPoint
 public class AccessibilityDisclosureDialog extends DialogFragment {
+
+    private static final String ARG_RENEWAL = "renewal";
 
     @Inject ConsentRecordDAO consentRecordDao;
     @Inject @IoExecutor ExecutorService executor;
@@ -48,6 +52,16 @@ public class AccessibilityDisclosureDialog extends DialogFragment {
         return new AccessibilityDisclosureDialog();
     }
 
+    // El permiso ya está dado pero el texto ha cambiado: solo se pide aceptar el nuevo, sin los pasos
+    // de Ajustes ni avisar al host.
+    public static AccessibilityDisclosureDialog renewal() {
+        AccessibilityDisclosureDialog dialog = new AccessibilityDisclosureDialog();
+        Bundle args = new Bundle();
+        args.putBoolean(ARG_RENEWAL, true);
+        dialog.setArguments(args);
+        return dialog;
+    }
+
     @NonNull
     @Override
     public Dialog onCreateDialog(Bundle savedInstanceState) {
@@ -56,8 +70,19 @@ public class AccessibilityDisclosureDialog extends DialogFragment {
         View view = inflater.inflate(R.layout.popup_accessibility_disclosure, null);
         builder.setView(view);
 
+        boolean renewal = getArguments() != null && getArguments().getBoolean(ARG_RENEWAL);
+        if (renewal) {
+            view.findViewById(R.id.accessibility_disclosure_steps_title).setVisibility(View.GONE);
+            view.findViewById(R.id.accessibility_disclosure_steps).setVisibility(View.GONE);
+            ((TextView) view.findViewById(R.id.accessibility_disclosure_continue))
+                    .setText(R.string.accessibility_disclosure_accept);
+        }
         view.findViewById(R.id.accessibility_disclosure_continue).setOnClickListener(v -> {
             persistConsent();
+            if (renewal) {
+                dismiss();
+                return;
+            }
             armEnforce();
             openAccessibilitySettings();
             dismiss();

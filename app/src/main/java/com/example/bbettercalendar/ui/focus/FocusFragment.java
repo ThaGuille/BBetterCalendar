@@ -99,6 +99,8 @@ public class FocusFragment extends Fragment
     @javax.inject.Inject
     ConfigurationManager configurationManager;
     @javax.inject.Inject
+    com.example.bbettercalendar.blocking.AccessibilityConsent accessibilityConsent;
+    @javax.inject.Inject
     @DbWriteExecutor
     java.util.concurrent.ExecutorService dbWriteExecutor;
     // Last "ends at" line painted (the paused one is styled, so compare the raw text).
@@ -968,6 +970,11 @@ public class FocusFragment extends Fragment
         // Red de seguridad: un resultado que llegó con el estado guardado sigue pendiente.
         sessionEvents.recheck();
         onBlockUnavailable(session.getBlockUnavailableEvents().getValue());
+        // Con una sesión en marcha no se interrumpe.
+        FocusUiState current = session.getUiState().getValue();
+        if (current == null || !current.isSessionActive()) {
+            accessibilityConsent.renewIfOutdated(this, DISCLOSURE_TAG);
+        }
         scheduleTick();
     }
 

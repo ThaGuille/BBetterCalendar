@@ -36,6 +36,26 @@
     <string name="blocking_cover_still_open">Siguen abiertas</string>
     <string name="blocking_cover_open_cd">Abrir %1$s</string>
     <string name="blocking_cover_start_focus">Empezar un pomodoro</string>
+    <plurals name="blocking_cover_time_left">
+        <item quantity="one">Queda %2$s</item>
+        <item quantity="other">Quedan %2$s</item>
+    </plurals>
+    <string name="blocking_cover_last_minute">Queda menos de 1 min</string>
+    <string name="blocking_cover_ends_at">Acaba a las %1$s</string>
+    <string name="blocking_cover_open_bbetter">Ir a BBetter</string>
+    <string name="blocking_cover_title_day">Por hoy ya está</string>
+    <string name="blocking_cover_pause_left">Si es urgente, en BBetter tienes una pausa de 5 minutos.</string>
+    <string name="blocking_cover_pause_spent">Ya has usado la pausa de esta concentración.</string>
+    <string name="blocking_cover_by">Bloqueado por BBetter</string>
+    <string name="blocking_cover_phrase_focus">¿A qué venías?</string>
+    <string name="blocking_cover_phrase_last">Ya casi lo tienes.</string>
+    <string name="blocking_cover_phrase_app">Buen momento para otra cosa.</string>
+    <string name="blocking_cover_phrase_day">Mañana empiezas de cero.</string>
+    <string name="blocking_cover_phrase_phone">Levanta la vista un rato.</string>
+    <string name="blocking_phrase_title">Tu frase al bloquear</string>
+    <string name="blocking_phrase_default">BBetter elige una según el momento</string>
+    <string name="blocking_phrase_body">Sale en la pantalla que tapa las apps bloqueadas. Si la dejas en blanco, BBetter elige una según el momento.</string>
+    <string name="blocking_phrase_save">Guardar</string>
 
     <!-- Bloqueo F2: pestaña -->
     <string name="title_blocking">Bloqueo</string>

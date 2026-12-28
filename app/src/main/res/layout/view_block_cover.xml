@@ -27,6 +27,16 @@
         android:paddingEnd="@dimen/spacing_lg"
         android:paddingBottom="@dimen/blocking_cover_padding">
 
+        <!-- La portada sale encima de otra app: siempre dice de quién es. -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/spacing_sm"
+            android:gravity="center"
+            android:text="@string/blocking_cover_by"
+            android:textAppearance="@style/TextAppearance.BBetter.Caption"
+            android:textColor="@color/bb_on_surface_muted" />
+
         <LinearLayout
             android:id="@+id/block_cover_app"
             android:layout_width="wrap_content"
@@ -71,6 +81,18 @@
             android:textAppearance="@style/TextAppearance.BBetter.Headline"
             tools:targetApi="p"
             tools:text="Tiempo agotado" />
+
+        <!-- Solo en concentración: lo que queda, por minutos. -->
+        <TextView
+            android:id="@+id/block_cover_time"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_sm"
+            android:gravity="center"
+            android:textAppearance="@style/TextAppearance.BBetter.Blocking.CoverTime"
+            android:visibility="gone"
+            tools:text="Quedan 12 min"
+            tools:visibility="visible" />
 
         <TextView
             android:id="@+id/block_cover_subtitle"
@@ -161,6 +183,26 @@
                 android:orientation="horizontal" />
         </LinearLayout>
 
+        <TextView
+            android:id="@+id/block_cover_phrase"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_md"
+            android:layout_marginBottom="@dimen/spacing_xs"
+            android:gravity="center"
+            android:textAppearance="@style/TextAppearance.BBetter.Title"
+            tools:text="¿A qué venías?" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/block_cover_open"
+            style="@style/Widget.BBetter.Button.Primary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="@string/blocking_cover_open_bbetter"
+            android:visibility="gone"
+            tools:visibility="visible" />
+
         <com.google.android.material.button.MaterialButton
             android:id="@+id/block_cover_focus"
             style="@style/Widget.BBetter.Button.Reward"
@@ -178,5 +220,17 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             android:text="@string/block_cover_close" />
+
+        <TextView
+            android:id="@+id/block_cover_hint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_md"
+            android:gravity="center"
+            android:textAppearance="@style/TextAppearance.BBetter.Label"
+            android:textColor="@color/bb_on_surface_muted"
+            android:visibility="gone"
+            tools:text="Si es urgente, en BBetter tienes una pausa de 5 minutos."
+            tools:visibility="visible" />
     </LinearLayout>
 </ScrollView>

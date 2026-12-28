@@ -1,7 +1,7 @@
 # Play Console declarations — Phase 4a (Accessibility-based limit enforcement)
 
 **Status:** drafted (in-repo), **not submitted**
-**Last updated:** 2026-07-04
+**Last updated:** 2026-12-28
 **Applies to:** the `BlockerAccessibilityService` shipped in the `progress-phase4a-blocking` change.
 
 > This file is the **prepared text** for the Play Console steps that are a manual, external task.
@@ -88,8 +88,10 @@ shots (the user records + uploads — Phase 4b):
    show the system's own accessibility warning being accepted → return to the app.
 4. **Trigger the pause.** Open the limited app and use it past the limit → the full-screen cover
    appears with the app name, "Time is up" and the time it comes back.
-5. **Close / bounce.** Tap **Close** on the cover → it returns to the home screen.
-6. **Show the off-switch.** Back in BBetter, remove the rule in the Blocking tab; and Settings →
+5. **Focus block mode.** In Focus, turn on block mode and start a round → open another app → the cover shows the
+   minutes left and **Go to BBetter**; when the round ends the cover goes away by itself.
+6. **Close / bounce.** Tap **Close** on the cover → it returns to the home screen.
+7. **Show the off-switch.** Back in BBetter, remove the rule in the Blocking tab; and Settings →
    Accessibility → BBetter as the full revoke path.
 
 Keep the clip focused on this single feature; narrate that no screen content is read — only the

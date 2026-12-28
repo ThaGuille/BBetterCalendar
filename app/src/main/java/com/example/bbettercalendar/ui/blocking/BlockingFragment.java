@@ -24,12 +24,14 @@ import androidx.navigation.fragment.NavHostFragment;
 
 import com.example.bbettercalendar.R;
 import com.example.bbettercalendar.blocking.AccessibilityAccess;
+import com.example.bbettercalendar.blocking.AccessibilityConsent;
 import com.example.bbettercalendar.blocking.AccessibilityDisclosureDialog;
 import com.example.bbettercalendar.blocking.BlockingSettings;
 import com.example.bbettercalendar.databinding.FragmentBlockingBinding;
 import com.example.bbettercalendar.feedback.HapticFeedback;
 import com.example.bbettercalendar.limits.RuleDraft;
 import com.example.bbettercalendar.limits.RuleSpec;
+import com.example.bbettercalendar.ui.blocking.sheet.CoverPhraseSheet;
 import com.example.bbettercalendar.ui.blocking.sheet.RuleSheet;
 import com.example.bbettercalendar.ui.common.motion.Motion;
 import com.example.bbettercalendar.ui.common.motion.ScreenTransitions;
@@ -43,6 +45,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+
+import javax.inject.Inject;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
@@ -65,6 +69,8 @@ public class BlockingFragment extends Fragment
     private static final int OTHERS_FIRST_DAY = 5;
     private static final int OTHERS_WITH_RULES = 3;
     private static final String STATE_ALL_APPS = "all_apps";
+
+    @Inject AccessibilityConsent accessibilityConsent;
 
     private BlockingViewModel viewModel;
     private FocusSessionViewModel session;
@@ -130,6 +136,11 @@ public class BlockingFragment extends Fragment
             HapticFeedback.lightTap(b);
             onShieldToggled(checked);
         });
+        binding.blockingPhrase.setOnClickListener(v -> {
+            if (getChildFragmentManager().findFragmentByTag(CoverPhraseSheet.TAG) != null
+                    || getChildFragmentManager().isStateSaved()) return;
+            new CoverPhraseSheet().show(getChildFragmentManager(), CoverPhraseSheet.TAG);
+        });
         binding.blockingPermissionAction.setOnClickListener(v -> askForPermissions());
 
         viewModel.getState().observe(getViewLifecycleOwner(), this::render);
@@ -161,7 +172,9 @@ public class BlockingFragment extends Fragment
         handler.removeCallbacks(tick);
         tick.run();
         renderShield();
+        renderPhrase();
         renderPermission();
+        accessibilityConsent.renewIfOutdated(this, DISCLOSURE_TAG);
     }
 
     @Override
@@ -412,6 +425,13 @@ public class BlockingFragment extends Fragment
     public void onAccessibilityConsentGranted() {
         if (pendingShield) setShield(true);
         pendingShield = false;
+    }
+
+    /** La frase de la portada: la del usuario o, sin ella, que las pone BBetter. */
+    public void renderPhrase() {
+        if (binding == null) return;
+        String own = BlockingSettings.getCoverPhrase(requireContext());
+        binding.blockingPhraseValue.setText(own.isEmpty() ? getString(R.string.blocking_phrase_default) : own);
     }
 
     private void renderShield() {

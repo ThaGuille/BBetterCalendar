@@ -67,7 +67,8 @@ public class BlockDecisionEngine {
         public final LimitEvaluator.Source scope;
         // Periodo del límite que causa la pausa (1..24 horas); 0 sin pausa.
         public final int periodHours;
-        // Hora de vuelta (fin del tramo agotado; P-04: el que vuelve más tarde); 0 sin pausa.
+        // Hora de vuelta (fin del tramo agotado; P-04: el que vuelve más tarde); 0 sin pausa. En el
+        // modo bloqueo total, el fin de la concentración (0 si no se sabe).
         public final long releaseAtMillis;
         // Minutos usados en el tramo del límite que causa la pausa.
         public final int tramoMinutes;
@@ -80,11 +81,13 @@ public class BlockDecisionEngine {
         // Decisión libre: milisegundos hasta que se agote el primero de los límites aplicables
         // (para programar el cierre estando dentro); -1 si no hay ningún límite aplicable activo.
         public final long untilExhaustedMillis;
+        // Modo bloqueo total: la concentración ya usó su única pausa.
+        public final boolean focusPauseSpent;
 
         private Decision(boolean block, long usedMillis, boolean focusMode, int limitMinutes,
                          LimitEvaluator.Source scope, int periodHours, long releaseAtMillis,
                          int tramoMinutes, int todayMinutes, int pausesToday, int dayLimitMinutes,
-                         long untilExhaustedMillis) {
+                         long untilExhaustedMillis, boolean focusPauseSpent) {
             this.block = block;
             this.usedMillis = usedMillis;
             this.focusMode = focusMode;
@@ -97,15 +100,25 @@ public class BlockDecisionEngine {
             this.pausesToday = pausesToday;
             this.dayLimitMinutes = dayLimitMinutes;
             this.untilExhaustedMillis = untilExhaustedMillis;
+            this.focusPauseSpent = focusPauseSpent;
+        }
+
+        // La portada de una decisión vale para la otra: mismo motivo, mismo límite y misma hora.
+        boolean sameCover(Decision other) {
+            return other != null && block == other.block && focusMode == other.focusMode
+                    && focusPauseSpent == other.focusPauseSpent && scope == other.scope
+                    && limitMinutes == other.limitMinutes && periodHours == other.periodHours
+                    && releaseAtMillis == other.releaseAtMillis;
         }
 
         static Decision free(long untilExhaustedMillis) {
             return new Decision(false, 0L, false, 0, LimitEvaluator.Source.NONE, 0, 0L, 0, 0, 0, 0,
-                    untilExhaustedMillis);
+                    untilExhaustedMillis, false);
         }
 
-        static Decision focus() {
-            return new Decision(true, 0L, true, 0, LimitEvaluator.Source.NONE, 0, 0L, 0, 0, 0, 0, -1L);
+        static Decision focus(long endsAtMillis, boolean pauseSpent) {
+            return new Decision(true, 0L, true, 0, LimitEvaluator.Source.NONE, 0, endsAtMillis, 0, 0, 0,
+                    0, -1L, pauseSpent);
         }
 
         static Decision paused(LimitEvaluator.Source scope, int limitMinutes, int periodHours,
@@ -113,7 +126,7 @@ public class BlockDecisionEngine {
                                int pausesToday, int dayLimitMinutes) {
             return new Decision(true, tramoMillis, false, limitMinutes, scope, periodHours,
                     releaseAtMillis, (int) (tramoMillis / 60_000L), (int) (todayMillis / 60_000L),
-                    pausesToday, dayLimitMinutes, -1L);
+                    pausesToday, dayLimitMinutes, -1L, false);
         }
     }
 
@@ -151,6 +164,15 @@ public class BlockDecisionEngine {
     // pruebe la decisión en la JVM con reloj falso; en la app lo implementa ContextEnv.
     interface Env {
         boolean isFocusBlockActive();
+
+        // Fin de la concentración que bloquea (reloj de pared); 0 si no se sabe.
+        default long focusEndsAtMillis() {
+            return 0L;
+        }
+
+        default boolean isFocusPauseSpent() {
+            return false;
+        }
 
         boolean isEnforcementEnabled();
 
@@ -227,7 +249,7 @@ public class BlockDecisionEngine {
         if (env.isFocusBlockActive()
                 && !env.ownPackageName().equals(packageName)
                 && !focusExemptPackages.contains(packageName)) {
-            return Decision.focus();
+            return Decision.focus(env.focusEndsAtMillis(), env.isFocusPauseSpent());
         }
 
         if (!env.isEnforcementEnabled()) return Decision.free(-1L);
@@ -499,6 +521,16 @@ public class BlockDecisionEngine {
         @Override
         public boolean isFocusBlockActive() {
             return FocusBlockState.isActive(appContext);
+        }
+
+        @Override
+        public long focusEndsAtMillis() {
+            return FocusBlockState.endsAtMillis(appContext);
+        }
+
+        @Override
+        public boolean isFocusPauseSpent() {
+            return FocusBlockState.isPauseSpent(appContext);
         }
 
         @Override

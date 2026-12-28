@@ -66,11 +66,35 @@ public class CoverContentTest {
 
     @Test
     public void elEscudoDeEnfoqueNoTieneCifrasNiOfreceOtroPomodoro() {
-        CoverContent c = CoverContent.of(BlockDecisionEngine.Decision.focus());
+        CoverContent c = CoverContent.of(BlockDecisionEngine.Decision.focus(9L, true));
         assertEquals(CoverContent.Kind.FOCUS, c.kind);
         assertFalse(c.showsFigures());
         assertFalse(c.showsPeriodFigure());
         assertFalse(c.offersFocus());
         assertTrue(c.showsApp());
+        // Vuelve a la sesion, con su hora de fin y su pausa.
+        assertTrue(c.offersBBetter());
+        assertTrue(c.offersClose());
+        assertFalse(c.isWholeDay());
+        assertEquals(9L, c.releaseAtMillis);
+        assertTrue(c.pauseSpent);
+    }
+
+    @Test
+    public void soloElLimiteDeUnDiaEnteroCierraElDia() {
+        assertTrue(paused(Source.APP, 60, 24, 61, 61, 1, 0).isWholeDay());
+        assertTrue(paused(Source.PHONE, 60, 24, 61, 61, 1, 0).isWholeDay());
+        assertFalse(paused(Source.APP, 20, 1, 20, 49, 2, 60).isWholeDay());
+        assertFalse(paused(Source.APP, 20, 1, 20, 49, 2, 60).offersBBetter());
+    }
+
+    @Test
+    public void laPortadaSeRepintaSiCambiaElMotivoOLaHora() {
+        BlockDecisionEngine.Decision focus = BlockDecisionEngine.Decision.focus(9L, false);
+        assertTrue(focus.sameCover(BlockDecisionEngine.Decision.focus(9L, false)));
+        assertFalse(focus.sameCover(BlockDecisionEngine.Decision.focus(10L, false)));
+        assertFalse(focus.sameCover(BlockDecisionEngine.Decision.focus(9L, true)));
+        assertFalse(focus.sameCover(BlockDecisionEngine.Decision.paused(Source.APP, 20, 1, 9L, 0, 0, 1, 0)));
+        assertFalse(focus.sameCover(null));
     }
 }

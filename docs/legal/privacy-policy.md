@@ -5,11 +5,13 @@ permalink: /legal/privacy-policy/
 
 # BBetter — Privacy Policy
 
-**Version:** 1.3 (BBetter can now also save the events you create to your phone's calendar, only if you turn it
+**Version:** 1.4 (the in-app accessibility disclosure now also explains that block mode covers the other apps
+during a focus round, so `ConsentRecord.ACCESSIBILITY_DISCLOSURE_VERSION` is 3; the data BBetter reads has not
+changed). 1.3 (BBetter can now also save the events you create to your phone's calendar, only if you turn it
 on, and keep your own notes about a phone event). 1.2: limits can now cover part of the day, or the whole phone, and are set in the Blocking tab;
-the accessibility disclosure changed with them, so `ConsentRecord.ACCESSIBILITY_DISCLOSURE_VERSION` is 2;
+the accessibility disclosure changed with them, so that version was 2;
 `ConsentRecord.USAGE_ACCESS_DISCLOSURE_VERSION` stays at 1. 1.1 added the phone calendar.
-**Last updated:** 2026-12-27
+**Last updated:** 2026-12-28
 **Public URL:** <https://thaguille.github.io/BBetterCalendar/legal/privacy-policy/>
 (GitHub Pages, source `main` / `docs`; this file is the source rendered there and linked from
 both in-app disclosures and the Play listing)

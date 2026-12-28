@@ -415,8 +415,12 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
      * service clears it on (re)connect, so a running armed session must re-assert it.
      */
     public void syncBlockState() {
-        FocusBlockState.setActive(appContext,
-                starter.isBlockModeArmed() && machine.getState() == State.RUNNING);
+        if (starter.isBlockModeArmed() && machine.getState() == State.RUNNING) {
+            FocusBlockState.setBlocking(appContext,
+                    System.currentTimeMillis() + machine.getRemainingMillis(), starter.isPauseSpent());
+        } else {
+            FocusBlockState.setActive(appContext, false);
+        }
     }
 
     // ===================================================== background grace (FocusBackgroundObserver)

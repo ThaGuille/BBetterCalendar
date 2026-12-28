@@ -17,11 +17,14 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.lifecycle.ViewModelProvider;
 
 import com.example.bbettercalendar.R;
 import com.example.bbettercalendar.notifications.AskReason;
 import com.example.bbettercalendar.notifications.PermissionHelper;
 import com.example.bbettercalendar.ui.common.InsetsHelper;
+import com.example.bbettercalendar.ui.focus.FocusSessionViewModel;
+import com.example.bbettercalendar.ui.focus.FocusUiState;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
@@ -108,7 +111,9 @@ public class NotificationAskSheet extends BottomSheetDialogFragment {
 
     /** Android ya no pregunta: quedan los ajustes. En plena sesión no, porque salir de la app cuenta como fallo. */
     private void onAndroidWontAsk() {
-        if (reason() == AskReason.FOCUS_END) {
+        FocusUiState session = new ViewModelProvider(requireActivity())
+                .get(FocusSessionViewModel.class).getUiState().getValue();
+        if (session != null && session.isSessionActive()) {
             Toast.makeText(requireContext(), R.string.notif_ask_later_in_settings, Toast.LENGTH_LONG).show();
         } else {
             openAppNotificationSettings();

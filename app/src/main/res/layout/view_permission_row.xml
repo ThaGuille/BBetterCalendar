@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One permission: what it is for, and its button or "On" (PermissionRows). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="@dimen/spacing_md"
+    android:paddingTop="@dimen/widget_row_padding"
+    android:paddingEnd="@dimen/spacing_sm"
+    android:paddingBottom="@dimen/widget_row_padding">
+
+    <ImageView
+        android:id="@+id/permIcon"
+        style="@style/Widget.BBetter.IconBox"
+        android:importantForAccessibility="no"
+        tools:src="@drawable/ic_bell_24" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/widget_row_padding"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/permTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.BBetter.BodyStrong"
+            tools:text="@string/perm_notifications" />
+
+        <TextView
+            android:id="@+id/permDescription"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.BBetter.BodyMuted"
+            tools:text="@string/perm_notifications_desc" />
+    </LinearLayout>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/permAllow"
+        style="@style/Widget.BBetter.Button.Text"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:paddingStart="@dimen/spacing_sm"
+        android:paddingEnd="@dimen/spacing_sm"
+        android:text="@string/perm_allow" />
+
+    <TextView
+        android:id="@+id/permOn"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/spacing_sm"
+        android:paddingEnd="@dimen/spacing_sm"
+        android:text="@string/perm_on"
+        android:textAppearance="@style/TextAppearance.BBetter.BodyStrong"
+        android:textColor="@color/bb_primary_bright"
+        android:visibility="gone"
+        tools:ignore="RtlSymmetry" />
+</LinearLayout>

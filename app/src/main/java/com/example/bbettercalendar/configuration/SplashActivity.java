@@ -19,6 +19,7 @@ import com.example.bbettercalendar.stats.DailyStatDAO;
 import com.example.bbettercalendar.stats.Stats;
 import com.example.bbettercalendar.stats.StatsDAO;
 import com.example.bbettercalendar.ui.common.InsetsHelper;
+import com.example.bbettercalendar.welcome.WelcomePrefs;
 
 import java.time.LocalDate;
 import java.util.Calendar;
@@ -31,11 +32,15 @@ import dagger.hilt.android.AndroidEntryPoint;
 @AndroidEntryPoint
 public class SplashActivity extends AppCompatActivity {
 
+    /** Solo debug: entra sin la bienvenida, para las pruebas que no van de ella. */
+    public static final String EXTRA_SKIP_WELCOME = "bb_skip_welcome";
+
     private final String TAG = "SplashScreenTag";
     @Inject StatsDAO statsDao;
     @Inject DailyStatDAO dailyStatDao;
     @Inject ConfigurationDAO configurationDao;
     @Inject CalendarEntryDAO calendarEntryDao;
+    @Inject WelcomePrefs welcomePrefs;
     @Inject @IoExecutor ExecutorService executorService;
 
     @Override
@@ -131,7 +136,13 @@ public class SplashActivity extends AppCompatActivity {
 
     private void initializeStats() {
         if (statsDao.getStats() == null) {
+            // Sin fila Stats la base está recién creada: instalación nueva. Quien actualiza ya la tiene.
+            welcomePrefs.markFreshInstall();
             statsDao.insert(new Stats());
+        }
+        if (BuildConfig.DEBUG && getIntent().getBooleanExtra(EXTRA_SKIP_WELCOME, false)
+                && welcomePrefs.isPending()) {
+            welcomePrefs.forget();
         }
         if(configurationDao.getConfiguration() == null){
             configurationDao.insert(new Configuration());

@@ -22,34 +22,45 @@ public final class SocialEntryNavigator {
 
     /** Navega desde un bloque social (Focus / Home): el origen se queda en la pila. */
     public static void go(@NonNull Fragment from, @NonNull SocialEntryRouter.Step step) {
-        navigate(NavHostFragment.findNavController(from), step, 0, EntryTarget.MY_PROFILE);
+        navigate(NavHostFragment.findNavController(from), step, 0, EntryTarget.MY_PROFILE, JoinMethod.ASK);
     }
 
     /** F2-u7: igual, pero {@code DESTINATION} lleva a donde pidió {@code target} (Mi perfil o Amigos). */
     public static void go(@NonNull Fragment from, @NonNull SocialEntryRouter.Step step,
                           @NonNull EntryTarget target) {
-        navigate(NavHostFragment.findNavController(from), step, 0, target);
+        navigate(NavHostFragment.findNavController(from), step, 0, target, JoinMethod.ASK);
     }
 
     /** Navega desde una pantalla de entrada, que se retira de la pila. */
     public static void goReplacing(@NonNull Fragment from, @NonNull SocialEntryRouter.Step step,
                                    int currentDestinationId) {
-        navigate(NavHostFragment.findNavController(from), step, currentDestinationId, EntryTarget.MY_PROFILE);
+        goReplacing(from, step, currentDestinationId, JoinMethod.ASK);
+    }
+
+    /** Igual, con la forma de entrar ya elegida (oferta de cuenta). */
+    public static void goReplacing(@NonNull Fragment from, @NonNull SocialEntryRouter.Step step,
+                                   int currentDestinationId, @NonNull JoinMethod method) {
+        navigate(NavHostFragment.findNavController(from), step, currentDestinationId, EntryTarget.MY_PROFILE,
+                method);
     }
 
     private static void navigate(@NonNull NavController nav, @NonNull SocialEntryRouter.Step step,
-                                 int popUpToInclusive, @NonNull EntryTarget target) {
+                                 int popUpToInclusive, @NonNull EntryTarget target,
+                                 @NonNull JoinMethod method) {
         int destination;
         Bundle args = null;
         switch (step) {
             case AGE_GATE:
                 destination = R.id.navigation_age_gate;
+                args = methodArgs(method);
                 break;
             case UNDERAGE:
                 destination = R.id.navigation_underage;
                 break;
             case JOIN:
-                destination = R.id.navigation_join_friends;
+                destination = method == JoinMethod.EMAIL
+                        ? R.id.navigation_email_sign_in : R.id.navigation_join_friends;
+                args = methodArgs(method);
                 break;
             case CREATE_PROFILE:
                 destination = R.id.navigation_create_profile;
@@ -72,5 +83,11 @@ public final class SocialEntryNavigator {
         NavOptions options = popUpToInclusive == 0 ? null
                 : new NavOptions.Builder().setPopUpTo(popUpToInclusive, true).build();
         nav.navigate(destination, args, options);
+    }
+
+    private static Bundle methodArgs(JoinMethod method) {
+        Bundle args = new Bundle();
+        args.putString(JoinMethod.ARG, method.name());
+        return args;
     }
 }

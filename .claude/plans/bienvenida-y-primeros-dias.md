@@ -1,6 +1,6 @@
 # Bienvenida, permisos y primeros días
 
-**Status:** in progress (aprobado por el usuario el 2026-12-28; prototipo v1 hecho, a falta de sus cinco decisiones; primera mitad de la fase 1 hecha y comprobada en el emulador)
+**Status:** in progress (fases 0 a 4 programadas el 2026-12-28, ver [`bienvenida-f2-implementacion.md`](bienvenida-f2-implementacion.md); queda la 5, la prueba con personas)
 **Created:** 2026-12-28
 **Last updated:** 2026-12-28
 
@@ -11,8 +11,10 @@ aparece solo al abrir. Este plan añade: una bienvenida de cinco pasos que **con
 explicarla, una primera sesión real nada más acabar, un motivo concreto para volver al día siguiente, los
 permisos explicados y pedidos en el momento de usarlos, y la cuenta ofrecida una vez, sin obligar.
 
-Este documento guarda la investigación, las decisiones y las fases. El plan detallado de cada fase se escribe
-al abrirla (`bienvenida-fN-*.md`), con las restricciones R1 a R9 de [`bloqueo-por-tramos.md`](bloqueo-por-tramos.md) §6.
+Este documento guarda la investigación, las decisiones y las fases. **El recorrido definitivo es el de
+[`bienvenida-f2-implementacion.md`](bienvenida-f2-implementacion.md)**, con lo que cambió el usuario al probar el prototipo
+(permisos, primera sesión, cuenta y siguiente sesión); el de aquí abajo es el del prototipo. Cómo funciona hoy:
+[`welcome.md`](../docs/systems/welcome.md).
 
 ## Estado actual que condiciona el plan
 
@@ -105,11 +107,11 @@ Además, una pantalla «Permisos» con el estado de cada uno y cómo quitarlo.
 
 | Fase | Qué se entrega | Tamaño | Depende de |
 |---|---|---|---|
-| **0 · Prototipo** (v1 hecha, faltan decisiones P1 a P5) | [Artefacto interactivo](https://claude.ai/artifact/T5pjYdELFLuQ3suym2if5m) con todas las pantallas y alternativas; copia en `docs/bienvenida/prototipo-v1.html` y capturas en `docs/bienvenida/ref/` | Pequeño | D-W1 |
-| **1 · Permisos sin susto** | Programado: fuera el diálogo del arranque y hoja que explica los avisos. Visto en el emulador (recorridos `notif-ask-focus`, `-reminder`, `-limit` y `-denied`). Falta: pantallas de uso y accesibilidad; pantalla «Permisos»; estado de Protección avanzada | Pequeño | Que esté en `main` el cambio en curso de `AccessibilityDisclosureDialog` y `AccessibilityConsent` |
-| **2 · Bienvenida y primera sesión** | Pasos 0 a 5, detección de instalación nueva, «Ver la bienvenida otra vez» | Grande | 0 |
-| **3 · Volver mañana** | Pasos 6, 8, 9 y 10 | Mediano | 2 |
-| **4 · Cuenta** | Paso 7, «Ya tengo cuenta» y el camino de la invitación, todo tras `FEATURE_SOCIAL` | Mediano | 2 |
+| **0 · Prototipo** (hecha) | [Artefacto interactivo](https://claude.ai/artifact/T5pjYdELFLuQ3suym2if5m) con todas las pantallas y alternativas; copia en `docs/bienvenida/prototipo-v1.html` y capturas en `docs/bienvenida/ref/` | Pequeño | D-W1 |
+| **1 · Permisos sin susto** (hecha) | Fuera el diálogo del arranque; hoja que explica los avisos; pantallas de uso y accesibilidad; «Avisos y permisos»; estado de Protección avanzada | Pequeño | 0 |
+| **2 · Bienvenida y primera sesión** (hecha) | Pasos 0 a 5, detección de instalación nueva, «Ver la bienvenida otra vez» | Grande | 0 |
+| **3 · Volver mañana** (hecha) | Pasos 6, 8, 9 y 10 | Mediano | 2 |
+| **4 · Cuenta** (hecha; el camino de la invitación sigue siendo el de `sistema-social.md`) | Paso 7, «Ya tengo cuenta» y el camino de la invitación, todo tras `FEATURE_SOCIAL` | Mediano | 2 |
 | **5 · Prueba con personas** | Cinco personas nuevas usando la app sin ayuda; ajustes | Pequeño | 1 a 4; coincide con la semana de L.6 |
 
 Conviene grabar el vídeo de accesibilidad para Play después de la fase 1, para que enseñe las pantallas definitivas.
@@ -133,29 +135,19 @@ Conviene grabar el vídeo de accesibilidad para Play después de la fase 1, para
 
 | ID | Decisión | Estado |
 |---|---|---|
-| D-W1 | Cuándo se ofrece la cuenta. A: tras la primera sesión, con «Ahora no» y «Ya tengo cuenta» en la portada (recomendada). B: un paso más de la bienvenida, que se puede saltar. Obligatoria queda descartada por D-008, W1 y W2 | **A** (usuario, 2026-12-28) |
+| D-W1 | Cuándo se ofrece la cuenta. A: tras la primera sesión, completa o cortada, y antes de planear la siguiente, con «Ahora no» y «Ya tengo cuenta» en la portada (recomendada). B: un paso más de la bienvenida, que se puede saltar. Obligatoria queda descartada por D-008, W1 y W2 | **A** (usuario, 2026-12-28) |
 | D-W2 | Cinco pasos que configuran, sin carrusel | aceptada (usuario, 2026-12-28) |
-| D-W3 | La bienvenida no pide accesibilidad ni acceso al uso | aceptada (W6 obliga a separar la de accesibilidad) |
+| D-W3 | ~~La bienvenida no pide accesibilidad ni acceso al uso~~ Los permisos se dan en la bienvenida, uno a uno; el de accesibilidad, con su explicación aparte (W6) | sustituida (usuario, 2026-12-28) |
 
 ## Open questions
 
-Son las del final del prototipo; bloquean las fases 1 (segunda mitad), 2 y 3.
+Contestadas el 2026-12-28 con lo recomendado: «todo el resto me gusta mucho».
 
 - **P1.** Portada A (una frase) o B (las tres cosas que hace la app). Recomendada: A.
 - **P2.** Dónde vive «Permisos». Recomendada: ampliar la pantalla de Notificaciones y llamarla «Avisos y permisos».
 - **P3.** Accesibilidad en una pantalla (A) o en dos (B). Recomendada: A.
 - **P4.** Duración marcada en la primera sesión. Recomendada: 10 minutos.
 - **P5.** «Primeros pasos» como lista abierta (A) o solo el siguiente (B). Recomendada: A.
-
-### Para el plan de la fase 2
-
-- Hasta que la bienvenida de la fase 2 ofrezca los avisos a todo el mundo, a quien solo use tareas sin hora (avisos
-  diarios) o amigos no se le preguntan.
-- La hora del paso 3 no puede ser un aviso diario suelto: «Tu día» solo sale si hay algo planeado. Sirve de hora por
-  defecto para la sesión que se planea en el paso 6, y es esa tarea la que avisa.
-- Quien rechaza los avisos en el paso 3 no debe volver a verlos ofrecidos al empezar la primera sesión: la bienvenida
-  tiene que llamar a `PermissionGate.recordOffer()`. La cita del paso 6 los ofrece otra vez, y ahí la espera de 7 días
-  de `shouldOffer()` lo impediría: decidirlo en ese plan.
 
 ## Verify
 

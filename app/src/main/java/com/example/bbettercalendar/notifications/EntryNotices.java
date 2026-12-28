@@ -48,11 +48,12 @@ public final class EntryNotices {
                 draft.targetMinutes(), draft.projectId, flags);
     }
 
-    /** El aviso de empezar solo lo publica TaskStartReceiver para tareas de proyecto. */
+    /** Las mismas cuentas que TaskStartReceiver: tareas de proyecto y sueltas «A la hora». */
     private static boolean startNotice(boolean hasTime, long durationMillis, int targetMinutes,
                                        long projectId, boolean[] flags) {
+        boolean atTime = TaskDraft.hasAtTimeFlag(flags);
         return TaskStartPolicy.isEligible(hasTime, durationMillis, targetMinutes, false, false, false,
-                projectId != 0, TaskDraft.hasAtTimeFlag(flags));
+                TaskStartPolicy.isOwnerActive((int) projectId, true, atTime), atTime);
     }
 
     /** ¿Queda algún disparo (ancla - offset) por delante? enabled null = todos. */

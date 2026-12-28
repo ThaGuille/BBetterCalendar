@@ -132,4 +132,12 @@ public class TaskStartPolicyTest {
             assertNotEquals(TaskStartIds.REQ_ACTION_START_BASE + id, snoozed);
         }
     }
+
+    @Test
+    public void unaTareaSuelta_avisaSoloSiPidioAvisoALaHora() {
+        assertTrue(TaskStartPolicy.isOwnerActive(0, false, true));
+        assertFalse(TaskStartPolicy.isOwnerActive(0, false, false));
+        assertTrue(TaskStartPolicy.isOwnerActive(3, true, false));
+        assertFalse(TaskStartPolicy.isOwnerActive(3, false, true));
+    }
 }

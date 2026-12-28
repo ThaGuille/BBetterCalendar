@@ -735,9 +735,11 @@ public class FocusFragment extends Fragment
         if (projectChipRow == null) {
             return;
         }
+        boolean titled = FocusTarget.isSet() && FocusTarget.getTitle() != null;
+        taskTitle.setVisibility(titled ? View.VISIBLE : View.GONE);
+        taskTitle.setText(titled ? FocusTarget.getTitle() : null);
         boolean bound = FocusTarget.isSet() && FocusTarget.getProjectId() > 0;
         projectChipRow.setVisibility(bound ? View.VISIBLE : View.GONE);
-        taskTitle.setVisibility(bound && FocusTarget.getTitle() != null ? View.VISIBLE : View.GONE);
         if (!bound) {
             return;
         }
@@ -748,7 +750,6 @@ public class FocusFragment extends Fragment
         projectChipIcon.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
                 ContextCompat.getColor(requireContext(),
                         ProjectAccents.colorResFor(FocusTarget.getProjectColorIndex()))));
-        taskTitle.setText(FocusTarget.getTitle());
     }
 
     private void renderBlockMode() {

@@ -125,13 +125,13 @@ public class EntryNoticesTest {
     }
 
     @Test
-    public void borrador_recordatorioPasadoOSueltoSinProyecto_noAvisa() {
+    public void borrador_recordatorioPasadoOSueltaSinPedirlo_noAvisa() {
         TaskDraft draft = new TaskDraft(TODAY);
         draft.setTime(10 * 60 + 5); // en 5 min: el de 15 antes ya pasó
         draft.setReminder(TaskDraft.Reminder.MIN_15);
         assertFalse(EntryNotices.expects(draft, NOW));
-        draft.setReminder(TaskDraft.Reminder.AT_TIME); // lo sirve el aviso de empezar: solo en proyectos
-        assertFalse(EntryNotices.expects(draft, NOW));
+        draft.setReminder(TaskDraft.Reminder.AT_TIME); // lo sirve el aviso de empezar, también en una suelta
+        assertTrue(EntryNotices.expects(draft, NOW));
         draft.projectId = 3;
         assertTrue(EntryNotices.expects(draft, NOW));
         draft.setReminder(TaskDraft.Reminder.NONE);

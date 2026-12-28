@@ -62,7 +62,9 @@ public class AgeGateFragment extends Fragment {
         }
         error.setVisibility(View.GONE);
         SocialEntryRouter.Step step = viewModel.saveBirthYear(year);
-        SocialEntryNavigator.goReplacing(this, step, R.id.navigation_age_gate);
+        Bundle args = getArguments();
+        SocialEntryNavigator.goReplacing(this, step, R.id.navigation_age_gate,
+                JoinMethod.of(args == null ? null : args.getString(JoinMethod.ARG)));
     }
 
     /** El año tecleado si es plausible (1900..año actual); si no, -1. */

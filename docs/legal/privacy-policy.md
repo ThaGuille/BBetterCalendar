@@ -185,13 +185,13 @@ Draft answers for the **Data safety** section.
 
 | Artifact | Location |
 |---|---|
-| Prominent disclosure (shown before the Settings deep-link) | `UsageDisclosureDialog` + `popup_usage_disclosure.xml`; copy in `strings.xml` (`usage_disclosure_*`) |
-| Affirmative consent capture | "Continue" in `UsageDisclosureDialog` → `ConsentRecord("usage_access", acceptedAt, version)` |
+| Prominent disclosure (shown before the Settings deep-link) | `UsageDisclosureDialog` + `dialog_permission_disclosure.xml`; copy in `strings_permissions.xml` (`usage_disclosure_*`) |
+| Affirmative consent capture | "Continue in Settings" in `UsageDisclosureDialog` → `ConsentRecord("usage_access", acceptedAt, version)` |
 | Consent record storage | Room table `consent_record` (`stats/ConsentRecord.java`) |
 | Revoke path | Blocking tab "Remove rule" (one limit) + system Settings → Usage access (full revoke) |
 | Permission re-check on return | `BlockingFragment.onResume()` and `ProgressFragment.onResume()` |
-| **Accessibility disclosure** (shown before the Accessibility-settings deep-link) | `blocking/AccessibilityDisclosureDialog` + `popup_accessibility_disclosure.xml`; copy in `strings.xml` (`accessibility_disclosure_*`) |
-| **Accessibility affirmative consent** | "Enable" in `AccessibilityDisclosureDialog` → `ConsentRecord("accessibility_blocking", acceptedAt, version)` |
+| **Accessibility disclosure** (shown before the Accessibility-settings deep-link) | `blocking/AccessibilityDisclosureDialog` + `dialog_permission_disclosure.xml`; copy in `strings_permissions.xml` (`accessibility_disclosure_*`) |
+| **Accessibility affirmative consent** | "I agree, open Settings" in `AccessibilityDisclosureDialog` → `ConsentRecord("accessibility_blocking", acceptedAt, version)` |
 | **Accessibility service** (foreground-package detection + own overlay) | `blocking/BlockerAccessibilityService` + `res/xml/blocker_accessibility_config.xml` (`isAccessibilityTool="false"`, `canRetrieveWindowContent="false"`, `typeWindowStateChanged` only) |
 | **Stop pausing apps (no OS revoke)** | Blocking tab: phone switch and "Remove rule" → `limits/data/LimitRulesRepository` |
 | **Accessibility re-check on return** | `BlockingFragment.onResume()` (re-reads `AccessibilityAccess.isEnabled`) |

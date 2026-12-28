@@ -248,6 +248,7 @@ public class BlockingFragment extends Fragment
 
     private void renderApps(BlockingState s, @Nullable String open) {
         boolean firstDay = s.limited.isEmpty();
+        binding.blockingFirstHint.setVisibility(firstDay && !s.phone.isEnabled() ? View.VISIBLE : View.GONE);
         place(binding.blockingLimited, s.limited, s.usageAccess, open);
 
         int visible = firstDay ? OTHERS_FIRST_DAY : OTHERS_WITH_RULES;

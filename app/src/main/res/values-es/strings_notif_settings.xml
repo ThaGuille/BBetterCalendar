@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="notif_settings_title">Notificaciones</string>
+    <string name="notif_settings_title">Avisos y permisos</string>
+    <string name="notif_settings_see_welcome">Ver la bienvenida otra vez</string>
     <string name="notif_settings_open_cd">Ajustes de notificaciones</string>
-    <string name="notif_settings_off_message">Las notificaciones están desactivadas para BBetter, así que los recordatorios no pueden llegarte</string>
-    <string name="notif_settings_turn_on">Activar</string>
 
     <string name="notif_settings_section_reminders">Recordatorios</string>
     <string name="notif_settings_default_reminder">Recordatorio por defecto de eventos y tareas nuevos</string>

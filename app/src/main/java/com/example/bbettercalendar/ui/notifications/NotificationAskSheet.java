@@ -1,11 +1,6 @@
 package com.example.bbettercalendar.ui.notifications;
 
-import android.Manifest;
-import android.content.ActivityNotFoundException;
-import android.content.Intent;
 import android.os.Bundle;
-import android.os.SystemClock;
-import android.provider.Settings;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -13,18 +8,16 @@ import android.widget.FrameLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.activity.result.ActivityResultLauncher;
-import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.example.bbettercalendar.R;
 import com.example.bbettercalendar.notifications.AskReason;
-import com.example.bbettercalendar.notifications.PermissionHelper;
 import com.example.bbettercalendar.ui.common.InsetsHelper;
 import com.example.bbettercalendar.ui.focus.FocusSessionViewModel;
 import com.example.bbettercalendar.ui.focus.FocusUiState;
+import com.example.bbettercalendar.ui.permissions.NotificationPermissionRequest;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
@@ -38,18 +31,9 @@ public class NotificationAskSheet extends BottomSheetDialogFragment {
     public static final String TAG = "notification_ask";
     private static final String ARG_REASON = "reason";
 
-    // Estado de la petición en curso, leído justo antes de lanzarla.
-    private long launchedAt;
-    private boolean rationaleBefore;
-
-    private final ActivityResultLauncher<String> permissionLauncher =
-            registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
-                if (!isAdded()) return;
-                if (launchedAt > 0L && PermissionHelper.refusedWithoutDialog(granted, rationaleBefore,
-                        shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS),
-                        SystemClock.elapsedRealtime() - launchedAt)) {
-                    onAndroidWontAsk();
-                }
+    private final NotificationPermissionRequest request =
+            new NotificationPermissionRequest(this, (granted, androidWontAsk) -> {
+                if (androidWontAsk) onAndroidWontAsk();
                 dismissAllowingStateLoss();
             });
 
@@ -79,9 +63,7 @@ public class NotificationAskSheet extends BottomSheetDialogFragment {
             // Una segunda pulsación con la petición en vuelo recibe un «no» inmediato. No hace falta
             // reactivarlo: la respuesta siempre cierra la hoja.
             v.setEnabled(false);
-            rationaleBefore = shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS);
-            launchedAt = SystemClock.elapsedRealtime();
-            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
+            request.launch();
         });
         view.findViewById(R.id.notifAskNo).setOnClickListener(v -> dismiss());
     }
@@ -100,6 +82,7 @@ public class NotificationAskSheet extends BottomSheetDialogFragment {
         switch (reason) {
             case FOCUS_END: return R.string.notif_ask_focus_title;
             case LIMIT: return R.string.notif_ask_limit_title;
+            case NEXT_SESSION: return R.string.notif_ask_next_title;
             default: return R.string.notif_ask_reminder_title;
         }
     }
@@ -108,6 +91,7 @@ public class NotificationAskSheet extends BottomSheetDialogFragment {
         switch (reason) {
             case FOCUS_END: return R.string.notif_ask_focus_body;
             case LIMIT: return R.string.notif_ask_limit_body;
+            case NEXT_SESSION: return R.string.notif_ask_next_body;
             default: return R.string.notif_ask_reminder_body;
         }
     }
@@ -119,20 +103,11 @@ public class NotificationAskSheet extends BottomSheetDialogFragment {
         if (session != null && session.isSessionActive()) {
             Toast.makeText(requireContext(), R.string.notif_ask_later_in_settings, Toast.LENGTH_LONG).show();
         } else {
-            openAppNotificationSettings();
+            NotificationPermissionRequest.openSettings(this);
         }
     }
 
     private AskReason reason() {
         return AskReason.valueOf(requireArguments().getString(ARG_REASON));
-    }
-
-    private void openAppNotificationSettings() {
-        try {
-            startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                    .putExtra(Settings.EXTRA_APP_PACKAGE, requireContext().getPackageName()));
-        } catch (ActivityNotFoundException e) {
-            // Sin esa pantalla no hay más que hacer: la de Notificaciones sigue avisando.
-        }
     }
 }

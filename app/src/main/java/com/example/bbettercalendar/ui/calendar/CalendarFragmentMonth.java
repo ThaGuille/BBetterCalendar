@@ -98,7 +98,6 @@ public class CalendarFragmentMonth extends Fragment implements View.OnClickListe
         binding.calendarAddEventButton.setOnClickListener(this);
 
         binding.dayDetailEmptyText.setTitle(getString(R.string.calendar_agenda_empty_title));
-        binding.dayDetailEmptyText.setMessage(getString(R.string.no_events_today));
         binding.dayDetailEmptyText.setAction(getString(R.string.calendar_agenda_add),
                 v -> launchAddEvent(selectedDate));
         populateWeekdayLegend();
@@ -322,6 +321,8 @@ public class CalendarFragmentMonth extends Fragment implements View.OnClickListe
         }
         binding.dayDetailSubtitle.setText(summary);
         dayDetailAdapter.submitList(empty ? Collections.emptyList() : dayItems);
+        binding.dayDetailEmptyText.setMessage(getString(currentItemsByDate.isEmpty()
+                ? R.string.calendar_first_hint : R.string.no_events_today));
         binding.dayDetailEmptyText.setVisibility(empty ? View.VISIBLE : View.GONE);
     }
 

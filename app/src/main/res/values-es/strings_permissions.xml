@@ -9,4 +9,59 @@
     <string name="notif_ask_yes">Sí, avísame</string>
     <string name="notif_ask_no">Ahora no</string>
     <string name="notif_ask_later_in_settings">Puedes activarlos luego, en la campana de Inicio.</string>
+    <string name="notif_ask_next_title">¿Te avisamos a esa hora?</string>
+    <string name="notif_ask_next_body">Android necesita tu permiso para enseñar el aviso de tu próxima sesión. Tú eliges qué avisos recibes y puedes quitarlos cuando quieras.</string>
+
+    <!-- Filas de permiso: bienvenida (paso 4) y «Avisos y permisos» -->
+    <string name="perm_allow">Permitir</string>
+    <string name="perm_on">Activado</string>
+    <string name="perm_notifications">Avisos</string>
+    <string name="perm_notifications_desc">Te avisamos cuando acaba una sesión o toca empezar.</string>
+    <string name="perm_usage">Acceso al uso</string>
+    <string name="perm_usage_desc">Para saber cuánto usas cada app y ponerle un límite.</string>
+    <string name="perm_accessibility">Accesibilidad</string>
+    <string name="perm_accessibility_desc">Para tapar apps al llegar a tu límite o mientras te concentras.</string>
+    <string name="perm_accessibility_blocked">Tu móvil no lo permite ahora mismo. Te avisaremos igualmente.</string>
+    <string name="perm_calendar">Calendario</string>
+    <string name="perm_calendar_desc">Para ver aquí el calendario del móvil.</string>
+    <string name="perm_never_sees">BBetter no ve lo que escribes, lees o miras en otras apps.</string>
+    <string name="perm_remove">Cómo quitar un permiso</string>
+    <string name="perm_remove_body">Avisos y calendario: Ajustes → Aplicaciones → BBetter → Permisos.\n\nAcceso al uso: Ajustes → Acceso de uso → BBetter.\n\nAccesibilidad: Ajustes → Accesibilidad → BBetter.</string>
+    <string name="perm_remove_open">Abrir Ajustes</string>
+    <string name="perm_remove_close">Cerrar</string>
+
+    <!-- Explicación a pantalla completa antes de las pantallas de Android (PermissionDisclosureDialog). Si
+         cambia lo que se cuenta, sube la versión de ConsentRecord. -->
+    <string name="disclosure_close">Cerrar</string>
+    <string name="disclosure_sees">Ve</string>
+    <string name="disclosure_sees_not">No ve</string>
+    <string name="disclosure_steps_title">Lo que verás ahora</string>
+    <string name="disclosure_not_yet">Aún no está activado</string>
+    <string name="disclosure_done_title">Funciona</string>
+    <string name="disclosure_done_button">Listo</string>
+    <string name="usage_disclosure_title">Para contar los minutos de cada app</string>
+    <string name="usage_disclosure_body">Android guarda cuánto rato usas cada app. BBetter necesita tu permiso para leerlo.</string>
+    <string name="usage_disclosure_sees">Qué apps tienes instaladas, cuál está abierta y cuánto rato.</string>
+    <string name="usage_disclosure_sees_not">Lo que haces dentro de cada una.</string>
+    <string name="usage_disclosure_steps">1. Busca <b>BBetter</b> en la lista y tócalo\n2. Enciende el interruptor\n3. Vuelve aquí con el botón de atrás</string>
+    <string name="usage_disclosure_foot">Todo se queda en este móvil: no se sube, ni se comparte, ni se usa para publicidad. Puedes quitarlo cuando quieras en Ajustes → Acceso de uso.</string>
+    <string name="usage_disclosure_continue">Continuar en Ajustes</string>
+    <string name="usage_disclosure_cancel">Ahora no</string>
+    <string name="usage_disclosure_done">BBetter ya cuenta los minutos de cada app.</string>
+    <string name="accessibility_disclosure_title">Para tapar una app hace falta la accesibilidad</string>
+    <string name="accessibility_disclosure_body">BBetter usa un servicio de accesibilidad en dos casos:\n\n• <b>Límites:</b> tapa una app que <b>tú</b> has limitado cuando llega a su tiempo, o todas si limitas el móvil entero.\n• <b>Concentración:</b> si activas el bloqueo de Focus, tapa todas las apps mientras te concentras, menos las llamadas, la pantalla de inicio, el asistente, Ajustes y las que marques como siempre permitidas.</string>
+    <string name="accessibility_disclosure_sees">Qué app tienes delante.</string>
+    <string name="accessibility_disclosure_sees_not">Lo que escribes, lees o miras. Nunca lo lee, lo graba ni lo envía.</string>
+    <string name="accessibility_disclosure_steps">1. Busca <b>BBetter</b> en la lista y tócalo\n2. Enciende el interruptor\n3. Acepta la advertencia de Android. Suena seria y es igual para toda app que pide esto\n4. Vuelve aquí con el botón de atrás</string>
+    <string name="accessibility_disclosure_foot">Todo se queda en este móvil. Puedes quitarlo cuando quieras en Ajustes → Accesibilidad.</string>
+    <string name="accessibility_disclosure_continue">Acepto, abrir Ajustes</string>
+    <string name="accessibility_disclosure_accept">Acepto</string>
+    <string name="accessibility_disclosure_cancel">Ahora no</string>
+    <string name="accessibility_disclosure_done">BBetter ya puede tapar las apps que elijas.</string>
+    <string name="accessibility_blocked_title">Tu móvil no permite tapar apps</string>
+    <string name="accessibility_blocked_body">Tienes encendida la Protección avanzada de Android. Mientras lo esté, ninguna app como BBetter puede usar la accesibilidad.</string>
+    <string name="accessibility_blocked_card_title">Tus límites siguen sirviendo</string>
+    <string name="accessibility_blocked_card_body">Contamos los minutos y te avisamos al llegar, sin tapar la app.</string>
+    <string name="accessibility_blocked_foot">No te recomendamos apagar esa protección solo por esto.</string>
+    <string name="accessibility_blocked_ok">Entendido</string>
 </resources>

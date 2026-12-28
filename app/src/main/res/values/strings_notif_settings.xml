@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="notif_settings_title">Notifications</string>
+    <string name="notif_settings_title">Notifications and permissions</string>
+    <string name="notif_settings_see_welcome">See the welcome again</string>
     <string name="notif_settings_open_cd">Notification settings</string>
-    <string name="notif_settings_off_message">Notifications are off for BBetter, so reminders can\'t reach you</string>
-    <string name="notif_settings_turn_on">Turn on</string>
 
     <string name="notif_settings_section_reminders">Reminders</string>
     <string name="notif_settings_default_reminder">Default reminder for new events and tasks</string>

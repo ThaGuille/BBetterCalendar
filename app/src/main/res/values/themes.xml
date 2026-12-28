@@ -165,4 +165,9 @@
         <item name="android:textColor">@color/bb_primary</item>
     </style>
 
+    <!-- Full-screen DialogFragment (PermissionDisclosureDialog): the app theme, sliding up like a sheet. -->
+    <style name="Theme.BBetter.FullScreenDialog" parent="Theme.BBetter.NoActionBar">
+        <item name="android:windowIsFloating">false</item>
+        <item name="android:windowAnimationStyle">@android:style/Animation.InputMethod</item>
+    </style>
 </resources>

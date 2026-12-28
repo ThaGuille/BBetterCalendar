@@ -51,18 +51,18 @@ public class PermissionGate {
     }
 
     /** True si falta el permiso y toca ofrecerlo. */
-    public boolean shouldOffer(Context context) {
+    public boolean shouldOffer(Context context, @NonNull AskReason reason) {
         if (!PermissionHelper.requiresRuntimePostNotificationsPermission()) return false;
         if (PermissionHelper.notificationsGranted(context)) return false;
-        return isTime(configurationManager.getConfiguration(), System.currentTimeMillis());
+        return isTime(configurationManager.getConfiguration(), reason, System.currentTimeMillis());
     }
 
-    static boolean isTime(@Nullable Configuration config, long nowMillis) {
+    static boolean isTime(@Nullable Configuration config, @NonNull AskReason reason, long nowMillis) {
         if (config == null) return false;
         int asked = config.getNotificationPermissionAskCount();
         long waited = nowMillis - config.getNotificationPermissionLastAskedMillis();
         if (asked >= MAX_ASKS) return false;
-        if (asked == 0) return true;
+        if (asked == 0 || reason == AskReason.NEXT_SESSION) return true;
         return waited >= (asked == 1 ? RETRY_AFTER_FIRST_DENY_MILLIS : RETRY_AFTER_SECOND_DENY_MILLIS);
     }
 

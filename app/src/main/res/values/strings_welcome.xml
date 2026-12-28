@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Welcome, account offer, next session and "First steps" (plan bienvenida-f2-implementacion). -->
+<resources>
+    <!-- Header -->
+    <string name="welcome_back">Back</string>
+    <string name="welcome_skip">Skip</string>
+    <string name="welcome_step_desc">Step %1$d of %2$d</string>
+    <string name="welcome_continue">Continue</string>
+    <string name="welcome_later">Later</string>
+
+    <!-- Cover -->
+    <string name="welcome_cover_title">A little focus, a few days a week</string>
+    <string name="welcome_cover_body">Timer, tasks and phone limits, all in one app.</string>
+    <string name="welcome_cover_start">Get started</string>
+    <string name="welcome_cover_have_account">I already have an account</string>
+    <string name="welcome_invite_title">Someone\'s waiting for you on BBetter</string>
+    <string name="welcome_invite_body">Create your account and study at the same time, each from your own place.</string>
+    <string name="welcome_invite_accept">Accept the invitation</string>
+    <string name="welcome_invite_first_app">I\'d like to see the app first</string>
+
+    <!-- 1. Goal -->
+    <string name="welcome_goal_title">What do you want to achieve?</string>
+    <string name="welcome_goal_body">We\'ll start there. The rest of the app is still available.</string>
+    <string name="welcome_goal_study">Study consistently</string>
+    <string name="welcome_goal_study_desc">Short sessions, several days</string>
+    <string name="welcome_goal_phone">Use my phone less</string>
+    <string name="welcome_goal_phone_desc">Limits for distracting apps</string>
+    <string name="welcome_goal_tasks">Organize my tasks</string>
+    <string name="welcome_goal_tasks_desc">Know what\'s on for today</string>
+    <string name="welcome_goal_project">Finish a project</string>
+    <string name="welcome_goal_project_desc">An exam, an assignment, something of yours</string>
+
+    <!-- 2. Days -->
+    <string name="welcome_days_title">How many days a week?</string>
+    <string name="welcome_days_body">One finished session is enough for a day to count.</string>
+    <plurals name="welcome_days_unit">
+        <item quantity="one">day a week</item>
+        <item quantity="other">days a week</item>
+    </plurals>
+    <plurals name="welcome_days_desc">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <plurals name="welcome_days_commit">
+        <item quantity="one">I commit to %d day</item>
+        <item quantity="other">I commit to %d days</item>
+    </plurals>
+    <string-array name="welcome_days_hints">
+        <item>A gentle start.</item>
+        <item>A gentle start.</item>
+        <item>What we recommend to begin with.</item>
+        <item>More than half the week.</item>
+        <item>Demanding. You can lower it whenever you want.</item>
+        <item>Very demanding. You can lower it whenever you want.</item>
+        <item>Every day, with none off.</item>
+    </string-array>
+
+    <!-- 3. Time -->
+    <string name="welcome_hour_title">What time suits you?</string>
+    <string name="welcome_hour_body">Choosing the time beforehand makes it easier to stick to it.</string>
+    <string name="welcome_hour_earlier">Half an hour earlier</string>
+    <string name="welcome_hour_later">Half an hour later</string>
+    <string name="welcome_hour_morning">Morning</string>
+    <string name="welcome_hour_afternoon">Afternoon</string>
+    <string name="welcome_hour_night">Night</string>
+    <string name="welcome_hour_preview">This is what you\'ll get</string>
+    <string name="welcome_hour_preview_app">BBetter, %1$s</string>
+    <string name="welcome_hour_yes">Remind me at %1$s</string>
+    <string name="welcome_hour_no">No reminders</string>
+
+    <!-- 4. Permissions -->
+    <string name="welcome_perms_title">Turn on what you\'ll use</string>
+    <string name="welcome_perms_body">One tap each. Skip any of them and we\'ll ask when you need it.</string>
+
+    <!-- 5. First session -->
+    <string name="welcome_start_study_title">Your first session</string>
+    <string name="welcome_start_study_body">What will you focus on?</string>
+    <string name="welcome_start_tasks_title">What do you need to do today?</string>
+    <string name="welcome_start_tasks_body">Write down one thing. It stays in your tasks.</string>
+    <string name="welcome_start_tasks_hint">Finish the History summary</string>
+    <string name="welcome_start_project_title">What do you want to finish?</string>
+    <string name="welcome_start_project_body">We\'ll create the project and begin with a first session.</string>
+    <string name="welcome_start_project_hint">Physics exam</string>
+    <string name="welcome_start_project_task">First session</string>
+    <string name="welcome_start_other_hint">What are you going to do?</string>
+    <string name="welcome_what_notes">Review notes</string>
+    <string name="welcome_what_homework">Homework</string>
+    <string name="welcome_what_read">Read</string>
+    <string name="welcome_what_other">Something else</string>
+    <string name="welcome_start_minutes_title">For how long?</string>
+    <string name="welcome_start_minutes">%1$d min</string>
+    <string name="welcome_start_hint">10 minutes is enough for the day to count. You can turn the screen off, but opening another app ends the session.</string>
+    <string name="welcome_start_now">Start now</string>
+    <string name="welcome_session_default">Focus session</string>
+
+    <!-- 5. First limit -->
+    <string name="welcome_limit_title">Pick the app that distracts you most</string>
+    <string name="welcome_limit_body">We\'ll set a limit and you can change it whenever you want.</string>
+    <string name="welcome_limit_other">Find another app</string>
+    <string name="welcome_limit_minutes">%1$d min a day</string>
+    <string name="welcome_limit_missing">It needs permissions you haven\'t turned on yet. You\'ll find them in Blocking.</string>
+    <string name="welcome_limit_button">Limit %1$s</string>
+    <plurals name="welcome_limit_button_many">
+        <item quantity="one">Limit %d app</item>
+        <item quantity="other">Limit %d apps</item>
+    </plurals>
+    <string name="welcome_limit_button_empty">Set the limit</string>
+
+    <!-- The reminder is kept when the first session is left for later -->
+    <string name="welcome_kept_today">We\'ll remind you today at %1$s</string>
+    <string name="welcome_kept_tomorrow">We\'ll remind you tomorrow at %1$s</string>
+
+    <!-- Account offer, when the first session ends -->
+    <string name="account_offer_title">Next time, with friends?</string>
+    <string name="account_offer_body">Now you know how a session works. With an account you can see each other focusing and send encouragement.</string>
+    <string name="account_offer_scope">The account is only for friends. Your tasks, calendar and limits stay on this phone.</string>
+    <string name="account_offer_google">Continue with Google</string>
+    <string name="account_offer_email">Use my email</string>
+    <string name="account_offer_no">Not now</string>
+
+    <!-- Next session -->
+    <string name="plan_next_day">Day %1$d of %2$d</string>
+    <string name="plan_next_title">When is the next one?</string>
+    <string name="plan_next_body">%1$s, %2$d min.</string>
+    <string name="plan_next_tomorrow">Tomorrow at %1$s</string>
+    <string name="plan_next_other">Another time</string>
+    <string name="plan_next_no">Not now</string>
+    <string name="plan_next_pick">Tomorrow at…</string>
+    <string name="plan_next_done">See you tomorrow at %1$s</string>
+
+    <!-- First steps (Home) -->
+    <string name="first_steps_title">First steps</string>
+    <string name="first_steps_progress">%1$d of %2$d done</string>
+    <string name="first_steps_close">Close First steps</string>
+    <string name="first_steps_goal">Choose your goal</string>
+    <string name="first_steps_session">First session</string>
+    <string name="first_steps_plan">Plan the next one</string>
+    <string name="first_steps_plan_locked">After your first session</string>
+    <string name="first_steps_limit">A limit for the app that distracts you most</string>
+    <string name="first_steps_friends">Study with friends</string>
+    <string name="first_steps_calendar">See your phone\'s calendar here</string>
+    <string name="first_steps_done_desc">%1$s, done</string>
+</resources>

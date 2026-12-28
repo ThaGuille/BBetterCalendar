@@ -85,6 +85,12 @@ public class JoinFriendsSheet extends BottomSheetDialogFragment {
                 error.setVisibility(View.VISIBLE);
             }
         });
+        // Ya tocó «Continuar con Google» en la oferta de cuenta: se abre el selector sin otro toque.
+        Bundle args = getArguments();
+        if (savedInstanceState == null && args != null
+                && JoinMethod.of(args.getString(JoinMethod.ARG)) == JoinMethod.GOOGLE) {
+            googleButton.performClick();
+        }
     }
 
     @Override

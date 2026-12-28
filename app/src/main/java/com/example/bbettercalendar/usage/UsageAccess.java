@@ -33,7 +33,8 @@ public final class UsageAccess {
     // permite enlazar directamente a nuestra fila, así que abrimos la lista completa.
     public static Intent usageAccessSettingsIntent() {
         Intent intent = new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS);
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        // CLEAR_TASK: sin una pantalla vieja de Ajustes debajo, atrás vuelve a BBetter.
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         return intent;
     }
 }

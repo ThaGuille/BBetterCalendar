@@ -33,6 +33,14 @@ import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.example.bbettercalendar.ui.social.AcceptInviteSheet;
 import com.example.bbettercalendar.ui.social.PendingInviteViewModel;
+import com.example.bbettercalendar.ui.welcome.PlanNextSheet;
+import com.example.bbettercalendar.ui.welcome.TimeText;
+import com.example.bbettercalendar.ui.welcome.WelcomeFragment;
+import com.example.bbettercalendar.ui.welcome.WelcomeViewModel;
+import com.example.bbettercalendar.welcome.FollowUp;
+import com.example.bbettercalendar.welcome.WelcomeFollowUp;
+import com.example.bbettercalendar.welcome.WelcomePrefs;
+import com.example.bbettercalendar.welcome.WelcomeSetup;
 import com.example.bbettercalendar.stats.StatsDAO;
 
 import androidx.appcompat.app.AppCompatActivity;
@@ -133,10 +141,14 @@ public class MainActivity extends AppCompatActivity {
 
     @Inject PermissionGate permissionGate;
     @Inject TaskStartLauncher taskStartLauncher;
+    @Inject WelcomePrefs welcomePrefs;
+    @Inject WelcomeSetup welcomeSetup;
+    @Inject WelcomeFollowUp welcomeFollowUp;
 
     /** Deja que se asiente lo que acaba de abrirse o cerrarse (otra hoja, la transición a Focus). */
-    private static final long NOTIFICATION_ASK_DELAY_MILLIS = 700L;
+    private static final long SETTLE_DELAY_MILLIS = 700L;
     private final Runnable showNotificationAsk = this::showNotificationAskIfFree;
+    private final Runnable showFollowUp = this::showFollowUpIfFree;
     @androidx.annotation.Nullable private Boolean focusSessionActive;
 
     @Override
@@ -171,6 +183,8 @@ public class MainActivity extends AppCompatActivity {
         navController = navHostFragment.getNavController();
         NavigationUI.setupWithNavController(binding.navView, navController);
         installFragmentInsets(navHostFragment);
+        // Antes del listener de abajo: así la primera pantalla ya sale sin barra inferior.
+        if (savedInstanceState == null) openWelcomeIfPending(getIntent());
 
         // u12: chrome por destino (sustituye al setAppChromeVisible de HomeFragment). El listener
         // se dispara también con el destino actual al registrarlo, así que cubre la recreación.
@@ -187,6 +201,7 @@ public class MainActivity extends AppCompatActivity {
             }
             ScreenTransitions.showBottomBar(topLevel, navigated, binding.navView, binding.navDivider);
             lastDestinationId = destination.getId();
+            scheduleFollowUp();
         });
 
         openProjectFromIntent(getIntent());
@@ -208,7 +223,9 @@ public class MainActivity extends AppCompatActivity {
             boolean active = state.isSessionActive();
             // El primer estado puede ser una sesión que ya corría (giro): eso no es empezar.
             if (active && Boolean.FALSE.equals(focusSessionActive)) permissionGate.want(AskReason.FOCUS_END);
+            boolean ended = !active && Boolean.TRUE.equals(focusSessionActive);
             focusSessionActive = active;
+            if (ended) onFocusSessionEnded();
         });
         permissionGate.getWanted().observe(this, reason -> scheduleNotificationAsk());
     }
@@ -217,7 +234,7 @@ public class MainActivity extends AppCompatActivity {
         View decor = getWindow().getDecorView();
         decor.removeCallbacks(showNotificationAsk);
         if (permissionGate.getWanted().getValue() != null) {
-            decor.postDelayed(showNotificationAsk, NOTIFICATION_ASK_DELAY_MILLIS);
+            decor.postDelayed(showNotificationAsk, SETTLE_DELAY_MILLIS);
         }
     }
 
@@ -226,7 +243,7 @@ public class MainActivity extends AppCompatActivity {
         AskReason reason = permissionGate.getWanted().getValue();
         if (reason == null || !hasWindowFocus() || getSupportFragmentManager().isStateSaved()) return;
         permissionGate.clearWanted();
-        if (!permissionGate.shouldOffer(this)) return;
+        if (!permissionGate.shouldOffer(this, reason)) return;
         NotificationAskSheet.newInstance(reason).show(getSupportFragmentManager(), NotificationAskSheet.TAG);
         permissionGate.recordOffer();
     }
@@ -234,12 +251,58 @@ public class MainActivity extends AppCompatActivity {
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
-        if (hasFocus) scheduleNotificationAsk();
+        if (!hasFocus) return;
+        scheduleNotificationAsk();
+        scheduleFollowUp();
+    }
+
+    /** Instalación nueva: la bienvenida, por donde se quedó. Un aviso o un enlace que abre otra cosa va antes. */
+    private void openWelcomeIfPending(Intent intent) {
+        if (!welcomePrefs.isPending() || opensSomethingElse(intent)) return;
+        navController.navigate(R.id.navigation_welcome, WelcomeFragment.args(WelcomeViewModel.Mode.SETUP));
+    }
+
+    private static boolean opensSomethingElse(@Nullable Intent intent) {
+        return intent != null && (intent.hasExtra(EXTRA_START_TASK_ID) || intent.hasExtra(EXTRA_OPEN_FOCUS)
+                || intent.hasExtra(EXTRA_OPEN_PROJECT_ID) || intent.hasExtra(FriendsPushHandler.EXTRA_OPEN_INBOX_ID)
+                || intent.hasExtra(EXTRA_DEBUG_NAV));
+    }
+
+    /** Acaba una sesión, completa o cortada: tras la primera de la bienvenida viene {@link FollowUp}. */
+    private void onFocusSessionEnded() {
+        welcomePrefs.sessionEnded();
+        if (!welcomePrefs.isSessionCompleted()) {
+            welcomeSetup.keepAppointment(when -> TimeText.toastKept(getApplicationContext(), when));
+        }
+        scheduleFollowUp();
+    }
+
+    private void scheduleFollowUp() {
+        View decor = getWindow().getDecorView();
+        decor.removeCallbacks(showFollowUp);
+        if (welcomeFollowUp.next() != FollowUp.Next.NONE) decor.postDelayed(showFollowUp, SETTLE_DELAY_MILLIS);
+    }
+
+    /** Solo desde Inicio o Focus y sin nada encima; si no, espera al siguiente cambio de pantalla o de foco. */
+    private void showFollowUpIfFree() {
+        NavDestination current = navController.getCurrentDestination();
+        if (current == null || !hasWindowFocus() || getSupportFragmentManager().isStateSaved()
+                || Boolean.TRUE.equals(focusSessionActive)) return;
+        boolean onFocus = current.getId() == R.id.navigation_focus;
+        if (!onFocus && current.getId() != R.id.navigation_home) return;
+        FollowUp.Next next = welcomeFollowUp.next();
+        if (next == FollowUp.Next.ACCOUNT) {
+            welcomeFollowUp.openAccountOffer(navController, current.getId());
+        } else if (next == FollowUp.Next.PLAN) {
+            if (onFocus) navController.popBackStack(R.id.navigation_home, false);
+            PlanNextSheet.show(getSupportFragmentManager());
+        }
     }
 
     @Override
     protected void onDestroy() {
         getWindow().getDecorView().removeCallbacks(showNotificationAsk);
+        getWindow().getDecorView().removeCallbacks(showFollowUp);
         super.onDestroy();
     }
 

@@ -31,8 +31,12 @@ import com.example.bbettercalendar.ui.common.widget.CelebrationView;
 import com.example.bbettercalendar.ui.home.FocusTarget;
 import com.example.bbettercalendar.ui.social.AvatarPalette;
 import com.example.bbettercalendar.ui.social.StudyingSummary;
+import com.example.bbettercalendar.welcome.FollowUp;
+import com.example.bbettercalendar.welcome.WelcomeFollowUp;
 
 import java.util.List;
+
+import javax.inject.Inject;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
@@ -50,6 +54,7 @@ public class CycleCompleteFragment extends Fragment {
     public static final String ARG_CYCLES = "cycles";
     public static final String ARG_FOCUS_MILLIS = "focusMillis";
 
+    @Inject WelcomeFollowUp followUp;
     private FocusSessionViewModel session;
     private CycleCompleteViewModel viewModel;
 
@@ -255,6 +260,11 @@ public class CycleCompleteFragment extends Fragment {
     /** Continue / close / back: the session shows idle again and Home is next on the stack. */
     private void finish() {
         session.resetIdleDisplay();
+        // First session after the welcome: the account comes right here, before planning the next one.
+        if (followUp.next() == FollowUp.Next.ACCOUNT) {
+            followUp.openAccountOffer(NavHostFragment.findNavController(this), R.id.navigation_cycle_complete);
+            return;
+        }
         // u13 (d3): the short goal celebration, once per ISO week, over Home. Claimed before leaving.
         boolean goalMet = latestStreak != null && latestStreak.goalMetThisWeek;
         if (CelebrationPrefs.claimWeeklyGoal(requireContext(), goalMet)) {

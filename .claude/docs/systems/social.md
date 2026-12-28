@@ -37,6 +37,10 @@ avatar), `FRIENDS`, `FRIEND_REQUESTS` (Friends at *Requests*) and `INVITE` (the 
 `FocusFragment` because a sheet is not a graph destination); the pure router is unchanged and the target
 only decides where `DESTINATION` goes.
 
+The account is also offered once after the first session of a new install (`AccountOfferFragment`, see `welcome.md`) and on
+the welcome cover («I have an account»). There the way in is already chosen: `JoinMethod` (`ASK`, `GOOGLE`, `EMAIL`)
+travels as the `method` argument through the age gate, and `JoinFriendsSheet` opens Google's picker by itself.
+
 | Screen | Class | Notes |
 |---|---|---|
 | Age gate | `AgeGateFragment` | Year only, nothing preselected, no hint of what unlocks what (04 §1). Saved once (`SocialPrefs.saveBirthYearOnce`), never editable in the UI |

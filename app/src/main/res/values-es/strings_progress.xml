@@ -39,4 +39,7 @@
     <string name="progress_summary_tasks_less">%1$d menos que la anterior</string>
     <string name="progress_summary_tasks_same">Igual que la anterior</string>
     <string name="progress_summary_spark_cd">Tiempo de enfoque de cada día del periodo</string>
+
+    <!-- Una frase para quien abre la pestaña sin nada todavía (plan de bienvenida). -->
+    <string name="progress_first_hint">Cada sesión que acabes suma aquí: tus horas y cuántos días cumples.</string>
 </resources>

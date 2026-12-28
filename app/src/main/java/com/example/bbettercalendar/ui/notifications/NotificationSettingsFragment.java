@@ -1,6 +1,5 @@
 package com.example.bbettercalendar.ui.notifications;
 
-import android.Manifest;
 import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
@@ -11,12 +10,11 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
 
-import androidx.activity.result.ActivityResultLauncher;
-import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.fragment.app.Fragment;
+import androidx.navigation.fragment.NavHostFragment;
 
 import com.example.bbettercalendar.R;
 import com.example.bbettercalendar.feedback.FeedbackPrefs;
@@ -24,10 +22,13 @@ import com.example.bbettercalendar.feedback.SoundFeedback;
 import com.example.bbettercalendar.notifications.NotificationChannels;
 import com.example.bbettercalendar.notifications.NotificationOffsets;
 import com.example.bbettercalendar.notifications.NotificationPrefs;
-import com.example.bbettercalendar.notifications.PermissionHelper;
 import com.example.bbettercalendar.notifications.nudge.DailyNudgeScheduler;
 import com.example.bbettercalendar.ui.common.InsetsHelper;
 import com.example.bbettercalendar.ui.common.TopBarHelper;
+import com.example.bbettercalendar.ui.permissions.NotificationPermissionRequest;
+import com.example.bbettercalendar.ui.permissions.PermissionRows;
+import com.example.bbettercalendar.ui.welcome.WelcomeFragment;
+import com.example.bbettercalendar.ui.welcome.WelcomeViewModel;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.switchmaterial.SwitchMaterial;
@@ -37,29 +38,17 @@ import com.google.android.material.timepicker.TimeFormat;
 import java.util.Calendar;
 
 /**
- * Pantalla Notificaciones (plan sistema-notificaciones, parte D): estado del permiso, recordatorio por
- * defecto, aviso de fin de fase, avisos diarios (interruptor + hora), resumen semanal y enlaces a los
+ * Pantalla «Avisos y permisos» (plan sistema-notificaciones, parte D, y bienvenida-f2): los permisos con su
+ * estado ({@link PermissionRows}) y cómo quitarlos, volver a ver la bienvenida, recordatorio por defecto, aviso de fin de fase, avisos diarios (interruptor + hora), resumen semanal y enlaces a los
  * canales del sistema. Todo se guarda al instante en {@link NotificationPrefs}; los cambios de avisos
  * diarios llaman a {@link DailyNudgeScheduler#rescheduleAll}.
  */
 public class NotificationSettingsFragment extends Fragment {
 
     private NotificationPrefs prefs;
-    private View statusCard;
     private TextView reminderValue;
 
-    private final ActivityResultLauncher<String> permissionLauncher =
-            registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
-                if (!isAdded()) {
-                    return;
-                }
-                if (!granted && !shouldShowRequestPermissionRationale(
-                        Manifest.permission.POST_NOTIFICATIONS)) {
-                    // Denegado para siempre (o el sistema ya no pregunta): sólo queda Ajustes.
-                    openAppNotificationSettings();
-                }
-                refreshStatus();
-            });
+    private final PermissionRows permissions = new PermissionRows(this);
 
     public NotificationSettingsFragment() {
         super(R.layout.fragment_notification_settings);
@@ -72,8 +61,11 @@ public class NotificationSettingsFragment extends Fragment {
         TopBarHelper.bind(this, view, R.string.notif_settings_title);
         InsetsHelper.apply(view.findViewById(R.id.notifSettingsScroll), InsetsHelper.BOTTOM);
 
-        statusCard = view.findViewById(R.id.notifStatusCard);
-        view.findViewById(R.id.notifTurnOnButton).setOnClickListener(v -> onTurnOn());
+        permissions.build(view.findViewById(R.id.notifPermissionRows), PermissionRows.Kind.values());
+        view.findViewById(R.id.notifPermissionRemove).setOnClickListener(v -> showHowToRemove());
+        view.findViewById(R.id.notifSeeWelcome).setOnClickListener(v ->
+                NavHostFragment.findNavController(this).navigate(R.id.navigation_welcome,
+                        WelcomeFragment.args(WelcomeViewModel.Mode.REPLAY)));
 
         buildReminders((ViewGroup) view.findViewById(R.id.notifRemindersRows));
         buildFocus((ViewGroup) view.findViewById(R.id.notifFocusRows));
@@ -85,37 +77,26 @@ public class NotificationSettingsFragment extends Fragment {
     @Override
     public void onResume() {
         super.onResume();
-        refreshStatus();
+        permissions.refresh();
     }
 
     @Override
     public void onDestroyView() {
         super.onDestroyView();
-        statusCard = null;
+        permissions.clear();
         reminderValue = null;
     }
 
-    // ---- Permiso ----
+    // ---- Permisos ----
 
-    private void refreshStatus() {
-        if (statusCard != null) {
-            statusCard.setVisibility(
-                    PermissionHelper.notificationsGranted(requireContext()) ? View.GONE : View.VISIBLE);
-        }
-    }
-
-    private void onTurnOn() {
-        if (PermissionHelper.requiresRuntimePostNotificationsPermission()) {
-            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
-        } else {
-            openAppNotificationSettings();
-        }
-    }
-
-    private void openAppNotificationSettings() {
-        Intent intent = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                .putExtra(Settings.EXTRA_APP_PACKAGE, requireContext().getPackageName());
-        startSettings(intent);
+    private void showHowToRemove() {
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.perm_remove)
+                .setMessage(R.string.perm_remove_body)
+                .setPositiveButton(R.string.perm_remove_open,
+                        (dialog, which) -> NotificationPermissionRequest.openAppDetails(this))
+                .setNegativeButton(R.string.perm_remove_close, null)
+                .show();
     }
 
     /**
@@ -126,8 +107,7 @@ public class NotificationSettingsFragment extends Fragment {
         try {
             startActivity(intent);
         } catch (android.content.ActivityNotFoundException e) {
-            startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                    android.net.Uri.fromParts("package", requireContext().getPackageName(), null)));
+            NotificationPermissionRequest.openAppDetails(this);
         }
     }
 

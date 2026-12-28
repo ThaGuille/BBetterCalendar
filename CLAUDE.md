@@ -77,7 +77,8 @@ right; fix the doc and its `Last verified:` date.
   [`app-limits`](.claude/docs/systems/app-limits.md) (the Bloqueo tab),
   [`progress-screen`](.claude/docs/systems/progress-screen.md),
   [`notifications`](.claude/docs/systems/notifications.md), [`startup-config`](.claude/docs/systems/startup-config.md),
-  [`social`](.claude/docs/systems/social.md), [`ui-placeholders`](.claude/docs/systems/ui-placeholders.md) (UI that
+  [`social`](.claude/docs/systems/social.md), [`welcome`](.claude/docs/systems/welcome.md) (new installs and permission
+  explanations), [`ui-placeholders`](.claude/docs/systems/ui-placeholders.md) (UI that
   still shows mock data).
 - `.claude/docs/`: [`architectural_patterns`](.claude/docs/architectural_patterns.md),
   [`workflows`](.claude/docs/workflows.md) (add a popup, entity, screen, colour or migration),

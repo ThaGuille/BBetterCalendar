@@ -32,4 +32,7 @@
     <string name="calendar_week_next">Next week</string>
     <!-- Franja de la agenda con los eventos de dia completo del calendario del movil. -->
     <string name="calendar_agenda_all_day">All day</string>
+
+    <!-- One line for whoever opens the tab before there is anything in it (welcome plan). -->
+    <string name="calendar_first_hint">Your dated tasks and reminders show up here.</string>
 </resources>

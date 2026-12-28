@@ -164,21 +164,6 @@
 
     <string name="privacy_policy_label">Política de privacidad</string>
 
-    <!-- Aviso de acceso de uso -->
-    <string name="usage_disclosure_title">Mide tu uso de apps</string>
-    <string name="usage_disclosure_body">Para mostrarte cuánto tiempo pasas en cada app, BBetter lee la información de uso de apps del dispositivo (qué apps se ejecutan en primer plano y durante cuánto tiempo) y la lista de apps instaladas.\n\nTodo se queda en tu dispositivo — nunca se sube, se comparte ni se usa para publicidad. Tú eliges qué apps seguir y puedes desactivarlo cuando quieras en Ajustes → Acceso de uso.</string>
-    <string name="usage_disclosure_continue">Continuar</string>
-    <string name="usage_disclosure_cancel">Ahora no</string>
-
-    <!-- Aviso de accesibilidad (bloqueo) -->
-    <string name="accessibility_disclosure_title">Bloquear apps</string>
-    <string name="accessibility_disclosure_body">Para tapar de verdad una app, BBetter usa un servicio de accesibilidad. Lo usa en dos casos:\n\n• <b>Límites:</b> cuando una app que <b>tú</b> has limitado llega a su tiempo, o todas si limitas el móvil entero.\n• <b>Concentración:</b> si activas el bloqueo de Focus, tapa todas las apps mientras te concentras, menos las llamadas, la pantalla de inicio, el asistente, Ajustes y las que marques como siempre permitidas.\n\nSolo detecta qué app está en primer plano. Nunca lee, graba ni envía el contenido de tu pantalla, y todo se queda en este dispositivo.\n\nPuedes desactivarlo cuando quieras en Ajustes → Accesibilidad.</string>
-    <string name="accessibility_disclosure_steps_title">Después de tocar Activar:</string>
-    <string name="accessibility_disclosure_steps">1. Busca <b>BBetter</b> en la lista de servicios\n2. Tócalo y activa el interruptor\n3. Acepta la confirmación del sistema\n4. Vuelve aquí: BBetter ya podrá tapar apps</string>
-    <string name="accessibility_disclosure_continue">Activar</string>
-    <string name="accessibility_disclosure_cancel">Ahora no</string>
-    <string name="accessibility_disclosure_accept">Aceptar</string>
-
     <!-- Descripción del servicio de accesibilidad -->
     <string name="blocker_accessibility_description">Tapa las apps que has limitado cuando llegan a su tiempo y, si activas el bloqueo de Focus, las demás apps mientras te concentras. Solo detecta la app en primer plano; nunca lee ni envía el contenido de la pantalla. Todo en el dispositivo.</string>
 

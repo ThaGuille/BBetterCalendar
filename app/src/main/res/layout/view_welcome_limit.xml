@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Step 5 (use my phone less): the app to limit. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+    <TextView
+        android:id="@+id/welcomeTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:accessibilityHeading="true"
+        tools:targetApi="28"
+        android:text="@string/welcome_limit_title"
+        android:textAppearance="@style/TextAppearance.BBetter.Headline" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_sm"
+        android:text="@string/welcome_limit_body"
+        android:textAppearance="@style/TextAppearance.BBetter.BodyMuted" />
+
+    <com.example.bbettercalendar.ui.common.widget.OptionGridLayout
+        android:id="@+id/welcomeApps"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_md"
+        app:optionColumns="4"
+        app:optionGap="@dimen/spacing_sm"
+        app:optionMinColumns="2" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/welcomeOtherApp"
+        style="@style/Widget.BBetter.Button.Text"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_xs"
+        android:text="@string/welcome_limit_other" />
+
+    <LinearLayout
+        android:id="@+id/welcomeLimitCard"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_sm"
+        android:background="@drawable/bg_card"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="@dimen/spacing_md">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/welcomeLimitApp"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                tools:text="Instagram"
+                android:textAppearance="@style/TextAppearance.BBetter.BodyStrong" />
+
+            <TextView
+                android:id="@+id/welcomeLimitMinutes"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                tools:text="30 min al día"
+                android:textAppearance="@style/TextAppearance.BBetter.BodyMuted" />
+        </LinearLayout>
+
+        <ImageView
+            style="@style/Widget.BBetter.IconBox"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_timer_24"
+            app:tint="@color/bb_accent_reward" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/welcomeLimitMissing"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_md"
+        android:text="@string/welcome_limit_missing"
+        android:textAppearance="@style/TextAppearance.BBetter.Caption" />
+</LinearLayout>

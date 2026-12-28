@@ -13,6 +13,7 @@ import com.example.bbettercalendar.notifications.project.ProjectDeadlineSchedule
 import com.example.bbettercalendar.notifications.task.TaskStartScheduler;
 import com.example.bbettercalendar.projects.Project;
 import com.example.bbettercalendar.projects.ProjectDAO;
+import com.example.bbettercalendar.projects.domain.TaskDraft;
 import com.example.bbettercalendar.usage.limits.UsageLimitScheduler;
 
 import java.util.HashMap;
@@ -92,6 +93,11 @@ public class BootReceiver extends BroadcastReceiver {
                             if (!active) continue;
                             // Aviso de empezar de las tareas de proyectos activos: el scheduler
                             // descarta las no elegibles y el core las que ya pasaron.
+                            taskStartScheduler.schedule(entry);
+                            startAlarms++;
+                        } else if (TaskDraft.hasAtTimeFlag(entry.getNotifications())
+                                && !entry.isTemplate() && entry.getStartMillis() > now) {
+                            // Suelta «A la hora»: su único recordatorio es el aviso de empezar.
                             taskStartScheduler.schedule(entry);
                             startAlarms++;
                         }

@@ -152,7 +152,7 @@ Call the `generate_screen_from_text` tool with the enhanced prompt and the
   "projectId": "...",
   "prompt": "[Your Enhanced Prompt]",
   "designSystem": "assets/...", // Optional: Pass if found in Step 1
-  "deviceType": "DESKTOP"  // Options: MOBILE, DESKTOP, TABLET
+  "deviceType": "MOBILE"
 }
 ```
 

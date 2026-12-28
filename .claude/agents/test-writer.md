@@ -18,8 +18,9 @@ Conventions:
 - Use `codegraph_explore` to understand the class and its collaborators before writing.
 
 Running:
-- JVM: `.\gradlew.bat test`
-- Instrumented: `.\gradlew.bat connectedAndroidTest` (needs a running emulator).
+- JVM: `./gradlew.bat test`
+- Instrumented: `./gradlew.bat connectedAndroidTest` (needs a running emulator).
+- These are for the Bash tool on Windows; on Linux/macOS use `./gradlew`.
 
 Hard rules:
 - Only touch **test sources** unless explicitly told to change production code.

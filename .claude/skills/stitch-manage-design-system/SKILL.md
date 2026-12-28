@@ -56,18 +56,18 @@ Stitch MCP tools:
 
 ## 🧠 Synthesis from Description
 
-If you need to extract a design system from existing screens, use the `design-md` skill (in the `stitch-utilities` plugin).
+If you need to extract a design system from existing screens, use the `stitch-design-md` skill.
 
 If there are no existing screens (new project), or the user provides a direct description (e.g., "dark theme, blue and purple, rounded, Inter font"):
 
-1. Map the user's vague terms to precise values using the design mappings (see `design-md` skill in `stitch-utilities` or `generate-design` skill).
+1. Map the user's vague terms to precise values using the design mappings (see the `stitch-design-md` or `stitch-generate-design` skill).
 2. Select concrete hex codes, font families, and roundness values.
-3. Generate the `DESIGN.md` file (refer to the `design-md` skill in `stitch-utilities` for structure).
+3. Generate the `DESIGN.md` file (refer to the `stitch-design-md` skill for structure).
 4. Proceed to the "Create or Update Design System in Stitch" step below.
 
 ## 📝 Output Structure
 
-The `DESIGN.md` file should follow the structure defined in the `design-md` skill (in the `stitch-utilities` plugin).
+The `DESIGN.md` file should follow the structure defined in the `stitch-design-md` skill.
 
 ## 🚀 Create or Update Design System in Stitch
 
@@ -89,7 +89,7 @@ design system in Stitch.
      python3 .claude/skills/stitch-upload/scripts/upload_to_stitch.py \
        --project-id <PROJECT_ID> \
        --file-path /path/to/DESIGN.md \
-       --api-key <API_KEY> \
+       --api-key "$STITCH_API_KEY" \
        --generated-by <GENERATED_BY>
      ```
      Set `<GENERATED_BY>` to identify the skill or tool that produced the
@@ -150,4 +150,4 @@ See [reference/tool-schema.md](reference/tool-schema.md) for the full
 
 ## 💡 Best Practices
 
-Refer to the `design-md` skill (in the `stitch-utilities` plugin) for best practices on describing design elements.
+Refer to the `stitch-design-md` skill for best practices on describing design elements.

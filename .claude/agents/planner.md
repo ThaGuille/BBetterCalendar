@@ -1,6 +1,6 @@
 ---
 name: planner
-description: Turns a goal into a concrete implementation plan before any code is written. Use for non-trivial changes that need a step-by-step approach. Read-only; returns the plan text for the main agent to save (via /spec or /save-plan). Names files to touch, risks, and verification.
+description: Turns a goal into a concrete implementation plan before any code is written. Use for non-trivial changes that need a step-by-step approach. Read-only; returns the plan text for the main agent to save (via /save-plan). Names files to touch, risks, and verification.
 tools: Read, Grep, Glob, mcp__codegraph__codegraph_explore, mcp__codegraph__codegraph_search, mcp__codegraph__codegraph_impact
 model: opus
 ---

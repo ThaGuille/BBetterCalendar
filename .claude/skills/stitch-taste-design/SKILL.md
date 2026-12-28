@@ -30,8 +30,7 @@ allowed-tools:
 > **Taste dials are web defaults — recalibrate for BBetter.** The baseline in this skill
 > (Creativity 9 / Variance 8 / Motion 6) fits marketing sites, not a daily-use productivity app
 > (`impeccable` mode: **Operate**). Start from Density 5 / Variance 4 / Motion 3 unless the user
-> says otherwise. Its serif ban "in dashboards" does not bind us — Fraunces is a decision the user
-> owns (see roadmap Fase 1), not something this skill settles. Any hex/font this skill proposes is a
+> says otherwise. BBetter uses one family, Plus Jakarta Sans (no serif). Any hex/font this skill proposes is a
 > *candidate*: it must pass AA in light and dark and be mapped to `bb_*` before it touches the app.
 
 

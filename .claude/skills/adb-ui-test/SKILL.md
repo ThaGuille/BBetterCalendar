@@ -28,7 +28,7 @@ it finds (`$ADB`, PATH, `$ANDROID_HOME`, `local.properties` `sdk.dir`, `~/Androi
 | `python bbadb.py run-steps steps/F.steps` (no .ps1 twin; python works on Windows too) | `python3 bbadb.py run-steps steps/F.steps [--keep-going] [--save S]` |
 | Text selectors (`-Text`, `-TapText`, `TAP text=` in a recording) match text or content-desc as a substring; `Evento\|Event` matches either, so a recording works whatever the emulator's language (the AVD runs in English). Prefer ids; use `\|` for app or segment labels that have no id | (same) |
 | `.\capture-screen.ps1 -Label L` | `python3 bbadb.py capture --label L` |
-| `adb -s emulator-5554 …` | `python3 bbadb.py adb -s emulator-5554 …` |
+| `adb -s <serial> …` (`<serial>` = `$ANDROID_SERIAL` or the emulator you leased) | `python3 bbadb.py adb -s <serial> …` |
 | `.\gradlew.bat assembleDebug`, `app\build\…` | `./gradlew assembleDebug`, `app/build/…` |
 | `& "$env:LOCALAPPDATA\Android\Sdk\emulator\emulator.exe" -avd <name> -no-window` | `~/Android/Sdk/emulator/emulator -avd <name> -no-window -no-audio` (run in background) |
 | `.claude\scripts\emulator-lease.ps1 -Acquire -Unit u1` | `python3 .claude/scripts/emulator-lease.py --acquire --unit u1` |
@@ -80,14 +80,14 @@ re-derive ids.
 1. **Build & install** (debug variant):
    ```powershell
    .\gradlew.bat assembleDebug
-   adb -s emulator-5554 install -r app\build\outputs\apk\debug\app-debug.apk
+   adb -s <serial> install -r app\build\outputs\apk\debug\app-debug.apk
    ```
    Build failures → use [`bb-build`](../bb-build/SKILL.md) (stuck daemon → `.\gradlew.bat --stop`).
 
 2. **Grant the runtime permission** (no on-screen tap needed) and **launch**:
    ```powershell
-   adb -s emulator-5554 shell pm grant io.github.thaguille.bbettercalendar android.permission.POST_NOTIFICATIONS
-   adb -s emulator-5554 shell am start -n io.github.thaguille.bbettercalendar/com.example.bbettercalendar.configuration.SplashActivity
+   adb -s <serial> shell pm grant io.github.thaguille.bbettercalendar android.permission.POST_NOTIFICATIONS
+   adb -s <serial> shell am start -n io.github.thaguille.bbettercalendar/com.example.bbettercalendar.configuration.SplashActivity
    ```
 
 3. **Navigate by id** with the locator (resolves id → center → tap; never dumps raw XML
@@ -102,7 +102,7 @@ re-derive ids.
 4. **Assert the effect + scan for crashes**:
    ```powershell
    .\scripts\find-node.ps1 -Id periodNavTitle                     # prints its text
-   adb -s emulator-5554 logcat -d -b crash                     # must contain no FATAL EXCEPTION
+   adb -s <serial> logcat -d -b crash                     # must contain no FATAL EXCEPTION
    ```
 
 5. **Visual checkpoint — ONLY for charts / layout** (the one escape hatch from the
@@ -190,7 +190,7 @@ separate `installDebug`. A dirty tracked tree always installs.
   **WRONG:** trying to read which segmented button "looks selected" — selection is a
   background-drawable swap, invisible to the dump.
 - **RIGHT:** assert chart *data* with JUnit on `ProgressViewModel`.
-  **WRONG:** expecting `chart_container` data points in the XML — MPAndroidChart is
+  **WRONG:** expecting the data points of `appDetailChart` or `chartCardChart` in the XML — MPAndroidChart is
   canvas-drawn and absent from uiautomator output.
 - **RIGHT:** tap by `-Id` (stable). **WRONG:** hardcoding pixel coordinates in a recording —
   replay re-resolves ids live so layout shifts don't break it.

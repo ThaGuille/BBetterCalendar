@@ -13,7 +13,7 @@ description: GENERATES IMAGES of Android app screen concepts and multi-screen fl
 > - **Patterns:** Material Design 3 — navigation bar (3–5 destinations), top app bar,
 >   FAB for the single primary action, snackbars for transient feedback, bottom sheets.
 >   Never Cupertino switches, iOS dialogs, or a back-chevron that ignores system Back.
-> - **Type:** the app's own faces (Plus Jakarta Sans body / Fraunces display) unless the
+> - **Type:** the app's own faces (Plus Jakarta Sans, the only family) unless the
 >   brief is explicitly exploring a new direction.
 > - **Palette:** the `bb_*` semantic tokens, unless the brief is exploring a new direction.
 >   See [`.claude/docs/style_guide.md`](../../docs/style_guide.md).

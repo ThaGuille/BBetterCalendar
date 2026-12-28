@@ -46,7 +46,7 @@ Start the file with:
    - If updating: ask the user which existing plan in `.claude/plans/` to update (don't guess). Bump `Last updated:`.
    - If new: derive from the topic. Confirm with the user if non-obvious.
 2. Convert today's date in the user's environment. The CLAUDE.md `currentDate` (or system clock if absent) is authoritative.
-3. Write the file with the **Write** tool. Don't run `git add`/`commit` unless the user asks — these files are intentionally uncommitted history.
+3. Write the file with the **Write** tool. Don't run `git add`/`commit` unless the user asks. Plans are tracked in git and get committed with the work they describe.
 4. Link from related code (only if useful) via a `// see .claude/plans/<slug>.md` comment.
 
 ## Don't

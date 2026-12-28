@@ -30,7 +30,7 @@ MD3 is built on three principles:
 
 Material's [Google I/O 2026 update](https://m3.material.io/blog/whats-new-at-io26) reinforces a **Compose-first** Android path and expands expressive/adaptive guidance:
 
-- **Material Android is Compose-first**: For new Android work, prefer Jetpack Compose Material3 for the latest components, expressive APIs, adaptive scaffolds, and Styles API integration. Android Views may remain necessary in existing apps, but they should not be treated as the default path for new Material 3 implementations.
+- **Material Android is Compose-first upstream, but this app is Android Views**: BBetter uses Java and XML on Material Components 1.9.0. Take the spec values from here and implement them in XML/themes. When a component or expressive API exists only in Compose, say so and use the closest Views equivalent.
 - **Expressive layout system**: Use an expressive layout scaffold to adapt screens across mobile, desktop, foldables, watches, XR, and other spatial form factors. Start from adaptive scaffolds/window size classes instead of fixed phone-first layouts.
 - **8dp spacing system**: Apply spacing tokens for margins, padding, and gaps so layouts and components can adapt programmatically to device type and density.
 - **New/updated expressive components**: Lists, menus, search, and search app bars have refreshed expressive guidance, with Jetpack Compose as the primary implementation target.
@@ -43,8 +43,8 @@ Material's [Google I/O 2026 update](https://m3.material.io/blog/whats-new-at-io2
 - Spring-based motion physics replace fixed easing curves for components
 - 3 levels of user-controlled contrast (standard/medium/high)
 
-**Relationship with frontend-design skill:**
-When both skills are active, MD3 provides the design system (tokens, components, layout rules) and frontend-design provides creative direction within those constraints. MD3 rules take precedence for component structure and token usage. Note: Roboto/Roboto Flex IS the correct default typeface in MD3 — the frontend-design guidance to avoid Roboto does not apply when implementing MD3.
+**Relationship with other design skills:**
+MD3 provides the spec (tokens, components, layout rules); `impeccable` decides aesthetic direction. The app's typeface is Plus Jakarta Sans (`.claude/docs/style_guide.md`), not Roboto.
 
 ## Decision Tree
 

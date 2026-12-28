@@ -19,7 +19,7 @@ public final class SoundFeedback {
 
     private static final String TAG = "SoundFeedback";
     private static final int MAX_STREAMS = 4;
-    private static final long SUCCESS_GAP_MS = 700;
+    private static final long SUCCESS_GAP_MS = 1500;
 
     private static SoundFeedback instance;
 

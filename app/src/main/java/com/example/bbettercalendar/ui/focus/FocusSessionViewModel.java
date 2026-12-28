@@ -45,6 +45,7 @@ import com.example.bbettercalendar.ui.home.FocusSessionConstants;
 import com.example.bbettercalendar.ui.home.FocusTarget;
 import com.example.bbettercalendar.sound.FocusSound;
 import com.example.bbettercalendar.sound.FocusSoundController;
+import com.example.bbettercalendar.feedback.SoundFeedback;
 import com.example.bbettercalendar.ui.home.HomeForegroundService;
 
 import javax.inject.Inject;
@@ -302,6 +303,7 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
         }
         startToken++; // invalida un «Focus this» de Home aún leyendo minutos
         onTransition();
+        SoundFeedback.get(appContext).playStart(); // Proyectos, calendario y aviso: ninguno lo pide aparte
         return true;
     }
 
@@ -557,6 +559,9 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
                 FormatHelper.millisToMinutes((int) machine.getLastFocusElapsedMillis()),
                 machine.getFocusPauseCount());
         focusCompleted.setValue(new SingleEvent<>(sessionMillis));
+        if (FocusPhaseAlarm.isAppInForeground()) { // fuera de la app ya suena el aviso
+            SoundFeedback.get(appContext).playSuccess();
+        }
     }
 
     @Override

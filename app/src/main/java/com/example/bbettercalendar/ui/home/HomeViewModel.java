@@ -18,6 +18,7 @@ import com.example.bbettercalendar.calendarEntries.AddEventActivity;
 import com.example.bbettercalendar.calendarEntries.CalendarEntry;
 import com.example.bbettercalendar.calendarEntries.CalendarEntryDAO;
 import com.example.bbettercalendar.calendarEntries.CompletionStamp;
+import com.example.bbettercalendar.calendarEntries.PomodoroLock;
 import com.example.bbettercalendar.calendarEntries.RecurrenceMaterializer;
 import com.example.bbettercalendar.configuration.Configuration;
 import com.example.bbettercalendar.configuration.ConfigurationManager;
@@ -184,14 +185,15 @@ public class HomeViewModel extends AndroidViewModel {
                     HomeViewModel::filterAndSortTasks);
         });
         todayTasksEnriched = focusAttributionRepository.enrich(todayTasks);
-        overdueTasks = Transformations.switchMap(overdueBefore, before -> {
+        // Con sus minutos: una atrasada que solo se completa con Pomodoro también se empieza desde aquí.
+        overdueTasks = focusAttributionRepository.enrich(Transformations.switchMap(overdueBefore, before -> {
             if (before == null) {
                 return emptyEntryList();
             }
             return Transformations.map(
                     calendarEntryDao.getUndoneTasksBefore(before),
                     HomeViewModel::collapseOverdue);
-        });
+        }));
         nextUp = Transformations.switchMap(nextUpRange, range -> {
             if (range == null) {
                 return new MutableLiveData<>();
@@ -228,8 +230,12 @@ public class HomeViewModel extends AndroidViewModel {
 
     // ------------------------ "Today" task list (spec tasks-home-today) ------------------------
 
-    /** Solo tareas, no hechas primero, y dentro de cada grupo por hora ascendente. */
-    private static List<CalendarEntry> filterAndSortTasks(List<CalendarEntry> entries) {
+    /**
+     * Solo tareas: las pendientes que solo se completan con Pomodoro, el resto de pendientes y las hechas;
+     * dentro de cada grupo por hora ascendente. (La que está en marcha la sube TodayTaskAdapter.)
+     */
+    // Package-private para los tests JVM.
+    static List<CalendarEntry> filterAndSortTasks(List<CalendarEntry> entries) {
         List<CalendarEntry> tasks = new ArrayList<>();
         if (entries != null) {
             for (CalendarEntry entry : entries) {
@@ -241,6 +247,9 @@ public class HomeViewModel extends AndroidViewModel {
         Collections.sort(tasks, (a, b) -> {
             if (a.isDone() != b.isDone()) {
                 return a.isDone() ? 1 : -1;
+            }
+            if (!a.isDone() && a.isPomodoroOnly() != b.isPomodoroOnly()) {
+                return a.isPomodoroOnly() ? -1 : 1;
             }
             return Long.compare(a.getStartMillis(), b.getStartMillis());
         });
@@ -370,6 +379,10 @@ public class HomeViewModel extends AndroidViewModel {
             // Room re-emite sola al invalidarse la tabla.
             CalendarEntry fresh = calendarEntryDao.getEventById(entry.getId());
             if (fresh == null) {
+                return;
+            }
+            // Solo con Pomodoro y sin los minutos: la casilla no la completa.
+            if (done && PomodoroLock.isLocked(fresh, focusEventDao.sumAttributedMinutes(fresh.getId()))) {
                 return;
             }
             CompletionStamp.apply(fresh, done, System.currentTimeMillis());

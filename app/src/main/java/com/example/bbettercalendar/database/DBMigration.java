@@ -348,6 +348,14 @@ public class DBMigration extends Application {
         }
     };
 
+    // pomodoro-obligatorio: tareas que solo se completan con Pomodoro. Las que ya existian, no.
+    static final Migration MIGRATION_20_21 = new Migration(20, 21) {
+        @Override
+        public void migrate(SupportSQLiteDatabase database) {
+            database.execSQL("ALTER TABLE calendarEntry ADD COLUMN pomodoroOnly INTEGER NOT NULL DEFAULT 0");
+        }
+    };
+
     // La regla de todo el movil (D-B13): apagada, 30 minutos cada hora. Migracion 16 -> 17 y base nueva.
     static void insertPhoneRule(SupportSQLiteDatabase database, long nowMillis) {
         database.execSQL("INSERT OR IGNORE INTO limit_rule (target, enabled, warnBeforeMinutes, daysMask, "

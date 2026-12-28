@@ -8,6 +8,8 @@ import androidx.lifecycle.ViewModel;
 
 import com.example.bbettercalendar.projects.Callback;
 import com.example.bbettercalendar.projects.ProjectSection;
+import com.example.bbettercalendar.configuration.Configuration;
+import com.example.bbettercalendar.configuration.ConfigurationManager;
 import com.example.bbettercalendar.projects.ProjectTasksRepository;
 import com.example.bbettercalendar.projects.domain.SectionRef;
 import com.example.bbettercalendar.projects.domain.TaskDraft;
@@ -29,6 +31,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel;
 public class QuickAddViewModel extends ViewModel {
 
     private final ProjectTasksRepository tasksRepository;
+    private final ConfigurationManager configuration;
 
     private TaskDraft draft;
     private boolean sending;
@@ -36,8 +39,9 @@ public class QuickAddViewModel extends ViewModel {
     private LiveData<List<SectionRef>> sections;
 
     @Inject
-    public QuickAddViewModel(ProjectTasksRepository tasksRepository) {
+    public QuickAddViewModel(ProjectTasksRepository tasksRepository, ConfigurationManager configuration) {
         this.tasksRepository = tasksRepository;
+        this.configuration = configuration;
     }
 
     /** First call creates the draft for the project and section; later calls (a rotation) change nothing. */
@@ -60,6 +64,13 @@ public class QuickAddViewModel extends ViewModel {
     @NonNull
     public TaskDraft getDraft() {
         return draft;
+    }
+
+    /** Length of a pomodoro in the timer settings, in minutes. */
+    public int getPomodoroMinutes() {
+        Configuration current = configuration.getConfiguration();
+        int minutes = current == null ? 0 : current.getHomeTimerTime() / 60_000;
+        return minutes > 0 ? minutes : TaskDraft.POMODORO_DEFAULT_MINUTES;
     }
 
     public int getProjectId() {

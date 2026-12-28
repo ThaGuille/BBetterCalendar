@@ -44,12 +44,15 @@ public class TaskEditorViewModel extends ViewModel {
         public final String baselineSignature;
         public final List<SectionRef> sections;
         public final int attributedMinutes;
+        /** The saved task was already done when the screen opened. */
+        public final boolean wasDone;
         /** Edit mode and the task no longer exists. */
         public final boolean missing;
 
         State(TaskDraft draft, String baselineSignature, List<SectionRef> sections, int attributedMinutes,
               boolean missing) {
             this.draft = draft;
+            this.wasDone = draft.editId != 0 && draft.done;
             this.baselineSignature = baselineSignature;
             this.sections = sections;
             this.attributedMinutes = attributedMinutes;

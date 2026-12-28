@@ -71,10 +71,10 @@ public class Migration18To19Test {
     public void soloSeVanLasReglasDeAppsSinSeguimiento() {
         createV18WithRows();
         room = Room.databaseBuilder(context, AppDatabase.class, DB_NAME)
-                .addMigrations(DBMigration.MIGRATION_18_19, DBMigration.MIGRATION_19_20)
+                .addMigrations(DBMigration.MIGRATION_18_19, DBMigration.MIGRATION_19_20, DBMigration.MIGRATION_20_21)
                 .allowMainThreadQueries()
                 .build();
-        assertEquals(20, room.getOpenHelper().getWritableDatabase().getVersion());
+        assertEquals(21, room.getOpenHelper().getWritableDatabase().getVersion());
         LimitRulesDao dao = room.limitRulesDao();
 
         assertNull(dao.getRule("com.dejada"));

@@ -86,9 +86,12 @@ public final class ProjectsScreenModel {
             return !task.done && task.targetMinutes > 0;
         }
 
-        /** Checking this subtask leaves all of them done, which completes the task. */
+        /**
+         * Checking this subtask leaves all of them done, which completes the task (unless only a pomodoro
+         * completes it).
+         */
         public boolean isLastPending(TaskSubtask subtask) {
-            return !task.done && !subtask.done && subtasksDone == subtasks.size() - 1;
+            return !task.done && !task.isPomodoroLocked() && !subtask.done && subtasksDone == subtasks.size() - 1;
         }
     }
 

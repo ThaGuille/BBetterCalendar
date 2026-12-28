@@ -10,6 +10,7 @@ import android.graphics.drawable.Drawable;
 import android.util.AttributeSet;
 import android.view.View;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.Checkable;
 
@@ -17,6 +18,7 @@ import androidx.annotation.ColorInt;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.drawable.DrawableCompat;
 
 import com.example.bbettercalendar.R;
 import com.example.bbettercalendar.ui.common.motion.Motion;
@@ -31,11 +33,19 @@ import com.example.bbettercalendar.ui.common.motion.Motion;
  * <p>{@link #toggle()} (a tap) notifies the {@link OnCheckedChangeListener}; {@link #setChecked(boolean)}
  * does not, so a RecyclerView can bind a row without firing it. The content description is
  * "Complete: title" / "Uncheck: title" (see {@link #setTaskTitle}).
+ *
+ * <p>A task that only a pomodoro completes ({@link #setPomodoroLocked}) has no box to check: it shows the
+ * amber stopwatch, and a tap changes nothing but calls the {@link OnLockedClickListener}, which says why.
  */
 public class TaskCheckView extends View implements Checkable {
 
     public interface OnCheckedChangeListener {
         void onCheckedChanged(@NonNull TaskCheckView view, boolean isChecked);
+    }
+
+    /** A tap on the stopwatch of a task that only a pomodoro completes. */
+    public interface OnLockedClickListener {
+        void onLockedClick();
     }
 
     /** Priority colours (spec D-P03). */
@@ -57,8 +67,12 @@ public class TaskCheckView extends View implements Checkable {
     @ColorInt private final int borderMedium;
     @ColorInt private final int borderHigh;
     @Nullable private final Drawable sprout;
+    private final int stopwatchSize;
+    @Nullable private Drawable stopwatch; // loaded by the first locked task
 
     private boolean checked;
+    private boolean pomodoroLocked;
+    @Nullable private OnLockedClickListener lockedListener;
     private int priority;
     @Nullable private String taskTitle;
     @Nullable private OnCheckedChangeListener listener;
@@ -87,6 +101,7 @@ public class TaskCheckView extends View implements Checkable {
                 ? R.dimen.widget_task_check_box_small : R.dimen.widget_task_check_box);
         radius = getResources().getDimension(R.dimen.widget_task_check_radius);
         touch = getResources().getDimensionPixelSize(R.dimen.widget_task_check_touch);
+        stopwatchSize = getResources().getDimensionPixelSize(R.dimen.widget_task_check_stopwatch);
         fill = ContextCompat.getColor(context, R.color.bb_primary);
         borderDefault = ContextCompat.getColor(context, R.color.bb_checkbox_border);
         borderMedium = ContextCompat.getColor(context, R.color.bb_secondary);
@@ -136,6 +151,29 @@ public class TaskCheckView extends View implements Checkable {
         this.listener = listener;
     }
 
+    /** Only a pomodoro completes the task: stopwatch instead of the box, {@code listener} on a tap. */
+    public void setPomodoroLocked(boolean locked, @Nullable OnLockedClickListener listener) {
+        lockedListener = listener;
+        if (pomodoroLocked == locked) {
+            return;
+        }
+        pomodoroLocked = locked;
+        if (locked && stopwatch == null) {
+            Drawable d = ContextCompat.getDrawable(getContext(), R.drawable.ic_timer_24);
+            if (d != null) {
+                stopwatch = DrawableCompat.wrap(d.mutate());
+                DrawableCompat.setTint(stopwatch, ContextCompat.getColor(getContext(), R.color.bb_sanct_primary));
+            }
+        }
+        updateDescription();
+        invalidate();
+    }
+
+    /** The stopwatch shows: a locked task that is not checked. */
+    private boolean showsStopwatch() {
+        return pomodoroLocked && !checked;
+    }
+
     public boolean isSmall() {
         return small;
     }
@@ -175,6 +213,12 @@ public class TaskCheckView extends View implements Checkable {
 
     @Override
     public boolean performClick() {
+        if (showsStopwatch()) {
+            if (lockedListener != null) {
+                lockedListener.onLockedClick();
+            }
+            return super.performClick();
+        }
         toggle();
         return super.performClick();
     }
@@ -184,7 +228,9 @@ public class TaskCheckView extends View implements Checkable {
     private void updateDescription() {
         Context c = getContext();
         String text;
-        if (taskTitle == null || taskTitle.isEmpty()) {
+        if (showsStopwatch()) {
+            text = c.getString(R.string.task_pomodoro_only_check_desc, taskTitle == null ? "" : taskTitle);
+        } else if (taskTitle == null || taskTitle.isEmpty()) {
             text = c.getString(checked ? R.string.widget_task_check_uncheck_generic
                     : R.string.widget_task_check_complete_generic);
         } else {
@@ -245,6 +291,10 @@ public class TaskCheckView extends View implements Checkable {
                 sprout.setBounds(Math.round(cx) - s, Math.round(cy) - s, Math.round(cx) + s, Math.round(cy) + s);
                 sprout.draw(canvas);
             }
+        } else if (showsStopwatch() && stopwatch != null) {
+            int s = stopwatchSize / 2;
+            stopwatch.setBounds(Math.round(cx) - s, Math.round(cy) - s, Math.round(cx) + s, Math.round(cy) + s);
+            stopwatch.draw(canvas);
         } else {
             // Stroke inside the box so the drawn size stays 17dp (or 14dp).
             float inset = borderPaint.getStrokeWidth() / 2f;
@@ -262,13 +312,13 @@ public class TaskCheckView extends View implements Checkable {
 
     @Override
     public CharSequence getAccessibilityClassName() {
-        return CheckBox.class.getName();
+        return showsStopwatch() ? Button.class.getName() : CheckBox.class.getName();
     }
 
     @Override
     public void onInitializeAccessibilityNodeInfo(@NonNull AccessibilityNodeInfo info) {
         super.onInitializeAccessibilityNodeInfo(info);
-        info.setCheckable(true);
+        info.setCheckable(!showsStopwatch());
         info.setChecked(checked);
     }
 }

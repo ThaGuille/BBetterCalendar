@@ -48,6 +48,7 @@ public final class TaskEditorDrafts {
         draft.setDurationMinutes(durationMinutes);
         if (target > 0) draft.setPomodoro(true);
         if (entry.isBlockOnFocus()) draft.setBlockOnFocus(true);
+        if (entry.isPomodoroOnly() && entry.getTargetMinutes() > 0) draft.setPomodoroOnly(true);
 
         if (draft.getTimeOfDayMinutes() != null) {
             draft.setReminder(TaskDraft.fromNotificationFlags(entry.getNotifications()));

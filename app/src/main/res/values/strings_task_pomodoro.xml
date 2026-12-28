@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tasks that only a pomodoro completes, the task in progress on Home and changing task mid-session. -->
+<resources>
+    <string name="task_pomodoro_only">Pomodoro only</string>
+    <string name="task_pomodoro_only_amount">Pomodoro only · %1$s</string>
+    <string name="task_pomodoro_only_switch">Complete only with Pomodoro</string>
+    <string name="task_pomodoro_only_help">It can\'t be checked off: only the minutes in Focus complete it</string>
+    <string name="task_pomodoro_only_check_desc">%1$s: completed with Pomodoro</string>
+    <plurals name="task_pomodoro_only_missing">
+        <item quantity="one">Completed with Pomodoro: %1$d minute to go</item>
+        <item quantity="other">Completed with Pomodoro: %1$d minutes to go</item>
+    </plurals>
+    <string name="task_pomodoro_only_start">Start</string>
+
+    <string name="task_session_running">In progress</string>
+    <string name="task_session_paused">Paused</string>
+    <string name="task_session_rest">Resting</string>
+
+    <string name="focus_switch_title">A pomodoro is already running</string>
+    <plurals name="focus_switch_message_task">
+        <item quantity="one">“%2$s” is in progress, %1$d minute to go. If you finish it now, the minutes so far stay on that task.</item>
+        <item quantity="other">“%2$s” is in progress, %1$d minutes to go. If you finish it now, the minutes so far stay on that task.</item>
+    </plurals>
+    <plurals name="focus_switch_message_loose">
+        <item quantity="one">%1$d minute to go. It has no task, so if you finish it now its time is not saved.</item>
+        <item quantity="other">%1$d minutes to go. It has no task, so if you finish it now its time is not saved.</item>
+    </plurals>
+    <string name="focus_switch_message_rest">You are resting. If you finish now, the new task starts right away.</string>
+    <string name="focus_switch_confirm">Finish and start</string>
+    <string name="focus_switch_keep">Keep the current one</string>
+</resources>

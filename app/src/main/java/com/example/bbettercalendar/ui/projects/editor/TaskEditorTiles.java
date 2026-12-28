@@ -106,6 +106,7 @@ public final class TaskEditorTiles {
                 .append(draft.getDurationMinutes()).append('\u0001')
                 .append(draft.isPomodoro()).append('\u0001')
                 .append(draft.isBlockOnFocus()).append('\u0001')
+                .append(draft.isPomodoroOnly()).append('\u0001')
                 .append(draft.priority).append('\u0001')
                 .append(draft.tagId).append('\u0001')
                 .append(draft.sectionId).append('\u0001')

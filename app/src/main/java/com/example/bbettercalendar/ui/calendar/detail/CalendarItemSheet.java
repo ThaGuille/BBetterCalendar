@@ -41,6 +41,7 @@ import androidx.navigation.Navigation;
 import com.example.bbettercalendar.R;
 import com.example.bbettercalendar.calendarEntries.AddEventActivity;
 import com.example.bbettercalendar.calendarEntries.CalendarEntry;
+import com.example.bbettercalendar.calendarEntries.PomodoroLock;
 import com.example.bbettercalendar.calendarEntries.EntryFormRules;
 import com.example.bbettercalendar.devicecalendar.PhoneEventExtras;
 import com.example.bbettercalendar.feedback.HapticFeedback;
@@ -192,7 +193,9 @@ public class CalendarItemSheet extends BottomSheetDialogFragment {
                 ? R.string.calendar_type_reminder : R.string.calendar_legend_event);
         setTitle(entry.getTitle(), task && entry.isDone());
 
-        doneTouch.setVisibility(task ? View.VISIBLE : View.GONE);
+        // Solo se completa con Pomodoro y le faltan minutos: sin casilla, la fila de la meta lo explica.
+        boolean locked = task && PomodoroLock.isLocked(entry, entry.getAttributedMinutes());
+        doneTouch.setVisibility(task && !locked ? View.VISIBLE : View.GONE);
         doneTouch.setContentDescription(getString(R.string.calendar_item_done_desc));
         bindingDone = true;
         doneCheck.setChecked(entry.isDone());
@@ -206,7 +209,11 @@ public class CalendarItemSheet extends BottomSheetDialogFragment {
         }
         if (task) {
             int minutes = EntryFormRules.durationMinutes(entry.getDuration());
-            if (entry.getTargetMinutes() > 0) {
+            if (locked) {
+                int missing = PomodoroLock.missingMinutes(entry.getTargetMinutes(), entry.getAttributedMinutes());
+                addRow(R.drawable.ic_timer_24, R.color.bb_sanct_primary, getResources().getQuantityString(
+                        R.plurals.task_pomodoro_only_missing, missing, missing));
+            } else if (entry.getTargetMinutes() > 0) {
                 addRow(R.drawable.ic_timer_24, R.color.bb_sanct_primary, getString(
                         R.string.calendar_item_focus_goal,
                         PickerLabels.durationLabel(entry.getTargetMinutes())));

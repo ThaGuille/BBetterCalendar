@@ -78,6 +78,26 @@
                     android:text="@string/projects_picker_date_other" />
             </com.example.bbettercalendar.ui.common.widget.OptionGridLayout>
 
+            <!-- One tap: a pomodoro of the length set in the timer, and the task is completed only with it. -->
+            <com.google.android.material.chip.Chip
+                android:id="@+id/quickAddPomodoroOnly"
+                style="@style/Widget.BBetter.Chip.Picker"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:chipIcon="@drawable/ic_timer_24"
+                app:chipIconTint="@color/bb_sanct_primary"
+                app:chipIconVisible="true"
+                app:iconStartPadding="@dimen/spacing_card_gap"
+                tools:text="Solo con Pomodoro · 25 min" />
+
+            <TextView
+                android:id="@+id/quickAddPomodoroOnlyHelp"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/task_pomodoro_only_help"
+                android:textAppearance="@style/TextAppearance.BBetter.ProjectsCaption"
+                android:visibility="gone" />
+
             <LinearLayout
                 android:id="@+id/quickAddSection"
                 android:layout_width="match_parent"

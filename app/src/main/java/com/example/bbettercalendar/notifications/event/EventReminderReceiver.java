@@ -11,11 +11,13 @@ import com.example.bbettercalendar.R;
 import com.example.bbettercalendar.calendarEntries.AddEventActivity;
 import com.example.bbettercalendar.calendarEntries.CalendarEntry;
 import com.example.bbettercalendar.calendarEntries.CalendarEntryDAO;
+import com.example.bbettercalendar.calendarEntries.PomodoroLock;
 import com.example.bbettercalendar.database.IoExecutor;
 import com.example.bbettercalendar.notifications.BBetterNotifier;
 import com.example.bbettercalendar.notifications.NotificationChannels;
 import com.example.bbettercalendar.notifications.NotificationSpec;
 import com.example.bbettercalendar.projects.Project;
+import com.example.bbettercalendar.stats.FocusEventDAO;
 
 import java.util.concurrent.ExecutorService;
 
@@ -29,6 +31,7 @@ public class EventReminderReceiver extends BroadcastReceiver {
     private static final String TAG = "EventReminderReceiver";
 
     @Inject CalendarEntryDAO calendarEntryDAO;
+    @Inject FocusEventDAO focusEventDAO;
     @Inject BBetterNotifier notifier;
     @Inject @IoExecutor ExecutorService IO;
 
@@ -81,7 +84,9 @@ public class EventReminderReceiver extends BroadcastReceiver {
                 .openMainActivity(context);
 
         int id = entry.getId();
-        if (entry.getType() == AddEventActivity.TYPE_TASK) {
+        // «Hecho» no sale en una tarea que solo se completa con Pomodoro y a la que le faltan minutos.
+        if (entry.getType() == AddEventActivity.TYPE_TASK
+                && !PomodoroLock.isLocked(entry, focusEventDAO.sumAttributedMinutes(id))) {
             spec.addAction(new NotificationCompat.Action(R.drawable.ic_check_24,
                     context.getString(R.string.notif_reminder_action_done),
                     ReminderActionReceiver.actionIntent(context, ReminderActionReceiver.ACTION_DONE,

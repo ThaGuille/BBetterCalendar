@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="task_pomodoro_only">Solo con Pomodoro</string>
+    <string name="task_pomodoro_only_amount">Solo con Pomodoro · %1$s</string>
+    <string name="task_pomodoro_only_switch">Completar solo con Pomodoro</string>
+    <string name="task_pomodoro_only_help">No se puede marcar a mano: solo la completan los minutos en Focus</string>
+    <string name="task_pomodoro_only_check_desc">%1$s: se completa con Pomodoro</string>
+    <plurals name="task_pomodoro_only_missing">
+        <item quantity="one">Se completa con Pomodoro: falta %1$d minuto</item>
+        <item quantity="many">Se completa con Pomodoro: faltan %1$d minutos</item>
+        <item quantity="other">Se completa con Pomodoro: faltan %1$d minutos</item>
+    </plurals>
+    <string name="task_pomodoro_only_start">Empezar</string>
+
+    <string name="task_session_running">En marcha</string>
+    <string name="task_session_paused">En pausa</string>
+    <string name="task_session_rest">Descanso</string>
+
+    <string name="focus_switch_title">Ya hay un pomodoro en marcha</string>
+    <plurals name="focus_switch_message_task">
+        <item quantity="one">Estás con «%2$s» y queda %1$d minuto. Si lo terminas ahora, los minutos que llevas se guardan en esa tarea.</item>
+        <item quantity="many">Estás con «%2$s» y quedan %1$d minutos. Si lo terminas ahora, los minutos que llevas se guardan en esa tarea.</item>
+        <item quantity="other">Estás con «%2$s» y quedan %1$d minutos. Si lo terminas ahora, los minutos que llevas se guardan en esa tarea.</item>
+    </plurals>
+    <plurals name="focus_switch_message_loose">
+        <item quantity="one">Queda %1$d minuto. No es de ninguna tarea: si lo terminas ahora, su tiempo no se guarda.</item>
+        <item quantity="many">Quedan %1$d minutos. No es de ninguna tarea: si lo terminas ahora, su tiempo no se guarda.</item>
+        <item quantity="other">Quedan %1$d minutos. No es de ninguna tarea: si lo terminas ahora, su tiempo no se guarda.</item>
+    </plurals>
+    <string name="focus_switch_message_rest">Estás en el descanso. Si lo terminas ahora, la tarea nueva empieza ya.</string>
+    <string name="focus_switch_confirm">Terminar y empezar</string>
+    <string name="focus_switch_keep">Seguir con el actual</string>
+</resources>

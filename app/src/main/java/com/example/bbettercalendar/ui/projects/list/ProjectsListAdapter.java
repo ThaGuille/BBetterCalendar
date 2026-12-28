@@ -58,6 +58,9 @@ public class ProjectsListAdapter extends RecyclerView.Adapter<RecyclerView.ViewH
         void onAddSection();
         void onAddFirstTask();
         void onTaskChecked(@NonNull TaskSnapshot task, boolean checked);
+
+        /** The check of a task that only a pomodoro completes. */
+        void onTaskLocked(@NonNull TaskSnapshot task);
         void onTaskOpen(@NonNull TaskSnapshot task);
         void onTaskFocus(@NonNull TaskSnapshot task);
         void onSubtaskToggle(@NonNull ProjectsScreenModel.Row row, @NonNull TaskSubtask subtask);
@@ -257,6 +260,7 @@ public class ProjectsListAdapter extends RecyclerView.Adapter<RecyclerView.ViewH
         if (!r.offersFocus()) return;
         TaskSnapshot t = r.task;
         button.setGoal(t.attributedMinutes, r.minutes);
+        button.setPlayIcon(t.isPomodoroLocked()); // its check already is the stopwatch
         applyRunning(button, t.id);
         String desc = button.getContext().getString(button.isRunning()
                 ? R.string.widget_focus_timer_open : R.string.project_focus_desc, t.title);
@@ -367,6 +371,7 @@ public class ProjectsListAdapter extends RecyclerView.Adapter<RecyclerView.ViewH
         final View meta;
         final TextView when;
         final TextView duration;
+        final TextView pomodoroOnly;
         final View priority;
         final ImageView priorityIcon;
         final TextView priorityName;
@@ -390,6 +395,7 @@ public class ProjectsListAdapter extends RecyclerView.Adapter<RecyclerView.ViewH
             meta = row.findViewById(R.id.projectsTaskMeta);
             when = row.findViewById(R.id.projectsTaskWhen);
             duration = row.findViewById(R.id.projectsTaskDuration);
+            pomodoroOnly = row.findViewById(R.id.projectsTaskPomodoroOnly);
             priority = row.findViewById(R.id.projectsTaskPriority);
             priorityIcon = row.findViewById(R.id.projectsTaskPriorityIcon);
             priorityName = row.findViewById(R.id.projectsTaskPriorityName);
@@ -419,6 +425,7 @@ public class ProjectsListAdapter extends RecyclerView.Adapter<RecyclerView.ViewH
         v.check.setPriority(t.priority);
         v.check.setTaskTitle(t.title);
         v.check.setChecked(t.done);
+        v.check.setPomodoroLocked(t.isPomodoroLocked(), () -> host.onTaskLocked(t));
         v.check.setOnCheckedChangeListener((view, checked) -> host.onTaskChecked(t, checked));
 
         v.title.setText(t.title);
@@ -465,6 +472,7 @@ public class ProjectsListAdapter extends RecyclerView.Adapter<RecyclerView.ViewH
         bindWhen(v, t, c);
         v.duration.setVisibility(r.minutes > 0 ? View.VISIBLE : View.GONE);
         v.duration.setText(PickerLabels.durationLabel(r.minutes));
+        v.pomodoroOnly.setVisibility(t.isPomodoroLocked() ? View.VISIBLE : View.GONE);
         v.priority.setVisibility(priority ? View.VISIBLE : View.GONE);
         if (priority) {
             String name = c.getString(t.priority >= TaskCheckView.PRIORITY_HIGH

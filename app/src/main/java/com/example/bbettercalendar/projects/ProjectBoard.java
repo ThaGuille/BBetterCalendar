@@ -88,7 +88,7 @@ public final class ProjectBoard {
                 tasks.add(new TaskSnapshot(e.getId(), sectionId, sectionPosition, e.getTitle(),
                         e.getStartMillis(), hasTime(e), e.getPriority(), e.isDone(), e.isTemplate(),
                         e.getTargetMinutes(), attributedMin == null ? 0 : attributedMin,
-                        e.isBlockOnFocus(), e.getTagId()));
+                        e.isBlockOnFocus(), e.getTagId(), e.isPomodoroOnly()));
                 entries.put((long) e.getId(), e);
             }
         }

@@ -19,6 +19,7 @@
     <item name="pickerDurOther" type="id" />
     <item name="pickerDurInput" type="id" />
     <item name="pickerPomodoroSwitch" type="id" />
+    <item name="pickerPomodoroOnlySwitch" type="id" />
     <item name="pickerBlockSwitch" type="id" />
     <item name="pickerPriNone" type="id" />
     <item name="pickerPriLow" type="id" />

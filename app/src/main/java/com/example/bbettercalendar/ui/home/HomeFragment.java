@@ -27,6 +27,7 @@ import androidx.recyclerview.widget.SimpleItemAnimator;
 
 import com.example.bbettercalendar.R;
 import com.example.bbettercalendar.calendarEntries.CalendarEntry;
+import com.example.bbettercalendar.calendarEntries.PomodoroLock;
 import com.example.bbettercalendar.configuration.Configuration;
 import com.example.bbettercalendar.configuration.ConfigurationManager;
 import com.example.bbettercalendar.databinding.FragmentHomeBinding;
@@ -48,6 +49,7 @@ import com.example.bbettercalendar.ui.common.widget.AvatarView;
 import com.example.bbettercalendar.ui.common.widget.RingState;
 import com.example.bbettercalendar.ui.focus.FocusSessionEventPresenter;
 import com.example.bbettercalendar.ui.focus.FocusSessionViewModel;
+import com.example.bbettercalendar.ui.focus.FocusSwitchDialog;
 import com.example.bbettercalendar.ui.focus.FocusUiState;
 import com.example.bbettercalendar.ui.focus.RingStateMapper;
 import com.example.bbettercalendar.ui.social.AvatarPalette;
@@ -56,6 +58,7 @@ import com.example.bbettercalendar.ui.social.EntryTarget;
 import com.example.bbettercalendar.ui.social.SocialEntryNavigator;
 import com.example.bbettercalendar.ui.social.SocialEntryViewModel;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.android.material.snackbar.Snackbar;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -194,11 +197,14 @@ public class HomeFragment extends Fragment implements View.OnClickListener, OnPo
         });
         // "Focus this" (spec focus-attribution): vincula el timer a la tarea, arranca y abre Focus.
         todayTaskAdapter.setOnTaskFocusListener(this::onFocusRequested);
+        todayTaskAdapter.setOnTaskLockedListener(this::onLockedTaskTapped);
         // La sección de atrasadas pasa un removeListener: habilita el botón "quitar" que retira
         // (sin borrar) la serie/tarea atrasada — datos conservados para stats (spec tasks-recurrence).
         overdueTaskAdapter = new TodayTaskAdapter(true,
                 (entry, done) -> homeViewModel.setTaskDoneSoon(entry, done),
                 entry -> homeViewModel.dismissSeries(entry));
+        overdueTaskAdapter.setOnTaskFocusListener(this::onFocusRequested);
+        overdueTaskAdapter.setOnTaskLockedListener(this::onLockedTaskTapped);
         binding.homeTasksEmpty.setOnActionClickListener(v -> openQuickAdd());
         tasksLoaded = false;
         binding.homeTasksSkeleton.show();
@@ -215,13 +221,9 @@ public class HomeFragment extends Fragment implements View.OnClickListener, OnPo
         binding.homeAddTaskButton.setOnClickListener(this);
         Motion.pressable(binding.homeAddTaskButton);
         binding.homeShowOverdueButton.setOnClickListener(this);
-        updateOverdueToggle();
-
-        // La vista siempre renace plegada (overdueExpanded = false), pero el ViewModel
-        // sobrevive a la rotación: sin este reset su query de atrasadas seguiría viva
-        // e invisible tras recrear la vista.
-        overdueExpanded = false;
-        homeViewModel.setOverdueVisible(false);
+        // Al volver de Focus la sección sigue como estaba: la tarea en marcha puede ser una atrasada. Tras
+        // rotar el Fragment es nuevo (plegada), y el ViewModel, que sobrevive, suelta su query de atrasadas.
+        showOverdueSection();
 
         homeViewModel.getTodayTasks().observe(getViewLifecycleOwner(), tasks -> {
             boolean first = !tasksLoaded;
@@ -329,6 +331,10 @@ public class HomeFragment extends Fragment implements View.OnClickListener, OnPo
 
     private void toggleOverdueSection() {
         overdueExpanded = !overdueExpanded;
+        showOverdueSection();
+    }
+
+    private void showOverdueSection() {
         binding.homeOverdueSection.setVisibility(overdueExpanded ? View.VISIBLE : View.GONE);
         updateOverdueToggle();
         homeViewModel.setOverdueVisible(overdueExpanded);
@@ -358,6 +364,7 @@ public class HomeFragment extends Fragment implements View.OnClickListener, OnPo
      */
     private void renderTimer(FocusUiState state) {
         if (binding == null || state == null) return;
+        renderRunningTask(state);
         binding.homeTimerText.setText(
                 FormatHelper.formatTime((int) state.getRemainingMillis(), "mm:ss"));
         // u6: anillo vivo. Mismo RingStateMapper que Focus → misma fracción en las dos pantallas.
@@ -420,12 +427,39 @@ public class HomeFragment extends Fragment implements View.OnClickListener, OnPo
                 binding.homeTimerTypeText.getText()));
     }
 
+    /** La tarea del pomodoro vivo sube a la primera fila y cuenta sus minutos en directo. */
+    private void renderRunningTask(@Nullable FocusUiState state) {
+        RunningTask running = RunningTask.of(state, FocusTarget.getEntryId());
+        todayTaskAdapter.setRunning(running);
+        overdueTaskAdapter.setRunning(running);
+    }
+
+    /** Cronómetro de una tarea que solo se completa con Pomodoro: dice por qué no se marca y la empieza. */
+    private void onLockedTaskTapped(CalendarEntry entry) {
+        if (binding == null) return;
+        int missing = PomodoroLock.missingMinutes(entry.getTargetMinutes(), entry.getAttributedMinutes());
+        Snackbar.make(binding.getRoot(), getResources().getQuantityString(
+                        R.plurals.task_pomodoro_only_missing, missing, missing), Snackbar.LENGTH_LONG)
+                .setAction(R.string.task_pomodoro_only_start, v -> onFocusRequested(entry))
+                .show();
+    }
+
     /**
-     * "Focus this" (spec focus-attribution): vincula el ÚNICO timer a esta tarea/item y, si está
-     * parado, arranca una concentración. Si ya hay una sesión corriendo, sólo re-vincula (la sesión
-     * en curso se atribuirá al completar). En ambos casos abre Focus (u13).
+     * "Focus this" (spec focus-attribution): vincula el ÚNICO timer a esta tarea/item, arranca una
+     * concentración y abre Focus (u13). La tarea que ya está en marcha solo abre Focus; con el pomodoro
+     * de otra (o de ninguna) en marcha pregunta antes ({@link FocusSwitchDialog}).
      */
     private void onFocusRequested(CalendarEntry entry) {
+        if (binding == null) return;
+        FocusUiState state = focusSession.getUiState().getValue();
+        if (FocusSwitchDialog.isNeeded(state, entry.getId())) {
+            FocusSwitchDialog.show(requireContext(), focusSession, () -> onFocusRequested(entry));
+            return;
+        }
+        if (state != null && state.isSessionActive()) {
+            openFocus();
+            return;
+        }
         FocusTarget.set(entry.getId(), entry.getTitle(), entry.getTargetMinutes());
         FocusTarget.consumePendingAutoStart(); // el arranque lo hacemos aquí; evita doble arranque en onResume
         startBoundConcentrationIfIdle();

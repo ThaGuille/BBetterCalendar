@@ -1,0 +1,36 @@
+# Tasks that only a pomodoro completes: created with the quick add toggle, locked in Projects, Home and the editor.
+# The check is a stopwatch: a tap explains it and does not complete the task.
+# Needs the seed: python .claude/scripts/seed_progress_db.py --device
+# Run: python bbadb.py run-steps .claude/skills/adb-ui-test/steps/pomodoro-only.steps --save pomodoro-only
+GRANT android.permission.POST_NOTIFICATIONS
+START .configuration.SplashActivity
+WAIT 5000
+TAP id=navigation_projects
+WAIT 2500
+TAP text=Tesis final,
+WAIT 1200
+TAP id=projectsFab
+WAIT 2000
+TYPE Solo pomodoro
+WAIT 500
+TAP id=quickAddToday
+WAIT 300
+TAP id=quickAddPomodoroOnly
+WAIT 500
+ASSERT id=quickAddPomodoroOnly expect~=Pomodoro only|Solo con Pomodoro
+ASSERT id=quickAddPomodoroOnlyHelp
+SHOT pomodoro-only-quick
+TAP id=quickAddSend
+WAIT 2500
+ASSERT id=projectsTaskPomodoroOnly expect~=Pomodoro only|Solo con Pomodoro
+SHOT pomodoro-only-projects
+# Home: before the other pending tasks, with the stopwatch instead of the check.
+TAP id=navigation_home
+WAIT 2500
+SWIPE 540 1800 540 900 500
+WAIT 800
+ASSERT id=taskPomodoroLock
+TAP id=taskPomodoroLock
+WAIT 700
+ASSERT id=snackbar_text expect~=Completed with Pomodoro|Se completa con Pomodoro
+SHOT pomodoro-only-home

@@ -262,6 +262,28 @@ public class TaskDraftTest {
     }
 
     @Test
+    public void pomodoroOnlyTurnsPomodoroOnAndGoesWithIt() {
+        TaskDraft d = draft();
+        d.setPomodoroOnly(true);
+        assertTrue(d.isPomodoro());
+        assertEquals(25, d.targetMinutes());
+
+        d.setPomodoro(false);
+        assertFalse(d.isPomodoroOnly());
+
+        d.setDurationMinutes(10);
+        d.setPomodoroOnly(true);
+        assertEquals(10, d.targetMinutes());
+        d.setPomodoroOnly(false);
+        assertTrue("pomodoro stays on", d.isPomodoro());
+
+        d.setPomodoroOnly(true);
+        d.setDurationMinutes(0);
+        assertFalse(d.isPomodoroOnly());
+        assertEquals(0, d.targetMinutes());
+    }
+
+    @Test
     public void draftSurvivesSerialization() throws Exception {
         TaskDraft d = draft();
         d.title = "Informe";

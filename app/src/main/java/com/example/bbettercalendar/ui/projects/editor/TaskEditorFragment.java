@@ -33,6 +33,7 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.fragment.NavHostFragment;
 
 import com.example.bbettercalendar.R;
+import com.example.bbettercalendar.calendarEntries.PomodoroLock;
 import com.example.bbettercalendar.notifications.AskReason;
 import com.example.bbettercalendar.notifications.EntryNotices;
 import com.example.bbettercalendar.notifications.PermissionGate;
@@ -263,7 +264,6 @@ public class TaskEditorFragment extends Fragment implements PickerHost, InsetsHe
         doneBlock.setVisibility(edit ? View.VISIBLE : View.GONE);
         showNoteField(draft.note != null && !draft.note.isEmpty());
         renderTiles();
-        renderDone();
         updateSave();
         scroll.setVisibility(View.VISIBLE);
         ScreenTransitions.startWhenDrawn(this, root);
@@ -337,7 +337,8 @@ public class TaskEditorFragment extends Fragment implements PickerHost, InsetsHe
         StringBuilder focusDesc = new StringBuilder(getString(R.string.projects_editor_tile_duration))
                 .append(": ").append(focusValue.getText());
         if (TaskEditorTiles.showsPomodoro(draft)) {
-            String pomodoro = getString(R.string.projects_editor_pomodoro);
+            String pomodoro = getString(draft.isPomodoroOnly()
+                    ? R.string.task_pomodoro_only : R.string.projects_editor_pomodoro);
             addMeta(focusMeta, R.id.taskEditorMetaPomodoro, R.drawable.ic_timer_24, R.color.bb_sanct_primary, pomodoro,
                     R.color.bb_sanct_primary, null);
             focusDesc.append(", ").append(pomodoro);
@@ -405,6 +406,7 @@ public class TaskEditorFragment extends Fragment implements PickerHost, InsetsHe
         tagTile.setSelected(openTile == Tile.TAG);
         sectionTile.setSelected(openTile == Tile.SECTION);
         subtasksTile.setSelected(openTile == Tile.SUBTASKS);
+        renderDone(); // the duration picker decides whether the task can be marked done
     }
 
     private String repeatText(TaskDraft.Repeat repeat) {
@@ -428,8 +430,23 @@ public class TaskEditorFragment extends Fragment implements PickerHost, InsetsHe
     private void renderDone() {
         if (draft == null || getContext() == null) return;
         Context ctx = requireContext();
+        int minutes = loaded == null ? 0 : loaded.attributedMinutes;
+        // Only a pomodoro completes it: the button says what is missing instead of marking it done. A task that
+        // was already done keeps its button (saving does not undo it).
+        boolean locked = loaded != null && PomodoroLock.isLocked(draft.isPomodoroOnly(), draft.targetMinutes(),
+                minutes, loaded.wasDone);
+        if (locked) draft.done = false;
         boolean done = draft.done;
-        if (done) {
+        doneButton.setEnabled(!locked);
+        if (locked) {
+            int missing = PomodoroLock.missingMinutes(draft.targetMinutes(), minutes);
+            doneButton.setText(getResources().getQuantityString(R.plurals.task_pomodoro_only_missing, missing, missing));
+            doneButton.setIconResource(R.drawable.ic_timer_24);
+            doneButton.setBackgroundTintList(ColorStateList.valueOf(Color.TRANSPARENT));
+            doneButton.setTextColor(ContextCompat.getColor(ctx, R.color.bb_on_surface_muted));
+            doneButton.setIconTint(ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.bb_sanct_primary)));
+            doneButton.setStrokeWidth(0);
+        } else if (done) {
             doneButton.setText(R.string.projects_editor_done_done);
             doneButton.setIconResource(R.drawable.ic_sprout_check);
             doneButton.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.bb_primary)));
@@ -446,7 +463,6 @@ public class TaskEditorFragment extends Fragment implements PickerHost, InsetsHe
         }
         doneButton.setSelected(done);
         completionNote.setVisibility(done ? View.VISIBLE : View.GONE);
-        int minutes = loaded == null ? 0 : loaded.attributedMinutes;
         if (minutes > 0) {
             focusedMinutes.setText(getString(R.string.projects_editor_focused_minutes, minutes));
             focusedMinutes.setVisibility(View.VISIBLE);

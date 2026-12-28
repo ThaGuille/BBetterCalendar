@@ -93,6 +93,11 @@ public class CalendarEntry {
     private boolean blockOnFocus;
     private String completionNote;
 
+    // pomodoro-obligatorio (DB v21): la tarea solo se completa llegando a su meta de Focus; la casilla
+    // no la marca (PomodoroLock). Solo cuenta con targetMinutes > 0: el builder lo apaga sin meta.
+    @ColumnInfo(defaultValue = "0")
+    private boolean pomodoroOnly;
+
     // calendario-items-pulido (DB v18): fecha límite de una TAREA (epoch millis, las 23:59 del día
     // elegido); 0 = sin fecha límite. Se pinta en el Calendario como entrega (TaskDeadlineItemMapper)
     // y avisa antes (TaskDeadlineScheduler). NO va en copyTaskFieldsFrom: es un instante absoluto,
@@ -212,6 +217,8 @@ public class CalendarEntry {
     public void setSectionId(int sectionId) {this.sectionId = sectionId;}
     public boolean isBlockOnFocus() {return blockOnFocus;}
     public void setBlockOnFocus(boolean blockOnFocus) {this.blockOnFocus = blockOnFocus;}
+    public boolean isPomodoroOnly() {return pomodoroOnly;}
+    public void setPomodoroOnly(boolean pomodoroOnly) {this.pomodoroOnly = pomodoroOnly;}
     public String getCompletionNote() {return completionNote;}
     public void setCompletionNote(String completionNote) {this.completionNote = completionNote;}
     public long getDeadlineMillis() {return deadlineMillis;}
@@ -240,6 +247,7 @@ public class CalendarEntry {
         private int tagId;
         private int sectionId;
         private boolean blockOnFocus;
+        private boolean pomodoroOnly;
         private String completionNote;
         private long deadlineMillis;
         private long externalEventId;
@@ -397,6 +405,13 @@ public class CalendarEntry {
         }
         public boolean getBlockOnFocus() {return blockOnFocus;}
 
+        /** Solo se completa con Pomodoro. Sin meta de minutos no tiene efecto (build() lo apaga). */
+        public EventBuilder setPomodoroOnly(boolean pomodoroOnly) {
+            this.pomodoroOnly = pomodoroOnly;
+            return this;
+        }
+        public boolean getPomodoroOnly() {return pomodoroOnly;}
+
         public EventBuilder setCompletionNote(String completionNote) {
             this.completionNote = completionNote;
             return this;
@@ -421,8 +436,8 @@ public class CalendarEntry {
         }
 
         /**
-         * Copia en este builder los cinco campos de tarea de la v16 (prioridad, etiqueta, sección,
-         * bloqueo al enfocar y nota al completar) de {@code source}. Lo usa toda copia de una fila
+         * Copia en este builder los campos de tarea (prioridad, etiqueta, sección, bloqueo al
+         * enfocar, solo con Pomodoro y nota al completar) de {@code source}. Lo usa toda copia de una fila
          * que se reconstruye con el builder (ocurrencias del materializador; un guardado que reescriba
          * una tarea existente), para que no los pierda volviendo a los valores por defecto.
          */
@@ -431,6 +446,7 @@ public class CalendarEntry {
             this.tagId = source.getTagId();
             this.sectionId = source.getSectionId();
             this.blockOnFocus = source.isBlockOnFocus();
+            this.pomodoroOnly = source.isPomodoroOnly();
             this.completionNote = source.getCompletionNote();
             return this;
         }
@@ -465,6 +481,7 @@ public class CalendarEntry {
         this.tagId = builder.tagId;
         this.sectionId = builder.sectionId;
         this.blockOnFocus = builder.blockOnFocus;
+        this.pomodoroOnly = builder.pomodoroOnly && builder.targetMinutes > 0;
         this.completionNote = builder.completionNote;
         this.deadlineMillis = builder.deadlineMillis;
         this.externalEventId = builder.externalEventId;

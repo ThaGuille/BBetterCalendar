@@ -12,6 +12,7 @@ import com.example.bbettercalendar.popups.RepetitionOptions;
 import com.example.bbettercalendar.projects.Project;
 import com.example.bbettercalendar.projects.ProjectDAO;
 import com.example.bbettercalendar.projects.ProjectTasksRepository;
+import com.example.bbettercalendar.stats.FocusEventDAO;
 
 import java.util.concurrent.ExecutorService;
 
@@ -46,6 +47,7 @@ public class CalendarItemViewModel extends ViewModel {
     private final CalendarEntryDAO dao;
     private final ProjectDAO projectDao;
     private final ProjectTasksRepository tasks;
+    private final FocusEventDAO focusEventDao;
     private final ExecutorService executor;
     private MediatorLiveData<Detail> detail;
     private int entryId;
@@ -56,11 +58,12 @@ public class CalendarItemViewModel extends ViewModel {
 
     @Inject
     public CalendarItemViewModel(CalendarEntryDAO dao, ProjectDAO projectDao,
-                                 ProjectTasksRepository tasks,
+                                 ProjectTasksRepository tasks, FocusEventDAO focusEventDao,
                                  @IoExecutor ExecutorService executor) {
         this.dao = dao;
         this.projectDao = projectDao;
         this.tasks = tasks;
+        this.focusEventDao = focusEventDao;
         this.executor = executor;
     }
 
@@ -89,6 +92,10 @@ public class CalendarItemViewModel extends ViewModel {
 
     private Detail build(@Nullable CalendarEntry entry) {
         if (entry == null) return new Detail(null, null, null);
+        // Para saber si una tarea «solo con Pomodoro» ya se puede marcar (PomodoroLock).
+        if (entry.isPomodoroOnly()) {
+            entry.setAttributedMinutes(focusEventDao.sumAttributedMinutes(entry.getId()));
+        }
         CalendarEntry series = null;
         if (entry.getTemplateId() != 0) {
             CalendarEntry template = dao.getEventById(entry.getTemplateId());

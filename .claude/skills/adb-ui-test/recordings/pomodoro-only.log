@@ -1,0 +1,33 @@
+﻿# scenario: pomodoro-only
+# recorded: 2026-12-28T13:23:56.296547+00:00  from run-steps pomodoro-only
+1798464206423	GRANT android.permission.POST_NOTIFICATIONS
+1798464206734	START .configuration.SplashActivity
+1798464207331	WAIT 5000
+1798464207331	TAP id=navigation_projects
+1798464215780	WAIT 2500
+1798464215780	TAP text=Tesis final,
+1798464219053	WAIT 1200
+1798464219054	TAP id=projectsFab
+1798464219733	WAIT 2000
+1798464221929	TYPE Solo pomodoro
+1798464222920	WAIT 500
+1798464222920	TAP id=quickAddToday
+1798464223480	WAIT 300
+1798464223480	TAP id=quickAddPomodoroOnly
+1798464224613	WAIT 500
+1798464224613	ASSERT id=quickAddPomodoroOnly expect~=Pomodoro only|Solo con Pomodoro
+1798464225468	ASSERT id=quickAddPomodoroOnlyHelp
+1798464225624	SHOT pomodoro-only-quick
+1798464226834	TAP id=quickAddSend
+1798464227222	WAIT 2500
+1798464227222	ASSERT id=projectsTaskPomodoroOnly expect~=Pomodoro only|Solo con Pomodoro
+1798464228152	SHOT pomodoro-only-projects
+1798464229305	TAP id=navigation_home
+1798464229695	WAIT 2500
+1798464232342	SWIPE 540 1800 540 900 500
+1798464233222	WAIT 800
+1798464233222	ASSERT id=taskPomodoroLock
+1798464233713	TAP id=taskPomodoroLock
+1798464234053	WAIT 700
+1798464234053	ASSERT id=snackbar_text expect~=Completed with Pomodoro|Se completa con Pomodoro
+1798464235219	SHOT pomodoro-only-home

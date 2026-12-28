@@ -189,6 +189,8 @@
             <enum name="row" value="0" />
             <enum name="big" value="1" />
         </attr>
+        <!-- Icon while the task does not run: the stopwatch (default) or play. -->
+        <attr name="timerPlayIcon" format="boolean" />
     </declare-styleable>
 
     <!-- WrapRowLayout: gap between the facts of a line and between lines. -->

@@ -48,10 +48,12 @@ public class FocusTimerButton extends View {
     private final float stroke;
     @ColorInt private final int amber;
     @Nullable private final Drawable timerIcon;
+    @Nullable private final Drawable playIcon;
     @Nullable private final Drawable pauseIcon;
 
     private float progress;
     private boolean running;
+    private boolean playLook;
     private float cx;
     private float cy;
 
@@ -69,6 +71,7 @@ public class FocusTimerButton extends View {
         TypedArray a = context.obtainStyledAttributes(attrs, R.styleable.FocusTimerButton, defStyleAttr, 0);
         try {
             s = a.getInt(R.styleable.FocusTimerButton_timerSize, SIZE_ROW);
+            playLook = a.getBoolean(R.styleable.FocusTimerButton_timerPlayIcon, false);
         } finally {
             a.recycle();
         }
@@ -85,6 +88,7 @@ public class FocusTimerButton extends View {
         fillPaint.setStyle(Paint.Style.FILL);
         fillPaint.setColor(ColorUtils.setAlphaComponent(amber, Math.round(255 * FILL_ALPHA)));
         timerIcon = tinted(R.drawable.ic_timer_24);
+        playIcon = tinted(R.drawable.ic_play_v2_filled_24);
         pauseIcon = tinted(R.drawable.ic_pause_v2_filled_24);
         setClickable(true);
         setFocusable(true);
@@ -138,6 +142,17 @@ public class FocusTimerButton extends View {
         invalidate();
     }
 
+    /**
+     * Play instead of the stopwatch while it does not run: on Home, and in a row whose check already is
+     * the stopwatch (a task that only a pomodoro completes).
+     */
+    public void setPlayIcon(boolean play) {
+        if (playLook != play) {
+            playLook = play;
+            invalidate();
+        }
+    }
+
     public boolean isRunning() {
         return running;
     }
@@ -181,7 +196,7 @@ public class FocusTimerButton extends View {
         super.onDraw(canvas);
         canvas.drawCircle(cx, cy, circle / 2f, fillPaint);
         ring.draw(canvas, progress);
-        Drawable icon = running ? pauseIcon : timerIcon;
+        Drawable icon = running ? pauseIcon : playLook ? playIcon : timerIcon;
         if (icon != null) {
             int half = Math.round(circle * ICON_OF_CIRCLE / 2f);
             icon.setBounds(Math.round(cx) - half, Math.round(cy) - half, Math.round(cx) + half, Math.round(cy) + half);

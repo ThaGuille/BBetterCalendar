@@ -26,6 +26,7 @@
     <dimen name="widget_task_check_touch">48dp</dimen>
     <dimen name="widget_task_check_box">17dp</dimen>
     <dimen name="widget_task_check_box_small">14dp</dimen>
+    <dimen name="widget_task_check_stopwatch">22dp</dimen> <!-- a task that only a pomodoro completes -->
     <dimen name="widget_task_check_radius">4dp</dimen>
     <dimen name="widget_task_check_stroke">1.5dp</dimen>
     <dimen name="widget_focus_timer_touch">48dp</dimen>

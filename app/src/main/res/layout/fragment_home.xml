@@ -314,6 +314,8 @@
             android:layout_marginTop="@dimen/spacing_md"
             android:animateLayoutChanges="true"
             android:background="@drawable/bg_card"
+            android:clipChildren="false"
+            android:clipToPadding="false"
             android:orientation="vertical"
             android:padding="@dimen/spacing_md">
 
@@ -390,6 +392,8 @@
                 android:id="@+id/homeTodayTaskList"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/home_task_list_margin"
+                android:layout_marginEnd="@dimen/home_task_list_margin"
                 android:layout_marginTop="@dimen/spacing_xs"
                 android:nestedScrollingEnabled="false"
                 android:overScrollMode="never" />
@@ -413,6 +417,7 @@
 
             <LinearLayout
                 android:id="@+id/homeOverdueSection"
+                android:clipChildren="false"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
@@ -431,6 +436,8 @@
                     android:id="@+id/homeOverdueTaskList"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/home_task_list_margin"
+                    android:layout_marginEnd="@dimen/home_task_list_margin"
                     android:nestedScrollingEnabled="false"
                     android:overScrollMode="never" />
             </LinearLayout>

@@ -473,6 +473,16 @@ public class ProjectsFragment extends Fragment {
         }
 
         @Override
+        public void onTaskLocked(@NonNull TaskSnapshot task) {
+            if (binding == null) return;
+            int missing = task.missingMinutes();
+            Snackbar snack = Snackbar.make(binding.projectsRoot, getResources().getQuantityString(
+                    R.plurals.task_pomodoro_only_missing, missing, missing), Snackbar.LENGTH_LONG);
+            snack.setAction(R.string.task_pomodoro_only_start, v -> navigator.startFocus(task));
+            show(snack);
+        }
+
+        @Override
         public void onTaskOpen(@NonNull TaskSnapshot task) {
             if (current != null) navigator.openTaskEditor(current.selectedProjectId, (int) task.id);
         }

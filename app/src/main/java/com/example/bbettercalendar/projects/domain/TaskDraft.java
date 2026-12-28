@@ -54,6 +54,7 @@ public class TaskDraft implements Serializable {
     private int durationMinutes;
     private boolean pomodoro;
     private boolean blockOnFocus;
+    private boolean pomodoroOnly;
     public int priority;
     public long tagId;
     public final List<Subtask> subtasks = new ArrayList<>();
@@ -74,6 +75,7 @@ public class TaskDraft implements Serializable {
     public int getDurationMinutes() { return durationMinutes; }
     public boolean isPomodoro() { return pomodoro; }
     public boolean isBlockOnFocus() { return blockOnFocus; }
+    public boolean isPomodoroOnly() { return pomodoroOnly; }
     public Repeat getRepeat() { return repeat; }
     public Reminder getReminder() { return reminder; }
 
@@ -116,23 +118,31 @@ public class TaskDraft implements Serializable {
         }
     }
 
-    /** Rule: duration Libre (0) turns pomodoro and block off. */
+    /** Rule: duration Libre (0) turns pomodoro, pomodoro only and block off. */
     public void setDurationMinutes(int minutes) {
         this.durationMinutes = Math.max(0, minutes);
         if (this.durationMinutes == 0) {
             pomodoro = false;
             blockOnFocus = false;
+            pomodoroOnly = false;
         }
     }
 
-    /** Rule: turning pomodoro on with duration Libre sets 25 min. */
+    /** Rule: turning pomodoro on with duration Libre sets 25 min; off, nothing can require it. */
     public void setPomodoro(boolean on) {
         pomodoro = on;
         if (on && durationMinutes == 0) durationMinutes = POMODORO_DEFAULT_MINUTES;
+        if (!on) pomodoroOnly = false;
     }
 
     public void togglePomodoro() {
         setPomodoro(!pomodoro);
+    }
+
+    /** Rule: "complete only with Pomodoro" needs pomodoro, so turning it on turns pomodoro on. */
+    public void setPomodoroOnly(boolean on) {
+        if (on) setPomodoro(true);
+        pomodoroOnly = on;
     }
 
     /** Rule: turning block on with duration Libre sets 50 min. */

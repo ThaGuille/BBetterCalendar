@@ -8,6 +8,7 @@ import com.example.bbettercalendar.calendarEntries.AddEventActivity;
 import com.example.bbettercalendar.calendarEntries.CalendarEntry;
 import com.example.bbettercalendar.calendarEntries.CalendarEntryDAO;
 import com.example.bbettercalendar.calendarEntries.CompletionStamp;
+import com.example.bbettercalendar.calendarEntries.PomodoroLock;
 import com.example.bbettercalendar.calendarEntries.RecurrenceMaterializer;
 import com.example.bbettercalendar.database.DbWriteExecutor;
 import com.example.bbettercalendar.devicecalendar.DeviceCalendarWriter;
@@ -163,6 +164,13 @@ public class ProjectTasksRepository {
             }
             long now = System.currentTimeMillis();
             CalendarEntry entry = buildEntry(draft, existing, sectionId, now);
+            boolean wasDone = existing != null && existing.isDone();
+            if (entry.isDone() && !wasDone && PomodoroLock.isLocked(entry.isPomodoroOnly(),
+                    entry.getTargetMinutes(), attributed(existing), false)) {
+                // Solo con Pomodoro y sin los minutos: guardar no la completa.
+                CompletionStamp.apply(entry, false, now);
+                entry.setCompletionNote(null);
+            }
             CalendarEntry found = existing == null || existing.isTemplate() || existing.getTemplateId() == 0
                     ? null : calendarEntryDao.getEventById(existing.getTemplateId());
             CalendarEntry template = found != null && found.isTemplate() ? found : null;
@@ -372,6 +380,7 @@ public class ProjectTasksRepository {
                 .setPriority(draft.priority)
                 .setTagId((int) draft.tagId)
                 .setBlockOnFocus(draft.isBlockOnFocus())
+                .setPomodoroOnly(draft.isPomodoroOnly())
                 .setEventDuration((int) draft.durationMillis())
                 .setEventTargetMinutes(draft.targetMinutes())
                 .setEventNotifications(draft.toNotificationFlags())
@@ -420,7 +429,8 @@ public class ProjectTasksRepository {
     /**
      * Marca la tarea y todas sus subtareas como hechas o pendientes. Desmarcar justo despues de marcarla
      * aqui (Deshacer) devuelve cada subtarea al estado que tenia antes (revision F6); si no hay ese
-     * estado guardado, todas quedan pendientes.
+     * estado guardado, todas quedan pendientes. Una tarea «solo con Pomodoro» a la que le faltan minutos
+     * no se marca ({@link PomodoroLock}).
      */
     public void setDone(int entryId, boolean done) {
         dbWriteExecutor.execute(() -> {
@@ -428,6 +438,7 @@ public class ProjectTasksRepository {
             transaction.run(() -> {
                 CalendarEntry fresh = calendarEntryDao.getEventById(entryId);
                 if (fresh == null) return;
+                if (done && PomodoroLock.isLocked(fresh, attributed(fresh))) return;
                 boolean wasDone = fresh.isDone();
                 CompletionStamp.apply(fresh, done, System.currentTimeMillis());
                 calendarEntryDao.update(fresh);
@@ -447,6 +458,11 @@ public class ProjectTasksRepository {
                 taskAlarms.onTaskSaved(fresh);
             }
         });
+    }
+
+    // Minutos de Focus registrados en la tarea (0 si aun no existe). Solo fuera del hilo principal.
+    private int attributed(@Nullable CalendarEntry entry) {
+        return entry == null ? 0 : focusEventDao.sumAttributedMinutes(entry.getId());
     }
 
     // Guarda el estado de las subtareas de la tarea antes de completarla (revision F6).
@@ -503,7 +519,8 @@ public class ProjectTasksRepository {
     }
 
     /**
-     * Alterna una subtarea; si deja todas hechas, la tarea pasa a hecha. Desmarcar una subtarea de una
+     * Alterna una subtarea; si deja todas hechas, la tarea pasa a hecha (salvo que solo se complete con
+     * Pomodoro y le falten minutos). Desmarcar una subtarea de una
      * tarea hecha la reabre (sin sello de completado) y le devuelve sus avisos (revision F3).
      */
     public void toggleSubtask(int subtaskId) {
@@ -531,6 +548,7 @@ public class ProjectTasksRepository {
                 }
                 CalendarEntry task = calendarEntryDao.getEventById(subtask.entryId);
                 if (task == null || task.isDone()) return;
+                if (PomodoroLock.isLocked(task, attributed(task))) return;
                 CompletionStamp.apply(task, true, System.currentTimeMillis());
                 calendarEntryDao.update(task);
                 completed[0] = task;

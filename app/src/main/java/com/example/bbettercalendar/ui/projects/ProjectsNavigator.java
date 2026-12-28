@@ -17,6 +17,7 @@ import com.example.bbettercalendar.projects.Project;
 import com.example.bbettercalendar.projects.domain.TaskDraft;
 import com.example.bbettercalendar.projects.domain.TaskSnapshot;
 import com.example.bbettercalendar.ui.focus.FocusSessionViewModel;
+import com.example.bbettercalendar.ui.focus.FocusSwitchDialog;
 import com.example.bbettercalendar.ui.focus.FocusTimerStateMachine;
 import com.example.bbettercalendar.ui.focus.FocusUiState;
 import com.example.bbettercalendar.ui.focus.TaskFocusRequest;
@@ -92,13 +93,19 @@ public class ProjectsNavigator {
 
     /**
      * Binds the task to the Focus session and opens Focus straight (no Home in between). A task without a
-     * goal first gets its pomodoro saved ({@link FocusLink}); when a session already runs it is not touched:
-     * Focus just opens.
+     * goal first gets its pomodoro saved ({@link FocusLink}). The task that already runs just opens Focus;
+     * when the session belongs to something else, {@link FocusSwitchDialog} asks before ending it.
      */
     public void startFocus(@NonNull TaskSnapshot task) {
         FragmentActivity activity = fragment.requireActivity();
         FocusSessionViewModel session = new ViewModelProvider(activity).get(FocusSessionViewModel.class);
         FocusUiState ui = session.getUiState().getValue();
+        if (FocusSwitchDialog.isNeeded(ui, (int) task.id)) {
+            FocusSwitchDialog.show(activity, session, () -> {
+                if (fragment.isAdded()) startFocus(task);
+            });
+            return;
+        }
         boolean running = ui != null && ui.getState() != FocusTimerStateMachine.State.STOPPED;
         FocusLink.Action action = FocusLink.decide(task, running);
         if (action == FocusLink.Action.OPEN_ONLY) {

@@ -3,9 +3,9 @@
 <resources>
     <!-- Play button with the live ring (RingButtonView, variant primary). -->
     <dimen name="home_ring_button_size">84dp</dimen>
-    <!-- Task row ring (variant compact): 36dp ring inside a 48dp touch target. -->
-    <dimen name="home_task_ring_touch">48dp</dimen>
-    <dimen name="home_task_ring_inset">6dp</dimen>
+    <!-- The rows reach a little past the column of the card, so the highlight of the running one has air. -->
+    <dimen name="home_task_row_bleed">8dp</dimen>
+    <dimen name="home_task_list_margin">-8dp</dimen>
     <!-- Amber halo in the timer card, pushed past its bottom-right corner (the card clips it). -->
     <dimen name="home_timer_halo_size">220dp</dimen>
     <dimen name="home_timer_halo_offset">-70dp</dimen>

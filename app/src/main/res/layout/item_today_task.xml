@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Fila de la lista de tareas de Home (spec tasks-home-today; mejora-visual u6, M/40-home.png):
      casilla que se dibuja + título (sin truncar) + línea secundaria («25 / 60 min», «18:00 · TFG»,
-     «Hecha») + anillo pequeño (RingButtonView compact: minutos atribuidos / objetivo) que arranca el
-     temporizador vinculado. El tachado/atenuado de las hechas lo aplica TodayTaskAdapter al instante. -->
+     «Hecha») + play ámbar (FocusTimerButton: su anillo son los minutos sobre el objetivo) que arranca el
+     temporizador vinculado. El tachado/atenuado de las hechas lo aplica TodayTaskAdapter al instante.
+     Una tarea que solo se completa con Pomodoro lleva el cronómetro en vez de la casilla. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -12,16 +13,36 @@
     android:gravity="center_vertical"
     android:minHeight="@dimen/touch_target_min"
     android:orientation="horizontal"
+    android:paddingStart="@dimen/home_task_row_bleed"
     android:paddingTop="@dimen/spacing_xs"
+    android:paddingEnd="@dimen/home_task_row_bleed"
     android:paddingBottom="@dimen/spacing_xs">
 
-    <CheckBox
-        android:id="@+id/taskDoneCheckbox"
-        style="@style/Widget.BBetter.CheckBox"
+    <FrameLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginStart="@dimen/checkbox_overhang"
-        android:layout_marginEnd="@dimen/checkbox_overhang" />
+        android:layout_marginEnd="@dimen/checkbox_overhang">
+
+        <CheckBox
+            android:id="@+id/taskDoneCheckbox"
+            style="@style/Widget.BBetter.CheckBox"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content" />
+
+        <ImageView
+            android:id="@+id/taskPomodoroLock"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/task_pomodoro_only"
+            android:minWidth="@dimen/touch_target_min"
+            android:minHeight="@dimen/touch_target_min"
+            android:scaleType="center"
+            android:src="@drawable/ic_timer_24"
+            android:visibility="gone"
+            app:tint="@color/bb_sanct_primary" />
+    </FrameLayout>
     <!-- Widget.BBetter.CheckBox: useMaterialThemeColors=false y sin buttonTint; el dibujable
          anima el check (u3). -->
 
@@ -51,15 +72,14 @@
 
     <!-- "Focus this" (spec focus-attribution): vincula el timer a esta tarea y arranca la sesión.
          Sólo con objetivo y sin hacer; el anillo es lo ya atribuido sobre el objetivo. -->
-    <com.example.bbettercalendar.ui.common.widget.RingButtonView
+    <com.example.bbettercalendar.ui.common.widget.FocusTimerButton
         android:id="@+id/taskFocusButton"
-        android:layout_width="@dimen/home_task_ring_touch"
-        android:layout_height="@dimen/home_task_ring_touch"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
         android:layout_marginStart="@dimen/spacing_xs"
         android:contentDescription="@string/task_focus_this_desc"
-        android:padding="@dimen/home_task_ring_inset"
         android:visibility="gone"
-        app:ringVariant="compact" />
+        app:timerPlayIcon="true" />
 
     <!-- "Quitar" de una tarea atrasada (spec tasks-recurrence): oculto salvo en la sección de
          atrasadas, donde TodayTaskAdapter recibe un OnTaskRemoveListener. No borra: retira. -->

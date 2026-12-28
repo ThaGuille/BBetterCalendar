@@ -1,5 +1,7 @@
 package com.example.bbettercalendar.projects.domain;
 
+import com.example.bbettercalendar.calendarEntries.PomodoroLock;
+
 /** Immutable, Room-free view of a project task, as the pure rules need it. */
 public final class TaskSnapshot {
     public final long id;
@@ -17,10 +19,20 @@ public final class TaskSnapshot {
     public final int attributedMinutes;
     public final boolean blockOnFocus;
     public final long tagId;
+    /** Only a pomodoro completes it (PomodoroLock). */
+    public final boolean pomodoroOnly;
 
     public TaskSnapshot(long id, long sectionId, int sectionPosition, String title, long dueMillis,
                         boolean hasTime, int priority, boolean done, boolean isTemplate,
                         int targetMinutes, int attributedMinutes, boolean blockOnFocus, long tagId) {
+        this(id, sectionId, sectionPosition, title, dueMillis, hasTime, priority, done, isTemplate,
+                targetMinutes, attributedMinutes, blockOnFocus, tagId, false);
+    }
+
+    public TaskSnapshot(long id, long sectionId, int sectionPosition, String title, long dueMillis,
+                        boolean hasTime, int priority, boolean done, boolean isTemplate,
+                        int targetMinutes, int attributedMinutes, boolean blockOnFocus, long tagId,
+                        boolean pomodoroOnly) {
         this.id = id;
         this.sectionId = sectionId;
         this.sectionPosition = sectionPosition;
@@ -34,6 +46,16 @@ public final class TaskSnapshot {
         this.attributedMinutes = attributedMinutes;
         this.blockOnFocus = blockOnFocus;
         this.tagId = tagId;
+        this.pomodoroOnly = pomodoroOnly;
+    }
+
+    /** Its check does not complete it: only the missing focus minutes do. */
+    public boolean isPomodoroLocked() {
+        return PomodoroLock.isLocked(pomodoroOnly, targetMinutes, attributedMinutes, done);
+    }
+
+    public int missingMinutes() {
+        return PomodoroLock.missingMinutes(targetMinutes, attributedMinutes);
     }
 
     public boolean hasDate() {

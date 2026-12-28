@@ -72,6 +72,8 @@ public class QuickAddDialog extends DialogFragment {
     private Chip today;
     private Chip tomorrow;
     private Chip otherDay;
+    private Chip pomodoroOnly;
+    private View pomodoroOnlyHelp;
     private View section;
     private TextView sectionName;
 
@@ -100,6 +102,8 @@ public class QuickAddDialog extends DialogFragment {
         today = root.findViewById(R.id.quickAddToday);
         tomorrow = root.findViewById(R.id.quickAddTomorrow);
         otherDay = root.findViewById(R.id.quickAddOtherDay);
+        pomodoroOnly = root.findViewById(R.id.quickAddPomodoroOnly);
+        pomodoroOnlyHelp = root.findViewById(R.id.quickAddPomodoroOnlyHelp);
         section = root.findViewById(R.id.quickAddSection);
         sectionName = root.findViewById(R.id.quickAddSectionName);
         TaskDraft draft = viewModel.getDraft();
@@ -120,6 +124,11 @@ public class QuickAddDialog extends DialogFragment {
                 draft.setDay(day);
                 if (getView() != null) renderDay();
             });
+        });
+        pomodoroOnly.setOnClickListener(v -> {
+            draft.setDurationMinutes(draft.isPomodoroOnly() ? 0 : viewModel.getPomodoroMinutes());
+            draft.setPomodoroOnly(draft.getDurationMinutes() > 0);
+            renderPomodoroOnly();
         });
         section.setOnClickListener(this::showSections);
         root.findViewById(R.id.quickAddExpand).setOnClickListener(v -> expand());
@@ -146,6 +155,7 @@ public class QuickAddDialog extends DialogFragment {
         });
         send.setEnabled(draft.canSave());
         renderDay();
+        renderPomodoroOnly();
 
         // The window is edge to edge, so the keyboard comes as an IME inset: the bigger of the navigation bar and
         // the keyboard is the bottom padding, and the box sits on it.
@@ -205,6 +215,16 @@ public class QuickAddDialog extends DialogFragment {
         otherDay.setText(other
                 ? PickerLabels.dayLabel(day, zone(), getResources().getConfiguration().getLocales().get(0))
                 : getString(R.string.projects_picker_date_other));
+    }
+
+    // ---------------------------------------------------------------- pomodoro only
+
+    private void renderPomodoroOnly() {
+        boolean on = viewModel.getDraft().isPomodoroOnly();
+        pomodoroOnly.setText(getString(R.string.task_pomodoro_only_amount,
+                PickerLabels.durationLabel(viewModel.getPomodoroMinutes())));
+        pomodoroOnly.setChecked(on);
+        pomodoroOnlyHelp.setVisibility(on ? View.VISIBLE : View.GONE);
     }
 
     // ---------------------------------------------------------------- section

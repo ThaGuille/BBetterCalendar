@@ -10,9 +10,11 @@ import android.util.Log;
 import com.example.bbettercalendar.calendarEntries.CalendarEntry;
 import com.example.bbettercalendar.calendarEntries.CalendarEntryDAO;
 import com.example.bbettercalendar.calendarEntries.CompletionStamp;
+import com.example.bbettercalendar.calendarEntries.PomodoroLock;
 import com.example.bbettercalendar.database.IoExecutor;
 import com.example.bbettercalendar.notifications.BBetterNotifier;
 import com.example.bbettercalendar.notifications.NotificationIds;
+import com.example.bbettercalendar.stats.FocusEventDAO;
 
 import java.util.concurrent.ExecutorService;
 
@@ -34,6 +36,7 @@ public class ReminderActionReceiver extends BroadcastReceiver {
     public static final long SNOOZE_MILLIS = 10L * 60_000L;
 
     @Inject CalendarEntryDAO calendarEntryDAO;
+    @Inject FocusEventDAO focusEventDAO;
     @Inject EventReminderScheduler scheduler;
     @Inject BBetterNotifier notifier;
     @Inject AlarmManager alarmManager;
@@ -91,6 +94,8 @@ public class ReminderActionReceiver extends BroadcastReceiver {
     private void markDone(int entryId) {
         CalendarEntry entry = calendarEntryDAO.getEventById(entryId);
         if (entry == null) return;
+        // El aviso pudo salir antes de que la tarea pasara a «solo con Pomodoro».
+        if (PomodoroLock.isLocked(entry, focusEventDAO.sumAttributedMinutes(entryId))) return;
         // Mismo camino que Home / Projects: CompletionStamp + update, y fuera los avisos pendientes.
         CompletionStamp.apply(entry, true, System.currentTimeMillis());
         calendarEntryDAO.update(entry);

@@ -37,6 +37,7 @@ public class DurationPickerView extends PickerView {
     private final Chip other;
     private final EditText input;
     private final SwitchMaterial pomodoro;
+    private final SwitchMaterial pomodoroOnly;
     private final SwitchMaterial block;
     private boolean otherOpen;
     private boolean refreshing;
@@ -88,6 +89,11 @@ public class DurationPickerView extends PickerView {
         pomodoro = addSwitch(c, R.id.pickerPomodoroSwitch, R.drawable.ic_timer_24, R.color.bb_sanct_primary,
                 R.string.projects_picker_dur_pomodoro, R.string.projects_picker_dur_pomodoro_help, on -> {
                     if (draft != null) draft.setPomodoro(on);
+                    changed();
+                });
+        pomodoroOnly = addSwitch(c, R.id.pickerPomodoroOnlySwitch, R.drawable.ic_check_24, R.color.bb_sanct_primary,
+                R.string.task_pomodoro_only_switch, R.string.task_pomodoro_only_help, on -> {
+                    if (draft != null) draft.setPomodoroOnly(on);
                     changed();
                 });
         block = addSwitch(c, R.id.pickerBlockSwitch, R.drawable.ic_lock_24, R.color.bb_on_surface_muted,
@@ -164,6 +170,7 @@ public class DurationPickerView extends PickerView {
         }
         refreshing = true;
         pomodoro.setChecked(draft.isPomodoro());
+        pomodoroOnly.setChecked(draft.isPomodoroOnly());
         block.setChecked(draft.isBlockOnFocus());
         refreshing = false;
     }

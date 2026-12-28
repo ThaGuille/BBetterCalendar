@@ -69,6 +69,14 @@
                     android:textAppearance="@style/TextAppearance.BBetter.ProjectsCaption"
                     tools:text="50 min" />
 
+                <TextView
+                    android:id="@+id/projectsTaskPomodoroOnly"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/task_pomodoro_only"
+                    android:textAppearance="@style/TextAppearance.BBetter.ProjectsCaption"
+                    android:textColor="@color/bb_sanct_primary" />
+
                 <LinearLayout
                     android:id="@+id/projectsTaskPriority"
                     android:layout_width="wrap_content"

@@ -16,10 +16,11 @@ import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
+import androidx.lifecycle.Observer;
 import androidx.lifecycle.SavedStateHandle;
 import androidx.lifecycle.ViewModel;
 
-import com.example.bbettercalendar.blocking.AccessibilityAccess;
+import com.example.bbettercalendar.blocking.AccessibilityConsent;
 import com.example.bbettercalendar.blocking.BlockingSettings;
 import com.example.bbettercalendar.blocking.FocusBlockState;
 import com.example.bbettercalendar.configuration.Configuration;
@@ -105,6 +106,9 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
     private final FocusAttributionRepository focusAttributionRepository;
     private final FocusCompleteNotifier focusCompleteNotifier;
     private final Context appContext;
+    private final AccessibilityConsent accessibilityConsent;
+    // Al aceptar (o al leer de la base) el texto que cuenta el bloqueo de Focus, el 🚫 pasa a bloquear.
+    private final Observer<Boolean> consentObserver = accepted -> onTransition();
     // F4-u3: presencia en directo (03 §8). Lazy y tras el flag: en release nunca se crea ni toca Firebase.
     private final Lazy<PresencePublisher> presence;
     private final FocusTimerStateMachine machine;
@@ -145,7 +149,7 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
                 grace.onScreenOff();
             } else if (Intent.ACTION_USER_PRESENT.equals(action) || isDeviceInUse()) {
                 // SCREEN_ON sólo cuenta si no hay pantalla de bloqueo que pasar.
-                grace.onUnlocked(machine.shouldArmBackgroundGrace(starter.isBlockModeArmed()));
+                grace.onUnlocked(shouldArmGrace());
             }
         }
     };
@@ -158,6 +162,7 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
                                  FocusAttributionRepository focusAttributionRepository,
                                  FocusCompleteNotifier focusCompleteNotifier,
                                  @ApplicationContext Context appContext,
+                                 AccessibilityConsent accessibilityConsent,
                                  Lazy<PresencePublisher> presence) {
         this.savedState = savedState;
         this.presence = presence;
@@ -167,13 +172,14 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
         this.focusAttributionRepository = focusAttributionRepository;
         this.focusCompleteNotifier = focusCompleteNotifier;
         this.appContext = appContext;
+        this.accessibilityConsent = accessibilityConsent;
         this.machine = new FocusTimerStateMachine(
                 SystemClock::elapsedRealtime, this::currentSettings, this);
         this.starter = new TaskFocusStarter(machine, this::currentSettings,
                 new TaskFocusStarter.BlockAccess() {
                     @Override
                     public boolean isAvailable() {
-                        return AccessibilityAccess.isEnabled(appContext);
+                        return accessibilityConsent.canFocusBlock(appContext);
                     }
 
                     @Override
@@ -201,6 +207,7 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
         registerScreenReceiver();
         // Plan sistema-notificaciones (B.1): la alarma de fin de fase hace avanzar ESTA sesión.
         FocusPhaseAlarm.attach(this);
+        accessibilityConsent.focusAccepted().observeForever(consentObserver);
     }
 
     // ============================================================================ public API
@@ -435,7 +442,8 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
      * service clears it on (re)connect, so a running armed session must re-assert it.
      */
     public void syncBlockState() {
-        if (starter.isBlockModeArmed() && machine.getState() == State.RUNNING) {
+        if (starter.isBlockModeArmed() && machine.getState() == State.RUNNING
+                && accessibilityConsent.isFocusAccepted()) {
             FocusBlockState.setBlocking(appContext,
                     System.currentTimeMillis() + machine.getRemainingMillis(), starter.isPauseSpent());
         } else {
@@ -452,9 +460,18 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
      */
     @Override
     public void onAppBackgrounded() {
-        if (grace.onBackgrounded(machine.shouldArmBackgroundGrace(starter.isBlockModeArmed()))) {
+        if (grace.onBackgrounded(shouldArmGrace())) {
             Log.i(TAG, "App enters background: grace period armed");
         }
+    }
+
+    /**
+     * Con el 🚫 armado, salir no cuenta como fallo; pero si falta aceptar el texto que cuenta el bloqueo
+     * no se tapa nada, y la concentración va como una sin 🚫.
+     */
+    private boolean shouldArmGrace() {
+        return machine.shouldArmBackgroundGrace(starter.isBlockModeArmed()
+                && !accessibilityConsent.isFocusRenewalPending(appContext));
     }
 
     /** The app is visible again: disarm a pending grace period. */
@@ -844,6 +861,7 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
     @Override
     protected void onCleared() {
         backgroundObserver.removeListener(this);
+        accessibilityConsent.focusAccepted().removeObserver(consentObserver);
         appContext.unregisterReceiver(screenReceiver);
         // B.1 / B.3: sin timer vivo no hay fin de fase que avisar ni concentración en marcha.
         FocusPhaseAlarm.detach(this);
@@ -855,7 +873,7 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
         // this (and nobody listens any more), so the grace is armed here with the same rule; one
         // that was already pending is simply left to fire.
         if (!grace.isArmed()) {
-            grace.onBackgrounded(machine.shouldArmBackgroundGrace(starter.isBlockModeArmed()));
+            grace.onBackgrounded(shouldArmGrace());
         }
         handler.removeCallbacks(tick);
         if (foregroundServiceOn) {

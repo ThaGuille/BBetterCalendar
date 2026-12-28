@@ -21,6 +21,9 @@ public class ConsentRecord {
     // subirlo re-pide el consentimiento afirmativo sobre el texto nuevo (AccessibilityConsent).
     // 3: el texto cuenta también el bloqueo durante una concentración.
     public static final int ACCESSIBILITY_DISCLOSURE_VERSION = 3;
+    // Primera versión que cuenta el bloqueo durante una concentración: quien no la haya aceptado sigue
+    // con sus límites, pero Focus no le tapa apps.
+    public static final int ACCESSIBILITY_DISCLOSURE_WITH_FOCUS = 3;
 
     @PrimaryKey
     @NonNull

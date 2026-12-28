@@ -27,6 +27,7 @@ import com.example.bbettercalendar.database.IoExecutor;
 import com.example.bbettercalendar.limits.LimitClocks;
 import com.example.bbettercalendar.limits.RuleSpec;
 import com.example.bbettercalendar.limits.data.LimitRulesRepository;
+import com.example.bbettercalendar.usage.UsageStatsRepository;
 
 import java.util.Collections;
 import java.util.HashSet;
@@ -88,7 +89,7 @@ public class BlockerAccessibilityService extends AccessibilityService {
     // Última ventana real aplicada (hilo principal) y escucha del modo bloqueo total: si se activa con
     // el usuario ya dentro de una app (acaba la pausa, o el descanso con auto-ciclo), o acaba con la
     // portada delante, no hay evento de ventana, así que se vuelve a decidir para esa app.
-    private String foregroundPackage;
+    private volatile String foregroundPackage; // lo escribe el hilo principal y lo lee el executor
     private FocusAllowlist.Subscription focusBlockSubscription;
 
     // Pantalla apagada: se retira la portada (quedaría encima del bloqueo). Al desbloquear, o al
@@ -109,6 +110,8 @@ public class BlockerAccessibilityService extends AccessibilityService {
 
     // Launcher + asistente resueltos al conectar; base del conjunto exento del modo bloqueo total.
     private Set<String> systemExemptPackages = Collections.emptySet();
+    // Ajustes y la ventana de desinstalar: no se tapan nunca.
+    private Set<String> neverBlockedPackages = Collections.emptySet();
     // Escucha de FocusAllowlist (u10). Retiene el listener (SharedPreferences lo guarda débil);
     // se cancela en teardown().
     private FocusAllowlist.Subscription allowlistSubscription;
@@ -145,16 +148,18 @@ public class BlockerAccessibilityService extends AccessibilityService {
 
         // OJO: resolveActivity(MATCH_DEFAULT_ONLY), NO queryIntentActivities. queryIntentActivities
         // devuelve TODO paquete que pueda manejar HOME, y en AOSP/emuladores eso incluye la
-        // FallbackHome de Settings (com.android.settings) -- exentar por ese resultado eximía TODA
-        // la app de Ajustes del bloqueo, no sólo su pantalla de inicio de respaldo (visto en pruebas
-        // manuales: Ajustes se abría sin portada con el modo bloqueo total activo). resolveActivity
-        // con MATCH_DEFAULT_ONLY sólo devuelve el launcher REALMENTE seleccionado por defecto.
+        // FallbackHome de Settings y cualquier otro launcher instalado, que quedarían exentos sin
+        // ser el inicio. resolveActivity con MATCH_DEFAULT_ONLY sólo devuelve el launcher REALMENTE
+        // seleccionado por defecto. Ajustes sí queda siempre abierto, pero a propósito y aparte
+        // (resolveNeverBlocked).
         Set<String> homePackages = ExemptPackages.resolveHomeAndAssist(this);
         // u10: exentos = launcher + asistente (los de arriba) ∪ apps siempre permitidas del usuario
         // (FocusAllowlist). La lista se escucha mientras el servicio está conectado y el conjunto se
         // recalcula en cada cambio, así que quitar una app la vuelve a bloquear sin reconectar.
         systemExemptPackages = Collections.unmodifiableSet(homePackages);
         dialerPackages = Collections.unmodifiableSet(ExemptPackages.resolveDialerAndCallScreens(this));
+        neverBlockedPackages = Collections.unmodifiableSet(ExemptPackages.resolveNeverBlocked(this));
+        engine.setNeverBlockedPackages(neverBlockedPackages);
         applyExemptions(FocusAllowlist.get(this));
         if (allowlistSubscription != null) allowlistSubscription.cancel();
         allowlistSubscription = FocusAllowlist.observe(this, this::applyExemptions);
@@ -226,7 +231,7 @@ public class BlockerAccessibilityService extends AccessibilityService {
         engine.setFocusExemptPackages(ExemptPackages.focusExempt(systemExemptPackages,
                 dialerPackages, allowed));
         engine.setPhoneExemptPackages(ExemptPackages.phoneExempt(getPackageName(),
-                systemExemptPackages, imePackages, dialerPackages, allowed));
+                systemExemptPackages, imePackages, dialerPackages, neverBlockedPackages, allowed));
     }
 
     @Override
@@ -247,8 +252,8 @@ public class BlockerAccessibilityService extends AccessibilityService {
         executor.execute(() -> {
             // Sólo una ventana que sea una Activity REAL del paquete cuenta como "el usuario cambió
             // de app". La consulta a PackageManager es I/O -> aquí en el executor, no en el hilo
-            // principal (regla #3).
-            if (!isActivityWindow(fg, className)) return;
+            // principal (regla #3). Un diálogo de la app que se acaba de abrir también cuenta.
+            if (!CoverGate.isAppChange(isActivityWindow(fg, className), fg, foregroundPackage, frontApp)) return;
             BlockDecisionEngine.Decision decision = engine.decide(fg);
             mainHandler.post(() -> {
                 if (destroyed) return;
@@ -337,6 +342,22 @@ public class BlockerAccessibilityService extends AccessibilityService {
         }
         return false;
     }
+
+    // La última app abierta, según los eventos de uso: solo se consulta para una ventana que no es una
+    // Activity y es de otra app que la que está delante. Executor.
+    private static final long LAST_RESUMED_WINDOW_MILLIS = 60_000L;
+    private final CoverGate.FrontApp frontApp = new CoverGate.FrontApp() {
+        @Override
+        public String lastResumedPackage() {
+            return new UsageStatsRepository(BlockerAccessibilityService.this)
+                    .lastResumedPackage(LAST_RESUMED_WINDOW_MILLIS);
+        }
+
+        @Override
+        public boolean isLaunchable(String packageName) {
+            return getPackageManager().getLaunchIntentForPackage(packageName) != null;
+        }
+    };
 
     // Caché (paquete/clase -> ¿es una Activity real?) para no golpear PackageManager en cada
     // evento. Desde la consolidación T1, @IoExecutor es un pool de varios hilos (no uno solo),

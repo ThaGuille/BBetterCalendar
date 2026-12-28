@@ -22,6 +22,7 @@ public class ExemptPackagesTest {
                 Arrays.asList("launcher", "assist"),
                 Collections.singletonList("teclado"),
                 Arrays.asList("com.google.android.dialer", "com.android.incallui"),
+                Collections.singletonList("ajustes"),
                 Collections.singletonList("maps"));
         assertTrue(phone.contains(OWN));
         assertTrue(phone.contains("launcher"));
@@ -30,15 +31,16 @@ public class ExemptPackagesTest {
         assertTrue(phone.contains(ExemptPackages.SYSTEM_UI));
         assertTrue(phone.contains("com.google.android.dialer"));
         assertTrue(phone.contains("com.android.incallui"));
+        assertTrue(phone.contains("ajustes"));
         assertTrue(phone.contains("maps"));
         assertFalse(phone.contains("juego"));
-        assertEquals(8, phone.size());
+        assertEquals(9, phone.size());
     }
 
     @Test
     public void exentosToleranNulosYVacios() {
         Set<String> phone = ExemptPackages.phoneExempt(null, null, null,
-                Arrays.asList("", null, " d "), null);
+                Arrays.asList("", null, " d "), null, null);
         assertEquals(new HashSet<>(Arrays.asList(ExemptPackages.SYSTEM_UI, "d")), phone);
     }
 

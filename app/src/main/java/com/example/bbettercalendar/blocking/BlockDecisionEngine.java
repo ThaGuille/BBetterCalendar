@@ -199,6 +199,9 @@ public class BlockDecisionEngine {
     // Exentos del móvil (P-02, ExemptPackages.phoneExempt): la regla del móvil ni los tapa ni los
     // cuenta. Su regla propia de app sí les aplica (como el límite diario de una app permitida).
     private volatile Set<String> phoneExemptPackages = Collections.emptySet();
+    // Lo que no se tapa nunca, ni con una regla propia (ExemptPackages.resolveNeverBlocked): Ajustes y
+    // la ventana de desinstalar.
+    private volatile Set<String> neverBlockedPackages = Collections.emptySet();
 
     // Memoria de la última decisión negativa por paquete: cuándo se tomó y cuánto faltaba para
     // agotar el primer límite. Se olvida al cambiar las reglas.
@@ -238,8 +241,16 @@ public class BlockDecisionEngine {
         lastNegative.clear();
     }
 
+    // Sustituye lo que no se tapa nunca (ExemptPackages.resolveNeverBlocked). null = nada.
+    public void setNeverBlockedPackages(Set<String> packages) {
+        this.neverBlockedPackages = packages == null ? Collections.<String>emptySet() : packages;
+    }
+
     public Decision decide(String packageName) {
         if (packageName == null) return Decision.free(-1L);
+        // Antes que el modo bloqueo y que cualquier pausa: siempre se puede quitar el permiso o
+        // desinstalar.
+        if (neverBlockedPackages.contains(packageName)) return Decision.free(-1L);
 
         // Modo bloqueo total del pomodoro: independiente del interruptor general y de cualquier
         // regla — cubre TODO salvo nuestra propia app y el launcher/home (para que "cerrar -> ir a

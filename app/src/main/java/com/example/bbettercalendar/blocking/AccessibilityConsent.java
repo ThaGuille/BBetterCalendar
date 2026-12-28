@@ -1,51 +1,105 @@
 package com.example.bbettercalendar.blocking;
 
-import android.os.Handler;
-import android.os.Looper;
+import android.content.Context;
 
+import androidx.annotation.MainThread;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.LiveData;
+import androidx.lifecycle.MutableLiveData;
+import androidx.lifecycle.Observer;
 
-import com.example.bbettercalendar.database.IoExecutor;
 import com.example.bbettercalendar.stats.ConsentRecord;
 import com.example.bbettercalendar.stats.ConsentRecordDAO;
-
-import java.util.concurrent.ExecutorService;
 
 import javax.inject.Inject;
 import javax.inject.Singleton;
 
 /**
- * Vuelve a enseñar la divulgación de accesibilidad a quien ya dio el permiso con un texto anterior
- * ({@link ConsentRecord#ACCESSIBILITY_DISCLOSURE_VERSION}). Una vez por arranque hasta que se acepte.
+ * Qué texto de la divulgación de accesibilidad ha aceptado el usuario. Dos usos:
+ *
+ * <ul>
+ *   <li>Vuelve a enseñarla a quien ya dio el permiso con un texto anterior
+ *       ({@link ConsentRecord#ACCESSIBILITY_DISCLOSURE_VERSION}), una vez por arranque hasta que se
+ *       acepte.</li>
+ *   <li>Mientras no se acepte un texto que cuente el bloqueo de Focus
+ *       ({@link ConsentRecord#ACCESSIBILITY_DISCLOSURE_WITH_FOCUS}), Focus no tapa apps. Los límites,
+ *       que ya contaba el texto anterior, siguen igual.</li>
+ * </ul>
+ *
+ * Hilo principal. El registro se observa: aceptar en cualquier pantalla vale para todas.
  */
 @Singleton
 public class AccessibilityConsent {
 
-    private final ConsentRecordDAO dao;
-    private final ExecutorService executor;
-    private final Handler main = new Handler(Looper.getMainLooper());
+    // null hasta la primera lectura de la base.
+    private final MutableLiveData<Boolean> focusAccepted = new MutableLiveData<>();
+    private boolean outdated;
     private boolean asked;
 
     @Inject
-    public AccessibilityConsent(ConsentRecordDAO dao, @IoExecutor ExecutorService executor) {
-        this.dao = dao;
-        this.executor = executor;
+    @MainThread
+    public AccessibilityConsent(ConsentRecordDAO dao) {
+        // Vive lo que el proceso: no se deja de observar.
+        dao.observe(ConsentRecord.KEY_ACCESSIBILITY_BLOCKING).observeForever(record -> {
+            outdated = !accepts(record, ConsentRecord.ACCESSIBILITY_DISCLOSURE_VERSION);
+            focusAccepted.setValue(accepts(record, ConsentRecord.ACCESSIBILITY_DISCLOSURE_WITH_FOCUS));
+        });
     }
 
-    /** Hilo principal, desde onResume. */
+    static boolean accepts(@Nullable ConsentRecord record, int version) {
+        return record != null && record.disclosureVersion >= version;
+    }
+
+    /** Si se ha aceptado el texto que cuenta el bloqueo de Focus; sin valor hasta leer la base. */
+    @NonNull
+    public LiveData<Boolean> focusAccepted() {
+        return focusAccepted;
+    }
+
+    public boolean isFocusAccepted() {
+        return Boolean.TRUE.equals(focusAccepted.getValue());
+    }
+
+    /** Focus puede tapar apps: permiso dado y texto aceptado. */
+    public boolean canFocusBlock(@NonNull Context context) {
+        return isFocusAccepted() && AccessibilityAccess.isEnabled(context);
+    }
+
+    /** El permiso está dado, pero falta aceptar el texto que cuenta el bloqueo de Focus. */
+    public boolean isFocusRenewalPending(@NonNull Context context) {
+        return Boolean.FALSE.equals(focusAccepted.getValue()) && AccessibilityAccess.isEnabled(context);
+    }
+
+    /** Lo que hay que enseñar a quien quiere bloquear en Focus y aún no puede. Avisa al host si acepta. */
+    @NonNull
+    public AccessibilityDisclosureDialog focusDialog(@NonNull Context context) {
+        return AccessibilityAccess.isEnabled(context)
+                ? AccessibilityDisclosureDialog.renewal(true) : AccessibilityDisclosureDialog.newInstance();
+    }
+
+    /** Desde onResume. */
     public void renewIfOutdated(@NonNull Fragment host, @NonNull String tag) {
-        if (asked || !AccessibilityAccess.isEnabled(host.requireContext())) return;
-        executor.execute(() -> {
-            ConsentRecord record = dao.get(ConsentRecord.KEY_ACCESSIBILITY_BLOCKING);
-            if (record != null
-                    && record.disclosureVersion >= ConsentRecord.ACCESSIBILITY_DISCLOSURE_VERSION) return;
-            main.post(() -> {
-                if (asked || !host.isResumed() || host.getChildFragmentManager().isStateSaved()
-                        || host.getChildFragmentManager().findFragmentByTag(tag) != null) return;
-                asked = true;
-                AccessibilityDisclosureDialog.renewal().show(host.getChildFragmentManager(), tag);
-            });
+        if (asked) return;
+        if (focusAccepted.getValue() != null) {
+            renew(host, tag);
+            return;
+        }
+        focusAccepted.observe(host.getViewLifecycleOwner(), new Observer<Boolean>() {
+            @Override
+            public void onChanged(Boolean loaded) {
+                focusAccepted.removeObserver(this);
+                renew(host, tag);
+            }
         });
+    }
+
+    private void renew(Fragment host, String tag) {
+        if (asked || !outdated || !host.isResumed() || !AccessibilityAccess.isEnabled(host.requireContext())
+                || host.getChildFragmentManager().isStateSaved()
+                || host.getChildFragmentManager().findFragmentByTag(tag) != null) return;
+        asked = true;
+        AccessibilityDisclosureDialog.renewal(false).show(host.getChildFragmentManager(), tag);
     }
 }

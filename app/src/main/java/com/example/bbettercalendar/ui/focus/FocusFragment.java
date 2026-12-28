@@ -30,7 +30,6 @@ import androidx.navigation.fragment.NavHostFragment;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.example.bbettercalendar.R;
-import com.example.bbettercalendar.blocking.AccessibilityAccess;
 import com.example.bbettercalendar.blocking.AccessibilityDisclosureDialog;
 import com.example.bbettercalendar.feedback.HapticFeedback;
 import com.example.bbettercalendar.feedback.SoundFeedback;
@@ -200,6 +199,10 @@ public class FocusFragment extends Fragment
         // D-P12 / d3: una tarea con bloqueo empezo sin el permiso de accesibilidad: la sesion va sin
         // bloqueo y se ensena una vez la explicacion de siempre, con la forma de activarlo.
         session.getBlockUnavailableEvents().observe(getViewLifecycleOwner(), this::onBlockUnavailable);
+        accessibilityConsent.focusAccepted().observe(getViewLifecycleOwner(), accepted -> {
+            renderBlockMode();
+            renderChains();
+        });
 
         // Maqueta social tras FEATURE_SOCIAL_MOCK: con el flag apagado, bloque e invitación GONE.
         View socialBlock = view.findViewById(R.id.focusSocialBlock);
@@ -413,7 +416,10 @@ public class FocusFragment extends Fragment
         if (chains == null || lastRendered == null) {
             return;
         }
-        boolean locked = lastRendered.isBlockingActive() && AccessibilityAccess.isEnabled(requireContext());
+        if (accessibilityConsent.focusAccepted().getValue() == null) {
+            return; // aún sin leer de la base: que no entren con animación en una sesión ya bloqueada
+        }
+        boolean locked = lastRendered.isBlockingActive() && accessibilityConsent.canFocusBlock(requireContext());
         if (chainsShown != null && chainsShown == locked) {
             return;
         }
@@ -665,13 +671,13 @@ public class FocusFragment extends Fragment
     // ================================================================== 🚫 block mode
 
     /**
-     * Off → on needs the accessibility grant (same gate as before on Home): granted → arm now;
+     * Off → on needs the accessibility grant and the accepted disclosure: granted → arm now;
      * else the disclosure dialog, and {@link #onAccessibilityConsentGranted()} arms it. On → off
      * never needs a grant, but is refused while it blocks a concentration (or during its limited
      * pause): disarming and pausing would get around the pause limit.
      */
     private void onBlockModeTapped() {
-        boolean granted = AccessibilityAccess.isEnabled(requireContext());
+        boolean granted = accessibilityConsent.canFocusBlock(requireContext());
         if (session.isBlockModeArmed() && granted) {
             if (!session.setBlockModeArmed(false)) {
                 Toast.makeText(requireContext(), R.string.focus_block_mode_locked,
@@ -680,9 +686,9 @@ public class FocusFragment extends Fragment
         } else if (!session.isBlockModeArmed() && granted) {
             session.setBlockModeArmed(true);
         } else {
-            // Sin el permiso de accesibilidad (apagado, o armado pero pendiente con la «!»): el
-            // diálogo sale al primer toque y el estado no cambia hasta que se acepte.
-            AccessibilityDisclosureDialog.newInstance()
+            // Sin el permiso de accesibilidad o sin aceptar el texto (apagado, o armado pero pendiente
+            // con la «!»): el diálogo sale al primer toque y el estado no cambia hasta que se acepte.
+            accessibilityConsent.focusDialog(requireContext())
                     .show(getChildFragmentManager(), DISCLOSURE_TAG);
         }
         renderBlockMode();
@@ -697,7 +703,8 @@ public class FocusFragment extends Fragment
     /**
      * Three states, told apart by the glyph itself (no circle behind it): off = muted phone with an
      * open padlock · on = bright phone with a closed red padlock · armed but the accessibility
-     * service is not on yet = greyed phone with a small amber "!" badge.
+     * service is not on yet, or its new disclosure is not accepted = greyed phone with a small amber
+     * "!" badge.
      */
     private void onBlockUnavailable(@Nullable SingleEvent<Boolean> event) {
         if (event == null || event.isHandled() || !isAdded() || isStateSaved()) {
@@ -705,7 +712,7 @@ public class FocusFragment extends Fragment
         }
         event.consume();
         if (getChildFragmentManager().findFragmentByTag(DISCLOSURE_TAG) == null) {
-            AccessibilityDisclosureDialog.newInstance().show(getChildFragmentManager(), DISCLOSURE_TAG);
+            accessibilityConsent.focusDialog(requireContext()).show(getChildFragmentManager(), DISCLOSURE_TAG);
         }
     }
 
@@ -746,10 +753,14 @@ public class FocusFragment extends Fragment
             glyph = R.drawable.ic_focus_block_off_24;
             title = R.string.home_block_mode_off;
             desc = R.string.focus_block_mode_desc_off;
-        } else if (AccessibilityAccess.isEnabled(requireContext())) {
+        } else if (accessibilityConsent.canFocusBlock(requireContext())) {
             glyph = R.drawable.ic_focus_block_on_24;
             title = R.string.home_block_mode_on;
             desc = R.string.focus_block_mode_desc_on;
+        } else if (accessibilityConsent.isFocusRenewalPending(requireContext())) {
+            glyph = R.drawable.ic_focus_block_pending_24;
+            title = R.string.focus_block_mode_not_accepted;
+            desc = R.string.focus_block_mode_desc_not_accepted;
         } else {
             glyph = R.drawable.ic_focus_block_pending_24;
             title = R.string.home_block_mode_pending;

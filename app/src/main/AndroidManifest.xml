@@ -54,6 +54,18 @@
         <intent>
             <action android:name="android.telecom.InCallService" />
         </intent>
+        <!-- Lo que nunca se tapa (ExemptPackages.resolveNeverBlocked): Ajustes, los ajustes de
+             accesibilidad y la ventana de desinstalar. -->
+        <intent>
+            <action android:name="android.settings.SETTINGS" />
+        </intent>
+        <intent>
+            <action android:name="android.settings.ACCESSIBILITY_SETTINGS" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.DELETE" />
+            <data android:scheme="package" />
+        </intent>
     </queries>
 
     <application

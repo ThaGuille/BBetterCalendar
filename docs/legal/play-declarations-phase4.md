@@ -49,7 +49,10 @@ no `flagRetrieveInteractiveWindows`, no gesture flags). Nothing is transmitted o
 A prominent in-app disclosure (`AccessibilityDisclosureDialog`) is shown and an affirmative "Enable"
 is recorded (`ConsentRecord("accessibility_blocking", …)`) **before** the app deep-links to the
 system Accessibility settings, where the user makes the actual grant. The user can remove any limit in the
-Blocking tab without revoking, or revoke fully in Settings → Accessibility.
+Blocking tab without revoking, or revoke fully in Settings → Accessibility. The system Settings app and the
+uninstall dialog are **never covered**, not even by a limit or during a focus round, so the app never stands in
+the way of turning it off or uninstalling it. Someone who accepted an earlier text that did not mention focus
+rounds is asked again; until they accept, focus rounds cover nothing.
 
 ---
 

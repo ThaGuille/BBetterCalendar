@@ -3,7 +3,9 @@
      sólo TYPE_WINDOW_STATE_CHANGED (detectar la app en primer plano), sin captura de gestos y sin
      leer contenido de ventana. isAccessibilityTool="false": NO es una herramienta de accesibilidad
      para usuarios con discapacidad — es control parental/bienestar digital; declararlo honestamente
-     es parte de la mitigación del riesgo de revisión de Play. -->
+     es parte de la mitigación del riesgo de revisión de Play.
+     notificationTimeout="0": con un margen, Android junta los avisos seguidos y solo entrega el último.
+     Una app que abre con un diálogo suyo encima perdía el aviso de su Activity y no se tapaba. -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
     android:accessibilityEventTypes="typeWindowStateChanged"
     android:accessibilityFeedbackType="feedbackGeneric"
@@ -11,4 +13,4 @@
     android:canRetrieveWindowContent="false"
     android:description="@string/blocker_accessibility_description"
     android:isAccessibilityTool="false"
-    android:notificationTimeout="100" />
+    android:notificationTimeout="0" />

@@ -167,8 +167,10 @@ on/off icon and a dropdown with the nine sounds of `sound/FocusSound`. Choosing 
   whole tracks (size) and mixing different sounds. Pieces: 24 s with a 9 s fade for music, 6 s with 2 s for rain and stream.
   `ALPHA` has steady 191/201 Hz tones, so it joins only a whole number of seconds apart (`steadyTones`): anywhere else the
   two pieces can cancel each other's tone.
-- **Threads:** the controller is main-thread only. Each `SoundPlayback` has its own thread, decodes the clip (`SoundClip`,
-  up to ~15 MB of PCM) and writes an `AudioTrack`. Changing sound = fade one out, start another.
+- **Threads:** the controller is main-thread only. Each `SoundPlayback` has its own thread, which writes an `AudioTrack`, and
+  its `SoundClip` decodes on another (up to ~15 MB of PCM). It starts with the first second ready and picks new pieces only
+  from what is decoded: a whole clip takes ~35 s on the emulator, thousands of tiny packets. So every start opens at the
+  beginning of the clip. Changing sound = fade one out, start another.
 - **Audio focus:** `FocusSoundPolicy` (pure Java, JUnit) decides. Focus is taken at the first concentration and **held
   through pauses and rests** until the session ends: Android tells the app about unplugged headphones and other players only
   while it plays or holds focus, and without that the next block would play aloud or cut the user's own music. A call

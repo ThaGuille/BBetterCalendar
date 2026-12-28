@@ -28,7 +28,7 @@ tema; el detalle vive en el plan enlazado.
 | 3 | Icono de la app | Sin empezar | Propuestas de icono |
 | 4 | Pulido visual: botones e iconos | Sin empezar | Inventario con capturas |
 | 5 | Progreso, social y recompensas | Idea | Explorar conceptos |
-| 6 | Música de fondo en Focus | Construida, sin probar en marcha | Recorrido en el emulador |
+| 6 | Música de fondo en Focus | Hecha, en `main` | Probarla en el móvil |
 | 7 | Más efectos de sonido | Sin empezar | Elegir los cuatro que faltan |
 | 8 | Modelo de ingresos | Sin investigar | Investigación |
 | 9 | Google Play y parte legal | Textos en borrador | Crear la cuenta de desarrollador |
@@ -97,8 +97,7 @@ tema; el detalle vive en el plan enlazado.
 
 - **Objetivo:** sonido opcional que ayude a concentrarse, apagado por defecto.
 - **Estado:** construida el 2026-12-28: nueve sonidos (8,2 MB) hechos con fragmentos cortos que se encadenan sin fin, icono
-  para activarla y desplegable en Focus. Cómo funciona: `systems/pomodoro-timer.md`, «Sonido de fondo».
-- **Falta:** el recorrido en el emulador (`steps/focus-sound.steps`). Rama `sonido-focus`, sin unir a `main`.
+  para activarla y desplegable en Focus. Probada en el emulador (`steps/focus-sound.steps`). Cómo funciona: `systems/pomodoro-timer.md`, «Sonido de fondo».
 - **Necesita al usuario:** probarla en el móvil (sonido real, batería, pantalla apagada en una sesión larga) y, al publicar,
   el vídeo y la declaración de Google Play (`docs/legal/play-declarations-phase4.md` §3).
 

@@ -27,7 +27,7 @@ final class SoundSplicer {
     private final int fade;
     private final int joinStep;
     /** Último comienzo posible de un trozo, en frames. */
-    private final int maxStart;
+    private int maxStart;
     private final Random random;
 
     private int start;
@@ -36,12 +36,13 @@ final class SoundSplicer {
 
     /**
      * @param pcm      muestras intercaladas del fragmento
+     * @param ready    frames de pcm ya descomprimidos; ver {@link #setReady}
      * @param piece    frames de cada trozo (se recorta si el fragmento es más corto)
      * @param fade     frames del fundido (como mucho la mitad del trozo)
      * @param joinStep el trozo entrante empieza a un múltiplo de estos frames del saliente; 1 = donde sea.
      *                 Con tonos fijos, su periodo común: si no, en la unión se anularían entre sí
      */
-    SoundSplicer(@NonNull short[] pcm, int channels, int piece, int fade, int joinStep,
+    SoundSplicer(@NonNull short[] pcm, int channels, int ready, int piece, int fade, int joinStep,
                  @NonNull Random random) {
         int frames = pcm.length / channels;
         if (frames < 2) {
@@ -52,10 +53,19 @@ final class SoundSplicer {
         this.piece = Math.min(piece, frames);
         this.fade = Math.max(1, Math.min(fade, this.piece / 2));
         this.joinStep = Math.max(1, joinStep);
-        this.maxStart = frames - this.piece;
         this.random = random;
+        setReady(ready);
         this.start = random.nextInt(maxStart + 1);
-        this.next = pick(start);
+    }
+
+    /** Se está descomprimiendo mientras suena: los trozos nuevos sólo salen de lo que ya está listo. */
+    void setReady(int frames) {
+        maxStart = Math.max(0, frames - piece);
+    }
+
+    /** Frames que tienen que estar listos para tocar los siguientes {@code frames}. */
+    int needs(int frames) {
+        return start + Math.min(piece, position + frames);
     }
 
     /** Los siguientes {@code frames} frames, multiplicados por una ganancia que va de from a to. */
@@ -66,7 +76,9 @@ final class SoundSplicer {
                 // El trozo entrante ya ha sonado durante todo el fundido.
                 start = next;
                 position = fade;
-                next = pick(start);
+            }
+            if (position == fadeAt) {
+                next = pick(start); // lo más tarde posible: habrá más donde elegir
             }
             float gain = from + (to - from) * f / frames;
             int a = (start + position) * channels;

@@ -5,6 +5,7 @@ import android.content.res.AssetFileDescriptor;
 import android.media.MediaCodec;
 import android.media.MediaExtractor;
 import android.media.MediaFormat;
+import android.os.Process;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.RawRes;
@@ -12,32 +13,55 @@ import androidx.annotation.RawRes;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
-import java.util.Arrays;
 
-/** Un fragmento de res/raw descomprimido entero en memoria (unos 15 MB como mucho). */
+/**
+ * Un fragmento de res/raw que se descomprime en su propio hilo (unos 15 MB en memoria como mucho). Se
+ * puede tocar lo que ya está listo sin esperar al resto: son miles de paquetes diminutos y entero tarda
+ * varios segundos (35 s en el emulador). Usar los campos sólo cuando {@link #readyFrames()} no es 0.
+ */
 final class SoundClip {
 
     private static final long TIMEOUT_US = 10_000L;
 
-    /** Deja de descomprimir a medias si el sonido ya no hace falta. */
-    interface Cancelled {
-        boolean isCancelled();
+    private final Context context;
+    @RawRes private final int res;
+    short[] pcm;
+    int channels;
+    int sampleRate;
+    /** Se escribe después de las muestras: al ser volatile, quien lo lee ve también el array. */
+    private volatile int ready;
+    private volatile boolean done;
+    private volatile boolean cancelled;
+    private volatile Throwable error;
+
+    SoundClip(@NonNull Context context, @RawRes int res) {
+        this.context = context;
+        this.res = res;
     }
 
-    final short[] pcm;
-    final int channels;
-    final int sampleRate;
-
-    private SoundClip(short[] pcm, int channels, int sampleRate) {
-        this.pcm = pcm;
-        this.channels = channels;
-        this.sampleRate = sampleRate;
+    void start() {
+        new Thread(this::run, "focus-sound-decode").start();
     }
 
-    /** Fuera del hilo principal. */
-    @NonNull
-    static SoundClip decode(@NonNull Context context, @RawRes int res, @NonNull Cancelled cancelled)
-            throws IOException {
+    /** Suelta el descompresor; lo ya listo sigue valiendo. */
+    void cancel() {
+        cancelled = true;
+    }
+
+    /** Frames que ya se pueden tocar, desde el principio del fragmento. */
+    int readyFrames() throws IOException {
+        if (error != null) {
+            throw new IOException("Could not decode", error);
+        }
+        return ready;
+    }
+
+    boolean isDone() {
+        return done;
+    }
+
+    private void run() {
+        Process.setThreadPriority(Process.THREAD_PRIORITY_DEFAULT);
         MediaExtractor extractor = new MediaExtractor();
         MediaCodec codec = null;
         try (AssetFileDescriptor file = context.getResources().openRawResourceFd(res)) {
@@ -47,7 +71,15 @@ final class SoundClip {
             codec = MediaCodec.createDecoderByType(format.getString(MediaFormat.KEY_MIME));
             codec.configure(format, null, null, 0);
             codec.start();
-            return drain(extractor, codec, format, cancelled);
+            channels = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT);
+            sampleRate = format.getInteger(MediaFormat.KEY_SAMPLE_RATE);
+            // Un segundo de margen: la duración es aproximada.
+            pcm = new short[(int) (format.getLong(MediaFormat.KEY_DURATION) * sampleRate / 1_000_000L
+                    + sampleRate) * channels];
+            drain(extractor, codec);
+            done = true;
+        } catch (IOException | RuntimeException | OutOfMemoryError e) {
+            error = e;
         } finally {
             if (codec != null) {
                 codec.release();
@@ -56,47 +88,34 @@ final class SoundClip {
         }
     }
 
-    private static SoundClip drain(MediaExtractor extractor, MediaCodec codec, MediaFormat format,
-                                   Cancelled cancelled) throws IOException {
-        int channels = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT);
-        int rate = format.getInteger(MediaFormat.KEY_SAMPLE_RATE);
-        long durationUs = format.containsKey(MediaFormat.KEY_DURATION)
-                ? format.getLong(MediaFormat.KEY_DURATION) : 0L;
-        short[] pcm = new short[(int) (durationUs * rate / 1_000_000L + rate) * channels];
+    private void drain(MediaExtractor extractor, MediaCodec codec) {
         int size = 0;
         boolean inputDone = false;
         MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
-        while ((info.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) == 0) {
-            if (cancelled.isCancelled()) {
-                throw new IOException("Cancelled");
-            }
-            if (!inputDone) {
-                int in = codec.dequeueInputBuffer(TIMEOUT_US);
-                if (in >= 0) {
-                    int read = extractor.readSampleData(codec.getInputBuffer(in), 0);
-                    inputDone = read < 0;
-                    codec.queueInputBuffer(in, 0, Math.max(read, 0),
-                            inputDone ? 0 : extractor.getSampleTime(),
-                            inputDone ? MediaCodec.BUFFER_FLAG_END_OF_STREAM : 0);
-                    extractor.advance();
+        while (!cancelled && (info.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) == 0) {
+            // Todos los huecos libres de una vez, sin esperar la salida de cada paquete.
+            while (!inputDone) {
+                int in = codec.dequeueInputBuffer(0);
+                if (in < 0) {
+                    break;
                 }
+                int read = extractor.readSampleData(codec.getInputBuffer(in), 0);
+                inputDone = read < 0;
+                codec.queueInputBuffer(in, 0, Math.max(read, 0),
+                        inputDone ? 0 : extractor.getSampleTime(),
+                        inputDone ? MediaCodec.BUFFER_FLAG_END_OF_STREAM : 0);
+                extractor.advance();
             }
             int out = codec.dequeueOutputBuffer(info, TIMEOUT_US);
-            if (out == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
-                channels = codec.getOutputFormat().getInteger(MediaFormat.KEY_CHANNEL_COUNT);
-                rate = codec.getOutputFormat().getInteger(MediaFormat.KEY_SAMPLE_RATE);
-            } else if (out >= 0) {
+            if (out >= 0) {
                 ByteBuffer buffer = codec.getOutputBuffer(out);
                 buffer.position(info.offset).limit(info.offset + info.size);
-                int samples = info.size / 2;
-                if (size + samples > pcm.length) {
-                    pcm = Arrays.copyOf(pcm, Math.max(size + samples, pcm.length + pcm.length / 2));
-                }
+                int samples = Math.min(info.size / 2, pcm.length - size);
                 buffer.order(ByteOrder.nativeOrder()).asShortBuffer().get(pcm, size, samples);
                 size += samples;
                 codec.releaseOutputBuffer(out, false);
+                ready = size / channels;
             }
         }
-        return new SoundClip(size == pcm.length ? pcm : Arrays.copyOf(pcm, size), channels, rate);
     }
 }

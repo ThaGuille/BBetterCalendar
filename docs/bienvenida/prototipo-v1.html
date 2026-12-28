@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bienvenida de BBetter</title>
+<meta name="claude:search" content="Prototipo interactivo de la bienvenida de una app Android de concentración. Se recorre en un móvil a tamaño real: portada, cinco pasos, primera sesión, cita para mañana, cuenta opcional, pantallas de permisos y primera semana. Incluye alternativas y decisiones. Verde oscuro con acentos salvia y ámbar. Onboarding, mockup, wireflow.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef4f0,#0b1512);--panel:light-dark(#fff,#111f1b);--line:light-dark(#cfdbd4,#24382f);--ink:light-dark(#12201b,#d6e6df);--soft:light-dark(#4d5e56,#a9b9b1);--acc:light-dark(#2a6249,#9bd3b5);--accink:light-dark(#fff,#0e4832);
+--a-bg:#081612;--a-low:#101e1a;--a-card:#14221e;--a-raised:#1f2d28;--a-high:#293833;--a-line:#2e453b;--a-pill:#2c4c47;--a-sage:#7fb69a;--a-sageb:#9bd3b5;--a-saged:#5b9377;--a-on:#0e4832;--a-fg:#d6e6df;--a-muted:#c0c9c2;--a-grey:#949d96;--a-amber:#e5a93c;--a-ember:#e8796b;--a-dusk:#8fa8d8}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Plus Jakarta Sans","Segoe UI",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul,ol{margin:0}h1,h2,h3{line-height:1.12;text-wrap:balance}
+h1{font-size:clamp(32px,4.6vw,46px);font-weight:700;letter-spacing:-.02em}h2{font-size:clamp(25px,3vw,32px);font-weight:700}h3{font-size:18px;font-weight:600}
+a{color:var(--acc)}button{font:inherit;color:inherit;cursor:pointer}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px);max-width:1280px;margin:auto}
+.soft{color:var(--soft)}.stack{display:grid;gap:14px;align-content:start}
+.play{display:grid;grid-template-columns:360px minmax(0,1fr);gap:clamp(24px,5vw,72px);align-items:start}
+.side{display:grid;gap:26px;align-content:start}
+.jump{display:flex;flex-wrap:wrap;gap:8px}
+.jump button,.demo button,.alt button{border:1px solid var(--line);background:var(--panel);border-radius:99px;padding:9px 14px;min-height:44px;font-size:14px;font-weight:500}
+.jump button[aria-current=true],.demo button[aria-pressed=true]{background:var(--acc);color:var(--accink);border-color:var(--acc)}
+.note{border-top:1px solid var(--line);padding-top:18px;display:grid;gap:8px}
+.note h2{font-size:24px}.demo{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px}.demo span{flex-basis:100%}
+.strip{scroll-padding-inline:max(5vw,16px);display:flex;gap:24px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px max(5vw,16px) 24px;max-width:1280px;margin:auto}
+.strip figure{flex:none;width:min(360px,84vw);margin:0;scroll-snap-align:start;display:grid;gap:12px;align-content:start}
+.strip figcaption{font-size:15px;color:var(--soft)}.strip b,.alts b{display:block;color:var(--ink);font-size:17px}
+.alts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),360px));gap:32px}
+.alts figure{margin:0;display:grid;gap:12px;align-content:start}.alts figcaption{color:var(--soft);font-size:15px}
+.dec{list-style:none;padding:0;display:grid}.dec li{border-top:1px solid var(--line);padding:18px 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:8px 36px}
+.src{padding-left:20px;font-size:15px;display:grid;gap:6px}
+/* móvil */
+.ph{width:100%;max-width:360px;height:740px;border-radius:34px;border:1px solid var(--a-line);background:var(--a-bg);color:var(--a-fg);overflow:hidden;position:relative;display:flex;flex-direction:column;font-size:14px;line-height:1.42;font-variant-numeric:tabular-nums;color-scheme:dark}
+.ph .bar{height:30px;flex:none;display:flex;justify-content:space-between;padding:8px 22px 0;font-size:12px;color:var(--a-grey)}
+.ph .hd{display:flex;align-items:center;gap:12px;height:48px;padding:0 8px;flex:none}
+.ph .ib{width:44px;height:44px;border:0;background:none;display:grid;place-items:center;border-radius:22px;color:var(--a-muted)}
+.ph .pg{flex:1;display:flex;gap:4px}.ph .pg i{flex:1;height:4px;border-radius:2px;background:var(--a-high)}.ph .pg i.on{background:var(--a-sage)}
+.ph .tx{border:0;background:none;color:var(--a-muted);font-size:14px;font-weight:500;min-height:44px;padding:0 10px}
+.ph .bd{flex:1;min-height:0;overflow-y:auto;padding:14px 20px;display:flex;flex-direction:column;gap:16px}
+.ph .ft{flex:none;padding:10px 20px 20px;display:grid;gap:6px}
+.ph h4{margin:0;font-size:25px;line-height:1.18;font-weight:700;letter-spacing:-.01em;text-wrap:balance}
+.ph h5{margin:0;font-size:15px;font-weight:600}.ph .m{color:var(--a-muted)}.ph .s{font-size:12.5px;color:var(--a-grey)}
+.ph .b{min-height:50px;border-radius:25px;border:0;background:var(--a-sage);color:var(--a-on);font-weight:600;font-size:15px;padding:0 16px;width:100%}
+.ph .b.am{background:var(--a-amber);color:var(--a-bg)}.ph .b.gh{background:none;color:var(--a-sageb)}.ph .b.ol{background:none;border:1px solid var(--a-line);color:var(--a-fg)}
+.ph .b:disabled{background:var(--a-high);color:var(--a-grey);cursor:default}
+.ph .c{background:var(--a-card);border-radius:22px;padding:16px;display:grid;gap:12px}
+.ph .r{display:flex;gap:12px;align-items:center}.ph .r>div{flex:1}.ph .r.t{align-items:flex-start}
+.ph .ic{width:40px;height:40px;flex:none;border-radius:13px;background:var(--a-raised);color:var(--a-sageb);display:grid;place-items:center}
+.ph .ic.am{color:var(--a-amber)}
+.ph svg.i{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ph .op{background:var(--a-card);border:1.5px solid transparent;border-radius:20px;padding:13px;text-align:left;width:100%}
+.ph .op[aria-pressed=true]{border-color:var(--a-sage);background:var(--a-raised)}
+.ph .chips{display:flex;flex-wrap:wrap;gap:8px}.ph .ch{border:0;border-radius:22px;background:var(--a-raised);color:var(--a-fg);min-height:44px;padding:0 15px;font-size:14px;font-weight:500;flex:1 1 auto}
+.ph .ch[aria-pressed=true]{background:var(--a-sage);color:var(--a-on);font-weight:600}
+.ph .days{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.ph .days button{border:0;background:none;padding:0;display:grid;gap:8px;justify-items:center;color:var(--a-grey);font-weight:600;min-height:78px;align-content:end}
+.ph .days i{width:36px;height:36px;border-radius:18px;background:var(--a-raised);display:grid;place-items:center}.ph .days .on{color:var(--a-fg)}.ph .days .on i{background:var(--a-pill)}.ph .days svg{width:30px}
+.ph .wk{display:flex;gap:6px}.ph .wk i{flex:1;height:10px;border-radius:5px;background:var(--a-high)}.ph .wk i.on{background:var(--a-amber)}
+.ph .big{font-size:58px;line-height:1;font-weight:700;letter-spacing:-.02em;text-align:center}
+.ph .st{display:flex;align-items:center;justify-content:space-between}.ph .st button{width:48px;height:48px;border-radius:24px;border:0;background:var(--a-raised);color:var(--a-sageb);font-size:24px}
+.ph .no{background:var(--a-raised);border-radius:22px;padding:14px;display:grid;gap:8px}
+.ph .mid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center}
+.ph .halo{background:radial-gradient(circle,rgba(127,182,154,.3),transparent 68%);display:grid;place-items:center}
+.ph .ring{width:270px;height:270px;border-radius:50%;display:grid;place-items:center;align-content:center;background:conic-gradient(var(--a-amber) var(--p),var(--a-high) 0);position:relative}
+.ph .ring>*{z-index:1}.ph .ring:before{content:"";position:absolute;inset:9px;border-radius:50%;background:var(--a-bg)}
+.ph .ov{position:absolute;inset:0;background:rgba(3,10,8,.68);display:grid;align-items:center;padding:24px}.ph .ov.dn{align-items:end;padding:0}
+.ph .an{background:#26302c;border-radius:28px;padding:24px;display:grid;gap:14px;text-align:center}.ph .an button{border:0;background:#3a4742;color:var(--a-fg);border-radius:16px;min-height:50px;font-weight:600}
+.ph .sheet{background:var(--a-card);border-radius:28px 28px 0 0;padding:22px 20px 20px;display:grid;gap:14px}
+.ph .and{background:#111412;flex:1;padding:12px 20px 20px;display:flex;flex-direction:column;gap:16px;overflow:auto}.ph .sys{font-size:12.5px;color:#111412;background:var(--a-dusk);border-radius:8px;padding:3px 9px;justify-self:start;align-self:flex-start;font-weight:600}
+.ph .tg{width:50px;height:30px;border-radius:15px;border:0;background:var(--a-high);position:relative;flex:none;padding:0}.ph .tg:after{content:"";position:absolute;left:5px;top:5px;width:20px;height:20px;border-radius:10px;background:var(--a-grey)}.ph .tg.on{background:var(--a-sage)}.ph .tg.on:after{left:25px;background:var(--a-on)}
+.ph .nav{height:66px;flex:none;background:var(--a-low);display:flex}.ph .nav button{flex:1;border:0;background:none;color:var(--a-grey);font-size:11px;display:grid;justify-items:center;align-content:center;gap:3px;padding:0}.ph .nav button.on{color:var(--a-fg);font-weight:600}.ph .nav button.on span{background:var(--a-pill)}.ph .nav span{width:46px;height:28px;border-radius:14px;display:grid;place-items:center}
+.ph .ck{width:24px;height:24px;border-radius:12px;border:2px solid var(--a-line);flex:none;display:grid;place-items:center;color:var(--a-on)}.ph .ck.on{background:var(--a-sage);border-color:var(--a-sage)}.ph .ck svg{width:14px;height:14px;stroke-width:3}
+.ph .lk{border:0;background:none;color:var(--a-sageb);font-weight:600;font-size:14px;padding:0;min-height:44px;text-align:left}
+.ph .ap{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.ph .ap button{border:2px solid transparent;border-radius:18px;background:none;padding:7px 0;display:grid;justify-items:center;gap:6px;font-size:12px}.ph .ap i{width:46px;height:46px;border-radius:14px;color:#081612;font-weight:700;font-size:19px;line-height:46px;text-align:center;font-style:normal}.ph .ap [aria-pressed=true]{border-color:var(--a-sage);background:var(--a-raised)}
+.ph input{width:100%;min-height:50px;border-radius:15px;border:1px solid var(--a-line);background:var(--a-raised);color:var(--a-fg);font:inherit;font-size:16px;padding:0 14px}
+.ph .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ph .two .c{border-radius:18px;padding:14px;align-content:start;gap:7px}
+.ph ol{padding-left:20px;display:grid;gap:7px}
+.ph .g{color:var(--a-sageb)}.ph .e{color:var(--a-ember)}.ph .a{color:var(--a-amber)}
+:focus-visible{outline:3px solid var(--a-amber);outline-offset:2px}
+body.ref{background:#081612}body.ref>*:not(#top){display:none}body.ref #top{padding:0;margin:0}body.ref .side,body.ref .demo{display:none}body.ref .play{display:block}body.ref .ph{border:0;border-radius:0}body.ref .stack{justify-items:start}
+@media(max-width:860px){.play{grid-template-columns:minmax(0,1fr)}.play .stack{justify-items:center}.dec li{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<section class="band" id="top"><div class="play">
+  <div class="stack"><div class="ph" id="phone"></div>
+    <div class="demo" id="demo"></div></div>
+  <div class="side">
+    <div class="stack"><h1>La bienvenida, para tocarla</h1><p class="soft">Usa el móvil como si acabaras de instalar la app. Los nombres, tareas y horas son de ejemplo. Lo que elijas en el primer paso cambia el quinto.</p></div>
+    <div class="jump" id="jump" role="group" aria-label="Ir a una pantalla"></div>
+    <div class="note" id="note" aria-live="polite"></div>
+  </div></div>
+</section>
+<section>
+  <div class="band stack" style="padding-bottom:20px"><h2>Los cuatro comienzos</h2><p class="soft">El paso 5 no es igual para todos. Cada uno hace algo real y se lo encuentra hecho en la app.</p></div>
+  <div class="strip" id="starts" tabindex="0" aria-label="Los cuatro comienzos"></div>
+</section>
+<section class="band stack" style="gap:28px"><div class="stack"><h2>Alternativas</h2><p class="soft">En los tres sitios donde veo más de una salida buena. La A es la que está en el móvil de arriba.</p></div><div class="alts" id="alts"></div></section>
+<section class="band stack"><h2>Lo que queda por decidir</h2>
+<ol class="dec">
+<li><h3>1. ¿Qué portada?</h3><p>Recomiendo la A. Tiene una sola idea y una sola acción. La B cuenta más, pero son cosas que se verán al usar la app.</p></li>
+<li><h3>2. ¿Dónde vive la pantalla de permisos?</h3><p>La app no tiene unos ajustes generales. Recomiendo ampliar la pantalla de Notificaciones que ya se abre con la campana y llamarla «Avisos y permisos».</p></li>
+<li><h3>3. ¿Cómo se explica la accesibilidad?</h3><p>Recomiendo la A, todo en una pantalla: se lee antes de decidir. La B es más ligera, pero esconde los pasos detrás de otro toque.</p></li>
+<li><h3>4. ¿Cuánto dura la primera sesión?</h3><p>Recomiendo que venga marcada en 10 minutos. Terminar una corta vale más el primer día que dejar a medias una de 25.</p></li>
+<li><h3>5. ¿Cómo se ven los primeros pasos en Inicio?</h3><p>Recomiendo la A, la lista abierta. La B ocupa menos, pero enseña solo el siguiente.</p></li>
+</ol></section>
+<section class="band stack"><h2>De dónde sale</h2><ul class="src soft">
+<li><a href="https://developer.android.com/design/ui/mobile/guides/patterns/onboarding">Android, guía de bienvenida</a>: valor antes que permisos o cuenta, y saltar siempre. Leída.</li>
+<li><a href="https://www.nngroup.com/articles/mobile-tutorials/">NN/g, 2020</a>: las tarjetas de tutorial no mejoraron el resultado (70 personas). Leída.</li>
+<li><a href="https://www.usenix.org/conference/usenixsecurity21/presentation/elbitar">Elbitar, 2021</a>: 74 % acepta un permiso al abrir y sin explicar; 92 % en contexto y explicado (473 personas, con maquetas). Leída.</li>
+<li><a href="https://support.google.com/googleplay/android-developer/answer/10964491">Google Play, accesibilidad</a>: explicación propia y aceptación activa antes de pedirla. Leída.</li>
+<li><a href="https://review.firstround.com/the-tenets-of-a-b-testing-from-duolingos-master-growth-hacker">Duolingo en First Round, 2017</a>: ofrecer la cuenta más tarde trajo cerca de un 20 % más de usuarios diarios. Dato de la propia empresa.</li>
+<li><a href="https://cancercontrol.cancer.gov/brp/research/constructs/implementation-intentions">Gollwitzer y Sheeran, 2006</a>: fijar cuándo se hará algo ayuda a cumplirlo (94 estudios). Cita de segunda mano.</li>
+<li><a href="https://whito.co.uk/cafes/cafe-loyalty-card-head-start/">Nunes y Drèze, 2006</a>: una tarjeta con dos sellos puestos se completó más, 34 % frente a 19 %. Cita de segunda mano.</li>
+</ul></section>
+<script>
+{
+const P={back:'M15 5l-7 7 7 7',book:'M4 5.500c3-1 6-.5 8 1.500v12c-2-2-5-2.500-8-1.500zM20 5.500c-3-1-6-.5-8 1.500v12c2-2 5-2.500 8-1.500z',phone:'M8 3h8a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM11 18h2',list:'M4 7l1.500 1.500L8 6M4 16l1.500 1.500L8 15M12 7h8M12 16h8',flag:'M6 21V4M6 5h11l-2 4 2 4H6',bell:'M6 16v-5a6 6 0 0 1 12 0v5l1.500 2h-15zM10 20.500a2 2 0 0 0 4 0',chart:'M5 20V11M12 20V5M19 20v-6',shield:'M12 3l7 3v5c0 4.500-3 8-7 10-4-2-7-5.500-7-10V6z',eye:'M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12zM12 9.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5',no:'M4 4l16 16M9 6a10 10 0 0 1 3-.5c6 0 9.500 6.500 9.500 6.500a17 17 0 0 1-3 3.700M6 7.500A17 17 0 0 0 2.500 12S6 18.500 12 18.500c1.300 0 2.500-.3 3.600-.8',ok:'M5 12.500l4.500 4.500L19 7.500',timer:'M12 6.500a7 7 0 1 0 0 14 7 7 0 0 0 0-14M12 13.500V10M10 3.500h4',cal:'M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM4 10h16M8 3v4M16 3v4',fold:'M3 7.500a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',x:'M6 6l12 12M18 6L6 18',ppl:'M9 5.800a3.200 3.200 0 1 0 0 6.400 3.200 3.200 0 0 0 0-6.400M3 19c.6-3.200 3-5 6-5s5.400 1.800 6 5M16 6.200a3 3 0 0 1 0 5.600M18 14.500c1.700.7 2.700 2.200 3 4.500',play:'M9 6l9 6-9 6z',stop:'M7 7h10v10H7z',next:'M9 6l6 6-6 6'};
+const I=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+const sprout=w=>`<svg width="${w}" viewBox="84 78 112 124" aria-hidden="true"><path fill="#7fb69a" d="M98 190h84v8H98zM139 152C116 150 96 138 92 122c20-2 42 14 47 30zM139 126c-15-10-25-26-27-38 16 0 26 16 27 38z"/><path fill="#9bd3b5" d="M138.500 190c0-32-1-55 1.500-82 2.500 27 1.500 50 1.500 82zM141 146c23-2 43-14 47-30-20-2-42 14-47 30zM141 122c15-10 25-26 27-38-16 0-26 16-27 38z"/></svg>`;
+const mini='<svg viewBox="4 6 40 34" aria-hidden="true"><path d="M24 38V22" stroke="#7fb69a" stroke-width="3" stroke-linecap="round"/><path fill="#7fb69a" d="M24 27c0-8-5.500-12.500-15-12.500C9 23 14.500 27 24 27z"/><path fill="#9bd3b5" d="M24 22.500c0-8 5.500-13 15-13 0 9-5.500 13-15 13z"/></svg>';
+const esc=t=>String(t).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const hh=m=>`${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`;
+const btn=(t,a,k='')=>`<button type="button" class="b ${k}" data-a="${a}">${t}</button>`;
+const row=(ic,t,d,x='')=>`<div class="r t"><span class="ic">${I(ic)}</span><div><h5>${t}</h5><p class="m">${d}</p></div>${x}</div>`;
+const bar='<div class="bar"><span>17:42</span><span>82 %</span></div>';
+const step=(n,back,body,foot)=>`${bar}<div class="hd"><button class="ib" data-a="go:${back}" aria-label="Atrás">${I('back')}</button><div class="pg" role="img" aria-label="Paso ${n} de 5">${[1,2,3,4,5].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')}</div><button class="tx" data-a="skip">Saltar</button></div><div class="bd">${body}</div><div class="ft">${foot}</div>`;
+const page=(back,body,foot,title='')=>`${bar}<div class="hd"><button class="ib" data-a="go:${back}" aria-label="Atrás">${I('back')}</button><h5>${title}</h5></div><div class="bd">${body}</div><div class="ft">${foot}</div>`;
+const GOALS=[['study','book','Estudiar con constancia','Sesiones cortas, varios días'],['phone','phone','Usar menos el móvil','Límites para las apps que distraen'],['tasks','list','Organizar mis tareas','Saber qué toca hoy'],['project','flag','Acabar un proyecto','Un examen, un trabajo, algo tuyo']];
+const APPS=[['Instagram','I','#8fa8d8'],['TikTok','T','#e8796b'],['YouTube','Y','#e5a93c'],['X','X','#c0c9c2']];
+const DAYT=['Un comienzo tranquilo.','Un comienzo tranquilo.','Lo que recomendamos para empezar.','Más de la mitad de la semana.','Exigente. Puedes bajarlo cuando quieras.','Muy exigente. Puedes bajarlo cuando quieras.','Todos los días, sin ninguno libre.'];
+const init=()=>({goal:'',days:3,hour:1080,notif:'',usage:false,acc:false,what:'Repasar apuntes',mins:10,app:'Instagram',task:'Terminar el resumen de Historia',project:'Examen de Física',done:false,planned:false,limit:false,account:'',invite:false,prot:false,left:0,from:'first',tip:true,card:true,pend:''});
+let S=init(),cur='cover';
+const minsPick=s=>`<div class="chips">${[10,20,25].map(m=>`<button class="ch" data-a="set:mins:${m}" aria-pressed="${s.mins===m}">${m} min</button>`).join('')}</div>`;
+const firstName=s=>s.goal==='tasks'?s.task:s.goal==='project'?'Primer repaso: '+s.project:s.what;
+const STEPS=s=>[['Elegir tu objetivo',true,''],['Primera sesión',s.done,'first'],['Planear la siguiente',s.planned,'day1'],['Un límite para la app que más distrae',s.limit,'usage'],['Estudiar con amigos',!!s.account&&s.account!=='no','account']];
+const nav=on=>`<div class="nav">${[['timer','Inicio','home'],['chart','Progreso',''],['cal','Calendario',''],['fold','Proyectos','tab'],['shield','Bloqueo','']].map(([i,t,g])=>`<button class="${on===t?'on':''}" ${g?`data-a="go:${g}"`:'tabindex="-1"'}><span>${I(i)}</span>${t}</button>`).join('')}</div>`;
+const steps=s=>{const l=STEPS(s),n=l.filter(x=>x[1]).length;return `<div class="c"><div class="r"><div><h5>Primeros pasos</h5><p class="s">${n} de 5 hechos</p></div><button class="ib" data-a="set:card:" aria-label="Cerrar primeros pasos">${I('x')}</button></div>${l.map(([t,d,g])=>`<div class="r"><span class="ck ${d?'on':''}">${d?I('ok'):''}</span>${d?`<div class="s">${t}</div>`:`<button class="lk" style="flex:1" data-a="go:${g}">${t}</button><span class="s">${I('next')}</span>`}</div>`).join('')}</div>`};
+const andNotif=`<div class="ov"><div class="an"><span class="sys" style="justify-self:center">Pantalla de Android</span><p style="font-size:18px">¿Permitir que BBetter te envíe notificaciones?</p><button data-a="notif:yes">Permitir</button><button data-a="notif:no">No permitir</button></div></div>`;
+const accBody=(p)=>`<h4>Para tapar una app hace falta la accesibilidad</h4><p class="m">La usamos para tapar una app al llegar a tu límite y, si lo activas, las demás mientras te concentras.</p><div class="two"><div class="c"><span class="g">${I('eye')}</span><h5>Ve</h5><p class="m">Qué app tienes delante.</p></div><div class="c"><span class="e">${I('no')}</span><h5>No ve</h5><p class="m">Lo que escribes, lees o miras en ella.</p></div></div>${p?'':`<div class="c"><h5>Lo que verás ahora</h5><ol class="m"><li>Busca BBetter en la lista.</li><li>Enciende el interruptor.</li><li>Acepta la advertencia. Suena seria y es igual para toda app que pide esto.</li></ol></div>`}<p class="s">Nada sale del móvil. Se quita cuando quieras en Ajustes.</p>`;
+const V={
+cover:{t:'Portada',h:s=>`${bar}<div class="bd"><div class="mid"><div class="halo" style="width:270px;height:250px">${sprout(158)}</div>${s.invite?'<h4>Marta te espera en BBetter</h4><p class="m">Crea tu cuenta y estudiad a la vez, cada uno en su casa.</p>':'<h4>Un rato de concentración, varios días a la semana</h4><p class="m">Temporizador, tareas y límites para el móvil, en la misma app.</p>'}</div></div><div class="ft">${s.invite?btn('Aceptar la invitación','go:account')+btn('Primero quiero ver la app','go:goal','gh'):btn('Empezar','go:goal')+btn('Ya tengo cuenta','go:account','gh')}</div>`,
+ n:'Una frase y un botón. «Ya tengo cuenta» está ahí para quien cambia de móvil. Quien llega por la invitación de un amigo ve la cuenta antes, porque ha venido a eso.'},
+goal:{t:'1. Objetivo',h:s=>step(1,'cover',`<h4>¿Qué quieres conseguir?</h4><p class="m">Empezaremos por ahí. El resto de la app sigue disponible.</p>${GOALS.map(g=>`<button class="op r" data-a="set:goal:${g[0]}" aria-pressed="${s.goal===g[0]}"><span class="ic">${I(g[1])}</span><div><h5>${g[2]}</h5><p class="s">${g[3]}</p></div></button>`).join('')}`,`<button class="b" data-a="go:days" ${s.goal?'':'disabled'}>Continuar</button>`),
+ n:'La respuesta cambia el paso 5 y el orden de los primeros pasos. Si no cambiara nada, no se preguntaría.'},
+days:{t:'2. Días',h:s=>step(2,'goal',`<h4>¿Cuántos días a la semana?</h4><p class="m">Un día cuenta con una sola sesión terminada.</p><div class="mid" style="gap:26px"><div class="big">${s.days}<div class="m" style="font-size:16px;font-weight:500;letter-spacing:0;margin-top:8px">${s.days===1?'día':'días'} a la semana</div></div><div class="days" style="width:100%">${[1,2,3,4,5,6,7].map(d=>`<button class="${d<=s.days?'on':''}" data-a="set:days:${d}" aria-label="${d} ${d===1?'día':'días'}" aria-pressed="${d===s.days}"><i>${d<=s.days?mini:''}</i>${d}</button>`).join('')}</div><p class="${s.days===3?'g':'m'}">${DAYT[s.days-1]}</p></div>`,btn(`Me comprometo a ${s.days} ${s.days===1?'día':'días'}`,'go:hour')),
+ n:'Es el objetivo semanal que la app ya tiene. El botón repite la elección: comprometerse con una meta propia funciona mejor que aceptar una ajena. Se puede cambiar después.'},
+hour:{t:'3. Hora',h:s=>step(3,'days',`<h4>¿A qué hora te viene bien?</h4><p class="m">Decidir la hora de antemano ayuda a cumplirlo.</p><div class="st"><button data-a="hour:-30" aria-label="Media hora antes">−</button><div class="big">${hh(s.hour)}</div><button data-a="hour:30" aria-label="Media hora después">+</button></div><div class="chips">${[['Mañana',540],['Tarde',1080],['Noche',1260]].map(([t,h])=>`<button class="ch" data-a="set:hour:${h}" aria-pressed="${s.hour===h}">${t}</button>`).join('')}</div><p class="s">Así será el aviso</p><div class="no"><div class="r s">${mini.replace('<svg','<svg width="18"')}<span>BBetter, ${hh(s.hour)}</span></div><h5>Es tu hora de concentrarte</h5><p class="m">10 min y el día cuenta.</p><span class="g" style="font-weight:600">Empezar</span></div>`,btn(`Avísame a las ${hh(s.hour)}`,'asknotif:perms')+btn('Sin avisos','set:notif:off:perms','gh')),
+ n:'El permiso de avisos de Android aparece solo si tocas «Avísame». Hoy sale nada más abrir la app, sin contexto. Con «Sin avisos» no se pregunta nada y la hora se guarda para proponerla luego.'},
+perms:{t:'4. Permisos',h:s=>step(4,'hour',`<h4>Tú decides los permisos</h4><p class="m">Ahora no tienes que activar nada. Te los pediremos solo si usas algo que los necesite.</p><div class="c" style="gap:18px">${row('bell','Avisos',s.notif==='yes'?'<span class="g">Activados.</span> Para las sesiones que planees.':'Para las sesiones que planees.')}${row('chart','Acceso al uso','Para contar los minutos de cada app. Solo si pones un límite.')}${row('shield','Accesibilidad','Para tapar una app cuando llega a tu límite. Android enseña una advertencia seria; te la explicaremos antes.')}</div><p class="s">BBetter no ve lo que escribes, lees o miras en otras apps.</p>`,btn('Entendido','go:first')),
+ n:'Informa y no pide. Google Play obliga a que la explicación de accesibilidad vaya sola y justo antes de pedirla, así que aquí solo se anuncia. Quien ya sabe que la advertencia va a salir no se la encuentra por sorpresa.'},
+first:{t:'5. Empezar',h:s=>{const g=s.goal||'study';if(g==='phone')return step(5,'perms',`<h4>Elige la app que más te distrae</h4><p class="m">Le ponemos un límite y lo cambias cuando quieras.</p><div class="ap">${APPS.map(a=>`<button data-a="set:app:${a[0]}" aria-pressed="${s.app===a[0]}"><i style="background:${a[2]}">${a[1]}</i>${a[0]}</button>`).join('')}</div><button class="lk">Buscar otra app</button><div class="c"><div class="r"><div><h5>${s.app}</h5><p class="m">30 min al día</p></div><span class="ic am">${I('timer')}</span></div></div><p class="s">Después te explicamos los dos permisos que hacen falta.</p>`,btn(`Limitar ${s.app}`,'go:usage')+btn('Más tarde','skip','gh'));
+ const b=g==='tasks'?`<h4>¿Qué tienes que hacer hoy?</h4><p class="m">Apunta una cosa. Se queda en tus tareas.</p><input id="IN" data-k="task" aria-label="Tarea" value="${esc(s.task)}">`:g==='project'?`<h4>¿Qué quieres acabar?</h4><p class="m">Creamos el proyecto y empezamos por un primer rato.</p><input id="IN" data-k="project" aria-label="Proyecto" value="${esc(s.project)}">`:`<h4>Tu primera sesión</h4><p class="m">¿En qué te vas a concentrar?</p><div class="chips">${['Repasar apuntes','Deberes','Leer','Otra cosa'].map(w=>`<button class="ch" data-a="set:what:${w}" aria-pressed="${s.what===w}">${w}</button>`).join('')}</div>`;
+ return step(5,'perms',`${b}<h5 style="margin-top:8px">¿Cuánto rato?</h5>${minsPick(s)}<p class="s">Con 10 minutos el día ya cuenta.</p>`,btn('Empezar ahora','start','am')+btn('Más tarde','skip','gh'))},
+ n:'La bienvenida acaba haciendo algo real. Prueba a volver al paso 1 y elegir «Usar menos el móvil»: aquí se crea un límite en lugar de una sesión.'},
+focus:{t:'Primera sesión',h:s=>`${bar}<div class="bd"><div class="mid" style="gap:24px"><p class="a" style="font-weight:600">Concentración</p><div class="ring" style="--p:${s.left}%"><div class="big">${s.left>=100?'0:00':hh(Math.ceil(s.mins*60*(100-s.left)/100))}</div><p class="m" style="margin-top:8px">de ${s.mins} min</p></div><h5>${esc(firstName(s))}</h5><p class="s">Puedes apagar la pantalla. El tiempo sigue.</p></div></div><div class="ft">${btn('Terminar','skip','ol')}</div>`,
+ n:'Es la pantalla de Focus de siempre, con la tarea y los minutos ya puestos. Usa el botón de debajo del móvil para no esperar.'},
+day1:{t:'Día 1',h:s=>`${bar}<div class="bd"><div class="mid" style="gap:14px"><div class="halo" style="width:190px;height:160px">${sprout(112)}</div><h4>Día 1 de ${s.days}</h4><p class="m">${esc(firstName(s))}, ${s.mins} min.</p><div class="wk" style="width:180px">${Array.from({length:s.days},(_,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div></div><div class="c"><h5>¿Cuándo es la siguiente?</h5>${btn(`Mañana a las ${hh(s.hour)}`,'plan')}<div class="two">${btn('Otra hora','sheet','ol')}${btn('Ahora no','afterplan','gh')}</div></div></div>`,
+ n:'El motivo para volver es una cita que la persona ha elegido. Crea una tarea para mañana con su aviso, y el aviso arranca la sesión. Si había dicho «Sin avisos», aquí se le ofrece una vez más, explicado.'},
+account:{t:'Cuenta',h:s=>page(s.invite?'cover':'home',`<div class="mid" style="gap:18px"><div class="r" style="gap:0">${['M','A','L'].map((x,i)=>`<span class="ic" style="width:66px;height:66px;border-radius:33px;margin-left:${i?-12:0}px;border:3px solid var(--a-bg);background:var(--a-pill);font-size:22px;font-weight:700;color:var(--a-fg)">${x}</span>`).join('')}</div><h4>Estudia con tus amigos</h4><p class="m">Con una cuenta os veis concentrados a la vez y os mandáis ánimos.</p><div class="c" style="text-align:left"><p class="m">La cuenta es solo para los amigos. Tus tareas, tu calendario y tus límites siguen guardados en este móvil.</p></div></div>`,btn('Continuar con Google','acct:google')+btn('Usar mi correo','acct:correo','ol')+btn('Ahora no','acct:no','gh')),
+ n:'Sale una sola vez, después de la primera sesión, y «Ahora no» tiene el mismo tamaño que los demás. Dice que la cuenta no guarda las tareas, porque hoy es así. La edad se pregunta después, solo a quien quiere cuenta.'},
+home:{t:'Inicio',h:s=>`${bar}<div class="bd" style="padding:8px 16px 16px;gap:12px"><div class="r"><span class="ic" style="border-radius:20px;background:var(--a-pill)">${I('ppl')}</span><div><h5 style="font-size:19px">Hola</h5><p class="s">Lunes, 28 de diciembre</p></div><button class="ib" data-a="go:settings" aria-label="Avisos y permisos">${I('bell')}</button></div>${s.card?steps(s):''}<div class="c" style="justify-items:center;background:linear-gradient(145deg,#1a302a,#14221e)"><p class="a" style="font-weight:600">Concentración</p><div class="big">25:00</div><button class="ib" style="width:58px;height:58px;border-radius:29px;background:var(--a-sage);color:var(--a-on)" data-a="start" aria-label="Empezar">${I('play')}</button></div><div class="two"><div class="c"><h5>${s.done?'1':'0'} de ${s.days} días</h5><div class="wk">${Array.from({length:s.days},(_,i)=>`<i class="${s.done&&!i?'on':''}"></i>`).join('')}</div></div><div class="c"><p class="s">${s.planned?'Mañana, '+hh(s.hour):'Lo siguiente'}</p><h5>${s.planned?esc(firstName(s)):'Nada planeado'}</h5></div></div></div>${nav('Inicio')}`,
+ n:'La lista empieza con un paso hecho porque lo has hecho: elegir el objetivo. Se va al completarla, al cerrarla o a los siete días. Si las cuentas están apagadas, el último paso es conectar el calendario.'},
+tab:{t:'Pista en una pestaña',h:s=>`${bar}<div class="bd"><h4 style="font-size:23px">Proyectos</h4><div class="mid"><div class="halo" style="width:180px;height:150px">${sprout(96)}</div><h5 style="font-size:18px">Un proyecto es algo que quieres acabar</h5><p class="m">Un examen, un trabajo o una idea. Le pones tareas y fecha, y cada sesión suma en él.</p><div style="width:100%">${btn('Crear mi primer proyecto','go:tab')}</div></div></div>${nav('Proyectos')}`,
+ n:'Una frase por pestaña, dentro de la pantalla vacía. No hay flechas ni capas encima. Cuando hay contenido, la pista desaparece sola.'},
+next:{t:'Al día siguiente',h:s=>`<div style="flex:1;display:flex;flex-direction:column;gap:22px;padding:74px 16px 20px;background:linear-gradient(170deg,#1c3a37,#0a1614 70%)"><div class="big" style="font-size:76px">${hh(s.hour)}</div><p style="text-align:center" class="m">Martes, 29 de diciembre</p><div class="no" style="margin-top:36px"><div class="r s">${mini.replace('<svg','<svg width="18"')}<span>BBetter, ahora</span></div><h5>Es la hora: ${esc(firstName(s))}</h5><p class="m">${s.mins} min${s.days>1?` y sumas el día 2 de ${s.days}`:''}.</p><div class="r"><button class="lk" data-a="start" style="flex:1">Empezar</button><button class="lk" style="flex:1">En 10 min</button></div></div></div>`,
+ n:'El aviso dice lo que la persona eligió, a la hora que eligió. «Empezar» abre la sesión ya en marcha. La app ya sabe hacer este aviso para las tareas con hora.'},
+usage:{t:'Uso de apps',h:s=>page(s.from==='settings'?'settings':'first',`<span class="ic" style="width:56px;height:56px">${I('chart')}</span><h4>Para contar los minutos de ${s.app}</h4><p class="m">Android guarda cuánto rato usas cada app. BBetter necesita permiso para leerlo.</p><div class="two"><div class="c"><span class="g">${I('eye')}</span><h5>Ve</h5><p class="m">Qué apps tienes, cuáles abres y cuánto rato.</p></div><div class="c"><span class="e">${I('no')}</span><h5>No ve</h5><p class="m">Lo que haces dentro de cada una.</p></div></div><p class="s">Todo se queda en este móvil. Se quita cuando quieras en Ajustes.</p>`,btn('Continuar en Ajustes','go:ausage')+btn('Ahora no','leave','gh'),'Permiso 1 de 2'),
+ n:'Se pide al crear un límite. El título dice para qué, con el nombre de la app elegida. Decir también lo que no ve, y que se puede quitar, mejora la confianza cuando es verdad.'},
+ausage:{t:'',h:s=>`${bar}<div class="and"><span class="sys">Pantalla de Android</span><h4>Acceso de uso</h4><div class="r">${mini.replace('<svg','<svg width="38"')}<div><h5>BBetter</h5><p class="s">Permitir el acceso de uso</p></div><button class="tg" data-a="set:usage:1:acc" aria-label="Permitir el acceso de uso"></button></div><p class="s">Enciende el interruptor para seguir.</p></div>`,p:'usage',n:'Esta pantalla es de Android y no se puede cambiar.'},
+acc:{t:'Accesibilidad',h:s=>s.prot?page('usage',`<span class="ic am" style="width:56px;height:56px">${I('shield')}</span><h4>Tu móvil no permite tapar apps</h4><p class="m">Tienes encendida la Protección avanzada de Android. Mientras lo esté, ninguna app como BBetter puede usar la accesibilidad.</p><div class="c"><h5>Tu límite sigue sirviendo</h5><p class="m">Contamos los minutos de ${s.app} y te avisamos al llegar, sin tapar la app.</p></div><p class="s">No te recomendamos apagar esa protección solo por esto.</p>`,btn('Usar solo avisos','limitok')):page('usage',accBody(),btn('Acepto, abrir Ajustes','go:alist')+btn('Ahora no, solo avísame','limitok','gh'),'Permiso 2 de 2'),
+ n:'La pantalla más delicada. Va sola, como exige Google Play. Que no vemos lo que lees es literal: el servicio está configurado para no poder leer el contenido de la pantalla. Debajo del móvil puedes ver el caso en que Android no lo permite.'},
+alist:{t:'',h:s=>`${bar}<div class="and"><span class="sys">Pantalla de Android</span><h4>Accesibilidad</h4><p class="s">Apps descargadas</p><button class="op r" data-a="go:awarn">${mini.replace('<svg','<svg width="38"')}<div><h5>BBetter</h5><p class="s">Desactivado</p></div></button></div>`,p:'acc',n:'La lista de Android. Cambia un poco en cada marca de móvil.'},
+awarn:{t:'',h:s=>`${bar}<div class="and"><span class="sys">Pantalla de Android</span><h4>Accesibilidad</h4></div><div class="ov"><div class="an" style="text-align:left"><p style="font-size:18px">¿Permitir que BBetter tenga control total de tu dispositivo?</p><p class="s">Android explica aquí que el control total sirve para apps que ayudan con la accesibilidad, y que podrían ver la pantalla y realizar acciones.</p><button data-a="set:acc:1:accok">Permitir</button><button data-a="go:acc">Denegar</button></div></div>`,p:'acc',n:'El momento que asusta. El texto es aproximado y lo pone Android. Por eso nuestra pantalla lo anuncia justo antes.'},
+accok:{t:'',h:s=>`${bar}<div class="bd"><div class="mid"><div class="halo" style="width:200px;height:170px">${sprout(116)}</div><h4>Funciona</h4><p class="m">${s.app} se tapará al llegar a 30 min al día.</p></div></div><div class="ft">${btn('Listo','limitok')}</div>`,p:'acc',n:'Al volver se comprueba de verdad que el permiso está activo y se dice. Hoy vuelves y nada te confirma que lo hiciste bien.'},
+settings:{t:'Avisos y permisos',h:s=>{const e=(ok,a)=>ok?'<span class="g" style="font-weight:600">Activado</span>':`<button class="lk" data-a="${a}">Activar</button>`;return page('home',`<div class="c" style="gap:18px">${row('bell','Avisos','Para tus sesiones y recordatorios.',e(s.notif==='yes','askset'))}${row('chart','Acceso al uso','Para contar los minutos de cada app.',e(s.usage,'fromset:usage'))}${row('shield','Accesibilidad','Para tapar apps. Sin él, solo te avisamos.',e(s.acc,'fromset:acc'))}${row('cal','Calendario','Para ver aquí el calendario del móvil.','<button class="lk">Activar</button>')}</div><button class="lk">Cómo quitar un permiso</button><h5>Avisos diarios</h5><div class="c"><div class="r"><div><h5>Tu día</h5><p class="s">Por la mañana, si tienes algo</p></div><span class="tg on"></span></div></div><button class="lk">Ver la bienvenida otra vez</button>`,'','Avisos y permisos')},
+ n:'Un solo sitio para ver qué está activado, para qué sirve y cómo quitarlo. El estado se lee de Android cada vez que se abre.'}
+};
+const ORDER=['cover','goal','days','hour','perms','first','focus','day1','account','home','next','tab','usage','acc','settings'];
+const $=i=>document.getElementById(i),phone=$('phone');
+const put=(el,k,s,ov='')=>{el.innerHTML=V[k].h(s)+ov};
+let over='',timer=0;
+function draw(top){
+  const sc=phone.querySelector('.bd')?.scrollTop||0;put(phone,cur,S,over);if(!top){const b=phone.querySelector('.bd');if(b)b.scrollTop=sc}
+  const k=V[cur].p||cur;
+  $('jump').innerHTML=ORDER.map(o=>`<button type="button" data-go="${o}" aria-current="${o===k}">${V[o].t}</button>`).join('');
+  $('note').innerHTML=`<h2>${V[k].t.replace(/^\d\. /,'')}</h2><p>${V[cur].n}</p>`;
+  $('demo').innerHTML=(cur==='focus'?'<button data-d="ff">Adelantar hasta el final</button>':'')+(cur==='cover'?`<button data-d="invite" aria-pressed="${S.invite}">Llego por una invitación</button>`:'')+(cur==='acc'?`<button data-d="prot" aria-pressed="${S.prot}">Con Protección avanzada</button>`:'')+(cur==='home'?'<button data-d="next">Pasar al día siguiente</button>':'')+'<button data-d="reset">Empezar de cero</button>';
+}
+function go(k){cur=k;over='';clearInterval(timer);if(k==='focus'){timer=setInterval(()=>{S.left=Math.min(100,S.left+100/(S.mins*60));if(S.left>=100)end();else draw()},1000)}draw(true)}
+function end(){S.left=100;S.done=true;clearInterval(timer);go('day1')}
+const ask=(t,b,y,n)=>`<div class="ov dn"><div class="sheet"><h4 style="font-size:21px">${t}</h4><p class="m">${b}</p>${btn('Sí, avísame',y)}${btn(n[0],n[1],'gh')}</div></div>`;
+let after='perms';
+const afterPlan=()=>go(S.account?'home':'account');
+const A={go:k=>go(k),skip:()=>go('home'),start:()=>{S.left=0;go('focus')},
+ set:(k,v,to)=>{S[k]=typeof S[k]==='number'?+v:typeof S[k]==='boolean'?!!v:v;to?go(to):draw()},
+ hour:d=>{S.hour=Math.max(480,Math.min(1290,S.hour+ +d));draw()},
+ asknotif:to=>{after=to;if(S.notif==='yes')return go(to);over=andNotif;draw()},askset:()=>A.asknotif('settings'),
+ notif:v=>{S.notif=v;after==='PLAN'?afterPlan():go(after)},
+ plan:()=>{S.planned=true;if(S.notif==='yes')return afterPlan();over=ask(`¿Te avisamos mañana a las ${hh(S.hour)}?`,'Un aviso a esa hora, con un botón para empezar. Sin publicidad.','asknotif:PLAN',['Me acordaré','afterplan']);draw()},
+ afterplan:afterPlan,sheet:()=>{over=`<div class="ov dn"><div class="sheet"><h4 style="font-size:21px">Mañana, ¿a qué hora?</h4><div class="chips">${[540,960,1080,1200,1260].map(h=>`<button class="ch" data-a="planat:${h}">${hh(h)}</button>`).join('')}</div>${btn('Volver','close','gh')}</div></div>`;draw()},planat:h=>{S.hour=+h;A.plan()},close:()=>{over='';draw()},
+ acct:v=>{S.account=v;S.invite&&!S.goal?go('goal'):go('home')},leave:()=>go(S.from==='settings'?'settings':'home'),fromset:k=>{S.from='settings';go(k)},
+ limitok:()=>{S.limit=true;const f=S.from;S.from='first';go(f==='settings'?'settings':'home')}};
+phone.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const [f,...x]=b.dataset.a.split(':');A[f](...x);window.claude?.hot?.snapshot?.(()=>({S,cur}))});
+phone.addEventListener('input',e=>{if(e.target.dataset.k)S[e.target.dataset.k]=e.target.value});
+$('jump').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){const k=b.dataset.go;if(['day1','account','home','next'].includes(k)){S.done=true;S.goal=S.goal||'study'}if(k==='next')S.planned=true;go(k)}});
+$('demo').addEventListener('click',e=>{const d=e.target.dataset.d;if(d==='ff')end();if(d==='invite'){S.invite=!S.invite;draw()}if(d==='prot'){S.prot=!S.prot;draw()}if(d==='next'){S.planned=true;go('next')}if(d==='reset'){S=init();go('cover')}});
+const demoS=o=>({...init(),...o});
+const fig=(k,s,t,d,h)=>`<figure><div class="ph" inert>${h||V[k].h(s)}</div><figcaption><b>${t}</b>${d}</figcaption></figure>`;
+const uniq=h=>h.replace(/ id="IN"/g,'');
+$('starts').innerHTML=uniq([['study','Estudiar','Elige en qué y empieza una sesión.'],['phone','Usar menos el móvil','Crea su primer límite y pasa a los permisos, explicados.'],['tasks','Organizar tareas','Apunta una tarea y se pone con ella.'],['project','Acabar un proyecto','Crea el proyecto y le dedica el primer rato.']].map(([g,t,d])=>fig('first',demoS({goal:g}),t,d)).join(''));
+const coverB=`${bar}<div class="bd"><div style="padding-top:20px">${sprout(74)}</div><h4>Hola, esto es BBetter</h4><div class="c" style="gap:20px">${row('timer','Concéntrate','Ratos cortos con temporizador y descansos.')}${row('list','Organízate','Tareas, proyectos y calendario.')}${row('phone','Suelta el móvil','Límites para las apps que te distraen.')}</div></div><div class="ft">${btn('Empezar','')}${btn('Ya tengo cuenta','','gh')}</div>`;
+const accB=page('usage',accBody(true),btn('Acepto, enséñame cómo','')+btn('Ahora no, solo avísame','','gh'),'Permiso 2 de 2');
+const hs=demoS({goal:'study',done:true,planned:true});
+const homeB=V.home.h(hs).replace(steps(hs),`<div class="c"><div class="r"><div><p class="s">Primeros pasos, 3 de 5</p><h5>Pon un límite a la app que más distrae</h5></div><span class="g">${I('next')}</span></div><div class="wk">${[1,1,1,0,0].map(x=>`<i style="${x?'background:var(--a-sage)':''}"></i>`).join('')}</div></div>`);
+$('alts').innerHTML=fig('',0,'Portada B','Enseña las tres cosas que hace la app antes de empezar.',coverB)+fig('',0,'Accesibilidad B','Primero qué ve y qué no. Los pasos salen después, en otra pantalla.',accB)+fig('',0,'Primeros pasos B','Solo el siguiente paso. Ocupa menos sitio en Inicio.',homeB);
+const h0=location.hash.slice(1);
+const boot=d=>{if(d?.S){S={...S,...d.S};cur=V[d.cur]?d.cur:'cover'}else if(h0.startsWith('ref-')){document.body.classList.add('ref');S=demoS({goal:'study',done:true,left:h0==='ref-focus'?34:0});const [,k,o]=h0.split('-');if(o==='notif')over=andNotif;if(o==='prot')S.prot=true;if(o==='phone')S.goal='phone';if(o==='plan')S.planned=true;const ov=over;cur=V[k]?k:'cover';over=ov}draw(true);if(cur==='focus'&&!h0)go('focus')};
+const hot=window.claude?.hot;hot?.ready?hot.ready(boot):boot(hot?.data);
+}
+</script>
+</body>
+</html>

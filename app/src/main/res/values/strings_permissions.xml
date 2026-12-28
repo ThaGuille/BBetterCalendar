@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Permission explanations, shown right before Android asks (plan bienvenida-y-primeros-dias, phase 1). -->
+<resources>
+    <string name="notif_ask_focus_title">Want to know when it\'s over?</string>
+    <string name="notif_ask_focus_body">Put your phone away and we\'ll tell you when your focus time or break ends. You choose which notifications you get, and you can turn them off at any time.</string>
+    <string name="notif_ask_reminder_title">Want us to remind you?</string>
+    <string name="notif_ask_reminder_body">What you just saved has a reminder, and Android needs your permission to show it. You choose which notifications you get, and you can turn them off at any time.</string>
+    <string name="notif_ask_limit_title">Want a heads-up before your limit?</string>
+    <string name="notif_ask_limit_body">We\'ll tell you when you\'re close, so it doesn\'t catch you by surprise. You choose which notifications you get, and you can turn them off at any time.</string>
+    <string name="notif_ask_yes">Yes, notify me</string>
+    <string name="notif_ask_no">Not now</string>
+    <string name="notif_ask_later_in_settings">Android won\'t ask again. When you finish, turn them on in Notifications, inside BBetter.</string>
+</resources>

@@ -36,6 +36,9 @@ import androidx.fragment.app.FragmentManager;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.example.bbettercalendar.R;
+import com.example.bbettercalendar.notifications.AskReason;
+import com.example.bbettercalendar.notifications.EntryNotices;
+import com.example.bbettercalendar.notifications.PermissionGate;
 import com.example.bbettercalendar.projects.Project;
 import com.example.bbettercalendar.projects.Tag;
 import com.example.bbettercalendar.projects.domain.SectionRef;
@@ -65,6 +68,7 @@ import java.util.Locale;
 import java.util.Map;
 
 import dagger.hilt.android.AndroidEntryPoint;
+import javax.inject.Inject;
 
 /**
  * Quick add "A2" (rediseno-proyectos u8, spec 3.3): a box glued on top of the keyboard with the context
@@ -76,6 +80,8 @@ import dagger.hilt.android.AndroidEntryPoint;
  */
 @AndroidEntryPoint
 public class QuickAddDialog extends DialogFragment implements PickerHost {
+
+    @Inject PermissionGate permissionGate;
 
     public static final String TAG = "quick_add_dialog";
     private static final String ARG_PROJECT_ID = "projectId";
@@ -548,6 +554,7 @@ public class QuickAddDialog extends DialogFragment implements PickerHost {
         String sectionLabel = section != null ? section.name : null;
         viewModel.save(id -> ProjectsResults.post(fm, ProjectsResults.TASK_SAVED,
                 ProjectsResults.taskSaved(projectId, sectionLabel, true)));
+        if (EntryNotices.expects(draft, System.currentTimeMillis())) permissionGate.want(AskReason.REMINDER);
         hideKeyboard();
         dismissAllowingStateLoss();
     }

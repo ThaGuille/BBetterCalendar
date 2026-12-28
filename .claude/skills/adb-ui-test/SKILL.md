@@ -123,7 +123,7 @@ re-derive ids.
    Through `with-emulator.py` it can only reach an emulator; a raw `adb … pm clear` is denied, because on the phone it
    would erase the user's data.
    `pm clear` revokes runtime grants: re-run the step-2 `pm grant POST_NOTIFICATIONS` after it,
-   or the permission dialog comes back on the next launch.
+   or the explanation sheet (`notifAskYes` / `notifAskNo`) covers the screen after starting a session or saving a reminder.
 
 ## Record once, replay cheap
 

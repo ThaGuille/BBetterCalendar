@@ -1,0 +1,28 @@
+# Android deja de preguntar tras dos negativas: con una sesión en marcha la hoja se cierra y la sesión sigue.
+CLEAR
+START .configuration.SplashActivity
+WAIT 8000
+TAP id=homeBellButton
+WAIT 3000
+TAP id=notifTurnOnButton
+WAIT 2500
+SHOT notif-ask-denied-1
+TAP id=permission_deny_button
+WAIT 2500
+SHOT notif-ask-denied-2
+TAP id=notifTurnOnButton
+WAIT 2500
+SHOT notif-ask-denied-3
+TAP id=permission_deny_and_dont_ask_again_button
+WAIT 2500
+SHOT notif-ask-denied-4
+START .configuration.SplashActivity
+WAIT 8000
+TAP id=homePlayButton
+WAIT 6000
+ASSERT id=notifAskTitle
+TAP id=notifAskYes
+WAIT 1500
+SHOT notif-ask-denied-toast
+ABSENT id=notifAskTitle
+ASSERT id=focusRingBox

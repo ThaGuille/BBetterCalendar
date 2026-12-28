@@ -27,6 +27,8 @@ import androidx.navigation.fragment.NavHostFragment;
 
 import com.example.bbettercalendar.R;
 import com.example.bbettercalendar.databinding.FragmentProjectFormBinding;
+import com.example.bbettercalendar.notifications.AskReason;
+import com.example.bbettercalendar.notifications.PermissionGate;
 import com.example.bbettercalendar.projects.Tag;
 import com.example.bbettercalendar.ui.common.InsetsHelper;
 import com.example.bbettercalendar.ui.common.motion.ScreenTransitions;
@@ -44,6 +46,7 @@ import java.util.Date;
 import java.util.List;
 
 import dagger.hilt.android.AndroidEntryPoint;
+import javax.inject.Inject;
 
 /**
  * Create / edit project, full screen (rediseno-proyectos u10, spec 3.6). Everything the user types lives in
@@ -53,6 +56,8 @@ import dagger.hilt.android.AndroidEntryPoint;
  */
 @AndroidEntryPoint
 public class ProjectFormFragment extends Fragment implements InsetsHelper.LiftsWithIme {
+
+    @Inject PermissionGate permissionGate;
 
     /** Navigation argument: project to edit (0 = new). */
     public static final String ARG_PROJECT_ID = "projectId";
@@ -322,6 +327,7 @@ public class ProjectFormFragment extends Fragment implements InsetsHelper.LiftsW
         binding.projectFormSave.setEnabled(false);
         final FragmentManager results = getParentFragmentManager();
         final boolean isNew = !viewModel.isEditing();
+        if (model.getDeadlineMillis() > System.currentTimeMillis()) permissionGate.want(AskReason.REMINDER);
         viewModel.save(id -> {
             ProjectsResults.post(results, ProjectsResults.PROJECT_SAVED, ProjectsResults.projectSaved(id, isNew));
             leave();

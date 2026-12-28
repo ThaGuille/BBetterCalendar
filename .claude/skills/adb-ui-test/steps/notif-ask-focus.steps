@@ -1,0 +1,24 @@
+# Permiso de avisos en contexto: nada al abrir; se explica al empezar una sesión; «Ahora no» no insiste.
+CLEAR
+START .configuration.SplashActivity
+WAIT 8000
+ASSERT id=homePlayButton
+WAIT 2500
+SHOT notif-ask-open
+ABSENT text=notifications?
+ABSENT id=notifAskTitle
+TAP id=homePlayButton
+WAIT 6000
+ASSERT id=notifAskTitle expect~=when it|cuando acabe
+SHOT notif-ask-focus
+TAP id=notifAskNo
+WAIT 2000
+ABSENT id=notifAskTitle
+ASSERT id=focusRingBox
+SHOT notif-ask-focus-after
+START .configuration.SplashActivity
+WAIT 8000
+TAP id=homePlayButton
+WAIT 2500
+SHOT notif-ask-second-session
+ABSENT id=notifAskTitle

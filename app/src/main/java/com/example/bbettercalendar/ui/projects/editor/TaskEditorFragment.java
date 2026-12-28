@@ -37,6 +37,9 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.fragment.NavHostFragment;
 
 import com.example.bbettercalendar.R;
+import com.example.bbettercalendar.notifications.AskReason;
+import com.example.bbettercalendar.notifications.EntryNotices;
+import com.example.bbettercalendar.notifications.PermissionGate;
 import com.example.bbettercalendar.projects.Tag;
 import com.example.bbettercalendar.projects.domain.SectionRef;
 import com.example.bbettercalendar.projects.domain.TagRef;
@@ -62,6 +65,7 @@ import java.util.List;
 import java.util.Locale;
 
 import dagger.hilt.android.AndroidEntryPoint;
+import javax.inject.Inject;
 
 /**
  * Full-screen task editor "D1" (rediseno-proyectos u9, spec 3.4): create or edit one task. A grid of tiles
@@ -71,6 +75,8 @@ import dagger.hilt.android.AndroidEntryPoint;
  */
 @AndroidEntryPoint
 public class TaskEditorFragment extends Fragment implements PickerHost {
+
+    @Inject PermissionGate permissionGate;
 
     public static final String ARG_PROJECT_ID = "projectId";
     public static final String ARG_ENTRY_ID = "entryId";
@@ -674,6 +680,7 @@ public class TaskEditorFragment extends Fragment implements PickerHost {
         boolean isNew = draft.editId == 0;
         String section = sectionName();
         viewModel.save(draft);
+        if (EntryNotices.expects(draft, System.currentTimeMillis())) permissionGate.want(AskReason.REMINDER);
         ProjectsResults.post(getParentFragmentManager(), ProjectsResults.TASK_SAVED,
                 ProjectsResults.taskSaved((int) draft.projectId, section, isNew));
         pop();

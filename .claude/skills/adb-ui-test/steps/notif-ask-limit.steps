@@ -1,0 +1,27 @@
+# Permiso de avisos en contexto: al crear un límite sale después de la explicación del permiso que falte (acceso al
+# uso o accesibilidad, según el emulador), nunca encima. «Not now» de esa explicación da paso a la de los avisos.
+CLEAR
+START .configuration.SplashActivity
+WAIT 8000
+TAP id=navigation_blocking
+WAIT 3000
+SHOT notif-ask-limit-tab
+TAP id=blockingAdd
+WAIT 3000
+TAP id=blockingPickIcon
+WAIT 3000
+TAP text=Chrome
+TAP id=app_picker_save
+WAIT 2500
+SHOT notif-ask-limit-rule
+TAP id=ruleSheetSave
+WAIT 3000
+SHOT notif-ask-limit-disclosure
+ABSENT id=notifAskTitle
+TAP text=Not now|Ahora no
+WAIT 4000
+ASSERT id=notifAskTitle expect~=limit|límite
+SHOT notif-ask-limit
+KEY KEYCODE_BACK
+WAIT 1500
+ABSENT id=notifAskTitle

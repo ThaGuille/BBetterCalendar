@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notif_ask_focus_title">¿Te avisamos cuando acabe?</string>
+    <string name="notif_ask_focus_body">Deja el móvil a un lado y te avisamos al terminar la concentración o el descanso. Tú eliges qué avisos recibes y puedes quitarlos cuando quieras.</string>
+    <string name="notif_ask_reminder_title">¿Te avisamos a la hora?</string>
+    <string name="notif_ask_reminder_body">Lo que acabas de guardar tiene un aviso, y Android necesita tu permiso para enseñarlo. Tú eliges qué avisos recibes y puedes quitarlos cuando quieras.</string>
+    <string name="notif_ask_limit_title">¿Te avisamos antes de llegar al límite?</string>
+    <string name="notif_ask_limit_body">Te lo decimos cuando te quede poco, para que no te pille por sorpresa. Tú eliges qué avisos recibes y puedes quitarlos cuando quieras.</string>
+    <string name="notif_ask_yes">Sí, avísame</string>
+    <string name="notif_ask_no">Ahora no</string>
+    <string name="notif_ask_later_in_settings">Android ya no lo pregunta. Al acabar, actívalos en Notificaciones, dentro de BBetter.</string>
+</resources>

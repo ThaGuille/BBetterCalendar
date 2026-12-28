@@ -7,8 +7,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Toast;
 
-import androidx.activity.result.ActivityResultLauncher;
-import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.fragment.app.DialogFragment;
 import androidx.fragment.app.Fragment;
@@ -16,6 +14,7 @@ import androidx.fragment.app.FragmentManager;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.example.bbettercalendar.configuration.InitialConfiguration;
+import com.example.bbettercalendar.notifications.AskReason;
 import com.example.bbettercalendar.notifications.PermissionGate;
 import com.example.bbettercalendar.notifications.nudge.NudgeState;
 import com.example.bbettercalendar.notifications.task.TaskStartIds;
@@ -25,6 +24,7 @@ import com.example.bbettercalendar.social.SocialFeature;
 import com.example.bbettercalendar.social.inbox.InboxItem;
 import com.example.bbettercalendar.social.push.FriendsPushHandler;
 import com.example.bbettercalendar.social.push.FriendsPushPayload;
+import com.example.bbettercalendar.ui.notifications.NotificationAskSheet;
 import com.example.bbettercalendar.ui.social.InboxFragment;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
@@ -131,7 +131,10 @@ public class MainActivity extends AppCompatActivity {
     @Inject PermissionGate permissionGate;
     @Inject TaskStartLauncher taskStartLauncher;
 
-    private ActivityResultLauncher<String> notificationPermissionLauncher;
+    /** Deja que se asiente lo que acaba de abrirse o cerrarse (otra hoja, la transición a Focus). */
+    private static final long NOTIFICATION_ASK_DELAY_MILLIS = 700L;
+    private final Runnable showNotificationAsk = this::showNotificationAskIfFree;
+    @androidx.annotation.Nullable private Boolean focusSessionActive;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -139,10 +142,6 @@ public class MainActivity extends AppCompatActivity {
         // El tema (Theme.BBetter.NoActionBar) viene del manifest; sin setTheme en ejecución (u5).
         super.onCreate(savedInstanceState);
         InsetsHelper.enableEdgeToEdge(this);
-
-        notificationPermissionLauncher = registerForActivityResult(
-                new ActivityResultContracts.RequestPermission(),
-                granted -> { /* result captured by PermissionGate via Configuration state */ });
 
         // Sesión de pomodoro: FocusSessionViewModel (ámbito de esta Activity, compartido por Home y
         // Focus). Desde u14 su periodo de gracia por segundo plano lo alimenta un observer a nivel
@@ -193,6 +192,52 @@ public class MainActivity extends AppCompatActivity {
         startTaskFromIntent(getIntent());
         handleDebugNav(getIntent());
         setUpPendingInvite();
+        setUpNotificationAsk();
+    }
+
+    /**
+     * Permiso de avisos en contexto (bienvenida, fase 1): nunca al abrir la app. Las pantallas llaman a
+     * {@link PermissionGate#want} cuando se guarda algo que avisa; el arranque de una sesión se ve aquí.
+     */
+    private void setUpNotificationAsk() {
+        new ViewModelProvider(this).get(FocusSessionViewModel.class).getUiState().observe(this, state -> {
+            if (state == null) return;
+            boolean active = state.isSessionActive();
+            // El primer estado puede ser una sesión que ya corría (giro): eso no es empezar.
+            if (active && Boolean.FALSE.equals(focusSessionActive)) permissionGate.want(AskReason.FOCUS_END);
+            focusSessionActive = active;
+        });
+        permissionGate.getWanted().observe(this, reason -> scheduleNotificationAsk());
+    }
+
+    private void scheduleNotificationAsk() {
+        View decor = getWindow().getDecorView();
+        decor.removeCallbacks(showNotificationAsk);
+        if (permissionGate.getWanted().getValue() != null) {
+            decor.postDelayed(showNotificationAsk, NOTIFICATION_ASK_DELAY_MILLIS);
+        }
+    }
+
+    /** Con otro diálogo encima, o fuera de la app, espera: se reintenta al recuperar el foco. */
+    private void showNotificationAskIfFree() {
+        AskReason reason = permissionGate.getWanted().getValue();
+        if (reason == null || !hasWindowFocus() || getSupportFragmentManager().isStateSaved()) return;
+        permissionGate.clearWanted();
+        if (!permissionGate.shouldOffer(this)) return;
+        NotificationAskSheet.newInstance(reason).show(getSupportFragmentManager(), NotificationAskSheet.TAG);
+        permissionGate.recordOffer();
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) scheduleNotificationAsk();
+    }
+
+    @Override
+    protected void onDestroy() {
+        getWindow().getDecorView().removeCallbacks(showNotificationAsk);
+        super.onDestroy();
     }
 
     /**
@@ -455,7 +500,6 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onStart() {
         super.onStart();
-        permissionGate.maybeRequest(this, notificationPermissionLauncher);
         NudgeState.markAppOpened(this); // avisos diarios: corta los «ignorados» (retirada tras 3)
     }
 }

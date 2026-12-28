@@ -1,10 +1,10 @@
 # System — Notifications infra (`notifications/`)
 
-**Last verified:** 2026-12-03 (task deadline notices, calendario-items-pulido) · Code wins on conflict — if you find drift, fix this doc and bump the date.
+**Last verified:** 2026-12-28 (notification permission asked in context) · Code wins on conflict — if you find drift, fix this doc and bump the date.
 
 Shared notification plumbing every feature-specific notifier builds on: channel definitions, the
 actual `NotificationManagerCompat` wrapper, a spec builder, and `POST_NOTIFICATIONS` runtime
-permission gating with a backoff schedule. The four feature notifiers (`focus`, `usage`, `event`,
+permission, offered in context with a backoff schedule. The four feature notifiers (`focus`, `usage`, `event`,
 `project`) are documented alongside their owning system (`pomodoro-timer.md`, `app-limits.md`,
 `calendar.md`, `projects.md` respectively) — this doc covers only the shared root.
 
@@ -20,7 +20,9 @@ permission gating with a backoff schedule. The four feature notifiers (`focus`, 
 | `NotificationChannels` | `notifications/NotificationChannels.java` | Defines + creates all 9 channels: «Vuelta al foco» (`bb_focus_round_start`, HIGH, own long vibration pattern + default sound, 2026-11-18: the break ended and the next round auto-started with the app in background; `FocusPhaseAlarm.Notice.ROUND_STARTED`), daily nudges (`bb_daily_nudges`, DEFAULT) and weekly summary (`bb_weekly_summary`, LOW) since 2026-11-17, plus foreground-service (legacy literal `"channelId"`), event reminders, focus alerts, usage limits, project deadlines (`bb_project_deadlines`, `IMPORTANCE_HIGH`), friends (`bb_friends` «Amigos»/«Friends», F5: cheers, nudges and requests, posted by `social/push/FriendsPushHandler`; the channel is the only mute, DIF-01) |
 | `BBetterNotifier` | `notifications/BBetterNotifier.java` | Thin wrapper over `NotificationManagerCompat` — `notify(spec)`/`cancel(id)`, checks `canPost()` before posting |
 | `NotificationSpec` | `notifications/NotificationSpec.java` | Builder: channel, notification id, title/body, auto-cancel, optional `PendingIntent` — `openMainActivity()` plus `openProjectDetail(context, projectId)`, which adds `MainActivity.EXTRA_OPEN_PROJECT_ID` to the same intent/flags so a tap deep-links instead of just opening the app |
-| `PermissionGate` | `notifications/PermissionGate.java` | Decides *when* to auto-request `POST_NOTIFICATIONS`: backoff schedule (7d after 1st deny, 14d after 2nd), capped at 3 auto-asks total |
+| `PermissionGate` | `notifications/PermissionGate.java` | Decides *when* the permission may be offered: never on app open. Screens call `want(AskReason)` (any thread); `shouldOffer()` applies the back-off (7 d after the 1st offer, 14 d after the 2nd, 3 at most); `recordOffer()` counts one |
+| `AskReason` / `EntryNotices` | `notifications/` | Why it is asked (`FOCUS_END`, `REMINDER`, `LIMIT`) / pure rule: does the entry or task draft just saved notify at all? |
+| `NotificationAskSheet` | `ui/notifications/NotificationAskSheet.java` | The explanation shown right before Android's dialog, with one text per `AskReason` (`strings_permissions.xml`) |
 | `PermissionHelper` | `notifications/PermissionHelper.java` | Stateless checks: `notificationsGranted()`, `requiresRuntimePostNotificationsPermission()` (false below API 33) |
 | `NotificationsModule` | `notifications/NotificationsModule.java` | Hilt `@Module` wiring the above for injection |
 | `NotificationOffsets` | `notifications/NotificationOffsets.java` | Offset-millis table + labels for the entry-reminder create-event flow (moved here from `popups/` — notification-domain data, not a UI concern) |
@@ -43,7 +45,9 @@ permission gating with a backoff schedule. The four feature notifiers (`focus`, 
 - **`requiresRuntimePostNotificationsPermission()` returning false below API 33 doesn't mean notifications always show** — `PermissionHelper.notificationsGranted()` still checks `NotificationManagerCompat.areNotificationsEnabled()` on those versions (user can disable notifications app-wide pre-33 too).
 - **The foreground-service channel ID is a legacy string literal (`"channelId"`)**, not a `NotificationChannels` constant reference; since 2026-11-17 it lives in `notifications/focus/FocusOngoingNotification` (which builds the service notification) — if you rename that channel here, update that literal too (see `pomodoro-timer.md`).
 - **Small icon + accent (u8):** `NotificationSpec` defaults to `R.drawable.ic_stat_bbetter` and `BBetterNotifier` / `HomeForegroundService` both call `setColor(bb_primary)`. The small icon must stay a plain vector **without** `android:tint="?attr/..."` (SystemUI inflates it without the app theme; only alpha is used). On recent Android (seen on the API 37 emulator) the shade shows the launcher icon in the row header instead of the small icon, so verify the small icon via `dumpsys notification` (`icon=` / `color=`) or the status bar.
-- **`PermissionGate.maybeRequest()` is a no-op if `ConfigurationManager.getConfiguration()` returns null** (async load not yet complete) — it silently skips the ask rather than deferring it, so a very early call (before config loads) can miss an ask opportunity.
+- **The permission is asked in context, not in `onStart`** (2026-12-28, plan `bienvenida-y-primeros-dias.md`). `MainActivity` observes `PermissionGate.getWanted()` and shows `NotificationAskSheet` 700 ms later, only if the activity has window focus. With another dialog on top or outside the app the reason stays pending and is retried in `onWindowFocusChanged`, so after saving a limit the sheet comes after the usage and accessibility disclosures. Callers of `want`: session start (idle → active, seen in `MainActivity`), `AddEventActivity`, `TaskEditorFragment`, `QuickAddDialog`, `ProjectFormFragment` (deadline) and `RuleSheet`. **A new feature that posts notifications must call `want`**, or its user is never asked.
+- **`shouldOffer()` is false while `ConfigurationManager.getConfiguration()` is null** (async load not finished): that offer is dropped, not deferred.
+- **When Android no longer shows its dialog** (denied twice), the sheet detects the immediate denial (< 400 ms) and opens the app's notification settings; during a session it only shows a toast, because leaving the app fails the concentration.
 
 ## Sistema de notificaciones (2026-11-17, plan `.claude/plans/sistema-notificaciones.md`)
 
@@ -83,6 +87,7 @@ New id partitions (also in `NotificationIds`): notification ids `50_003` (phase 
 
 | Date | Change | Ref |
 |---|---|---|
+| 2026-12-28 | `POST_NOTIFICATIONS` is no longer requested in `MainActivity.onStart`: it is offered with an explanation after the user does something that notifies | `.claude/plans/bienvenida-y-primeros-dias.md` |
 | 2026-07-04 | `CHANNEL_USAGE_LIMITS` added for Phase 3 warn/reached notifications | — |
 | 2026-07-17 | Alarm-scheduling mechanics extracted into reusable `AlarmReminderCore` (receiver + disjoint request-code namespace + offsets, parameterized); `EventReminderScheduler` is now a thin client reproducing the original `entityId * 10 + offsetIndex` request-code formula exactly (zero behavior change). `NotificationOffsets` moved `popups/` → `notifications/` (dependency-smell fix, roadmap finding F7); no wrapper kept, single UI caller (`AddEventActivity`) repointed. | — |
 | 2026-11-17 | Plan sistema-notificaciones: default reminder, Done/Snooze actions, reschedule on update/time change, phase-end alarm + live service notification, daily nudges + weekly summary (channels 7 and 8), settings screen, SINGLE_TOP on notification taps | `.claude/plans/sistema-notificaciones.md` |

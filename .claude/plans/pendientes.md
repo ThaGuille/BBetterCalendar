@@ -23,7 +23,7 @@ tema; el detalle vive en el plan enlazado.
 
 | # | Tema | Estado | Lo siguiente |
 |---|---|---|---|
-| 1 | Bienvenida y primeros días | Planeado | Decidir cuándo se ofrece la cuenta; prototipo |
+| 1 | Bienvenida y primeros días | En curso: prototipo v1 | Cinco decisiones del prototipo; pantallas de uso y accesibilidad |
 | 2 | Amigos y parte social | Construido, apagado en release | Pulido final |
 | 3 | Icono de la app | Sin empezar | Propuestas de icono |
 | 4 | Pulido visual: botones e iconos | Sin empezar | Inventario con capturas |
@@ -41,10 +41,9 @@ tema; el detalle vive en el plan enlazado.
 - **Objetivo:** que quien instala la app la entienda, no se asuste con los permisos y tenga un motivo para volver al día
   siguiente.
 - **Estado:** investigación, recorrido y fases en [`bienvenida-y-primeros-dias.md`](bienvenida-y-primeros-dias.md).
-  Nada construido.
-- **Sin el usuario:** el prototipo interactivo.
-- **Necesita al usuario:** D-W1, cuándo se ofrece crear la cuenta (recomendado: una vez, tras la primera sesión, y se
-  puede saltar).
+  Prototipo v1 en `docs/bienvenida/`. El permiso de avisos ya no se pide al abrir la app.
+- **Sin el usuario:** nada hasta tener sus respuestas; luego, las pantallas de permisos y la bienvenida.
+- **Necesita al usuario:** las preguntas P1 a P5 del plan, que son las del final del prototipo.
 
 ### 2. Amigos y parte social
 

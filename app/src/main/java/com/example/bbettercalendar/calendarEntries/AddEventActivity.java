@@ -29,8 +29,11 @@ import com.example.bbettercalendar.database.IoExecutor;
 import com.example.bbettercalendar.devicecalendar.DeviceCalendarWriter;
 import com.example.bbettercalendar.helpers.OnToolBarListener;
 import com.example.bbettercalendar.helpers.ToolbarHelper;
+import com.example.bbettercalendar.notifications.AskReason;
+import com.example.bbettercalendar.notifications.EntryNotices;
 import com.example.bbettercalendar.notifications.NotificationOffsets;
 import com.example.bbettercalendar.notifications.NotificationPrefs;
+import com.example.bbettercalendar.notifications.PermissionGate;
 import com.example.bbettercalendar.popups.DescriptionPopup;
 import com.example.bbettercalendar.popups.NotificationsPopup;
 import com.example.bbettercalendar.popups.OnNotificationsPopupListener;
@@ -78,6 +81,7 @@ public class AddEventActivity extends AppCompatActivity implements OnToolBarList
         OnPopupListener<Object>, View.OnClickListener {
 
     @Inject TaskAlarms taskAlarms;
+    @Inject PermissionGate permissionGate;
     @Inject TransactionRunner transaction;
     @Inject @IoExecutor ExecutorService ioExecutor;
     @Inject DeviceCalendarWriter phoneCalendar;
@@ -678,6 +682,7 @@ public class AddEventActivity extends AppCompatActivity implements OnToolBarList
             calendarEntryDAO.update(entry);
         });
         taskAlarms.onTaskSaved(entry);
+        askForNoticesIfNeeded(entry);
         if (newTemplateId[0] != 0) {
             new RecurrenceMaterializer(getApplicationContext(), calendarEntryDAO)
                     .materializeTemplate(newTemplateId[0]);
@@ -751,6 +756,7 @@ public class AddEventActivity extends AppCompatActivity implements OnToolBarList
                     // Recordatorios y, si la tiene, avisos de la fecha límite.
                     taskAlarms.onTaskSaved(calendarEntry);
                 }
+                askForNoticesIfNeeded(calendarEntry);
             }catch (Exception e){
                 Log.i(TAG, "evento fallido -> " + calendarEntry.getTitle());
                 if (phoneEventId != 0L) phoneCalendar.delete(calendarEntry);
@@ -761,6 +767,13 @@ public class AddEventActivity extends AppCompatActivity implements OnToolBarList
             setResult(Activity.RESULT_OK, returnIntent);
             finish();
         });
+    }
+
+    /** Si lo guardado va a avisar, al volver se ofrece el permiso de avisos (lo enseña MainActivity). */
+    private void askForNoticesIfNeeded(CalendarEntry entry) {
+        if (EntryNotices.expects(entry, System.currentTimeMillis(), TimeZone.getDefault())) {
+            permissionGate.want(AskReason.REMINDER);
+        }
     }
 
     /** Desde el executor: el evento queda en BBetter, pero no en el calendario del móvil. */

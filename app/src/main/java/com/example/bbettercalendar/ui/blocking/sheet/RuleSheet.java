@@ -27,6 +27,8 @@ import com.example.bbettercalendar.feedback.HapticFeedback;
 import com.example.bbettercalendar.limits.LimitSpec;
 import com.example.bbettercalendar.limits.RuleDraft;
 import com.example.bbettercalendar.limits.RuleSpec;
+import com.example.bbettercalendar.notifications.AskReason;
+import com.example.bbettercalendar.notifications.PermissionGate;
 import com.example.bbettercalendar.ui.blocking.BlockingFragment;
 import com.example.bbettercalendar.ui.blocking.BlockingState;
 import com.example.bbettercalendar.ui.blocking.BlockingTexts;
@@ -44,6 +46,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 
 import dagger.hilt.android.AndroidEntryPoint;
+import javax.inject.Inject;
 
 /**
  * Hoja de regla (D-B07): crea una regla para varias apps a la vez o edita la de una app o la del móvil.
@@ -51,6 +54,8 @@ import dagger.hilt.android.AndroidEntryPoint;
  */
 @AndroidEntryPoint
 public class RuleSheet extends BottomSheetDialogFragment {
+
+    @Inject PermissionGate permissionGate;
 
     public static final String TAG = "limit_rule_sheet";
     private static final String ARG_TARGET = "target";
@@ -227,6 +232,7 @@ public class RuleSheet extends BottomSheetDialogFragment {
         if (rules.isEmpty()) return;
         HapticFeedback.confirm(binding.getRoot());
         viewModel.saveRules(rules);
+        permissionGate.want(AskReason.LIMIT); // sale después de los permisos del límite, si faltan
         BlockingFragment host = requireParentFragment() instanceof BlockingFragment
                 ? (BlockingFragment) requireParentFragment() : null;
         dismiss();

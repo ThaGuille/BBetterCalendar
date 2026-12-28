@@ -1,0 +1,29 @@
+# Permiso de avisos en contexto: al guardar una tarea con recordatorio; «Sí» abre el diálogo de Android.
+CLEAR
+START .configuration.SplashActivity
+WAIT 8000
+TAP id=navigation_calendar_month
+WAIT 3000
+ASSERT id=monthCalendarView
+SWIPE 540 1400 540 1000 900
+WAIT 800
+TAP id=calendarAddEventButton
+WAIT 2500
+TAP id=task_title
+TYPE BBAsk
+KEY KEYCODE_BACK
+WAIT 800
+SHOT notif-ask-form
+TAP id=btnSaveEvent
+WAIT 6000
+ASSERT id=notifAskTitle expect~=remind|a la hora
+SHOT notif-ask-reminder
+TAP id=notifAskYes
+WAIT 2500
+SHOT notif-ask-reminder-android
+TAP id=permission_allow_button
+WAIT 2500
+SHOT notif-ask-reminder-after
+ABSENT id=permission_allow_button
+ABSENT id=notifAskTitle
+ASSERT id=calendarAddEventButton

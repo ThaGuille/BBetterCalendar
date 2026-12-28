@@ -28,7 +28,6 @@ tema; el detalle vive en el plan enlazado.
 | 3 | Icono de la app | Sin empezar | Propuestas de icono |
 | 4 | Pulido visual: botones e iconos | Sin empezar | Inventario con capturas |
 | 5 | Progreso, social y recompensas | Idea | Explorar conceptos |
-| 6 | Música de fondo en Focus | Hecha, en `main` | Probarla en el móvil |
 | 7 | Más efectos de sonido | Sin empezar | Elegir los cuatro que faltan |
 | 8 | Modelo de ingresos | Sin investigar | Investigación |
 | 9 | Google Play y parte legal | Textos en borrador | Crear la cuenta de desarrollador |
@@ -93,14 +92,6 @@ tema; el detalle vive en el plan enlazado.
   racha compartida sienta mal ([`01-investigacion.md`](../../docs/social/01-investigacion.md), E6 y E8). Amigos es hoy un
   destino secundario por la decisión D-012; juntar las pantallas la cambiaría.
 
-### 6. Música de fondo en Focus
-
-- **Objetivo:** sonido opcional que ayude a concentrarse, apagado por defecto.
-- **Estado:** construida el 2026-12-28: nueve sonidos (8,2 MB) hechos con fragmentos cortos que se encadenan sin fin, icono
-  para activarla y desplegable en Focus. Probada en el emulador (`steps/focus-sound.steps`). Cómo funciona: `systems/pomodoro-timer.md`, «Sonido de fondo».
-- **Necesita al usuario:** probarla en el móvil (sonido real, batería, pantalla apagada en una sesión larga) y, al publicar,
-  el vídeo y la declaración de Google Play (`docs/legal/play-declarations-phase4.md` §3).
-
 ### 7. Más efectos de sonido
 
 - **Objetivo:** que las acciones importantes suenen: empezar, parar, completar una sesión, tocar un botón.
@@ -154,7 +145,7 @@ Propuesta de Claude, sin confirmar por el usuario.
 1. Crear ya la cuenta de Play, porque la verificación tarda y no depende de nada más.
 2. Icono (3), bienvenida (1) y pulido social (2).
 3. Prueba cerrada de Play (9), aprovechando a los mismos testers para la semana de prueba social.
-4. Mientras corre la prueba: pulido visual (4), sonidos (6 y 7) e investigación de ingresos (8).
+4. Mientras corre la prueba: pulido visual (4), sonidos (7) e investigación de ingresos (8).
 5. Marketing (10) al abrir al público. La gamificación (5) puede ser la primera gran actualización.
 
 ## Pendiente en otros planes
@@ -168,4 +159,6 @@ Propuesta de Claude, sin confirmar por el usuario.
 
 ## Hecho
 
-Nada todavía.
+- **6. Música de fondo en Focus** (2026-12-28): nueve sonidos, apagados por defecto, con icono y desplegable en Focus. El
+  usuario la probó en el móvil y la dio por buena. Cómo funciona: `systems/pomodoro-timer.md`, «Sonido de fondo». La
+  declaración y el vídeo que pide Google Play por el audio (`docs/legal/play-declarations-phase4.md` §3) van con el punto 9.

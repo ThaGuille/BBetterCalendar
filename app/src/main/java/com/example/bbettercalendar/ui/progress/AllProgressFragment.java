@@ -20,7 +20,7 @@ import dagger.hilt.android.AndroidEntryPoint;
 
 /**
  * Todo tu progreso ({@code navigation_all_progress}), mejora-visual u8: selector de periodo fijo arriba y
- * un NestedScrollView con 8 tarjetas de graficos (mockups 11-18). Tiene su propio
+ * un NestedScrollView con 10 tarjetas de graficos (mockups 11-18). Tiene su propio
  * {@link AllProgressViewModel}: el selector de esta pantalla nunca mueve el rango de Progreso. Las
  * tarjetas las pinta {@link AllProgressCards}.
  */

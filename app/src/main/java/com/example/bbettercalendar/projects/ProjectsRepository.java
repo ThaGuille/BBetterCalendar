@@ -5,6 +5,7 @@ import androidx.lifecycle.LiveData;
 import com.example.bbettercalendar.calendarEntries.CalendarEntry;
 import com.example.bbettercalendar.calendarEntries.CalendarEntryDAO;
 import com.example.bbettercalendar.database.DbWriteExecutor;
+import com.example.bbettercalendar.devicecalendar.DeviceCalendarWriter;
 import com.example.bbettercalendar.notifications.project.ProjectDeadlineScheduler;
 
 import java.time.Instant;
@@ -39,6 +40,7 @@ public class ProjectsRepository {
     private final TransactionRunner transaction;
     private final MainThread mainThread;
     private final TagSeeds.Names names;
+    private final DeviceCalendarWriter phoneCalendar;
     private final ExecutorService dbWriteExecutor;
 
     @Inject
@@ -48,6 +50,7 @@ public class ProjectsRepository {
                               ProjectLifecycle lifecycle,
                               TransactionRunner transaction, MainThread mainThread,
                               TagSeeds.Names names,
+                              DeviceCalendarWriter phoneCalendar,
                               @DbWriteExecutor ExecutorService dbWriteExecutor) {
         this.projectDao = projectDao;
         this.sectionDao = sectionDao;
@@ -59,6 +62,7 @@ public class ProjectsRepository {
         this.transaction = transaction;
         this.mainThread = mainThread;
         this.names = names;
+        this.phoneCalendar = phoneCalendar;
         this.dbWriteExecutor = dbWriteExecutor;
     }
 
@@ -228,6 +232,7 @@ public class ProjectsRepository {
             if (doomed != null) {
                 for (CalendarEntry task : doomed) {
                     taskAlarms.onTaskClosed(task);
+                    phoneCalendar.delete(task); // su copia en el calendario del móvil, si la tiene
                 }
             }
             transaction.run(() -> {
@@ -237,6 +242,7 @@ public class ProjectsRepository {
                     }
                 }
                 calendarEntryDao.deleteItemsByProject(projectId);
+                calendarEntryDao.detachPhoneExtrasFromProject(projectId);
                 sectionDao.deleteByProject(projectId);
                 projectDao.deleteById(projectId);
             });

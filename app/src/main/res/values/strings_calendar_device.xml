@@ -3,7 +3,7 @@
 <resources>
     <string name="calendar_device_button_desc">Phone calendars</string>
     <string name="calendar_device_sheet_title">Phone calendars</string>
-    <string name="calendar_device_connect_message">See your phone events here, next to your own. BBetter only reads them: it never changes or deletes anything.</string>
+    <string name="calendar_device_connect_message">See your phone events here, next to your own. BBetter never changes or deletes them.</string>
     <string name="calendar_device_connect">Connect</string>
     <string name="calendar_device_denied_message">Calendar access is turned off for BBetter. Allow it in the app settings to see your phone events here.</string>
     <string name="calendar_device_open_settings">Open settings</string>
@@ -13,6 +13,13 @@
     <string name="calendar_device_invite_message">Connect your phone calendars and they show in this calendar with the rest.</string>
     <string name="calendar_device_invite_connect">Connect</string>
     <string name="calendar_device_invite_dismiss">Not now</string>
+    <!-- Save BBetter events to the phone calendar too. -->
+    <string name="calendar_export_switch">Save my events to the phone too</string>
+    <string name="calendar_export_message">Only the events you create from now on. BBetter sends the reminders.</string>
+    <string name="calendar_export_none_writable">This phone has no calendar where events can be saved.</string>
+    <string name="calendar_export_target">Save to</string>
+    <string name="calendar_export_target_title">Save my events to</string>
+    <string name="calendar_export_failed">Saved in BBetter, but not in the phone calendar.</string>
     <string name="calendar_device_done">Done</string>
     <!-- "3 of 5": phone calendars shown out of all of them. -->
     <string name="calendar_device_count">%1$d of %2$d</string>

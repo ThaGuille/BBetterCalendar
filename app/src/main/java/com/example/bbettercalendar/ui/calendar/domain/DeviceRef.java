@@ -9,9 +9,11 @@ public final class DeviceRef {
     public final int calendarColor;
     public final boolean allDay;
     public final boolean canWrite;
+    /** Identificador de sincronizacion del evento; null si no tiene. */
+    public final String syncId;
 
     public DeviceRef(long eventId, long beginMillis, long calendarId, String calendarName,
-                     int calendarColor, boolean allDay, boolean canWrite) {
+                     int calendarColor, boolean allDay, boolean canWrite, String syncId) {
         this.eventId = eventId;
         this.beginMillis = beginMillis;
         this.calendarId = calendarId;
@@ -19,5 +21,6 @@ public final class DeviceRef {
         this.calendarColor = calendarColor;
         this.allDay = allDay;
         this.canWrite = canWrite;
+        this.syncId = syncId;
     }
 }

@@ -52,7 +52,13 @@ public final class FocusPhaseAlarm {
          */
         ROUND_STARTED,
         /** Último ciclo o descanso desactivado: se acabó la sesión. */
-        SESSION_COMPLETE
+        SESSION_COMPLETE,
+        /** A la pausa del modo bloqueo le queda poco (lo publica el tick, no la alarma). */
+        PAUSE_ENDING,
+        /** Acabó la pausa del modo bloqueo: la concentración sigue y las apps se bloquean. */
+        PAUSE_OVER,
+        /** Lo mismo con el proceso muerto: nada corre ni se bloquea hasta abrir BBetter. */
+        PAUSE_OVER_APP_CLOSED
     }
 
     /** Lo que hay que programar: nada ({@link #NONE}) o una alarma en {@link #triggerAtWallMillis}. */
@@ -114,6 +120,18 @@ public final class FocusPhaseAlarm {
                     : new Plan(endsAt, Notice.ROUND_STARTED, minutesOf(settings.focusMillis));
         }
         return Plan.NONE;
+    }
+
+    /** Pausa limitada del modo bloqueo: al acabar, la concentración sigue sola. */
+    @NonNull
+    public static Plan pausePlan(long pauseRemainingMillis, long nowWallMillis) {
+        return new Plan(nowWallMillis + Math.max(0L, pauseRemainingMillis), Notice.PAUSE_OVER, 0);
+    }
+
+    /** El aviso que toca cuando la alarma suena sin sesión viva (el proceso había muerto). */
+    @NonNull
+    static Notice noticeWithoutSession(@NonNull Notice scheduled) {
+        return scheduled == Notice.PAUSE_OVER ? Notice.PAUSE_OVER_APP_CLOSED : scheduled;
     }
 
     /** Minutos redondeados, al menos 1 (un descanso de 30 s no dice «0 min»). */

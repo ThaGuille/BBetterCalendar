@@ -107,9 +107,12 @@ else
     const fs = require("fs");
     let j;
     try { j = JSON.parse(fs.readFileSync(process.argv[1], "utf8")); } catch (e) { console.log("no es JSON valido"); process.exit(0); }
-    const o = (j.fieldOverrides || []).find((f) => f.collectionGroup === "inbox" && f.fieldPath === "from" &&
-      (f.indexes || []).some((i) => i.queryScope === "COLLECTION_GROUP"));
-    console.log(o ? "ok" : "falta el indice collection-group inbox/from");
+    // Un fieldOverride sustituye TODOS los indices del campo: hacen falta los dos ambitos
+    // (COLLECTION para blockUser, COLLECTION_GROUP para deleteAccount). El emulador no los comprueba.
+    const o = (j.fieldOverrides || []).find((f) => f.collectionGroup === "inbox" && f.fieldPath === "from");
+    const missing = ["COLLECTION", "COLLECTION_GROUP"].filter((s) =>
+      !((o && o.indexes) || []).some((i) => i.queryScope === s && i.order === "ASCENDING"));
+    console.log(missing.length ? "falta el indice inbox/from con ambito " + missing.join(" y ") : "ok");
   ' "$IDX" 2>&1)
   if [ "$R" = "ok" ]; then ok "firestore indexes"; else bad "firestore indexes" "$R"; fi
 fi

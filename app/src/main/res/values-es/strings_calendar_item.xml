@@ -6,7 +6,20 @@
     <string name="calendar_item_delete">Borrar</string>
     <string name="calendar_item_done_desc">Hecha</string>
     <string name="calendar_item_open_external">Abrir en la app de calendario</string>
-    <string name="calendar_item_phone_note">Del calendario de tu móvil. BBetter solo lo muestra: cámbialo en tu app de calendario.</string>
+    <string name="calendar_item_event_done_desc">Hecho o asististe</string>
+    <string name="calendar_item_extras_title">Solo en BBetter</string>
+    <string name="calendar_item_extra_project">Proyecto</string>
+    <string name="calendar_item_extra_tag">Etiqueta</string>
+    <string name="calendar_item_extra_note">Nota</string>
+    <string name="calendar_item_extra_project_none">Sin proyecto</string>
+    <string name="calendar_item_extra_tag_none">Sin etiqueta</string>
+    <string name="calendar_item_extra_note_none">Añadir</string>
+    <string name="calendar_item_note_hint">Lo que quieras recordar de este evento</string>
+    <string name="calendar_item_note_save">Guardar</string>
+    <string name="calendar_item_focus">Enfocar</string>
+    <string name="calendar_item_focused">%1$s de Focus</string>
+    <string name="calendar_item_exported_note">También en el calendario del móvil</string>
+    <string name="calendar_item_delete_message_exported">También se borra del calendario del móvil. No se puede deshacer.</string>
     <string name="calendar_item_no_app">Ninguna app de calendario ha podido abrir este evento.</string>
 
     <string name="calendar_item_focus_goal">Meta de Focus: %1$s</string>

@@ -40,12 +40,13 @@ public final class FocusOngoingNotification {
     /** Canal heredado del servicio (literal; ver notifications.md). */
     private static final String CHANNEL = "channelId";
 
-    public enum Mode { FOCUS, REST, PAUSED }
+    /** LIMITED_PAUSE = pausa del modo bloqueo: cuenta atrás hasta que el temporizador sigue solo. */
+    public enum Mode { FOCUS, REST, PAUSED, LIMITED_PAUSE }
 
     /** Qué enseñar. Inmutable. */
     public static final class Content {
         @NonNull public final Mode mode;
-        /** Fin de reloj de la fase si corre; 0 en pausa. */
+        /** Fin de reloj de la fase (o de la pausa limitada) si corre; 0 en una pausa libre. */
         public final long endsAtWallMillis;
         /** Tiempo que queda (lo que se enseña en pausa). */
         public final long remainingMillis;
@@ -59,6 +60,13 @@ public final class FocusOngoingNotification {
         /** Cronómetro descendente sólo mientras corre. */
         public boolean usesChronometer() {
             return mode != Mode.PAUSED;
+        }
+
+        /** Pausa del modo bloqueo, con lo que le queda a la PAUSA. */
+        @NonNull
+        public static Content limitedPause(long pauseRemainingMillis, long nowWallMillis) {
+            long left = Math.max(0L, pauseRemainingMillis);
+            return new Content(Mode.LIMITED_PAUSE, nowWallMillis + left, left);
         }
 
         /**
@@ -139,6 +147,10 @@ public final class FocusOngoingNotification {
             case REST:
                 builder.setContentTitle(app.getString(R.string.notif_focus_ongoing_title_rest))
                         .setContentText(app.getString(R.string.notif_focus_ongoing_body_running));
+                break;
+            case LIMITED_PAUSE:
+                builder.setContentTitle(app.getString(R.string.notif_focus_ongoing_title_paused))
+                        .setContentText(app.getString(R.string.notif_focus_ongoing_body_limited_pause));
                 break;
             case PAUSED:
             default:

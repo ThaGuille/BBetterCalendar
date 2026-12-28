@@ -115,6 +115,35 @@ public class FocusPhaseAlarmTest {
         assertNull(FocusPhaseAlarm.noticeFrom(null));
     }
 
+    // ------------------------------------------------------------ pausa limitada (modo bloqueo)
+
+    @Test
+    public void pausePlan_triggersWhenThePauseEnds() {
+        Plan plan = FocusPhaseAlarm.pausePlan(5 * MIN, NOW);
+        assertEquals(NOW + 5 * MIN, plan.triggerAtWallMillis);
+        assertEquals(Notice.PAUSE_OVER, plan.notice);
+        assertFalse(plan.isNone());
+        assertEquals("expired: now", NOW, FocusPhaseAlarm.pausePlan(-500L, NOW).triggerAtWallMillis);
+    }
+
+    // ------------------------------------------------------- alarma sin sesión viva (proceso muerto)
+
+    @Test
+    public void pauseOver_withoutLiveSession_doesNotClaimTheTimerRuns() {
+        assertEquals(Notice.PAUSE_OVER_APP_CLOSED,
+                FocusPhaseAlarm.noticeWithoutSession(Notice.PAUSE_OVER));
+    }
+
+    @Test
+    public void otherNotices_withoutLiveSession_areUnchanged() {
+        for (Notice notice : new Notice[]{Notice.FOCUS_DONE, Notice.BREAK_OVER, Notice.ROUND_STARTED,
+                Notice.SESSION_COMPLETE}) {
+            assertEquals(notice, FocusPhaseAlarm.noticeWithoutSession(notice));
+        }
+        // La alarma que se lee de los extras es la de siempre: la variante no se programa.
+        assertEquals(Notice.PAUSE_OVER, FocusPhaseAlarm.pausePlan(MIN, NOW).notice);
+    }
+
     // ------------------------------------------ el aviso anunciado == lo que hace la máquina al acabar
 
     /** Avanza la máquina hasta el fin de la fase y compara con el aviso que se habría programado. */

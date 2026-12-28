@@ -170,7 +170,7 @@ Each migrated screen keeps **its own resource files**, so parallel work never co
 | `projects` | `strings_projects.xml`, `dimens_projects.xml` |
 | `progress` | `strings_progress.xml`, `dimens_progress.xml` |
 | `all_progress` | `strings_all_progress.xml` |
-| `screen_time` | `strings_screen_time.xml`, `dimens_screen_time.xml` |
+| `blocking` | `strings_blocking.xml`, `dimens_blocking.xml`, `styles_blocking.xml` |
 | `app_detail` | `strings_app_detail.xml`, `dimens_app_detail.xml`, `styles_app_detail.xml` |
 | `calendar` | `dimens_calendar.xml` |
 | `splash` | `dimens_splash.xml` |
@@ -224,11 +224,11 @@ The one-line Java API of each view is in `.claude/plans/migracion-visual-stitch-
 | `StreakWeekView` | Weekly streak: 7 day dots from `StreakCalculator.Result` (done honey · rest quiet disc · today ring · future hairline) + flame "N weeks" and "3/4 days" (top) or honey pill (end) |
 | `ConsistencyStripView` | One 12dp row of rounded day/week cells from `ConsistencyCalculator.Cell`s (honey, alpha = active/possible) — no text; the screen sets the summary + content description |
 | `ProgressRowView` | title · value / 6dp bar (colour per project) |
-| `AppUsageRowView` | app icon · name [status chip] / usage + bar or "Set limit" · lock switch · chevron |
+| `LimitLineView` | rule on the left · state on the right · bar below; normal and big sizes, muted when the rule is off (Bloqueo) |
 | `PeriodNavigatorView` | "This week · Mon – Sun" · ‹ › |
 | `SegmentedControlView` | Pill segmented control (wraps `Widget.BBetter.SegmentedControl(.Item)`) |
 | `AvatarView` | Canvas-drawn initials avatar: none / studying (sage ring) / away (40 %), dot, badge |
-| `StepperView` | − value unit / caption + on a dark track, min/max/step |
+| `StepperView` | − value unit / caption + on a dark track, min/max/step; `app:stepperSmall` = 28dp buttons with a 48dp touch target, values given by the caller |
 | `EmptyStateView` | icon disc · title · message · [secondary action] |
 
 #### Projects widgets (rediseno-proyectos u3, 2026-11-25)
@@ -337,7 +337,7 @@ Selected drawables you should know about (all under [`res/drawable/`](../../app/
 - `bg_play_button.xml` — Round background of the play button.
 - `bg_widget_inset_pill.xml` — Forest (`bb_primary_container`) pill behind delta/status chips (u13b).
 - `bg_calendar_day_selected.xml` (outline, `calendar_cell_inset`) / `bg_calendar_day_today.xml` (filled circle behind the day number) / `bg_calendar_focus_1..3.xml` (sage wash of the optional focus layer) / `bg_calendar_legend_focus.xml` (scale swatch, tinted per step) / `bg_calendar_week_bar.xml` + `bg_calendar_week_day_selected.xml` (Week strip) — Month-grid marks (u5).
-- `bg_<area>_*.xml` — Per-screen backgrounds (`bg_project_*`, `bg_cycle_*`, `bg_progress_*`, `bg_screen_time_*`, `bg_app_detail_*`, `bg_focus_*`), same naming as the strings/dimens areas.
+- `bg_<area>_*.xml` — Per-screen backgrounds (`bg_project_*`, `bg_cycle_*`, `bg_progress_*`, `bg_blocking_*`, `bg_focus_*`), same naming as the strings/dimens areas.
 - `ic_*_24.xml` — **Icon contract (u8):** every in-app vector carries `android:tint="?attr/colorControlNormal"` on the root (= `bb_on_surface_muted`) and paints its paths with `@color/bb_on_surface` (irrelevant under the `src_in` tint; no hex / `@android:color/white`). Override per use with `app:tint` / `app:drawableTint` / `setImageTintList` (e.g. `bb_on_primary` on the sage play button, `bb_on_surface` for nav chevrons); BottomNav / FAB tint through their `Widget.BBetter.*` style. New icons = Material Symbols **Outlined**, weight 400, 24dp, converted from the official SVG (viewport 960 + `<group android:translateY="960">`): `ic_shield/lock/share/eco(leaf)/skip_next/stop/chevron_left/chevron_right/expand_more/more_vert/info/timer/trophy/person_add/group_add/check_24`. Reused rather than duplicated: bell = `ic_notifications_empty_24`, add = `ic_add_24`, flame = `ic_flame_v2_24`.
 - `ic_stat_bbetter.xml` — Notification small icon (leaf). **No theme-attr tint on purpose:** SystemUI can't resolve `?attr` and only uses alpha. The accent comes from `setColor(bb_primary)`.
 - `ic_*_v2_24.xml` — Older custom stroke set (home/calendar/flame/clock/cross/play/pause), same tint contract.
@@ -395,8 +395,8 @@ Common patterns you'll see across `res/layout/`:
 - **Form row** = `BBetter.CardFormRow` + `.Title` / `.Value` inside a card, see `activity_create_event.xml` / `activity_create_task.xml`.
 - **Toolbar overlay** = `toolbar_close_or_save.xml`, shared by the event and task forms (48dp touch areas via `bg_close_circle_touch` / `bg_save_pill_touch`).
 - **Stepper** = `StepperView` (widget layer); **toggle rows** in popups use `Widget.BBetter.Switch`.
-- **Secondary screens** use `topBar` (`MaterialToolbar`) and hide `nav_view`; only the 4 tabs show the bottom bar. Touch targets are at least 48dp (insets via `*_touch` drawables when the visual is smaller).
-- **Compose widgets, not views**: lists of stats → `StatTileView` / `ProgressRowView` / `AppUsageRowView`, headers → `SectionHeaderView`, period selection → `SegmentedControlView` + `PeriodNavigatorView`.
+- **Secondary screens** use `topBar` (`MaterialToolbar`) and hide `nav_view`; only the 5 tabs show the bottom bar. Touch targets are at least 48dp (insets via `*_touch` drawables when the visual is smaller).
+- **Compose widgets, not views**: lists of stats → `StatTileView` / `ProgressRowView` / `LimitLineView`, headers → `SectionHeaderView`, period selection → `SegmentedControlView` + `PeriodNavigatorView`.
 
 ---
 

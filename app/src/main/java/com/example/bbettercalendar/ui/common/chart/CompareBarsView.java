@@ -212,6 +212,10 @@ public class CompareBarsView extends BaseChartView {
             haloPaint.setAlpha(Math.min(255, a));
             float lx = plotLeft + labelGap / 2f;
             float ly = y - labelGap / 2f - axisPaint.descent();
+            if (ly + axisPaint.ascent() < getPaddingTop()) {
+                // The line is at the top of the scale (a limit above every bar): the label goes under it.
+                ly = y + labelGap / 2f - axisPaint.ascent();
+            }
             canvas.drawText(label, lx, ly, haloPaint);
             canvas.drawText(label, lx, ly, axisPaint);
             axisPaint.setAlpha(old);

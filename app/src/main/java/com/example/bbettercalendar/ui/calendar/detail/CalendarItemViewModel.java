@@ -56,7 +56,8 @@ public class CalendarItemViewModel extends ViewModel {
 
     @Inject
     public CalendarItemViewModel(CalendarEntryDAO dao, ProjectDAO projectDao,
-                                 ProjectTasksRepository tasks, @IoExecutor ExecutorService executor) {
+                                 ProjectTasksRepository tasks,
+                                 @IoExecutor ExecutorService executor) {
         this.dao = dao;
         this.projectDao = projectDao;
         this.tasks = tasks;
@@ -108,9 +109,10 @@ public class CalendarItemViewModel extends ViewModel {
         if (entryId != 0) tasks.setDone(entryId, done);
     }
 
-    /** Borra solo esta entrada (con sus subtareas y alarmas). */
+    /** Borra solo esta entrada (con sus subtareas y alarmas) y, si se guardó en el móvil, su copia de allí. */
     public void delete() {
-        if (entryId != 0) tasks.deleteTask(entryId);
+        if (entryId == 0) return;
+        tasks.deleteTask(entryId);
     }
 
     /** Borra esta ocurrencia y termina su serie desde ella. */

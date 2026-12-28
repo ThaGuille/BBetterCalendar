@@ -6,6 +6,8 @@ import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
 import android.telecom.TelecomManager;
+import android.view.inputmethod.InputMethodInfo;
+import android.view.inputmethod.InputMethodManager;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -34,6 +36,19 @@ public final class ExemptPackages {
     public static Set<String> focusExempt(@Nullable Collection<String> homeAndAssist,
                                           @Nullable Collection<String> allowlist) {
         return FocusAllowlist.focusExemptPackages(homeAndAssist, allowlist);
+    }
+
+    /**
+     * Lo mismo mas el marcador y las pantallas de llamada: una llamada entra siempre, tambien con el
+     * modo bloqueo del pomodoro.
+     */
+    @NonNull
+    public static Set<String> focusExempt(@Nullable Collection<String> homeAndAssist,
+                                          @Nullable Collection<String> dialerAndCallScreens,
+                                          @Nullable Collection<String> allowlist) {
+        Set<String> out = new HashSet<>(focusExempt(homeAndAssist, allowlist));
+        addClean(out, dialerAndCallScreens);
+        return Collections.unmodifiableSet(out);
     }
 
     /**
@@ -78,6 +93,23 @@ public final class ExemptPackages {
         addResolved(out, pm.resolveActivity(new Intent(Intent.ACTION_ASSIST),
                 PackageManager.MATCH_DEFAULT_ONLY));
         return out;
+    }
+
+    /** Exentos del movil (P-02) resueltos ahora mismo en este telefono. Hilo de fondo. */
+    @NonNull
+    public static Set<String> resolvePhoneExempt(@NonNull Context context) {
+        Set<String> keyboards = new HashSet<>();
+        try {
+            InputMethodManager imm = (InputMethodManager) context.getSystemService(
+                    Context.INPUT_METHOD_SERVICE);
+            if (imm != null) {
+                for (InputMethodInfo info : imm.getInputMethodList()) keyboards.add(info.getPackageName());
+            }
+        } catch (RuntimeException ignored) {
+            // Sin acceso a los teclados: solo se eximen los demas.
+        }
+        return phoneExempt(context.getPackageName(), resolveHomeAndAssist(context), keyboards,
+                resolveDialerAndCallScreens(context), FocusAllowlist.get(context));
     }
 
     /** Marcador por defecto y los servicios de llamada en curso (BIND_INCALL_SERVICE). */

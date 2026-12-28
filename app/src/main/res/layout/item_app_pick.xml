@@ -63,7 +63,7 @@
         android:layout_marginStart="@dimen/checkbox_overhang"
         android:layout_marginEnd="@dimen/checkbox_overhang"
         android:clickable="false"
-        android:contentDescription="@string/app_picker_check"
+        android:contentDescription="@string/blocking_sheet_pick_check"
         android:focusable="false" />
 
 </LinearLayout>

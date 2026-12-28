@@ -77,7 +77,7 @@ public class TaskDeadlineItemMapperTest {
         assertEquals(12, TaskDeadlineItemMapper.entryIdOf(own));
         assertFalse(TaskDeadlineItemMapper.isTaskDeadline(own));
 
-        DeviceRef ref = new DeviceRef(77L, DEADLINE, 1L, "Personal", ANY_COLOR, false, false);
+        DeviceRef ref = new DeviceRef(77L, DEADLINE, 1L, "Personal", ANY_COLOR, false, false, null);
         CalendarItem phone = new CalendarItem(0, "Dentista", null, DEADLINE, DEADLINE + 3_600_000L,
                 ANY_COLOR, CalendarItem.Type.EVENT, ref);
         assertEquals(0, TaskDeadlineItemMapper.entryIdOf(phone));

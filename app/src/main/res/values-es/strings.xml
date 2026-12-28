@@ -12,7 +12,6 @@
     <string name="title_focus">Concentración</string>
     <string name="title_cycle_complete">Ciclo completado</string>
     <string name="title_all_progress">Todo tu progreso</string>
-    <string name="title_screen_time">Tiempo de pantalla</string>
     <string name="title_app_detail">Detalle de la app</string>
     <string name="popup_ok">Aceptar</string>
     <string name="popup_timer_failed">Temporizador fallido</string>
@@ -109,7 +108,7 @@
     <string name="notif_channel_focus_round_start_name">Vuelta al foco</string>
     <string name="notif_channel_focus_round_start_desc">Aviso fuerte (sonido y vibración) cuando acaba el descanso y la siguiente ronda empieza sola.</string>
     <string name="notif_channel_usage_limits_name">Avisos de límite de apps</string>
-    <string name="notif_channel_usage_limits_desc">Te avisa cuando estás cerca o has superado el límite diario de una app.</string>
+    <string name="notif_channel_usage_limits_desc">Te avisa cuando estás cerca de uno de tus límites o lo has superado.</string>
     <string name="notif_channel_project_deadlines_name">Fechas límite</string>
     <string name="notif_channel_project_deadlines_desc">Avisos cuando se acerca la fecha límite de un proyecto o de una tarea.</string>
 
@@ -159,11 +158,9 @@
     <!-- Diálogo de límite de app -->
 
     <!-- Selector de apps -->
-    <string name="app_picker_title">Añadir apps</string>
     <string name="app_picker_save">Guardar</string>
     <string name="app_picker_close">Cerrar</string>
     <string name="app_picker_empty">No se han encontrado apps</string>
-    <string name="app_picker_check">Seguir esta app</string>
 
     <string name="privacy_policy_label">Política de privacidad</string>
 
@@ -175,9 +172,9 @@
 
     <!-- Aviso de accesibilidad (bloqueo) -->
     <string name="accessibility_disclosure_title">Aplicar límites de apps</string>
-    <string name="accessibility_disclosure_body">Para bloquear de verdad una app cuando llega a su límite diario, BBetter usa un servicio de accesibilidad. Solo detecta qué app está en primer plano y tapa las apps que <b>tú</b> has elegido limitar — nunca lee, graba ni envía el contenido de tu pantalla, y todo se queda en este dispositivo.\n\nPuedes desactivarlo cuando quieras en Ajustes → Accesibilidad, o pausar los límites desde la pantalla de Progreso.</string>
+    <string name="accessibility_disclosure_body">Para pausar de verdad una app cuando llega a un límite, BBetter usa un servicio de accesibilidad. Solo detecta qué app está en primer plano y tapa las apps que <b>tú</b> has elegido limitar, o todas si limitas el móvil entero — nunca lee, graba ni envía el contenido de tu pantalla, y todo se queda en este dispositivo.\n\nPuedes desactivarlo cuando quieras en Ajustes → Accesibilidad, o quitar los límites en la pestaña Bloqueo.</string>
     <string name="accessibility_disclosure_steps_title">Después de tocar Activar:</string>
-    <string name="accessibility_disclosure_steps">1. Busca <b>BBetter</b> en la lista de servicios\n2. Tócalo y activa el interruptor\n3. Acepta la confirmación del sistema\n4. Vuelve aquí — la app aparecerá como bloqueada</string>
+    <string name="accessibility_disclosure_steps">1. Busca <b>BBetter</b> en la lista de servicios\n2. Tócalo y activa el interruptor\n3. Acepta la confirmación del sistema\n4. Vuelve aquí — tus límites ya pausarán las apps</string>
     <string name="accessibility_disclosure_continue">Activar</string>
     <string name="accessibility_disclosure_cancel">Ahora no</string>
 
@@ -185,11 +182,9 @@
     <string name="blocker_accessibility_description">Tapa las apps que has elegido limitar cuando superan su tiempo diario. Solo detecta la app en primer plano; nunca lee ni envía el contenido de la pantalla. Todo en el dispositivo.</string>
 
     <!-- Pantalla de bloqueo -->
-    <string name="block_cover_title">Límite diario alcanzado</string>
-    <string name="block_cover_subtitle">%1$s usados hoy</string>
     <string name="block_cover_close">Cerrar</string>
     <string name="block_cover_focus_title">Modo concentración activo</string>
-    <string name="block_cover_focus_subtitle">Pausa o detén tu sesión pomodoro para usar esta app.</string>
+    <string name="block_cover_focus_subtitle">Se desbloquea al acabar la concentración. Si es urgente, tienes una pausa de 5 minutos por concentración.</string>
 
     <!-- Popup de repetición -->
     <string name="repetition_popup_title">Repetición</string>

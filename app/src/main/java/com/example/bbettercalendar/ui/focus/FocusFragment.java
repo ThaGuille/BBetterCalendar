@@ -439,7 +439,7 @@ public class FocusFragment extends Fragment
      * html 01b: el arco es lo que QUEDA (se vacía en sentido horario desde arriba). u6: el anillo grande y
      * el del botón salen del mismo {@link RingStateMapper} que Home, así que muestran la misma fracción.
      * Al empezar (reposo → en marcha, o al abrir la pantalla sobre una sesión recién arrancada) el arco
-     * se dibuja de 0 a su valor; mientras corre, el brillo respira despacio (solo aquí).
+     * se dibuja de 0 a su valor; mientras corre, la luz del centro se mueve como una llama (FocusFlame; solo aquí).
      */
     private void renderRings(@NonNull FocusUiState state) {
         RingStateMapper.Ring r = RingStateMapper.map(state);
@@ -492,6 +492,11 @@ public class FocusFragment extends Fragment
             String at = DateFormat.getTimeFormat(requireContext())
                     .format(new Date(state.getEndsAtMillis()));
             line = getString(state.isRest() ? R.string.focus_back_at : R.string.focus_ends_at, at);
+            icon = true;
+        } else if (state.isPauseLimited()) {
+            // Pausa del modo bloqueo: cuenta atrás hasta que el temporizador sigue solo.
+            line = getString(R.string.focus_paused_limited_line,
+                    FormatHelper.formatTime((int) state.getLimitedPauseMillis(), "mm:ss"));
             icon = true;
         } else if (state.isPaused()) {
             line = getString(R.string.focus_paused_line);
@@ -563,13 +568,15 @@ public class FocusFragment extends Fragment
         boolean running = state.isRunning();
         int playDesc;
         if (running) {
-            playDesc = R.string.focus_pause;
+            playDesc = state.isPauseSpent() ? R.string.focus_pause_spent : R.string.focus_pause;
         } else if (state.isPaused()) {
             playDesc = R.string.focus_resume;
         } else {
             playDesc = R.string.focus_start;
         }
         playButton.setContentDescription(getString(playDesc));
+        // Pausa del modo bloqueo ya gastada: apagado, pero el toque explica por qué.
+        playButton.setAlpha(state.isPauseSpent() ? DISABLED_ALPHA : 1f);
         // html 01c: en descanso el disco del botón pasa a fantasma (RingButtonView, variante focus) y
         // "saltar" se destaca. html 01d: en pausa "saltar" se apaga al 40 %.
         boolean rest = state.isRest();
@@ -591,6 +598,10 @@ public class FocusFragment extends Fragment
 
     private void onPlayTapped(View v) {
         HapticFeedback.lightTap(v);
+        if (session.isPauseSpent()) {
+            Toast.makeText(requireContext(), R.string.focus_pause_spent, Toast.LENGTH_SHORT).show();
+            return;
+        }
         // toggle(): parado → concentración, corriendo → pausa, en pausa → reanudar.
         if (session.toggle()) {
             SoundFeedback.get(requireContext()).playStart();
@@ -625,12 +636,16 @@ public class FocusFragment extends Fragment
     /**
      * Off → on needs the accessibility grant (same gate as before on Home): granted → arm now;
      * else the disclosure dialog, and {@link #onAccessibilityConsentGranted()} arms it. On → off
-     * never needs anything. Always available, also mid-run (spec focus-mode-and-streak).
+     * never needs a grant, but is refused while it blocks a concentration (or during its limited
+     * pause): disarming and pausing would get around the pause limit.
      */
     private void onBlockModeTapped() {
         boolean granted = AccessibilityAccess.isEnabled(requireContext());
         if (session.isBlockModeArmed() && granted) {
-            session.setBlockModeArmed(false);
+            if (!session.setBlockModeArmed(false)) {
+                Toast.makeText(requireContext(), R.string.focus_block_mode_locked,
+                        Toast.LENGTH_SHORT).show();
+            }
         } else if (!session.isBlockModeArmed() && granted) {
             session.setBlockModeArmed(true);
         } else {

@@ -9,6 +9,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
+import com.example.bbettercalendar.devicecalendar.DeviceCalendarWriter;
 import com.example.bbettercalendar.calendarEntries.CalendarEntry;
 import com.example.bbettercalendar.calendarEntries.InMemoryEntries;
 import com.example.bbettercalendar.calendarEntries.RecurrenceMaterializer;
@@ -49,7 +50,7 @@ public class ProjectTaskSeriesTest {
         repo = new ProjectTasksRepository(table.dao, mock(ProjectSectionDAO.class), subtaskDao,
                 mock(FocusEventDAO.class), new TaskAlarms(reminders, startAlarm, table.dao),
                 new RecurrenceMaterializer(table.dao, reminders, startAlarm), Runnable::run, Runnable::run,
-                new DirectExecutor());
+                mock(DeviceCalendarWriter.class), new DirectExecutor());
     }
 
     private static TaskDraft weeklyDraft() {

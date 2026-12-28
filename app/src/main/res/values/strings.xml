@@ -8,7 +8,6 @@
     <string name="title_focus">Focus</string>
     <string name="title_cycle_complete">Cycle complete</string>
     <string name="title_all_progress">All progress</string>
-    <string name="title_screen_time">Screen time</string>
     <string name="title_app_detail">App details</string>
     <string name="popup_ok">OK</string>
     <string name="popup_timer_failed">Timer failed</string>
@@ -110,7 +109,7 @@
     <string name="notif_channel_focus_round_start_name">Back to focus</string>
     <string name="notif_channel_focus_round_start_desc">Strong alert (sound and vibration) when your break ends and the next focus round starts on its own.</string>
     <string name="notif_channel_usage_limits_name">App limit nudges</string>
-    <string name="notif_channel_usage_limits_desc">Warns you when you\'re close to or past a daily app limit.</string>
+    <string name="notif_channel_usage_limits_desc">Warns you when you\'re close to or past one of your limits.</string>
     <string name="notif_channel_project_deadlines_name">Deadlines</string>
     <string name="notif_channel_project_deadlines_desc">Nudges as the deadline of a project or a task approaches.</string>
 
@@ -162,11 +161,9 @@
     <!-- App-limit dialog (Phase 3 — tap a usage row to set/clear a daily limit) -->
 
     <!-- App picker (Phase 2) -->
-    <string name="app_picker_title">Add apps</string>
     <string name="app_picker_save">Save</string>
     <string name="app_picker_close">Close</string>
     <string name="app_picker_empty">No apps found</string>
-    <string name="app_picker_check">Track this app</string>
 
     <!-- Privacy policy (Phase 4b) — hosted mirror of docs/legal/privacy-policy.md; linked from both
          disclosure dialogs and the Play listing. Keep the URL in one place. -->
@@ -181,9 +178,9 @@
 
     <!-- Accessibility-blocking disclosure (Phase 4a — shown before the Accessibility settings deep-link) -->
     <string name="accessibility_disclosure_title">Enforce app limits</string>
-    <string name="accessibility_disclosure_body">To actually block an app when it hits its daily limit, BBetter uses an Accessibility service. It only detects which app is in the foreground and covers the apps <b>you</b> chose to limit — it never reads, records, or transmits the content of your screen, and everything stays on this device.\n\nYou can turn it off any time in Settings → Accessibility, or pause enforcement from the Progress screen.</string>
+    <string name="accessibility_disclosure_body">To actually pause an app when it reaches a limit, BBetter uses an Accessibility service. It only detects which app is in the foreground and covers the apps <b>you</b> chose to limit, or all of them if you limit the whole phone — it never reads, records, or transmits the content of your screen, and everything stays on this device.\n\nYou can turn it off any time in Settings → Accessibility, or remove your limits in the Blocking tab.</string>
     <string name="accessibility_disclosure_steps_title">After you tap Enable:</string>
-    <string name="accessibility_disclosure_steps">1. Find <b>BBetter</b> in the list of services\n2. Tap it, then turn the switch <b>On</b>\n3. Accept the system confirmation\n4. Come back here — the app will show as blocked</string>
+    <string name="accessibility_disclosure_steps">1. Find <b>BBetter</b> in the list of services\n2. Tap it, then turn the switch <b>On</b>\n3. Accept the system confirmation\n4. Come back here — your limits will now pause apps</string>
     <string name="accessibility_disclosure_continue">Enable</string>
     <string name="accessibility_disclosure_cancel">Not now</string>
 
@@ -191,13 +188,11 @@
     <string name="blocker_accessibility_description">Covers the apps you chose to limit once they pass their daily time limit. Only detects the foreground app; never reads or transmits screen content. On-device only.</string>
 
     <!-- Full-screen block cover (Phase 4a) -->
-    <string name="block_cover_title">Daily limit reached</string>
-    <string name="block_cover_subtitle">%1$s used today</string>
     <string name="block_cover_close">Close</string>
 
     <!-- Full-screen block cover, pomodoro focus mode variant -->
     <string name="block_cover_focus_title">Focus mode active</string>
-    <string name="block_cover_focus_subtitle">Pause or stop your Pomodoro session to use this app.</string>
+    <string name="block_cover_focus_subtitle">It unlocks when this focus round ends. If it is urgent, you get one 5-minute pause per round.</string>
 
     <!-- Repetition popup -->
     <string name="repetition_popup_title">Repetition</string>

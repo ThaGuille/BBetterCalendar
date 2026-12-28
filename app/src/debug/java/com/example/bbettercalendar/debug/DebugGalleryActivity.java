@@ -1,7 +1,6 @@
 package com.example.bbettercalendar.debug;
 
 import android.content.Intent;
-import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.widget.Button;
 import android.view.View;
@@ -19,9 +18,6 @@ import com.example.bbettercalendar.helpers.FontHelper;
 import com.example.bbettercalendar.stats.StreakCalculator;
 import com.example.bbettercalendar.ui.common.InsetsHelper;
 import com.example.bbettercalendar.ui.common.chart.ChartStyler;
-import com.example.bbettercalendar.ui.common.chart.ChartFormatter;
-import com.example.bbettercalendar.ui.common.chart.LimitBarView;
-import com.example.bbettercalendar.ui.common.widget.AppUsageRowView;
 import com.example.bbettercalendar.ui.common.widget.PeriodNavigatorView;
 import com.example.bbettercalendar.ui.common.widget.SectionHeaderView;
 import com.example.bbettercalendar.ui.common.widget.SegmentedControlView;
@@ -106,7 +102,6 @@ public class DebugGalleryActivity extends AppCompatActivity {
         bindCharts();
         bindFontWeights();
         bindStreaks();
-        bindAppRows();
         bindPeriod();
         bindMotion();
         findViewById(R.id.galleryOpenCanvasCharts).setOnClickListener(
@@ -224,18 +219,6 @@ public class DebugGalleryActivity extends AppCompatActivity {
         pending.add(today.minusDays(5));
         StreakWeekView end = findViewById(R.id.galleryStreakEnd);
         end.setStreak(StreakCalculator.computeFromDates(pending, 5, today));
-    }
-
-    private void bindAppRows() {
-        Drawable icon = getApplicationInfo().loadIcon(getPackageManager());
-        float[][] rows = {{52f, 60f}, {48f, 45f}, {44f, 0f}, {18f, 0f}};
-        int[] ids = {R.id.galleryAppWarning, R.id.galleryAppBlocked, R.id.galleryAppOk, R.id.galleryAppNoLimit};
-        for (int i = 0; i < ids.length; i++) {
-            AppUsageRowView row = findViewById(ids[i]);
-            row.setAppIcon(icon);
-            row.setBar(new LimitBarView.Data(rows[i][0], rows[i][1], 60f, ChartFormatter.MINUTES));
-            row.setOnRowClickListener(r -> toast("Open detail"));
-        }
     }
 
     private void bindPeriod() {

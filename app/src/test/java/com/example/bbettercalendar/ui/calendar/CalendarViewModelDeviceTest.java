@@ -25,6 +25,7 @@ import com.example.bbettercalendar.calendarEntries.CalendarEntry;
 import com.example.bbettercalendar.calendarEntries.CalendarEntryDAO;
 import com.example.bbettercalendar.devicecalendar.DeviceCalendarRepository;
 import com.example.bbettercalendar.devicecalendar.DeviceEvent;
+import com.example.bbettercalendar.devicecalendar.LinkReconciler;
 import com.example.bbettercalendar.projects.Project;
 import com.example.bbettercalendar.projects.ProjectDAO;
 import com.example.bbettercalendar.stats.DailyStatDAO;
@@ -56,6 +57,7 @@ public class CalendarViewModelDeviceTest {
     private MutableLiveData<List<CalendarEntry>> entriesSource;
     private MutableLiveData<List<Project>> deadlinesSource;
     private MutableLiveData<List<DeviceEvent>> phoneSource;
+    private final LinkReconciler reconciler = mock(LinkReconciler.class);
     private CalendarViewModel vm;
     private final List<List<CalendarItem>> seen = new ArrayList<>();
     private final Observer<List<CalendarItem>> observer = seen::add;
@@ -101,7 +103,7 @@ public class CalendarViewModelDeviceTest {
         // El ejecutor simulado no ejecuta nada: los minutos de enfoque no entran en esta prueba.
         ExecutorService idle = mock(ExecutorService.class);
         vm = new CalendarViewModel(app, dao, projectDao, mock(DailyStatDAO.class),
-                mock(StatsDAO.class), idle, repo);
+                mock(StatsDAO.class), idle, repo, reconciler);
         vm.setRange(RANGE_START, RANGE_END);
         vm.getItems().observeForever(observer);
     }

@@ -12,6 +12,14 @@
     <string name="all_progress_title_projects">Tiempo por proyecto</string>
     <string name="all_progress_title_durations">Duración de tus sesiones</string>
     <string name="all_progress_title_focus_vs_phone">Enfoque frente a móvil</string>
+    <string name="all_progress_title_apps">Tiempo en tus apps</string>
+    <string name="all_progress_apps_others">Otras</string>
+    <string name="all_progress_apps_peak">El %1$s es tu día de más móvil: %2$s.</string>
+    <string name="all_progress_title_before_after">Antes y después del límite</string>
+    <string name="all_progress_before_after_subtitle">Media diaria</string>
+    <string name="all_progress_before_limit">7 días antes</string>
+    <string name="all_progress_after_limit">Desde el límite</string>
+    <string name="all_progress_recovered">Has recuperado %1$s al día desde que pusiste límites.</string>
 
     <string name="all_progress_last_90_days">Últimos 90 días</string>
     <string name="all_progress_last_26_weeks">Últimas 26 semanas</string>
@@ -39,9 +47,9 @@
     <string name="all_progress_legend_last_12">Últimas 12</string>
     <string name="all_progress_legend_previous_12">12 anteriores</string>
     <string name="all_progress_legend_focus_up">Enfoque (arriba)</string>
-    <string name="all_progress_legend_phone_down">Apps limitadas (abajo)</string>
+    <string name="all_progress_legend_phone_down">Móvil (abajo)</string>
     <string name="all_progress_series_focus">Enfoque</string>
-    <string name="all_progress_series_phone">Apps limitadas</string>
+    <string name="all_progress_series_phone">Móvil</string>
 
     <string name="all_progress_active_days_of">días activos de %1$d</string>
     <string name="all_progress_trend_unit">h la última semana completa</string>

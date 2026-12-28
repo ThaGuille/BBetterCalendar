@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LimitEditorView: los bloques de límite, «+ Añadir otro límite» y las notas. -->
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:orientation="vertical"
+    tools:parentTag="android.widget.LinearLayout">
+
+    <LinearLayout
+        android:id="@+id/limitEditorBlocks"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical" />
+
+    <TextView
+        android:id="@+id/limitEditorAdd"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_sm"
+        android:background="@drawable/bg_blocking_dashed"
+        android:foreground="?attr/selectableItemBackground"
+        android:gravity="center"
+        android:minHeight="@dimen/blocking_touch"
+        android:text="@string/blocking_add_limit"
+        android:textAppearance="@style/TextAppearance.BBetter.BodyStrong"
+        android:textColor="@color/bb_primary_bright"
+        tools:ignore="UnusedAttribute" />
+
+    <TextView
+        android:id="@+id/limitEditorNote"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_sm"
+        android:textAppearance="@style/TextAppearance.BBetter.Label"
+        android:visibility="gone"
+        tools:text="Entra cuando termine la pausa"
+        tools:visibility="visible" />
+</merge>

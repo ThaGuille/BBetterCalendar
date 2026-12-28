@@ -26,6 +26,7 @@ import androidx.fragment.app.Fragment;
 
 import com.example.bbettercalendar.R;
 import com.example.bbettercalendar.database.IoExecutor;
+import com.example.bbettercalendar.devicecalendar.DeviceCalendarWriter;
 import com.example.bbettercalendar.helpers.OnToolBarListener;
 import com.example.bbettercalendar.helpers.ToolbarHelper;
 import com.example.bbettercalendar.notifications.NotificationOffsets;
@@ -79,6 +80,7 @@ public class AddEventActivity extends AppCompatActivity implements OnToolBarList
     @Inject TaskAlarms taskAlarms;
     @Inject TransactionRunner transaction;
     @Inject @IoExecutor ExecutorService ioExecutor;
+    @Inject DeviceCalendarWriter phoneCalendar;
 
     public static final int CLOSE_AND_SAVE = 1;
     public static final int CLOSE = 2;
@@ -644,6 +646,23 @@ public class AddEventActivity extends AppCompatActivity implements OnToolBarList
         CalendarEntry existing = calendarEntryDAO.getEventById(editEntryId);
         if (existing == null) return false;
         final CalendarEntry entry = EntryEdits.rewrite(existing, form);
+        if (existing.isInPhone()) {
+            // Primero el móvil: si se escribiera antes la fila, LinkReconciler podría devolverle lo de allí.
+            if (phoneCalendar.update(existing, entry)) {
+                entry.setExternalBeginMillis(entry.getStartMillis());
+            } else {
+                // No se ha podido (permiso retirado, evento borrado allí): la fila se suelta, y así no
+                // vuelve a coger los datos viejos del móvil.
+                entry.setExternalEventId(0L);
+                entry.setExternalSyncId(null);
+                entry.setExportedToPhone(false);
+                toastPhoneCalendarFailed();
+            }
+        } else if (existing.getExternalSyncId() != null) {
+            // Se perdió el vínculo y ahora se cambia aquí: ya no vuelve a coger lo que hubiera en el móvil.
+            entry.setExternalSyncId(null);
+            entry.setExportedToPhone(false);
+        }
         // Una tarea suelta a la que ahora se le pone «Repetir»: nace su serie. Esta fila es la
         // primera ocurrencia (conserva su visibilidad y su fecha límite).
         CalendarEntry oldTemplate = existing.getTemplateId() != 0
@@ -709,8 +728,21 @@ public class AddEventActivity extends AppCompatActivity implements OnToolBarList
         boolean isTemplate = calendarEntry.isTemplate();
         saveButton.setEnabled(false);
         ioExecutor.execute(() -> {
+            long phoneEventId = 0L;
             try {
+                if (calendarEntry.getType() == TYPE_EVENT && phoneCalendar.isExportEnabled()) {
+                    // calendario-del-movil: el evento nuevo se guarda también en el calendario elegido.
+                    phoneEventId = phoneCalendar.insert(calendarEntry);
+                    if (phoneEventId != 0L) {
+                        calendarEntry.setExternalEventId(phoneEventId);
+                        calendarEntry.setExternalBeginMillis(calendarEntry.getStartMillis());
+                        calendarEntry.setExportedToPhone(true);
+                    } else {
+                        toastPhoneCalendarFailed();
+                    }
+                }
                 long rowId = calendarEntryDAO.insert(calendarEntry);
+                phoneEventId = 0L; // la fila ya lo lleva: no hay nada que deshacer
                 calendarEntry.setId((int) rowId);
                 if (isTemplate) {
                     new RecurrenceMaterializer(getApplicationContext(), calendarEntryDAO)
@@ -721,6 +753,7 @@ public class AddEventActivity extends AppCompatActivity implements OnToolBarList
                 }
             }catch (Exception e){
                 Log.i(TAG, "evento fallido -> " + calendarEntry.getTitle());
+                if (phoneEventId != 0L) phoneCalendar.delete(calendarEntry);
             }
             Log.i(TAG, "evento guardado -> " + calendarEntry.getTitle());
             Intent returnIntent = new Intent();
@@ -728,6 +761,12 @@ public class AddEventActivity extends AppCompatActivity implements OnToolBarList
             setResult(Activity.RESULT_OK, returnIntent);
             finish();
         });
+    }
+
+    /** Desde el executor: el evento queda en BBetter, pero no en el calendario del móvil. */
+    private void toastPhoneCalendarFailed() {
+        runOnUiThread(() -> Toast.makeText(getApplicationContext(), R.string.calendar_export_failed,
+                Toast.LENGTH_LONG).show());
     }
 
     private void quit(){

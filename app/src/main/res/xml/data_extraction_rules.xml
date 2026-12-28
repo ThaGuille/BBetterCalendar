@@ -1,19 +1,12 @@
-<?xml version="1.0" encoding="utf-8"?><!--
-   Sample data extraction rules file; uncomment and customize as necessary.
-   See https://developer.android.com/about/versions/12/backup-restore#xml-changes
-   for details.
--->
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copia en la nube y paso a otro telefono desde Android 12. Se copia todo menos lo que solo vale en este
+     telefono. Mismas exclusiones que backup_rules.xml. -->
 <data-extraction-rules>
     <cloud-backup>
-        <!-- TODO: Use <include> and <exclude> to control what is backed up.
-        <include .../>
-        <exclude .../>
-        -->
+        <!-- Ids de calendario del movil (DeviceCalendarPrefs, PhoneLinks). -->
+        <exclude domain="sharedpref" path="bb_device_calendar_prefs.xml" />
     </cloud-backup>
-    <!--
     <device-transfer>
-        <include .../>
-        <exclude .../>
+        <exclude domain="sharedpref" path="bb_device_calendar_prefs.xml" />
     </device-transfer>
-    -->
 </data-extraction-rules>

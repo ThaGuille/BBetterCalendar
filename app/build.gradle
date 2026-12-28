@@ -52,8 +52,9 @@ android {
     buildTypes {
         debug {
             // u11 (migración visual): bloques sociales con datos falsos (MockSocialRepository).
-            // Solo debug; en release los bloques sociales desaparecen (SocialFeature.isEnabled()).
-            buildConfigField "boolean", "FEATURE_SOCIAL_MOCK", "true"
+            // Solo debug; en release los bloques sociales salen solo con FEATURE_SOCIAL (SocialFeature.isEnabled()).
+            // Para probar en debug la combinacion de flags del release: -PsocialMock=false
+            buildConfigField "boolean", "FEATURE_SOCIAL_MOCK", (project.findProperty("socialMock") ?: "true").toString()
             // F0-u4: backend social. FEATURE_SOCIAL no tiene efecto hasta que exista el repositorio real
             // (F4); USE_FIREBASE_EMULATOR apunta Firebase al Emulator Suite del PC (10.0.2.2). Para usar el
             // proyecto real desde debug: .\gradlew.bat assembleDebug -PfirebaseEmulator=false

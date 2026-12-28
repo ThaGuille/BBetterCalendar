@@ -43,6 +43,13 @@ public class ExemptPackagesTest {
     }
 
     @Test
+    public void lasLlamadasQuedanExentasDelModoEnfoque() {
+        Set<String> focus = ExemptPackages.focusExempt(Collections.singletonList("launcher"),
+                Arrays.asList("dialer", null, "incallui"), Collections.singletonList("maps"));
+        assertEquals(new HashSet<>(Arrays.asList("launcher", "dialer", "incallui", "maps")), focus);
+    }
+
+    @Test
     public void exentosDelModoEnfoqueSiguenIgual() {
         Set<String> focus = ExemptPackages.focusExempt(Arrays.asList("launcher", "assist"),
                 Collections.singletonList("maps"));

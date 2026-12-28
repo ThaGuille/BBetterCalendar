@@ -21,8 +21,6 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.bbettercalendar.R;
 import com.example.bbettercalendar.blocking.FocusAllowlist;
 import com.example.bbettercalendar.database.IoExecutor;
-import com.example.bbettercalendar.stats.AppRule;
-import com.example.bbettercalendar.stats.AppRuleDAO;
 import com.example.bbettercalendar.ui.common.InsetsHelper;
 
 import java.util.ArrayList;
@@ -36,28 +34,38 @@ import javax.inject.Inject;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
-// Pantalla "Add apps": lista las apps lanzables instaladas (icono + nombre) con una casilla por
-// fila, pre-marcando las ya seguidas. Al guardar persiste el set elegido como AppRule(tracked).
-// Carga y guardado van en un executor (PackageManager + DB fuera del hilo principal, regla #3).
-//
-// u10: con EXTRA_MODE = MODE_ALLOWLIST elige las "apps siempre permitidas" del escudo de enfoque:
-// título propio, pre-marca la lista actual (o, la primera vez y con la lista vacía, sugiere el
-// marcador y la app de mapas por defecto sin guardar nada hasta pulsar Guardar), guarda en
-// FocusAllowlist y NUNCA toca AppRule.
+// Selector de apps: lista las apps lanzables instaladas (icono + nombre) con una casilla por fila y
+// las marcadas arriba. La carga va en un executor (PackageManager fuera del hilo principal, regla #3).
+// Dos usos:
+// - pickIntent (por defecto): elige las apps de una regla de bloqueo. No guarda nada: devuelve los
+//   paquetes elegidos en EXTRA_PACKAGES. Las apps que ya tienen regla no salen.
+// - allowlistIntent: las "apps siempre permitidas" del escudo de enfoque y del límite del móvil.
+//   Pre-marca la lista actual (o, la primera vez y con la lista vacía, sugiere el marcador y la app de
+//   mapas por defecto sin guardar nada hasta pulsar Guardar) y guarda en FocusAllowlist.
 @AndroidEntryPoint
 public class AppPickerActivity extends AppCompatActivity {
 
-    /** Modo del picker; sin extra = seguir apps (AppRule). */
+    /** Modo del picker; sin extra = elegir apps para una regla ({@link #pickIntent}). */
     public static final String EXTRA_MODE = "mode";
     /** Apps siempre permitidas del escudo de enfoque (FocusAllowlist). */
     public static final String MODE_ALLOWLIST = "allowlist";
+
+    /** Paquetes marcados: los de entrada en el Intent y los elegidos en el resultado (ArrayList de String). */
+    public static final String EXTRA_PACKAGES = "packages";
+    private static final String EXTRA_EXCLUDED = "excluded";
+
+    /** Intent para elegir las apps de una regla: {@code selected} sale marcado y {@code excluded} no sale. */
+    public static Intent pickIntent(Context context, ArrayList<String> selected, ArrayList<String> excluded) {
+        return new Intent(context, AppPickerActivity.class)
+                .putStringArrayListExtra(EXTRA_PACKAGES, selected)
+                .putStringArrayListExtra(EXTRA_EXCLUDED, excluded);
+    }
 
     /** Intent del picker en modo "siempre permitidas". */
     public static Intent allowlistIntent(Context context) {
         return new Intent(context, AppPickerActivity.class).putExtra(EXTRA_MODE, MODE_ALLOWLIST);
     }
 
-    @Inject AppRuleDAO appRuleDao;
     @Inject @IoExecutor ExecutorService executor;
 
     private AppPickerAdapter adapter;
@@ -82,11 +90,13 @@ public class AppPickerActivity extends AppCompatActivity {
 
         allowlistMode = MODE_ALLOWLIST.equals(getIntent().getStringExtra(EXTRA_MODE));
         TextView title = findViewById(R.id.app_picker_title);
-        title.setText(allowlistMode ? R.string.app_picker_title_allowlist : R.string.app_picker_title);
+        title.setText(allowlistMode ? R.string.app_picker_title_allowlist
+                : R.string.blocking_sheet_pick_title);
+        empty.setText(allowlistMode ? R.string.app_picker_empty : R.string.blocking_sheet_pick_empty);
 
         adapter = new AppPickerAdapter();
         adapter.setCheckDescription(getString(allowlistMode
-                ? R.string.app_picker_check_allowlist : R.string.app_picker_check));
+                ? R.string.app_picker_check_allowlist : R.string.blocking_sheet_pick_check));
         list.setLayoutManager(new LinearLayoutManager(this));
         list.setAdapter(adapter);
 
@@ -103,18 +113,18 @@ public class AppPickerActivity extends AppCompatActivity {
         empty.setVisibility(View.GONE);
         executor.execute(() -> {
             PackageManager pm = getPackageManager();
-            // Lo que sale marcado al abrir: las apps seguidas o, en modo allowlist, la lista actual.
-            Set<String> tracked = new HashSet<>();
+            // Lo que sale marcado al abrir: lo que trae el Intent o, en modo allowlist, la lista actual.
+            Set<String> preset = new HashSet<>();
+            Set<String> excluded = new HashSet<>();
             Set<String> suggestions = Collections.emptySet();
             if (allowlistMode) {
-                tracked.addAll(FocusAllowlist.get(this));
-                if (tracked.isEmpty() && !FocusAllowlist.isSuggestionDone(this)) {
+                preset.addAll(FocusAllowlist.get(this));
+                if (preset.isEmpty() && !FocusAllowlist.isSuggestionDone(this)) {
                     suggestions = resolveSuggestions(pm);
                 }
             } else {
-                for (AppRule rule : appRuleDao.getTracked()) {
-                    tracked.add(rule.packageName);
-                }
+                addExtra(EXTRA_PACKAGES, preset);
+                addExtra(EXTRA_EXCLUDED, excluded);
             }
 
             Intent launchable = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
@@ -126,20 +136,19 @@ public class AppPickerActivity extends AppCompatActivity {
             for (ResolveInfo info : infos) {
                 if (info.activityInfo == null) continue;
                 String pkg = info.activityInfo.packageName;
-                if (pkg == null || pkg.equals(self) || !seen.add(pkg)) continue;
+                if (pkg == null || pkg.equals(self) || excluded.contains(pkg)
+                        || !seen.add(pkg)) continue;
                 String label = info.loadLabel(pm).toString();
                 Drawable icon = info.loadIcon(pm);
-                boolean was = tracked.contains(pkg);
+                boolean was = preset.contains(pkg);
                 boolean suggested = !was && suggestions.contains(pkg);
                 AppPickItem item = new AppPickItem(pkg, label, icon, was || suggested, was);
                 item.suggested = suggested;
                 result.add(item);
             }
             Collections.sort(result, (a, b) -> a.label.compareToIgnoreCase(b.label));
-            if (allowlistMode) {
-                // Las elegidas (y sugeridas) arriba: la lista de apps instaladas es larga.
-                Collections.sort(result, (a, b) -> Boolean.compare(b.checked, a.checked));
-            }
+            // Las elegidas (y sugeridas) arriba: la lista de apps instaladas es larga.
+            Collections.sort(result, (a, b) -> Boolean.compare(b.checked, a.checked));
 
             runOnUiThread(() -> {
                 loading.setVisibility(View.GONE);
@@ -149,29 +158,27 @@ public class AppPickerActivity extends AppCompatActivity {
         });
     }
 
+    private void addExtra(String extra, Set<String> out) {
+        List<String> packages = getIntent().getStringArrayListExtra(extra);
+        if (packages != null) out.addAll(packages);
+    }
+
     private void saveAndFinish() {
         List<AppPickItem> items = adapter.getItems();
         if (allowlistMode) {
             saveAllowlistAndFinish(items);
             return;
         }
-        executor.execute(() -> {
-            for (AppPickItem item : items) {
-                if (item.checked && !item.wasTracked) {
-                    appRuleDao.upsert(new AppRule(item.packageName, true));
-                } else if (!item.checked && item.wasTracked) {
-                    appRuleDao.setTracked(item.packageName, false);
-                }
-            }
-            runOnUiThread(() -> {
-                setResult(Activity.RESULT_OK);
-                finish();
-            });
-        });
+        ArrayList<String> chosen = new ArrayList<>();
+        for (AppPickItem item : items) {
+            if (item.checked) chosen.add(item.packageName);
+        }
+        setResult(Activity.RESULT_OK, new Intent().putStringArrayListExtra(EXTRA_PACKAGES, chosen));
+        finish();
     }
 
     // Modo allowlist: la lista nueva = la actual, + marcadas, - desmarcadas de las que se ven (un
-    // paquete guardado que ya no es lanzable no sale en la lista y se conserva). Nunca toca AppRule.
+    // paquete guardado que ya no es lanzable no sale en la lista y se conserva).
     private void saveAllowlistAndFinish(List<AppPickItem> items) {
         executor.execute(() -> {
             Set<String> next = new HashSet<>(FocusAllowlist.get(this));

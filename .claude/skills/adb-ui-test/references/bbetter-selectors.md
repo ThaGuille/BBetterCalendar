@@ -65,7 +65,6 @@ Recording: `mv-u6-home` (rest, tasks card, start, Focus, Home running, pause, re
 | `navigation_focus` | `focusScreen` | `fragment_focus.xml` |
 | `navigation_cycle_complete` | `cycleCompleteScreen` | `fragment_cycle_complete.xml` |
 | `navigation_all_progress` | `allProgressScreen` | `fragment_all_progress.xml` |
-| `navigation_screen_time` | `screenTimeScreen` | `fragment_screen_time.xml` |
 | `navigation_app_detail` (arg `packageName`) | `appDetailScreen` | `fragment_app_detail.xml` |
 | `navigation_task_editor` (args `projectId`, `entryId`, `draft`) | `taskEditorRoot` | `fragment_task_editor.xml` |
 | `navigation_project_form` (arg `projectId`) | `projectFormRoot` | `fragment_project_form.xml` |
@@ -82,19 +81,30 @@ adb -s emulator-5554 shell am force-stop io.github.thaguille.bbettercalendar
 adb -s emulator-5554 shell am start -n io.github.thaguille.bbettercalendar/com.example.bbettercalendar.configuration.SplashActivity --es bb_debug_nav app_detail --es bb_debug_from progress --es bb_debug_pkg com.android.chrome
 ```
 
-`bb_debug_nav` = `focus|cycle_complete|all_progress|screen_time|app_detail`; `bb_debug_from` =
-`home|progress|calendar|projects`. Force-stop first: with the app alive, the Splash launch stacks a
+`bb_debug_nav` = `focus|cycle_complete|all_progress|app_detail`; `bb_debug_from` =
+`home|progress|calendar|projects|blocking`. Force-stop first: with the app alive, the Splash launch stacks a
 second MainActivity (known u6 quirk).
 
 ## Progress screen (`fragment_progress.xml`, u17 + u18)
 
-- `progressTitle`, `progressShieldButton`, `progressShareButton`, `progressScroll`, `progressGranularity`, `progressPeriodNavigator` (hijos `periodNavTitle/Subtitle/Previous/Next`).
+- `progressTitle`, `progressShareButton`, `progressScroll`, `progressGranularity`, `progressPeriodNavigator` (hijos `periodNavTitle/Subtitle/Previous/Next`).
 - Resumen (u7): `progressSummaryCard`, `progressSummarySkeleton`, `progressSummaryContent`, `progressSummaryFocus`, `progressSparkBars`, `progressSummarySessions`, `progressSummaryTasks` (replace `progressTileFocus/Sessions/Tasks`).
 - `progressSeeAll`. The "Past 12 weeks" card (`progressTrend*`) moved to All progress (u8).
-- Tus apps (u7): `progressAppsCard` (whole card opens `navigation_screen_time`), `progressAppsSubtitle`, `progressAppsSkeleton`, `progressAppsRows` (rows from `item_progress_app_row.xml`: `progressAppIcon`, `progressAppName`, `progressAppLock`, `progressAppSuggested`, `progressAppValue`, `progressAppBar`), `progressAppsHint`; replaces `progressBlocking*` and `progressManageBlocking`. Projects: `progressProjectsCard`, `progressProjectsRows`.
+- Projects: `progressProjectsCard`, `progressProjectsRows`.
 - Retirados en u17: `granularity_day/week/month`, `range_prev/next/label` (el viejo `range_label` ya no existe: la aserción de rango es `periodNavTitle`), `projects_band`, `projects_list`.
 - Retirados en u18 (Progress ya no tiene carrusel ni controles de uso): `progressLegacyCharts`, `chart_dots`, `chart_pager`, `usage_add_apps`, `usage_enforce_master`, `usage_block_toggle(_chip)`.
 - Banda de uso (solo resume, u18): `usage_band`, `usage_screen_time`, `usage_list`, `usage_loading`, `usage_state_card`.
+
+## Bloqueo (`fragment_blocking.xml`, bloqueo-f2)
+
+- Pestaña `navigation_blocking`, raíz `blockingRoot`. Permisos: `blockingPermission` (`…Title/Desc/Action`).
+- Todo el móvil: `blockingPhoneCard`, `blockingPhoneSwitch`, `blockingPhoneSubtitle`, `blockingPhoneLines`, `blockingPhoneNote`, `blockingPhoneEdit` (abre `blockingPhoneEditor`), `blockingAllowed` / `blockingAllowedCount` (siempre permitidas).
+- Por app: `blockingAdd` (hoja), `blockingLimited` y `blockingOthers` (filas `BlockingAppRowView`: `blockingRowApp` abre el detalle, `blockingRowToggle` abre el editor, `blockingRowLimit` = «Limitar», `blockingRowUsage`, `blockingRowMore`, `blockingRowRemove`), `blockingOthersToggle`.
+- Editor: `limitEditorBlocks` (cada `limitBlockMinutes` / `limitBlockPeriod` con `stepperMinus` / `stepperPlus`), `limitBlockRemove`, `limitEditorAdd`, `limitEditorNote`.
+- Hoja de regla: `ruleSheetTitle/Save/Picks/Change/Presets/Limits/More/Options/Days/Hours/Warn`.
+- Detalle de app: `appDetailScreen`, `appDetailLimits`, `appDetailLimitsValue`, `appDetailLimitsAction`.
+- Portada: `block_cover_*` (ver `DebugCoverActivity` en `systems/app-limits.md`).
+- Datos fijos: `DebugLimitsReceiver`, acción `LIMITS_SCENARIO` (`systems/app-limits.md`). Los nombres de las filas repetidas se tocan por texto.
 
 ## Focus (u14)
 
@@ -173,12 +183,6 @@ Ids by part:
 ## All progress (u18)
 
 - All progress: `allProgressScreen`, `allProgressGranularity`, `allProgressPeriodNavigator` (`periodNavTitle/Subtitle/Previous/Next`), `allProgressScroll`, and the 8 cards `allProgressCardFocusByDay`, `allProgressCardBestHours`, `allProgressCard12Weeks`, `allProgressCardConsistency`, `allProgressCardSessions`, `allProgressCardProjects`, `allProgressCardDurations`, `allProgressCardFocusVsPhone` (hidden without usage access); inside each card (same ids in all 8, find them under the card) `chartCardTitle/Subtitle/Figure/Unit/Delta/Chart/Legend/Sentence`. Removed in mejora-visual u8: `chart_dots`, `chart_pager`.
-
-## Screen time (u19)
-
-- `screenTimeScreen`, `topBar`, `screenTimeScroll`.
-- (u9) `screenTimeShieldCard`, `screenTimeShieldSwitch`, `screenTimeAllowedRow` (`screenTimeAllowedCount`, `screenTimeAllowedEdit`); `screenTimePeriod` (Semana / Mes); `screenTimeUsageCard` (`screenTimeUsageSubtitle`, `screenTimeAvgValue`, `screenTimeAvgDelta`, `screenTimeAppRows` with rows `appUsageIcon/Name/LockIcon/Suggested/Text/Bar`, `screenTimeAppsEmpty`, `screenTimeUsageLegend`, `screenTimeBlockNew` = "Limitar otra app"); `screenTimeDailyCard` (`screenTimeDailyChart`, `screenTimeDailyLegend`, `screenTimeDailySentence`); `screenTimeBeforeAfterCard` (`screenTimeBeforeAfterRows`, `screenTimeBeforeAfterEmpty`, `screenTimeBeforeAfterSentence`); `screenTimeAllowedCard` (`screenTimeAllowedChips`, `screenTimeAllowedAdd`). (u10) `screenTimeAllowedRow` and `screenTimeAllowedAdd` open the picker in allowlist mode; `screenTimeAllowedChips` holds one Chip per allowed app (no id; text = app name, desc "<app>, siempre permitida..."; close icon or long press removes it).
-- `screenTimeFooter`, `screenTimeFooterIcon`, `screenTimeFooterText`.
 
 ## App detail (u20)
 

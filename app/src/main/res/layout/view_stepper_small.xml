@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- StepperView, small size (bloqueo-f2, D-B08): ( − ) 20 min ( + ). The circles look 28dp; each button
+     keeps a 48dp touch target. -->
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:orientation="horizontal"
+    tools:parentTag="android.widget.LinearLayout">
+
+    <ImageButton
+        android:id="@+id/stepperMinus"
+        android:layout_width="@dimen/widget_stepper_small_touch"
+        android:layout_height="@dimen/widget_stepper_small_touch"
+        android:background="@drawable/bg_stepper_button_small"
+        android:contentDescription="@string/widget_stepper_decrease"
+        android:padding="@dimen/widget_stepper_small_icon_inset"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_remove_24"
+        app:tint="@color/bb_button_text_primary" />
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="@dimen/widget_stepper_small_touch"
+        android:background="?attr/selectableItemBackground"
+        android:gravity="center"
+        android:minWidth="@dimen/widget_stepper_small_value"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/stepperValue"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFeatureSettings="tnum"
+            android:maxLines="1"
+            android:textAppearance="@style/TextAppearance.BBetter.Title"
+            tools:text="20" />
+
+        <TextView
+            android:id="@+id/stepperUnit"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="3dp"
+            android:maxLines="1"
+            android:textAppearance="@style/TextAppearance.BBetter.Label"
+            android:visibility="gone"
+            tools:text="min"
+            tools:visibility="visible" />
+
+        <TextView
+            android:id="@+id/stepperCaption"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.BBetter.Micro"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <ImageButton
+        android:id="@+id/stepperPlus"
+        android:layout_width="@dimen/widget_stepper_small_touch"
+        android:layout_height="@dimen/widget_stepper_small_touch"
+        android:background="@drawable/bg_stepper_button_small"
+        android:contentDescription="@string/widget_stepper_increase"
+        android:padding="@dimen/widget_stepper_small_icon_inset"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_add_24"
+        app:tint="@color/bb_button_text_primary" />
+</merge>

@@ -14,6 +14,7 @@ import com.example.bbettercalendar.calendarEntries.CalendarEntryDAO;
 import com.example.bbettercalendar.database.IoExecutor;
 import com.example.bbettercalendar.devicecalendar.DeviceCalendarRepository;
 import com.example.bbettercalendar.devicecalendar.DeviceEvent;
+import com.example.bbettercalendar.devicecalendar.LinkReconciler;
 import com.example.bbettercalendar.helpers.FormatHelper;
 import com.example.bbettercalendar.projects.Project;
 import com.example.bbettercalendar.projects.ProjectDAO;
@@ -25,6 +26,7 @@ import com.example.bbettercalendar.ui.calendar.domain.CalendarItem;
 import com.example.bbettercalendar.ui.calendar.domain.CalendarItemMapper;
 import com.example.bbettercalendar.ui.calendar.domain.CalendarMerge;
 import com.example.bbettercalendar.ui.calendar.domain.DeviceEventItemMapper;
+import com.example.bbettercalendar.ui.calendar.domain.PhoneCopies;
 import com.example.bbettercalendar.ui.calendar.domain.ProjectDeadlineItemMapper;
 import com.example.bbettercalendar.ui.calendar.domain.TaskDeadlineItemMapper;
 
@@ -60,13 +62,15 @@ public class CalendarViewModel extends AndroidViewModel {
     private final StatsDAO statsDao;
     private final ExecutorService executor;
     private final DeviceCalendarRepository deviceCalendar;
+    private final LinkReconciler linkReconciler;
     private final MutableLiveData<Map<LocalDate, Integer>> focusMinutes = new MutableLiveData<>(new HashMap<>());
 
     @Inject
     public CalendarViewModel(@NonNull Application application, CalendarEntryDAO dao,
                               ProjectDAO projectDao, DailyStatDAO dailyStatDao, StatsDAO statsDao,
                               @IoExecutor ExecutorService executor,
-                              DeviceCalendarRepository deviceCalendar) {
+                              DeviceCalendarRepository deviceCalendar,
+                              LinkReconciler linkReconciler) {
         super(application);
         this.dao = dao;
         this.projectDao = projectDao;
@@ -74,6 +78,7 @@ public class CalendarViewModel extends AndroidViewModel {
         this.statsDao = statsDao;
         this.executor = executor;
         this.deviceCalendar = deviceCalendar;
+        this.linkReconciler = linkReconciler;
         this.items = Transformations.switchMap(range, r -> {
             if (r == null) {
                 MutableLiveData<List<CalendarItem>> empty = new MutableLiveData<>();
@@ -92,7 +97,9 @@ public class CalendarViewModel extends AndroidViewModel {
      * -- editar un deadline en la pestaña Projects repinta el calendario sin ningún refresh() (ver el
      * invariante de invalidación en data-model.md). La del movil la consulta DeviceCalendarRepository
      * en su executor (sin permiso, vacía: el calendario queda como antes) y se repinta con los cambios
-     * del proveedor o con su refresh().
+     * del proveedor o con su refresh(). Cada vez que llegan sus datos, LinkReconciler pone al dia (en su
+     * ejecutor) las filas vinculadas; un evento que BBetter tambien guardo en el movil se pinta una sola
+     * vez (PhoneCopies).
      *
      * Las lambdas del Mediator corren en el hilo principal y sólo componen listas ya cargadas: el
      * trabajo de BD / ContentResolver se hace fuera, así que setValue es correcto aquí (regla #3).
@@ -115,12 +122,23 @@ public class CalendarViewModel extends AndroidViewModel {
         // Las dos clases de entrega, juntas, para CalendarMerge.
         final List<CalendarItem> deadlineItems = new ArrayList<>();
         final List<CalendarItem> deviceItems = new ArrayList<>();
+        // Lo ultimo que dio cada fuente, para quitar la copia del movil de los eventos exportados.
+        final List<CalendarEntry> ownEntries = new ArrayList<>();
+        final List<DeviceEvent> phoneRows = new ArrayList<>();
+        final Runnable remapPhone = () -> {
+            deviceItems.clear();
+            deviceItems.addAll(DeviceEventItemMapper.toItems(
+                    PhoneCopies.withoutOwn(phoneRows, ownEntries), getApplication()));
+        };
 
         merged.addSource(entries, list -> {
             entryItems.clear();
+            ownEntries.clear();
             if (list != null) {
                 entryItems.addAll(CalendarItemMapper.toItems(list, getApplication()));
+                ownEntries.addAll(list);
             }
+            remapPhone.run();
             merged.setValue(CalendarMerge.merge(entryItems, deadlineItems, deviceItems));
         });
         merged.addSource(deadlines, list -> {
@@ -142,8 +160,10 @@ public class CalendarViewModel extends AndroidViewModel {
             });
         }
         merged.addSource(phoneEvents, list -> {
-            deviceItems.clear();
-            deviceItems.addAll(DeviceEventItemMapper.toItems(list, getApplication()));
+            phoneRows.clear();
+            if (list != null) phoneRows.addAll(list);
+            remapPhone.run();
+            linkReconciler.reconcile();
             merged.setValue(CalendarMerge.merge(entryItems, deadlineItems, deviceItems));
         });
         return merged;

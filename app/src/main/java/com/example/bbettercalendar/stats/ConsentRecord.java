@@ -19,7 +19,7 @@ public class ConsentRecord {
 
     // Versión del texto de divulgación del bloqueo por Accesibilidad (Phase 4a). Misma semántica:
     // subirlo re-pide el consentimiento afirmativo sobre el texto nuevo.
-    public static final int ACCESSIBILITY_DISCLOSURE_VERSION = 1;
+    public static final int ACCESSIBILITY_DISCLOSURE_VERSION = 2;
 
     @PrimaryKey
     @NonNull

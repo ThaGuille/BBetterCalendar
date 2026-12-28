@@ -25,7 +25,7 @@ import dagger.hilt.android.AndroidEntryPoint;
 
 // Divulgación prominente del bloqueo por Accesibilidad (requisito de Play: disclosure + consentimiento
 // afirmativo ANTES del deep-link a Ajustes). Texto en lenguaje llano: el servicio SÓLO detecta la app
-// en primer plano y cubre las apps que TÚ elegiste limitar; nunca lee ni transmite el contenido de la
+// en primer plano y cubre las apps que TÚ elegiste limitar (o todas, si limitas el móvil entero); nunca lee ni transmite el contenido de la
 // pantalla. Se muestra SIEMPRE que el servicio no esté activado (no sólo la 1ª vez): también hace de
 // guía de "qué tocar en Ajustes". En "Enable" persiste el ConsentRecord, avisa al host para que ARME lo
 // que disparó el diálogo (para que el bloqueo funcione en cuanto se active el servicio) y abre Ajustes ->
@@ -36,8 +36,8 @@ public class AccessibilityDisclosureDialog extends DialogFragment {
     @Inject ConsentRecordDAO consentRecordDao;
     @Inject @IoExecutor ExecutorService executor;
 
-    // Implementado por el host (Focus, Screen time, detalle de app): arma lo que disparó el diálogo
-    // (modo bloqueo total del pomodoro o el enforceAtLimit de una app).
+    // Implementado por el host (Focus, pestaña Bloqueo): arma lo que disparó el diálogo
+    // (modo bloqueo total del pomodoro o los límites de Bloqueo).
     public interface OnConsentGrantedListener {
         void onAccessibilityConsentGranted();
     }

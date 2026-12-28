@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Círculo de 28dp centrado en la zona táctil de 30x48 de cada día (blocking_day_width x blocking_touch). -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/bg_weekday_toggle"
+    android:insetLeft="1dp"
+    android:insetTop="10dp"
+    android:insetRight="1dp"
+    android:insetBottom="10dp" />

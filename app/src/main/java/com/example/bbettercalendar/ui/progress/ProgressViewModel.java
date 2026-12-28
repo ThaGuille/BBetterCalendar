@@ -17,28 +17,18 @@ import com.example.bbettercalendar.projects.Project;
 import com.example.bbettercalendar.projects.ProjectDeadlineState;
 import com.example.bbettercalendar.projects.ProjectWithCounts;
 import com.example.bbettercalendar.projects.ProjectsRepository;
-import com.example.bbettercalendar.limits.DailyLimit;
-import com.example.bbettercalendar.stats.AppRule;
-import com.example.bbettercalendar.stats.AppRuleDAO;
-import com.example.bbettercalendar.stats.AppUsageDaily;
-import com.example.bbettercalendar.stats.AppUsageDailyDAO;
-import com.example.bbettercalendar.stats.UsageInsights;
 import com.example.bbettercalendar.stats.ConsistencyCalculator;
 import com.example.bbettercalendar.stats.DailyStat;
 import com.example.bbettercalendar.stats.DailyStatDAO;
-import com.example.bbettercalendar.stats.FocusEvent;
 import com.example.bbettercalendar.stats.FocusEventDAO;
 import com.example.bbettercalendar.stats.FocusInsightsRepository;
 import com.example.bbettercalendar.stats.PeriodComparison;
 import com.example.bbettercalendar.stats.ProjectMinutes;
 import com.example.bbettercalendar.stats.Stats;
 import com.example.bbettercalendar.stats.StatsDAO;
-import com.example.bbettercalendar.usage.UsageAccess;
-import com.example.bbettercalendar.usage.UsageStatsRepository;
 import com.example.bbettercalendar.usage.limits.UsageLimitScheduler;
 import com.example.bbettercalendar.limits.data.LimitRulesRepository;
 
-import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -58,7 +48,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel;
 
 // ViewModel de la pantalla Progress (Phase 1). Lee daily_stat / focus_event / stats fuera del
 // hilo principal (ExecutorService) y publica con postValue (regla #3). No importa tipos de
-// MPAndroidChart: publica ProgressOverview y la tarjeta de apps ya agregados (los gráficos de «Todo tu progreso» viven en AllProgressViewModel).
+// MPAndroidChart: publica ProgressOverview ya agregado (los gráficos de «Todo tu progreso» viven en AllProgressViewModel).
 @HiltViewModel
 public class ProgressViewModel extends AndroidViewModel {
 
@@ -75,9 +65,8 @@ public class ProgressViewModel extends AndroidViewModel {
     private final MediatorLiveData<List<ProjectProgressRow>> projectRows;
     private List<ProjectWithCounts> latestProjectCounts;
 
-    // u17: tiles + "Past 12 weeks" (dependen del rango) y tarjeta Screen time & blocking (de hoy).
+    // u17: tiles + "Past 12 weeks" (dependen del rango).
     private final MutableLiveData<ProgressOverview> overview;
-    private final MutableLiveData<ProgressOverview.AppsCard> appsCard;
 
     private final ExecutorService executorService;
     private final DailyStatDAO dailyStatDao;
@@ -85,10 +74,6 @@ public class ProgressViewModel extends AndroidViewModel {
     private final StatsDAO statsDao;
     private final CalendarEntryDAO calendarEntryDao;
     private final FocusInsightsRepository insights;
-    private final AppRuleDAO appRuleDao;
-    private final LimitRulesRepository limitRules;
-    private final AppUsageDailyDAO appUsageDao;
-    private final UsageStatsRepository usageRepo;
     private final UsageLimitScheduler usageLimitScheduler;
 
     private static final DateTimeFormatter X_LABEL =
@@ -96,8 +81,7 @@ public class ProgressViewModel extends AndroidViewModel {
 
     @Inject
     public ProgressViewModel(@NonNull Application application, DailyStatDAO dailyStatDao,
-                              FocusEventDAO focusEventDao, StatsDAO statsDao, AppRuleDAO appRuleDao,
-                              AppUsageDailyDAO appUsageDao,
+                              FocusEventDAO focusEventDao, StatsDAO statsDao,
                               ProjectsRepository projectsRepository,
                               CalendarEntryDAO calendarEntryDao, FocusInsightsRepository insights,
                               LimitRulesRepository limitRules,
@@ -109,19 +93,14 @@ public class ProgressViewModel extends AndroidViewModel {
         projectMinutesInRange = new MutableLiveData<>();
         projectRows = new MediatorLiveData<>();
         overview = new MutableLiveData<>();
-        appsCard = new MutableLiveData<>();
 
         this.calendarEntryDao = calendarEntryDao;
         this.insights = insights;
         this.dailyStatDao = dailyStatDao;
         this.focusEventDao = focusEventDao;
         this.statsDao = statsDao;
-        this.appRuleDao = appRuleDao;
-        this.limitRules = limitRules;
-        this.appUsageDao = appUsageDao;
-        usageRepo = new UsageStatsRepository(application);
         AlarmManager alarmManager = (AlarmManager) application.getSystemService(Context.ALARM_SERVICE);
-        usageLimitScheduler = new UsageLimitScheduler(application, alarmManager, limitRules, appRuleDao);
+        usageLimitScheduler = new UsageLimitScheduler(application, alarmManager, limitRules);
         this.executorService = executorService;
 
         // La composición en sí es en memoria (dos listas ya cargadas), así que va en el hilo
@@ -140,7 +119,6 @@ public class ProgressViewModel extends AndroidViewModel {
     public LiveData<TimeRange> getSelectedRange() { return selectedRange; }
     public LiveData<List<ProjectProgressRow>> getProjectRows() { return projectRows; }
     public LiveData<ProgressOverview> getOverview() { return overview; }
-    public LiveData<ProgressOverview.AppsCard> getAppsCard() { return appsCard; }
 
     // --- intents del navegador (se llaman desde clicks de UI = hilo principal) ---
 
@@ -163,7 +141,7 @@ public class ProgressViewModel extends AndroidViewModel {
     }
 
     // selectedRange se publica en el hilo actual (UI/constructor); el cálculo pesado de los
-    // gráficos y de la tarjeta de bloqueo se hace en el executor y se publica con postValue.
+    // gráficos se hace en el executor y se publica con postValue.
     private void applyRange(TimeRange range) {
         selectedRange.setValue(range);
         executorService.execute(() -> {
@@ -171,7 +149,6 @@ public class ProgressViewModel extends AndroidViewModel {
             projectMinutesInRange.postValue(toMinutesById(queryProjectMinutes(range)));
         });
         executorService.execute(() -> refreshOverview(range));
-        executorService.execute(this::publishAppsCard);
     }
 
     // --- u17: tiles del periodo + "Past 12 weeks" ---
@@ -319,58 +296,6 @@ public class ProgressViewModel extends AndroidViewModel {
                 spark, sparkLabels, sparkHighlight, avgSession));
     }
 
-    // Tarjeta "Tus apps": media diaria de los ultimos 7 dias (app_usage_daily + hoy en vivo) frente a
-    // los 7 anteriores, y las 3 apps con mas uso. Corre en el executor y publica con postValue.
-    private void publishAppsCard() {
-        if (!UsageAccess.hasUsageAccess(getApplication())) {
-            appsCard.postValue(new ProgressOverview.AppsCard(true, 0f, false, 0,
-                    Collections.<ProgressOverview.AppsCard.AppRow>emptyList()));
-            return;
-        }
-        ZoneId zone = ZoneId.systemDefault();
-        LocalDate today = LocalDate.now();
-        long begin = today.atStartOfDay(zone).toInstant().toEpochMilli();
-        long end = today.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli();
-
-        Map<String, Integer> liveToday = new HashMap<>();
-        for (Map.Entry<String, Long> en : usageRepo.foregroundMillis(begin, end).entrySet()) {
-            int minutes = (int) (en.getValue() / 60_000L);
-            if (minutes > 0) liveToday.put(en.getKey(), minutes);
-        }
-        List<AppUsageDaily> rows = appUsageDao.getBetween(today.minusDays(14).toString(), today.toString());
-        List<UsageInsights.AppAverage> now = UsageInsights.dailyAverages(rows,
-                liveToday.isEmpty() ? null : liveToday, today, 7);
-        LocalDate prevEnd = today.minusDays(7);
-        List<UsageInsights.AppAverage> before = UsageInsights.dailyAverages(rows, null, prevEnd, 7);
-
-        float nowTotal = 0f;
-        for (UsageInsights.AppAverage a : now) nowTotal += (float) a.averageMinutes;
-        float beforeTotal = 0f;
-        for (UsageInsights.AppAverage a : before) beforeTotal += (float) a.averageMinutes;
-        boolean hasDelta = beforeTotal > 0f && nowTotal > 0f;
-        int deltaPercent = hasDelta ? Math.round((nowTotal - beforeTotal) * 100f / beforeTotal) : 0;
-
-        List<AppRule> rules = appRuleDao.getAll();
-        Map<String, AppRule> ruleByPkg = new HashMap<>();
-        for (AppRule r : rules) ruleByPkg.put(r.packageName, r);
-        List<DailyLimit> dailyLimits = limitRules.getDailyLimits();
-        Map<String, DailyLimit> limitByPkg = new HashMap<>();
-        for (DailyLimit l : dailyLimits) limitByPkg.put(l.target(), l);
-        Set<String> suggested = new java.util.HashSet<>();
-        for (UsageInsights.AppAverage a : UsageInsights.suggested(now, dailyLimits)) suggested.add(a.packageName);
-
-        List<ProgressOverview.AppsCard.AppRow> top = new ArrayList<>();
-        for (UsageInsights.AppAverage a : UsageInsights.topN(now, 3)) {
-            AppRule rule = ruleByPkg.get(a.packageName);
-            DailyLimit dl = limitByPkg.get(a.packageName);
-            int limit = dl != null && dl.minutes() > 0 ? dl.minutes() : 0;
-            top.add(new ProgressOverview.AppsCard.AppRow(a.packageName,
-                    usageRepo.labelFor(a.packageName), (float) a.averageMinutes, limit,
-                    limit > 0 && rule.enforceAtLimit, suggested.contains(a.packageName)));
-        }
-        appsCard.postValue(new ProgressOverview.AppsCard(false, nowTotal, hasDelta, deltaPercent, top));
-    }
-
     // --- banda 2: progreso por proyecto ---
 
     private List<ProjectMinutes> queryProjectMinutes(TimeRange range) {
@@ -427,14 +352,6 @@ public class ProgressViewModel extends AndroidViewModel {
             return an.compareToIgnoreCase(bn);
         });
         projectRows.setValue(rows);
-    }
-
-    // --- tarjeta Tus apps ---
-
-    // Re-evalúa el acceso a uso y recarga la tarjeta. Lo llama el Fragment en onResume() (al
-    // volver de Ajustes o de Screen time no hay callback ni cambio de configuración).
-    public void refreshUsageAccess() {
-        executorService.execute(this::publishAppsCard);
     }
 
     // Reevalúa si el monitor de límites debe seguir armado (llamarlo, p.ej., en onResume).

@@ -15,7 +15,7 @@ public final class DeviceEventItemMapper {
     public static CalendarItem toItem(DeviceEvent event, int colorArgb) {
         long end = Math.max(event.endMillis, event.beginMillis);
         DeviceRef ref = new DeviceRef(event.eventId, event.beginMillis, event.calendarId,
-                event.calendarName, event.calendarColor, event.allDay, event.canWrite);
+                event.calendarName, event.calendarColor, event.allDay, event.canWrite, event.syncId);
         return new CalendarItem(0, event.title != null ? event.title : "", event.description,
                 event.beginMillis, end, colorArgb, CalendarItem.Type.EVENT, ref);
     }

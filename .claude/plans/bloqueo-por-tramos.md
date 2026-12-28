@@ -1,8 +1,8 @@
 # Bloqueo por tramos (especificación y tablero)
 
-Status: proposed
+Status: in progress (motor en main; pantalla construida y probada en el emulador; faltan la prueba en el móvil y la notificación con widgets)
 Created: 2026-12-01
-Last updated: 2026-12-01
+Last updated: 2026-12-28
 
 Especificación completa y tablero de la función «Bloqueo por tramos»: limitar una app, o todo el móvil, a X minutos cada N horas. Está escrita para quien no estuvo en la conversación de diseño: todo lo necesario para construirla está aquí o en los ficheros que se enlazan.
 
@@ -63,7 +63,7 @@ Cada decisión lleva su motivo. No se reabren sin preguntar al usuario.
 |---|---|---|
 | P-01 | **Todas las reglas pausan.** No existe el modo «solo avisar». Si el servicio de accesibilidad no está concedido, la regla avisa por notificación y la pestaña pide el permiso. | El diseño no tiene interruptor por app. **Puente en F1:** mientras exista el interruptor antiguo «Bloquear al llegar al límite» (hasta F2), una regla de app solo pausa si `app_rule.instantBlock = 1`, como hoy. F2 retira el interruptor y la condición. |
 | P-02 | «Siempre permitidas» es **una sola lista**, la de `FocusAllowlist`, que vale para el escudo de enfoque y para la pausa del móvil. Además quedan siempre fuera: BBetter, el lanzador, el asistente, los teclados, la interfaz del sistema y el marcador por defecto con su pantalla de llamada. | Una lista en vez de dos; nunca se tapa una llamada ni se deja al usuario encerrado. |
-| P-03 | Tiempo de pantalla y Detalle de app se quedan bajo Bloqueo: una fila «Tiempo de pantalla» en la sección «Más». Pierden sus controles de límite (la pestaña es el único editor) y el detalle gana una fila «Límites · Editar en Bloqueo». | El diseño v4 no los enlaza y sin esto quedarían huérfanos. **Pendiente del visto bueno del usuario antes de F2.** |
+| P-03 | **Cambiada por el usuario (27 de diciembre).** «Tiempo de pantalla» deja de ser una pantalla: su información se integra en la pestaña. Cada app de «Por app» enseña siempre su uso (hoy y media) y al tocarla se abre su detalle, solo de consulta, con «Editar en Bloqueo». Las gráficas día a día y antes/después pasan a «Todo tu progreso». | Ver el uso al lado del límite ayuda a ajustar los tiempos; la gráfica día a día importa menos. |
 | P-04 | Si hay más de un límite agotado a la vez, la portada nombra el que tarda más en volver. | Para que la hora de «Vuelve a las…» sea cierta. |
 | P-05 | Con días u horario puestos, la regla solo cuenta y solo pausa dentro de ellos; el uso de fuera no suma. | Lo contrario pausaría a las 9:00 por lo usado a las 8:00. |
 | P-06 | Las compilaciones de depuración tienen escenarios fijos (reloj, reglas y uso falsos) que se cargan por `adb`. Los recorridos del emulador y las capturas usan solo esos escenarios. | El uso real del emulador y la hora no se pueden sembrar; sin esto ninguna comprobación sería repetible (§6 R2). |
@@ -159,7 +159,7 @@ En el prototipo son las 16:42 (16:53 en las portadas). Los números de las maque
 | Avisos | Una vez al día por app | Una vez por límite y tramo. | F1 |
 | Portada | `view_block_cover` | Texto por límite, tres cifras, botón de pomodoro, variante de móvil entero. | F2 |
 | Navegación | Cuatro pestañas | Quinta pestaña. Progreso pierde el escudo y la tarjeta «Tus apps». | F2 |
-| Tiempo de pantalla y detalle de app | Editan el límite diario | Dejan de editar; se llega desde «Más» (P-03). | F2 |
+| Tiempo de pantalla y detalle de app | Editan el límite diario | Dejan de editar; «Tiempo de pantalla» desaparece y el detalle se abre tocando una app (P-03). | F2 |
 | Nuevo | — | Hoja de regla (F2), notificación fija y widget (F3). | F2, F3 |
 
 ---
@@ -238,7 +238,7 @@ Investigación de plataforma (30 de noviembre de 2026): desde Android 14 una not
 |---|---|---|
 | Diseño (prototipo v4) | hecho | Aprobado por el usuario el 1 de diciembre de 2026 |
 | F1 Motor y datos | hecho, por probar en el móvil | [`bloqueo-f1-motor.md`](bloqueo-f1-motor.md) |
-| F2 Pantalla Bloqueo | pendiente | Tras probar F1 en el móvil. Antes, visto bueno a P-03 |
+| F2 Pantalla Bloqueo | hecha, por probar en el móvil | [`bloqueo-f2-pantalla.md`](bloqueo-f2-pantalla.md). El usuario eligió construirla antes de probar F1 |
 | F3 Fuera de la app | pendiente | Tras probar F2 en el móvil. Empieza con la prueba del número en un móvil real |
 | Burbuja flotante | aplazada | Opcional; se diseñará después |
 | Plantillas guardadas, bloqueo con amigos | aplazadas | Solo sus huecos «Pronto» |
@@ -247,3 +247,4 @@ Investigación de plataforma (30 de noviembre de 2026): desde Android 14 una not
 ### Diario
 - **2026-12-01:** diseño cerrado en cuatro versiones (30 de noviembre y 1 de diciembre). El usuario confirma los textos «llevas / quedan», dos límites como máximo, pasos de 5 y 15 minutos y la prueba del número como primer paso de F3. Últimos retoques: notificación fija encendida por defecto, botones de menos y más más pequeños, portada del móvil sin cabecera. Especificación y tres planes de entrega escritos.
 - **2026-12-01:** F1 (motor y datos) construida y cerrada: base de datos v17 con migración real, tramos, pausa por tramo, temporizador estando dentro de la app, avisos por tramo y ganchos de `adb`. Build con lint, tests JVM y pasada de humo en el emulador en verde; pendiente que el usuario pruebe en el móvil lo de «No verificado» de [`bloqueo-f1-motor.md`](bloqueo-f1-motor.md) antes de F2.
+- **2026-12-27:** F2 (pantalla Bloqueo) construida: pestaña, edición en la fila, hoja de regla, portada nueva, Progreso sin bloqueo y «Tiempo de pantalla» integrada en la pestaña (P-03 cambiada por el usuario). Base de datos v19 (solo datos). F1 y F2 se prueban juntas en el móvil antes de F3.

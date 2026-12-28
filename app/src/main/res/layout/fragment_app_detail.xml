@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- u20 · Per-app detail (.stitch/designs/10-app-detail-instagram.png + html/10).
-     Cabecera fija (flecha + icono + nombre + categoria) y debajo un scroll: Week/Month, 3 tiles,
-     "Past 7 days" (BarChart en codigo, ChartStyler), "Daily limit" (StepperView + presets),
-     filas Warn / Block, nota y "Stop tracking". -->
+     Cabecera fija (flecha + icono + nombre + categoria) y debajo un scroll: Week/Month, 2 tiles,
+     "Past 7 days" (CompareBarsView) y los limites, de solo lectura, con enlace a la pestaña Bloqueo. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -95,7 +94,7 @@
                 app:segmentEntries="@array/app_detail_periods"
                 app:segmentSelected="0" />
 
-            <!-- ============ 3 tiles ============ -->
+            <!-- ============ 2 tiles ============ -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -164,296 +163,54 @@
                     android:layout_marginTop="@dimen/spacing_sm" />
             </LinearLayout>
 
-            <!-- ============ Daily limit ============ -->
+            <!-- ============ Límites: se editan en la pestaña Bloqueo ============ -->
             <LinearLayout
-                android:id="@+id/appDetailLimitCard"
+                android:id="@+id/appDetailLimits"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/spacing_md"
                 android:background="@drawable/bg_card"
-                android:orientation="vertical"
+                android:foreground="?attr/selectableItemBackground"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
                 android:padding="@dimen/spacing_md">
 
                 <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:baselineAligned="false"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/app_detail_limit_title"
-                            android:textAppearance="@style/TextAppearance.BBetter.Title" />
-
-                        <TextView
-                            android:id="@+id/appDetailLimitSubtitle"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:textAppearance="@style/TextAppearance.BBetter.Caption"
-                            tools:text="Time granted before Instagram is paused" />
-                    </LinearLayout>
-
-                    <TextView
-                        android:id="@+id/appDetailLimitBadge"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="@dimen/spacing_sm"
-                        android:background="@drawable/bg_app_detail_badge"
-                        android:paddingStart="@dimen/spacing_sm"
-                        android:paddingTop="2dp"
-                        android:paddingEnd="@dimen/spacing_sm"
-                        android:paddingBottom="2dp"
-                        android:text="@string/app_detail_limit_active"
-                        android:textAppearance="@style/TextAppearance.BBetter.Caption.Semibold"
-                        android:textColor="@color/bb_primary_bright" />
-                </LinearLayout>
-
-                <com.example.bbettercalendar.ui.common.widget.StepperView
-                    android:id="@+id/appDetailStepper"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/spacing_md"
-                    app:stepperMax="240"
-                    app:stepperMin="0"
-                    app:stepperStep="5"
-                    app:stepperUnit="@string/app_detail_stepper_unit"
-                    app:stepperCaption="@string/app_detail_stepper_caption" />
-
-                <HorizontalScrollView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/spacing_card_gap"
-                    android:scrollbars="none">
-
-                    <com.google.android.material.chip.ChipGroup
-                        android:id="@+id/appDetailPresets"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        app:chipSpacingHorizontal="@dimen/spacing_sm"
-                        app:selectionRequired="true"
-                        app:singleLine="true"
-                        app:singleSelection="true">
-
-                        <com.google.android.material.chip.Chip
-                            android:id="@+id/appDetailPreset30"
-                            style="@style/Widget.BBetter.Chip.Preset"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/app_detail_preset_30" />
-
-                        <com.google.android.material.chip.Chip
-                            android:id="@+id/appDetailPreset45"
-                            style="@style/Widget.BBetter.Chip.Preset"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/app_detail_preset_45" />
-
-                        <com.google.android.material.chip.Chip
-                            android:id="@+id/appDetailPreset60"
-                            style="@style/Widget.BBetter.Chip.Preset"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/app_detail_preset_60" />
-
-                        <com.google.android.material.chip.Chip
-                            android:id="@+id/appDetailPresetNone"
-                            style="@style/Widget.BBetter.Chip.Preset"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/app_detail_preset_none" />
-                    </com.google.android.material.chip.ChipGroup>
-                </HorizontalScrollView>
-            </LinearLayout>
-
-            <!-- ============ Warn / Block ============ -->
-            <LinearLayout
-                android:id="@+id/appDetailProtectCard"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/spacing_md"
-                android:background="@drawable/bg_card"
-                android:orientation="vertical">
-
-                <LinearLayout
-                    android:id="@+id/appDetailWarnRow"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:background="?attr/selectableItemBackground"
-                    android:gravity="center_vertical"
-                    android:minHeight="64dp"
-                    android:orientation="horizontal"
-                    android:padding="@dimen/spacing_md">
-
-                    <ImageView
-                        android:layout_width="@dimen/app_detail_row_icon_tile"
-                        android:layout_height="@dimen/app_detail_row_icon_tile"
-                        android:background="@drawable/bg_app_detail_row_icon"
-                        android:importantForAccessibility="no"
-                        android:padding="@dimen/app_detail_row_icon_padding"
-                        android:src="@drawable/ic_notifications_empty_24"
-                        app:tint="@color/bb_on_surface" />
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="@dimen/spacing_card_gap"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/app_detail_warn_title"
-                            android:textAppearance="@style/TextAppearance.BBetter.BodyStrong" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/app_detail_warn_sub"
-                            android:textAppearance="@style/TextAppearance.BBetter.Caption" />
-                    </LinearLayout>
-
-                    <TextView
-                        android:id="@+id/appDetailWarnValue"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="@dimen/spacing_sm"
-                        android:textAppearance="@style/TextAppearance.BBetter.Caption.Semibold"
-                        android:textColor="@color/bb_on_surface_muted"
-                        tools:text="5 min before" />
-
-                    <ImageView
-                        android:layout_width="18dp"
-                        android:layout_height="18dp"
-                        android:importantForAccessibility="no"
-                        android:src="@drawable/ic_chevron_right_24"
-                        app:tint="@color/bb_on_surface_muted" />
-                </LinearLayout>
-
-                <View
-                    android:layout_width="match_parent"
-                    android:layout_height="@dimen/widget_hairline"
-                    android:background="@color/bb_divider" />
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="@dimen/spacing_md">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <ImageView
-                            android:layout_width="@dimen/app_detail_row_icon_tile"
-                            android:layout_height="@dimen/app_detail_row_icon_tile"
-                            android:background="@drawable/bg_app_detail_row_icon"
-                            android:importantForAccessibility="no"
-                            android:padding="@dimen/app_detail_row_icon_padding"
-                            android:src="@drawable/ic_block_24"
-                            app:tint="@color/bb_on_surface" />
-
-                        <TextView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="@dimen/spacing_card_gap"
-                            android:layout_weight="1"
-                            android:text="@string/app_detail_block_title"
-                            android:textAppearance="@style/TextAppearance.BBetter.BodyStrong" />
-
-                        <com.google.android.material.switchmaterial.SwitchMaterial
-                            android:id="@+id/appDetailBlockSwitch"
-                            style="@style/Widget.BBetter.Switch"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="@dimen/spacing_sm"
-                            android:contentDescription="@string/app_detail_block_title"
-                            android:thumb="@drawable/bb_switch_thumb_check" />
-                    </LinearLayout>
-
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="44dp"
-                        android:layout_marginTop="@dimen/spacing_sm"
-                        android:text="@string/app_detail_block_desc"
-                        android:textAppearance="@style/TextAppearance.BBetter.Caption" />
-
-                    <LinearLayout
-                        android:id="@+id/appDetailA11yStatus"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="44dp"
-                        android:layout_marginTop="2dp"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <View
-                            android:id="@+id/appDetailA11yDot"
-                            android:layout_width="@dimen/app_detail_status_dot"
-                            android:layout_height="@dimen/app_detail_status_dot"
-                            android:background="@drawable/bg_dot_primary" />
-
-                        <TextView
-                            android:id="@+id/appDetailA11yText"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="@dimen/spacing_xs"
-                            android:textAppearance="@style/TextAppearance.BBetter.Caption.Semibold"
-                            android:textColor="@color/bb_primary_bright"
-                            tools:text="Enabled" />
-                    </LinearLayout>
-                </LinearLayout>
-            </LinearLayout>
-
-            <!-- ============ Nota ============ -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/spacing_sm"
-                android:layout_marginTop="@dimen/spacing_md"
-                android:layout_marginEnd="@dimen/spacing_sm"
-                android:orientation="horizontal">
-
-                <ImageView
-                    android:layout_width="16dp"
-                    android:layout_height="16dp"
-                    android:layout_marginTop="2dp"
-                    android:importantForAccessibility="no"
-                    android:src="@drawable/ic_info_24"
-                    app:tint="@color/bb_on_surface_muted" />
-
-                <TextView
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/spacing_sm"
                     android:layout_weight="1"
-                    android:text="@string/app_detail_note"
-                    android:textAppearance="@style/TextAppearance.BBetter.Caption" />
-            </LinearLayout>
+                    android:orientation="vertical">
 
-            <!-- ============ Stop tracking ============ -->
-            <TextView
-                android:id="@+id/appDetailStopTracking"
-                android:layout_width="match_parent"
-                android:layout_height="@dimen/app_detail_stop_height"
-                android:layout_marginTop="@dimen/spacing_md"
-                android:background="?attr/selectableItemBackground"
-                android:gravity="center"
-                android:textAppearance="@style/TextAppearance.BBetter.BodyStrong"
-                android:textColor="@color/bb_danger"
-                tools:text="Stop tracking Instagram" />
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/blocking_limits_title"
+                        android:textAppearance="@style/TextAppearance.BBetter.Title" />
+
+                    <TextView
+                        android:id="@+id/appDetailLimitsValue"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textAppearance="@style/TextAppearance.BBetter.Caption"
+                        tools:text="20 min cada hora · 1 h al día" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/appDetailLimitsAction"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/spacing_sm"
+                    android:textAppearance="@style/TextAppearance.BBetter.BodyStrong"
+                    android:textColor="@color/bb_primary_bright"
+                    tools:text="@string/app_detail_limits_edit" />
+
+                <ImageView
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_chevron_right_24"
+                    app:tint="@color/bb_primary_bright" />
+            </LinearLayout>
         </LinearLayout>
     </ScrollView>
 </LinearLayout>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fondo del selector de plantillas: la hoja ya es bb_surface_card, el color normal del control. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/bb_surface" />
+    <corners android:radius="@dimen/radius_pill" />
+</shape>

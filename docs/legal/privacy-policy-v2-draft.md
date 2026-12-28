@@ -48,25 +48,33 @@ your device**, with or without an account. BBetter shows no ads and sells no dat
 
 With your explicit consent (you grant **Usage access** in system Settings), BBetter reads:
 
-- **Per-app foreground time** via Android's `UsageStatsManager`, to show the time you spend in the
-  apps you chose to track and a total screen time.
-- **The list of installed apps**, via `PackageManager`, so you can pick which apps to track.
-- **The foreground app's package name, only if you enable enforcement**, through an **Accessibility
+- **Per-app foreground time** via Android's `UsageStatsManager`, to show the time you spend in each
+  app and on the phone, and to count it against the limits you set.
+- **The list of installed apps**, via `PackageManager`, so you can pick which apps to limit.
+- **The foreground app's package name, only if you turn on the service that pauses apps**, through an **Accessibility
   service** that reads only the package name of the app that comes to the foreground, to decide
-  whether to cover an app that has passed its daily limit. It does not retrieve window content
+  whether to cover it because one of your limits (for that app or for the whole phone) was reached. It does not retrieve window content
   (`canRetrieveWindowContent="false"`), read text on screen, capture keystrokes or observe any other
   app.
 
-Daily limits, warnings and enforcement are computed and stored **only on your device**.
+Limits, warnings and pauses are computed and stored **only on your device**.
 
 ### Your phone's calendar (optional)
 
 Only if you tap **Connect** in the Calendar screen and grant the Android **Calendar** permission, BBetter
 reads the list of calendars on your phone (name, colour, account and whether it is read-only) and the
 events of the calendars you choose (title, start and end, all-day flag, location and description), to show
-them next to your BBetter entries. It only reads: it does not create, change or delete events, and it does
-not read the guest list. The events are not copied into BBetter's database; only your choice of calendars
-is saved. You can untick a calendar at any time, or disconnect them all in system **Settings → Apps →
+them next to your BBetter entries. It does not change or delete those events, and it does not read the guest
+list. They are not copied into BBetter's database, with one exception: if you add something of your own to an
+event (a project, a tag, a note, a "done" mark or a focus session), BBetter saves that together with the event's
+title, description, start and end, only on your device.
+
+Only if you turn on **Save my events to the phone too** (off by default) and allow it, each event you create in
+BBetter from then on is also saved in the calendar you choose. BBetter changes or deletes there only the events
+it created. If that calendar belongs to an account (for example Google), your phone syncs it with that service;
+that is done by your phone and the account provider, not by BBetter.
+
+You can untick a calendar at any time, or disconnect them all in system **Settings → Apps →
 BBetter → Permissions → Calendar**.
 
 ### Your focus sessions, calendar, tasks and projects
@@ -77,6 +85,11 @@ local database on your device.
 ### Where it goes
 
 **Nowhere.** Without an account, BBetter transmits no personal data off your device.
+
+If you use Android's own backup, your phone may include BBetter's local database in the backup it makes to your
+Google account, or copy it when you move to a new phone, like the data of your other apps. That backup is yours:
+BBetter has no access to it, and you can turn it off in system **Settings → Google → Backup**. Your choice of
+calendars is never part of it.
 
 ## 2. Friends (optional, requires an account)
 
@@ -186,7 +199,8 @@ Questions and requests: yonkiporki@gmail.com
   - Personal info → **User IDs** also covers the list of blocked users (`blocks/`), visible only to its owner and deleted with the account.
   - App activity → **Other user-generated content / in-app actions** also covers the inbox items (friend requests, cheers and nudges; fixed messages, no free text), kept 30 days and deleted with the account.
 - **Collected on-device only (never transmitted):** app interactions and other app usage (Usage
-  access), installed apps, calendar events (only if the user connects the phone calendar).
+  access), installed apps, calendar events (only if the user connects the phone calendar; with an option
+  that is off by default, the user's own events are also written to a calendar on the device).
 - **Encrypted in transit:** Yes.
 - **Deletion:** Yes, in the app and on the web (link above).
 - **Optional:** Friends data is optional; the app works without an account.

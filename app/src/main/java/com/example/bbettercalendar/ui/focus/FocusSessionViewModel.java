@@ -74,6 +74,8 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
     private static final String KEY_BLOCK_ARMED = "bb_focus_block_mode_armed";
     private static final String KEY_ARMED_BEFORE_TASK = "bb_focus_armed_before_task";
     private static final String KEY_FOCUS_PAUSES = "bb_focus_pause_count";
+    private static final String KEY_LIMITED_PAUSE_END = "bb_focus_limited_pause_ends_at";
+    private static final String KEY_LIMITED_PAUSE_ACTIVE = "bb_focus_limited_pause_active";
     // Rediseño de Proyectos (u4): bloques del plan de una tarea y la tarea ligada (FocusTarget).
     private static final String KEY_PLAN_BLOCKS = "bb_focus_plan_blocks";
     private static final String KEY_PLAN_INDEX = "bb_focus_plan_index";
@@ -88,6 +90,8 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
     private static final String TARGET_PROJECT_ICON = "projectIconKey";
     private static final String TARGET_PROJECT_COLOR = "projectColorIndex";
     private static final long MINUTE_MILLIS = 60_000L;
+    /** Aviso previo al fin de la pausa del modo bloqueo. */
+    private static final long PAUSE_WARNING_MILLIS = MINUTE_MILLIS;
 
     private final SavedStateHandle savedState;
     private final ConfigurationManager configurationManager;
@@ -121,6 +125,9 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
     // Antes lo arrancaba/paraba HomeFragment en onStart/onStop; Home ya no está a la vista
     // mientras corre la sesión (Play navega a Focus).
     private boolean foregroundServiceOn;
+
+    // El aviso de «queda un minuto de pausa» ya salió en esta pausa.
+    private boolean pauseWarned;
 
     private final Runnable tick = this::onTick;
 
@@ -262,9 +269,15 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
         return true;
     }
 
-    /** Play/pause button. @return true if running afterwards (play the start sound), else paused. */
+    /**
+     * Play/pause button. In block mode a concentration can be paused once, for
+     * {@link TaskFocusStarter#BLOCK_PAUSE_MILLIS}; after that this keeps it running (check
+     * {@link #isPauseSpent()} first to tell the user).
+     *
+     * @return true if running afterwards (play the start sound), else paused
+     */
     public boolean toggle() {
-        boolean running = machine.toggle();
+        boolean running = starter.toggle();
         onTransition();
         return running;
     }
@@ -318,7 +331,7 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
     }
 
     public boolean pause() {
-        boolean paused = machine.pause();
+        boolean paused = starter.pause();
         onTransition();
         return paused;
     }
@@ -360,10 +373,22 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
         return skipped;
     }
 
-    /** Arms/disarms the 🚫 total-block mode (the caller checks the accessibility grant). */
-    public void setBlockModeArmed(boolean armed) {
-        starter.setBlockModeArmedByUser(armed);
+    /**
+     * Arms/disarms the 🚫 total-block mode (the caller checks the accessibility grant).
+     *
+     * @return false, changing nothing, when disarming while it blocks a concentration
+     */
+    public boolean setBlockModeArmed(boolean armed) {
+        if (!starter.setBlockModeArmedByUser(armed)) {
+            return false;
+        }
         onTransition();
+        return true;
+    }
+
+    /** The blocked concentration in progress already used its only pause. */
+    public boolean isPauseSpent() {
+        return starter.isPauseSpent();
     }
 
     public boolean isBlockModeArmed() {
@@ -426,7 +451,7 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
      */
     @Override
     public void onPhaseAlarm() {
-        if (!machine.getState().isRunning() || !advanceAndNotify()) {
+        if (!machine.isTicking() || !advanceAndNotify()) {
             syncPhaseAlarm();
         }
     }
@@ -469,12 +494,13 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
     // =============================================================================== internals
 
     private void onTick() {
-        if (!machine.getState().isRunning()) {
+        if (!machine.isTicking()) {
             return;
         }
         if (advanceAndNotify()) {
             return;
         }
+        warnPauseEnding();
         publish();
         scheduleTick();
     }
@@ -498,13 +524,26 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
         return true;
     }
 
+    /** Con la app fuera, avisa una vez cuando a la pausa del modo bloqueo le queda un minuto. */
+    private void warnPauseEnding() {
+        if (!machine.isPauseLimited()) {
+            pauseWarned = false;
+        } else if (!pauseWarned && machine.getLimitedPauseRemainingMillis() <= PAUSE_WARNING_MILLIS) {
+            pauseWarned = true;
+            if (!FocusPhaseAlarm.isAppInForeground()) {
+                FocusPhaseEndNotifier.post(appContext, FocusPhaseAlarm.Notice.PAUSE_ENDING, 0);
+            }
+        }
+    }
+
     /** Next tick right after the displayed second changes (display = floor of remaining). */
     private void scheduleTick() {
         handler.removeCallbacks(tick);
-        if (!machine.getState().isRunning()) {
+        if (!machine.isTicking()) {
             return;
         }
-        long remaining = machine.getRemainingMillis();
+        long remaining = machine.isPauseLimited()
+                ? machine.getLimitedPauseRemainingMillis() : machine.getRemainingMillis();
         long delay = remaining <= 0 ? 0 : (remaining % TICK_MILLIS) + 1;
         handler.postDelayed(tick, Math.min(delay, TICK_MILLIS));
     }
@@ -560,6 +599,10 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
     }
 
     private FocusPhaseAlarm.Plan currentPhasePlan() {
+        if (machine.isPauseLimited()) {
+            return FocusPhaseAlarm.pausePlan(machine.getLimitedPauseRemainingMillis(),
+                    System.currentTimeMillis());
+        }
         Settings settings = currentSettings();
         if (machine.hasPlan()) {
             // Plan de una tarea: tras un bloque hay descanso sólo si queda otro bloque, y tras un
@@ -595,8 +638,12 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
         boolean active = machine.getState() != State.STOPPED;
         // B.2: fase + cuenta atrás en la notificación del servicio. Con el servicio ya en marcha se
         // vuelve a publicar el mismo id (nada de startForegroundService desde segundo plano).
-        FocusOngoingNotification.setLatest(active ? FocusOngoingNotification.Content.forState(
-                machine.getState(), machine.getRemainingMillis(), System.currentTimeMillis()) : null);
+        long nowWall = System.currentTimeMillis();
+        FocusOngoingNotification.setLatest(!active ? null : machine.isPauseLimited()
+                ? FocusOngoingNotification.Content.limitedPause(
+                        machine.getLimitedPauseRemainingMillis(), nowWall)
+                : FocusOngoingNotification.Content.forState(
+                        machine.getState(), machine.getRemainingMillis(), nowWall));
         if (active == foregroundServiceOn) {
             if (active) {
                 FocusOngoingNotification.repost(appContext);
@@ -635,7 +682,9 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
                 !plan && settings.infiniteCycles,
                 machine.getCyclesCompleted(),
                 starter.isBlockModeArmed(),
-                plan));
+                plan,
+                machine.isPauseLimited() ? machine.getLimitedPauseRemainingMillis() : -1L,
+                starter.isPauseSpent()));
     }
 
     private void saveState() {
@@ -647,6 +696,8 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
         savedState.set(KEY_SESSION, s.sessionMillis);
         savedState.set(KEY_CYCLES, s.cyclesCompleted);
         savedState.set(KEY_FOCUS_PAUSES, s.focusPauseCount);
+        savedState.set(KEY_LIMITED_PAUSE_END, s.limitedPauseEndsAtMillis);
+        savedState.set(KEY_LIMITED_PAUSE_ACTIVE, s.limitedPauseActive);
         savedState.set(KEY_BLOCK_ARMED, starter.isBlockModeArmed());
         savedState.set(KEY_ARMED_BEFORE_TASK, starter.getArmedBeforeTask());
         savedState.set(KEY_PLAN_BLOCKS, s.planBlocksMillis);
@@ -704,7 +755,9 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
                         intOr(KEY_CYCLES, 0),
                         intOr(KEY_FOCUS_PAUSES, 0),
                         savedState.<long[]>get(KEY_PLAN_BLOCKS),
-                        intOr(KEY_PLAN_INDEX, 0)));
+                        intOr(KEY_PLAN_INDEX, 0),
+                        longOr(KEY_LIMITED_PAUSE_END, 0L),
+                        Boolean.TRUE.equals(savedState.<Boolean>get(KEY_LIMITED_PAUSE_ACTIVE))));
                 // Antes del advance() de abajo: un bloque que acabó con el proceso muerto se
                 // atribuye a su tarea.
                 restoreTarget();
@@ -712,8 +765,9 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
                 Log.e(TAG, "Unknown saved timer state " + stateName, e);
             }
         }
-        // A countdown that expired while the process was dead finishes right here.
-        if (machine.getState().isRunning() && machine.advance()) {
+        // A countdown that expired while the process was dead finishes right here (an expired
+        // block-mode pause resumes).
+        if (machine.isTicking() && machine.advance()) {
             Log.i(TAG, "Restored countdown had already expired: finished on restore");
         }
         onTransition();

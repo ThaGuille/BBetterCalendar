@@ -1,6 +1,6 @@
 # System — Pomodoro timer (`ui/home/` + `notifications/focus/`)
 
-**Last verified:** 2026-11-25 (DB v16, mejora-visual u6, u13, u17, pomodoro-calendario-ui, rediseno-proyectos u16) · Code wins on conflict — if you find drift, fix this doc and bump the date.
+**Last verified:** 2026-12-28 (pausa limitada en modo bloqueo; DB v16, mejora-visual u6, u13, u17, pomodoro-calendario-ui, rediseno-proyectos u16) · Code wins on conflict — if you find drift, fix this doc and bump the date.
 
 The focus timer — the app's core feature. A pure 6-state machine (stopped/running/paused ×
 normal/rest, `ui/focus/FocusTimerStateMachine`) owned by an **activity-scoped**
@@ -84,11 +84,21 @@ to `navigation_focus`); the Focus screen (`FocusFragment`, u14) owns the running
   sesión". Penalizar también la cancelación explícita dejaría como única salida barata aguantar
   mirando la pantalla.
 - **El toggle 🚫 ya no se deshabilita mid-run** (antes `setEnabled(timer_state != TIMER_RUNNING)`).
-  Se puede armar y desarmar durante la sesión; como `FocusBlockState` se recalcula en cada
+  Se puede armar durante la sesión, pero desde 2026-12-28 no desarmar mientras bloquea una
+  concentración (ver «Pausa en modo bloqueo»); como `FocusBlockState` se recalcula en cada
   transición del ViewModel, armarlo con el timer corriendo bloquea al instante.
 - **`FocusSessionViewModel` is created by Home's `onCreateView`** (or Focus's, when it is opened first): its constructor reads `ConfigurationManager.getConfiguration()` on the main thread, which is only safe once the manager's async load landed — the same moment the old `HomeFragment` read it. Don't create it earlier in `MainActivity.onCreate`.
 - **`FocusEvent.TYPE_TASK` is reserved but never emitted** from this system (see `data-model.md`) — task attribution is expressed by `entryId` on an ordinary `TYPE_FOCUS` event, *not* by a new type; a bound session is still a real `TYPE_FOCUS`.
 - **`FocusTarget` is process-wide mutable static state** — binding persists across pomodoro cycles until auto-complete or an explicit unbind (banner tap). Nothing clears it when a bound task is deleted/completed by the ordinary checkbox (inert null-guarded no-op today; flagged follow-up). A large `targetMinutes` makes one bound "pomodoro" a single long countdown with no interposed breaks.
+
+## Pausa en modo bloqueo (2026-12-28)
+- **Regla.** Con el 🚫 armado y la accesibilidad concedida, una concentración se puede pausar **una vez**, como mucho `TaskFocusStarter.BLOCK_PAUSE_MILLIS` (5 min). Las apps se desbloquean durante la pausa (para una llamada o un mensaje). Al acabar, `advance()` reanuda solo: no es un fallo. Sin bloqueo efectivo, y en los descansos, la pausa sigue siendo libre.
+- **Dónde vive.** La máquina guarda `limitedPauseEndsAtMillis` (0 = sin gastar; se borra al empezar otra concentración; persiste en `bb_focus_limited_pause_ends_at`). «Gastada» (ese valor > 0) no es «en curso» (`limitedPauseActive`, en `bb_focus_limited_pause_active`): una pausa libre posterior no se reanuda sola. `TaskFocusStarter.pause()` / `toggle()` deciden qué pausa toca: no llamar a `machine.pause()` / `machine.toggle()` desde el ViewModel, que se saltaría el límite.
+- **`isTicking()`, no `isRunning()`,** para el tick, la alarma y `advance()`: una pausa limitada también cuenta atrás.
+- **El 🚫 no se puede quitar** durante la concentración ni durante su pausa limitada (`isBlockModeLocked()`), ni desde Focus ni con el escudo de la pestaña Bloqueo: quitarlo y pausar se saltaría el límite. En descansos y parado, sí.
+- **Reanudar con el usuario en otra app** no genera evento de ventana: `BlockerAccessibilityService` escucha `FocusBlockState.observeActivation` y vuelve a decidir para la app que está delante. Lo mismo al acabar un descanso con auto-ciclo. La portada nunca va sobre la pantalla de bloqueo ni con la pantalla apagada (`CoverGate`): se retira al apagarse y se vuelve a decidir al desbloquear.
+- **Avisos** (solo con la app fuera, mismo id y ajuste que el fin de fase): `PAUSE_ENDING` cuando queda 1 min (lo publica el tick) y `PAUSE_OVER` al reanudar (alarma exacta, canal fuerte de inicio de ronda). La notificación fija cuenta atrás la pausa (`Mode.LIMITED_PAUSE`).
+- **Proceso muerto durante la pausa:** al restaurar, si ya venció, se reanuda desde ese momento; el tiempo muerto no cuenta como concentración. La alarma, sin sesión viva, avisa `PAUSE_OVER_APP_CLOSED` («abre BBetter para seguir»): hasta abrir la app nada corre ni se bloquea.
 
 ## History
 
@@ -142,3 +152,10 @@ to `navigation_focus`); the Focus screen (`FocusFragment`, u14) owns the running
 - **Drawing.** `FocusChains` (approved prototype A2g, artifact «Cadenas en Focus»): four straight chains (`bb_sanct_chain`, birch, drawn in one `saveLayerAlpha` at 70 %) from the corners of the zone (top of `focusContent` down to `max(2·ringCentreY, controls bottom + 5dp)`, capped at `focusStatsCard` top − 8dp) to the ring. Three end in a bolted plate on the ring stroke; the top-right one has no plate and a straight padlock whose shackle hugs the ring. Plates and padlock are opaque (`blendARGB(surface, chain, 0.7)`), otherwise the amber arc shows through. Chains are the **background** drawable of `focusContent` (behind every child); plates and padlock are a drawable in its **ViewOverlay** (above the ring). No layout change; geometry is read on each draw from `focusRingBox`, `focusControlsRow` and `focusStatsCard` (direct children of `focusContent`).
 - **Timeline.** `FocusChainsMotion` (pure, `FocusChainsMotionTest`): 900 ms travel per chain, impact at 78 % with a 5dp overshoot, 70 ms stagger (TL, BR, TR, BL); padlock appears open at 1002 ms and snaps shut at 1242 ms; entry ends at 1312 ms. Exit 380 ms from wherever each chain is. With the system animations off it shows/hides without motion.
 - **Sound.** `res/raw/focus_chains_lock.wav` / `focus_chains_release.wav` are synthesised (stereo, the left/right corners panned) by `.claude/scripts/gen_focus_chain_sounds.py` with the same timeline; change both together.
+
+## Luz del centro de Focus: «Llamarada» (2026-12-27, Last verified: 2026-12-27)
+
+- **Shape.** `FocusFlame` (`ui/focus/`, pure Java, JVM-tested) computes a 96 x 96 alpha map: a blurred star of eight tongues that sway like flames, faded out before the ring (radius 0.84 of the box; the ring is at 0.874). Chosen by the user on the prototype «Foco de luz animado» (https://claude.ai/artifact/BP7EHM54qzu1u3b2iiW7AT): tips 120 %, pace 135 %. `FocusFlameTest` pins the output to the prototype.
+- **Drawing.** `FocusRingView` copies the map into an `ALPHA_8` bitmap, tints it (`bb_sanct_primary`, or `bb_sanct_sage` in a rest) and scales it to the ring box. The centre alpha goes from 0.18 to 0.45 with the ring progress; the breathing (period about 6.7 s, slightly irregular) moves it between 72 % and 100 % of that.
+- **Modes.** Rest: sage, centre 0.24, 70 % of the pace. Pause: a third of the light, the flame slows down to a stop, then no more frames. Idle: still flame. Changes ease in about 2 s.
+- **Cost.** Own frame loop (`postOnAnimationDelayed`, about 30 fps), only while the window is visible and the session ticks. System animations off: one still frame. Measured on the emulator (debug build, 10 s): 33 % of a core against 59 % of the previous breathing glow, which redrew at 60 fps; not measured on a phone.

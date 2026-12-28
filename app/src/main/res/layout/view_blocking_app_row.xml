@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- BlockingAppRowView: [icono] nombre (En pausa) / «Hoy 41 min · media 52 min al día» ... flecha o
+     «Limitar»; debajo, con regla, sus líneas de límite y, abierta, el editor. -->
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:orientation="vertical"
+    tools:parentTag="android.widget.LinearLayout">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:id="@+id/blockingRowApp"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:background="?attr/selectableItemBackground"
+            android:gravity="center_vertical"
+            android:minHeight="@dimen/blocking_touch"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:id="@+id/blockingRowIcon"
+                android:layout_width="@dimen/blocking_icon"
+                android:layout_height="@dimen/blocking_icon"
+                android:importantForAccessibility="no"
+                android:scaleType="fitCenter" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:baselineAligned="true"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/blockingRowName"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:textAppearance="@style/TextAppearance.BBetter.BodyStrong"
+                        tools:text="Instagram" />
+
+                    <TextView
+                        android:id="@+id/blockingRowPaused"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:maxLines="1"
+                        android:text="@string/blocking_paused"
+                        android:textAppearance="@style/TextAppearance.BBetter.Label"
+                        android:textColor="@color/bb_danger"
+                        android:visibility="gone" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/blockingRowUsage"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:fontFeatureSettings="tnum"
+                    android:textAppearance="@style/TextAppearance.BBetter.Label"
+                    tools:text="Hoy 41 min · media 52 min al día" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <ImageButton
+            android:id="@+id/blockingRowToggle"
+            android:layout_width="@dimen/blocking_touch"
+            android:layout_height="@dimen/blocking_touch"
+            android:layout_marginEnd="-12dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_expand_more_24"
+            app:tint="@color/bb_on_surface_muted" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/blockingRowLimit"
+            style="@style/Widget.BBetter.Button.Tonal"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/spacing_sm"
+            android:text="@string/blocking_limit_button"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/blockingRowLines"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="?attr/selectableItemBackground"
+        android:orientation="vertical"
+        android:paddingStart="@dimen/blocking_row_indent"
+        android:paddingEnd="0dp"
+        android:paddingBottom="@dimen/spacing_xs" />
+
+    <LinearLayout
+        android:id="@+id/blockingRowEditor"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_sm"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <com.example.bbettercalendar.ui.blocking.LimitEditorView
+            android:id="@+id/blockingRowLimits"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/blockingRowMore"
+                style="@style/BBetter.Blocking.Link"
+                android:text="@string/blocking_more_options" />
+
+            <Space
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <TextView
+                android:id="@+id/blockingRowRemove"
+                style="@style/BBetter.Blocking.Link.Danger"
+                android:text="@string/blocking_remove_rule" />
+        </LinearLayout>
+    </LinearLayout>
+</merge>

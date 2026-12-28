@@ -1,8 +1,6 @@
 package com.example.bbettercalendar.ui.progress;
 
 import android.os.Bundle;
-import android.content.pm.PackageManager;
-import android.graphics.drawable.Drawable;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -20,9 +18,7 @@ import com.example.bbettercalendar.R;
 import com.example.bbettercalendar.databinding.FragmentProgressBinding;
 import com.example.bbettercalendar.helpers.FormatHelper;
 import com.example.bbettercalendar.stats.ConsistencyCalculator;
-import com.example.bbettercalendar.ui.common.chart.ChartFormat;
 import com.example.bbettercalendar.ui.common.chart.ChartFormatter;
-import com.example.bbettercalendar.ui.common.chart.LimitBarView;
 import com.example.bbettercalendar.ui.common.chart.SparkBarsView;
 import com.example.bbettercalendar.ui.common.motion.Motion;
 import com.example.bbettercalendar.ui.common.motion.ScreenTransitions;
@@ -36,7 +32,6 @@ import com.example.bbettercalendar.ui.common.widget.ProjectAccents;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
@@ -70,16 +65,14 @@ public class ProgressFragment extends Fragment {
         shownFocusMinutes = 0;
         shownSessions = 0;
         shownTasks = 0;
-        // Esqueletos hasta que llegan ProgressOverview y la tarjeta de apps.
+        // Esqueleto hasta que llega ProgressOverview.
         binding.progressSummarySkeleton.show();
-        binding.progressAppsSkeleton.show();
 
         View root = binding.getRoot();
 
         viewModel.getSelectedRange().observe(getViewLifecycleOwner(), this::renderRange);
         viewModel.getProjectRows().observe(getViewLifecycleOwner(), this::renderProjectRows);
         viewModel.getOverview().observe(getViewLifecycleOwner(), this::renderOverview);
-        viewModel.getAppsCard().observe(getViewLifecycleOwner(), this::renderAppsCard);
 
         return root;
     }
@@ -87,18 +80,13 @@ public class ProgressFragment extends Fragment {
     @Override
     public void onResume() {
         super.onResume();
-        // No hay callback al volver de Ajustes (permiso/accesibilidad) ni del picker: re-evaluar.
-        if (viewModel != null) {
-            viewModel.refreshUsageAccess();
-            viewModel.armUsageLimitMonitor();
-        }
+        // Al volver de Ajustes con el acceso de uso recién concedido no hay callback: rearma los avisos.
+        if (viewModel != null) viewModel.armUsageLimitMonitor();
     }
 
     // --- cabecera y navegador (u17) ---
 
     private void setupHeader() {
-        binding.progressShieldButton.setOnClickListener(v -> openScreenTime());
-        binding.progressAppsCard.setOnClickListener(v -> openScreenTime());
         binding.progressSeeAll.setOnClickListener(v ->
                 NavHostFragment.findNavController(this).navigate(R.id.navigation_all_progress));
         // F0-u5: tarjeta-imagen del periodo + ACTION_SEND solo con texto (Q-06, sin enlace).
@@ -132,10 +120,6 @@ public class ProgressFragment extends Fragment {
                 null, null,
                 getString(R.string.share_progress_text, label, focus),
                 "bbetter-progress-card.png");
-    }
-
-    private void openScreenTime() {
-        NavHostFragment.findNavController(this).navigate(R.id.navigation_screen_time);
     }
 
     private void setupNavigator() {
@@ -256,72 +240,6 @@ public class ProgressFragment extends Fragment {
             binding.progressConsistencyRow.setContentDescription(getString(
                     R.string.progress_consistency_desc, c.activeDays, c.countedDays));
         }
-    }
-
-    // --- tarjeta "Tus apps" (u7) ---
-
-    private void renderAppsCard(ProgressOverview.AppsCard c) {
-        if (binding == null || c == null) return;
-        binding.progressAppsSkeleton.hide();
-        binding.progressAppsRows.removeAllViews();
-
-        if (c.locked) {
-            binding.progressAppsSubtitle.setText(R.string.progress_apps_locked);
-        } else if (c.rows.isEmpty()) {
-            binding.progressAppsSubtitle.setText(R.string.progress_apps_none);
-        } else {
-            String avg = ChartFormat.hoursMinutes(c.averageMinutes);
-            int pct = Math.abs(c.deltaPercent);
-            binding.progressAppsSubtitle.setText(!c.hasDelta || pct < 1
-                    ? getString(R.string.progress_apps_subtitle, avg)
-                    : getString(c.deltaPercent < 0 ? R.string.progress_apps_subtitle_less
-                            : R.string.progress_apps_subtitle_more, avg, pct));
-        }
-        boolean show = !c.locked && !c.rows.isEmpty();
-        binding.progressAppsRows.setVisibility(show ? View.VISIBLE : View.GONE);
-        boolean anyLimit = false;
-        if (show) {
-            float scaleMax = 0f;
-            for (ProgressOverview.AppsCard.AppRow r : c.rows) {
-                scaleMax = Math.max(scaleMax, Math.max(r.averageMinutes, r.limitMinutes));
-            }
-            LayoutInflater inflater = LayoutInflater.from(requireContext());
-            int gap = getResources().getDimensionPixelSize(R.dimen.spacing_md);
-            for (int i = 0; i < c.rows.size(); i++) {
-                ProgressOverview.AppsCard.AppRow r = c.rows.get(i);
-                anyLimit |= r.limitMinutes > 0;
-                View v = inflater.inflate(R.layout.item_progress_app_row, binding.progressAppsRows, false);
-                bindAppRow(v, r, scaleMax);
-                if (i > 0) {
-                    ((LinearLayout.LayoutParams) v.getLayoutParams()).topMargin = gap;
-                }
-                binding.progressAppsRows.addView(v);
-            }
-        }
-        binding.progressAppsHint.setVisibility(anyLimit ? View.VISIBLE : View.GONE);
-    }
-
-    private void bindAppRow(View v, ProgressOverview.AppsCard.AppRow r, float scaleMax) {
-        ((TextView) v.findViewById(R.id.progressAppName)).setText(r.label);
-        PackageManager pm = requireContext().getPackageManager();
-        Drawable icon;
-        try {
-            icon = pm.getApplicationIcon(r.packageName);
-        } catch (PackageManager.NameNotFoundException e) {
-            icon = pm.getDefaultActivityIcon();
-        }
-        ((android.widget.ImageView) v.findViewById(R.id.progressAppIcon)).setImageDrawable(icon);
-        v.findViewById(R.id.progressAppLock).setVisibility(r.enforce ? View.VISIBLE : View.GONE);
-        v.findViewById(R.id.progressAppSuggested).setVisibility(r.suggested ? View.VISIBLE : View.GONE);
-        String used = ChartFormat.hoursMinutes(r.averageMinutes);
-        ((TextView) v.findViewById(R.id.progressAppValue)).setText(r.limitMinutes > 0
-                ? getString(R.string.progress_apps_value_limit, used,
-                        ChartFormat.hoursMinutes(r.limitMinutes))
-                : used);
-        LimitBarView bar = v.findViewById(R.id.progressAppBar);
-        bar.setTapEnabled(false);
-        bar.setData(new LimitBarView.Data(r.averageMinutes, r.limitMinutes, scaleMax,
-                ChartFormatter.MINUTES));
     }
 
     // --- "Projects this week" (minutos por proyecto del rango; barra = parte del total) ---

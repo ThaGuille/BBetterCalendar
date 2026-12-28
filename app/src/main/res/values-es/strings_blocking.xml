@@ -20,4 +20,132 @@
     <!-- Nota de la portada en pausa (D-B05): hora de vuelta, sin cuenta atras. -->
     <string name="blocking_cover_back_at">Vuelve a las %1$s</string>
     <string name="blocking_cover_back_tomorrow">Vuelve mañana</string>
+    <string name="blocking_cover_title_app">Tiempo agotado</string>
+    <string name="blocking_cover_title_phone">Móvil en pausa</string>
+    <string name="blocking_cover_used_hour">Has usado tus %1$s de esta hora</string>
+    <string name="blocking_cover_used_hours">Has usado tus %1$s de estas %2$d h</string>
+    <string name="blocking_cover_used_day">Has usado tus %1$s de hoy</string>
+    <string name="blocking_cover_this_hour">Esta hora</string>
+    <string name="blocking_cover_these_hours">Estas %1$d h</string>
+    <string name="blocking_cover_today">Hoy</string>
+    <string name="blocking_cover_pauses">Bloqueos</string>
+    <!-- Va detras de los minutos usados: «20 / 20 min». -->
+    <string name="blocking_cover_minutes_unit">\u00A0m</string>
+    <string name="blocking_cover_hours_unit">\u00A0h</string>
+    <string name="blocking_cover_of_limit">\u00A0/\u00A0%1$s</string>
+    <string name="blocking_cover_still_open">Siguen abiertas</string>
+    <string name="blocking_cover_open_cd">Abrir %1$s</string>
+    <string name="blocking_cover_start_focus">Empezar un pomodoro</string>
+
+    <!-- Bloqueo F2: pestaña -->
+    <string name="title_blocking">Bloqueo</string>
+    <string name="blocking_section_phone">Todo el móvil</string>
+    <string name="blocking_phone_on">Todas las apps cuentan juntas</string>
+    <string name="blocking_phone_off">Apagado</string>
+    <string name="blocking_phone_paused_until">En pausa hasta las %1$s</string>
+    <string name="blocking_phone_paused_tomorrow">En pausa hasta mañana</string>
+    <string name="blocking_phone_would_note">Así contaría ahora mismo. Hoy llevas %1$s.</string>
+    <string name="blocking_allowed_title">Siempre permitidas</string>
+    <plurals name="blocking_apps_count">
+        <item quantity="one">%1$d app</item>
+        <item quantity="other">%1$d apps</item>
+    </plurals>
+    <string name="blocking_limits_title">Límites</string>
+    <string name="blocking_edit">Editar</string>
+    <string name="blocking_close">Cerrar</string>
+    <string name="blocking_section_apps">Por app</string>
+    <string name="blocking_add">+ Añadir</string>
+    <string name="blocking_paused">En pausa</string>
+    <string name="blocking_usage_today">Hoy %1$s</string>
+    <string name="blocking_usage_today_avg">Hoy %1$s · media %2$s al día</string>
+    <string name="blocking_usage_unknown">Sin datos de uso</string>
+    <string name="blocking_most_used_today">Lo que más has usado hoy</string>
+    <string name="blocking_no_usage">Hoy aún no has usado ninguna app.</string>
+    <string name="blocking_other_apps">Sin límite</string>
+    <string name="blocking_limit_button">Limitar</string>
+    <plurals name="blocking_show_more">
+        <item quantity="one">Ver %1$d app más</item>
+        <item quantity="other">Ver %1$d apps más</item>
+    </plurals>
+    <string name="blocking_show_less">Ver menos</string>
+    <string name="blocking_section_more">Más</string>
+    <string name="blocking_shield_title">Escudo de enfoque</string>
+    <string name="blocking_shield_desc">Bloquea todo durante un pomodoro</string>
+    <string name="blocking_templates">Plantillas</string>
+    <string name="blocking_with_friends">Con amigos</string>
+    <string name="blocking_soon">Pronto</string>
+
+    <!-- Una regla y su estado (BlockingTexts) -->
+    <string name="blocking_rule_every_hour">%1$s cada hora</string>
+    <string name="blocking_rule_every_hours">%1$s cada %2$d h</string>
+    <string name="blocking_rule_day">%1$s al día</string>
+    <string name="blocking_state_used">llevas %1$s</string>
+    <plurals name="blocking_state_left">
+        <item quantity="one">queda %2$s</item>
+        <item quantity="other">quedan %2$s</item>
+    </plurals>
+    <string name="blocking_state_would">llevarías %1$s</string>
+    <string name="blocking_state_until">hasta las %1$s</string>
+    <string name="blocking_state_until_tomorrow">hasta mañana</string>
+    <string name="blocking_state_idle">ahora no cuenta</string>
+    <string name="blocking_duration_min">%1$d min</string>
+    <string name="blocking_duration_h">%1$d h</string>
+    <string name="blocking_duration_h_m">%1$d h %2$d m</string>
+
+    <!-- Editor de limites -->
+    <string name="blocking_limit_n">Límite %1$d</string>
+    <string name="blocking_remove">Quitar</string>
+    <string name="blocking_usage_time">Tiempo de uso</string>
+    <string name="blocking_every">Cada</string>
+    <string name="blocking_unit_min">min</string>
+    <string name="blocking_unit_h">h</string>
+    <string name="blocking_unit_day">día</string>
+    <string name="blocking_add_limit">+ Añadir otro límite</string>
+    <string name="blocking_more_options">Más opciones</string>
+    <string name="blocking_saves_itself">Se guarda solo</string>
+    <string name="blocking_remove_rule">Quitar regla</string>
+    <string name="blocking_after_pause">Entra cuando termine la pausa</string>
+    <string name="blocking_long_useless">Con estos números solo cuenta el límite más largo.</string>
+    <string name="blocking_type_minutes">Tiempo de uso en minutos</string>
+    <string name="blocking_type_minutes_range">De %1$d a %2$d minutos</string>
+
+    <!-- Permisos -->
+    <string name="blocking_perm_usage_title">Falta el acceso al uso</string>
+    <string name="blocking_perm_usage_desc">Sin él, BBetter no puede contar tus minutos.</string>
+    <string name="blocking_perm_a11y_title">Falta la accesibilidad</string>
+    <string name="blocking_perm_a11y_desc">Sin ella, los límites avisan pero no pausan nada.</string>
+    <string name="blocking_perm_action">Activar</string>
+
+    <!-- TalkBack -->
+    <string name="blocking_detail_cd">%1$s. %2$s. Ver detalles</string>
+    <string name="blocking_edit_limits_cd">Editar los límites de %1$s</string>
+    <string name="blocking_close_limits_cd">Cerrar los límites de %1$s</string>
+    <string name="blocking_limit_app_cd">Limitar %1$s</string>
+
+    <!-- Hoja de regla -->
+    <string name="blocking_sheet_new">Nueva regla</string>
+    <string name="blocking_sheet_edit">Editar regla</string>
+    <string name="blocking_sheet_save">Guardar</string>
+    <string name="blocking_sheet_all_apps">Todas</string>
+    <string name="blocking_sheet_change">Cambiar</string>
+    <string-array name="blocking_sheet_presets">
+        <item>Suave</item>
+        <item>Equilibrada</item>
+        <item>Estricta</item>
+    </string-array>
+    <string name="blocking_sheet_more_hint">Días, horario, aviso</string>
+    <string name="blocking_sheet_days">Días</string>
+    <string name="blocking_sheet_hours">Horario</string>
+    <string name="blocking_sheet_all_day">Todo el día</string>
+    <string name="blocking_sheet_pick_hours">Elegir las horas</string>
+    <string name="blocking_sheet_hours_range">%1$s a %2$s</string>
+    <string name="blocking_sheet_hours_start">Empieza a las</string>
+    <string name="blocking_sheet_hours_end">Termina a las</string>
+    <string name="blocking_sheet_hours_error">Tiene que terminar después de empezar.</string>
+    <string name="blocking_sheet_warn">Avisar antes</string>
+    <string name="blocking_sheet_friends">Hacerlo con amigos</string>
+    <string name="blocking_sheet_template">Guardar como plantilla</string>
+    <string name="blocking_sheet_pick_title">Apps de la regla</string>
+    <string name="blocking_sheet_pick_check">Incluir en la regla</string>
+    <string name="blocking_sheet_pick_empty">Todas las apps tienen ya una regla.</string>
 </resources>

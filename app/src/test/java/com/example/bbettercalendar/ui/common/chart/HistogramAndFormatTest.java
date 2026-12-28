@@ -46,11 +46,4 @@ public class HistogramAndFormatTest {
         assertEquals(0, ChartFormat.share(5f, 0f));
     }
 
-    @Test
-    public void limitStateSeparatesNoneWithinAndOver() {
-        assertEquals(ChartFormat.LIMIT_NONE, ChartFormat.limitState(44f, 0f));
-        assertEquals(ChartFormat.LIMIT_WITHIN, ChartFormat.limitState(52f, 60f));
-        assertEquals(ChartFormat.LIMIT_WITHIN, ChartFormat.limitState(60f, 60f));
-        assertEquals(ChartFormat.LIMIT_OVER, ChartFormat.limitState(48f, 45f));
-    }
 }

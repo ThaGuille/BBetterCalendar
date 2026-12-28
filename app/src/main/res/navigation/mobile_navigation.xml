@@ -49,6 +49,13 @@
             app:argType="integer" />
     </fragment>
 
+    <!-- Bloqueo por tramos (D-B01): quinta pestaña. Tocar una app abre navigation_app_detail. -->
+    <fragment
+        android:id="@+id/navigation_blocking"
+        android:name="com.example.bbettercalendar.ui.blocking.BlockingFragment"
+        android:label="@string/title_blocking"
+        tools:layout="@layout/fragment_blocking" />
+
     <!-- rediseno-proyectos u9: full-screen task editor (D1), secondary destination without the bottom bar.
          entryId 0 = new task; draft = optional TaskDraft (Serializable) coming from the quick add. -->
     <fragment
@@ -112,12 +119,6 @@
         android:name="com.example.bbettercalendar.ui.progress.AllProgressFragment"
         android:label="@string/title_all_progress"
         tools:layout="@layout/fragment_all_progress" />
-
-    <fragment
-        android:id="@+id/navigation_screen_time"
-        android:name="com.example.bbettercalendar.ui.screentime.ScreenTimeFragment"
-        android:label="@string/title_screen_time"
-        tools:layout="@layout/fragment_screen_time" />
 
     <fragment
         android:id="@+id/navigation_app_detail"

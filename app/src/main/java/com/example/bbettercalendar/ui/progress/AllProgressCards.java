@@ -29,6 +29,7 @@ import com.example.bbettercalendar.ui.common.chart.ChartFormatter;
 import com.example.bbettercalendar.ui.common.chart.ChartStyler;
 import com.example.bbettercalendar.ui.common.chart.CompareBarsView;
 import com.example.bbettercalendar.ui.common.chart.DonutView;
+import com.example.bbettercalendar.ui.common.chart.DumbbellRowView;
 import com.example.bbettercalendar.ui.common.chart.HeatmapView;
 import com.example.bbettercalendar.ui.common.chart.HistogramView;
 import com.example.bbettercalendar.ui.common.chart.MirrorBarsView;
@@ -43,11 +44,12 @@ import java.time.LocalDate;
 import java.time.Month;
 import java.time.format.TextStyle;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
 /**
- * Pinta las 8 tarjetas de «Todo tu progreso» (mejora-visual u8) a partir de un {@link AllProgressData}.
+ * Pinta las 10 tarjetas de «Todo tu progreso» (mejora-visual u8) a partir de un {@link AllProgressData}.
  * Cada tarjeta es un include de {@code item_chart_card.xml}: titulo, subtitulo, cifra + delta, grafico,
  * leyenda y frase. Los graficos se crean una vez y solo cambian sus datos. Sin datos, el grafico muestra su
  * propio estado vacio y la cifra, la leyenda y la frase se ocultan (nunca una frase inventada).
@@ -55,6 +57,9 @@ import java.util.Locale;
 final class AllProgressCards {
 
     private static final int LEGEND_PER_ROW = 3;
+    /** Las 3 apps mas usadas y «Otras». */
+    private static final int[] APP_COLORS = {R.color.bb_cat_1, R.color.bb_cat_2, R.color.bb_cat_3,
+            R.color.bb_cat_4};
     private static final int[] BUCKET_MIN = SessionStats.BUCKET_MIN;
 
     private final Context ctx;
@@ -70,6 +75,8 @@ final class AllProgressCards {
     private final Card projects;
     private final Card durations;
     private final Card phone;
+    private final Card apps;
+    private final Card beforeAfter;
 
     private final CompareBarsView focusChart;
     private final HeatmapView hoursChart;
@@ -79,6 +86,8 @@ final class AllProgressCards {
     private final LinearLayout donutLegend;
     private final HistogramView durationsChart;
     private final MirrorBarsView phoneChart;
+    private final StackedBarsView appsChart;
+    private final LinearLayout beforeAfterRows;
 
     /** Identidad de la parte fija ya pintada: no se repinta al cambiar de periodo. */
     private Object fixedRendered;
@@ -97,6 +106,8 @@ final class AllProgressCards {
         projects = new Card(root, R.id.allProgressCardProjects);
         durations = new Card(root, R.id.allProgressCardDurations);
         phone = new Card(root, R.id.allProgressCardFocusVsPhone);
+        apps = new Card(root, R.id.allProgressCardApps);
+        beforeAfter = new Card(root, R.id.allProgressCardBeforeAfter);
 
         focusChart = new CompareBarsView(ctx);
         focus.chart.addView(focusChart, wrap());
@@ -110,6 +121,11 @@ final class AllProgressCards {
         durations.chart.addView(durationsChart, wrap());
         phoneChart = new MirrorBarsView(ctx);
         phone.chart.addView(phoneChart, wrap());
+        appsChart = new StackedBarsView(ctx);
+        apps.chart.addView(appsChart, wrap());
+        beforeAfterRows = new LinearLayout(ctx);
+        beforeAfterRows.setOrientation(LinearLayout.VERTICAL);
+        beforeAfter.chart.addView(beforeAfterRows, wrap());
 
         LinearLayout donutRow = new LinearLayout(ctx);
         donutRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -135,6 +151,9 @@ final class AllProgressCards {
         durations.title.setText(R.string.all_progress_title_durations);
         durations.setSubtitle(R.string.all_progress_last_90_days);
         phone.title.setText(R.string.all_progress_title_focus_vs_phone);
+        apps.title.setText(R.string.all_progress_title_apps);
+        beforeAfter.title.setText(R.string.all_progress_title_before_after);
+        beforeAfter.setSubtitle(R.string.all_progress_before_after_subtitle);
     }
 
     void render(@NonNull AllProgressData d) {
@@ -142,6 +161,8 @@ final class AllProgressCards {
         renderSessions(d);
         renderProjects(d);
         renderPhone(d);
+        renderApps(d);
+        renderBeforeAfter(d);
         if (fixedRendered != d.hours) {
             fixedRendered = d.hours;
             renderHours(d);
@@ -424,6 +445,63 @@ final class AllProgressCards {
                 new String[]{res.getString(R.string.all_progress_legend_focus_up),
                         res.getString(R.string.all_progress_legend_phone_down)});
         phone.setSentence(phrases.focusVsPhone(d.focusVsPhone));
+    }
+
+    // ------------------------------------------------------------------ 9 · Tiempo en tus apps
+
+    private void renderApps(AllProgressData d) {
+        apps.root.setVisibility(d.phoneAvailable ? View.VISIBLE : View.GONE);
+        if (!d.phoneAvailable) return;
+        if (d.appNames.length == 0) {
+            appsChart.setData(null);
+            apps.clearBody();
+            return;
+        }
+        String[] names = new String[APP_COLORS.length];
+        Arrays.fill(names, "");
+        System.arraycopy(d.appNames, 0, names, 0, d.appNames.length);
+        names[names.length - 1] = res.getString(R.string.all_progress_apps_others);
+        appsChart.setData(new StackedBarsView.Data(d.appBars, APP_COLORS, names, d.mirrorLabels, true,
+                ChartFormatter.MINUTES));
+
+        // «Otras» solo sale en la leyenda si hay mas de tres apps.
+        float others = 0f;
+        for (float[] bar : d.appBars) others += bar[bar.length - 1];
+        int shown = d.appNames.length + (others > 0f ? 1 : 0);
+        int[] colors = new int[shown];
+        String[] legend = new String[shown];
+        for (int i = 0; i < shown; i++) {
+            int series = i < d.appNames.length ? i : names.length - 1;
+            colors[i] = APP_COLORS[series];
+            legend[i] = names[series];
+        }
+        apps.setLegend(colors, legend);
+        apps.setSentence(d.peakWeekday < 0 ? "" : res.getString(R.string.all_progress_apps_peak,
+                dayNames(false)[d.peakWeekday], ChartFormat.hoursMinutes(d.peakWeekdayMinutes)));
+    }
+
+    // ------------------------------------------------------------------ 10 · Antes y despues del limite
+
+    private void renderBeforeAfter(AllProgressData d) {
+        beforeAfter.root.setVisibility(d.beforeAfter.isEmpty() ? View.GONE : View.VISIBLE);
+        beforeAfterRows.removeAllViews();
+        if (d.beforeAfter.isEmpty()) return;
+        float max = 0f;
+        for (AllProgressData.BeforeAfterRow r : d.beforeAfter) max = Math.max(max, Math.max(r.before, r.after));
+        String before = res.getString(R.string.all_progress_before_limit);
+        String after = res.getString(R.string.all_progress_after_limit);
+        for (AllProgressData.BeforeAfterRow r : d.beforeAfter) {
+            DumbbellRowView row = new DumbbellRowView(ctx);
+            row.setData(new DumbbellRowView.Data(r.label, r.before, r.after, max, before, after,
+                    ChartFormatter.MINUTES));
+            beforeAfterRows.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+        beforeAfter.setLegend(new int[]{R.color.bb_data_compare, R.color.bb_primary},
+                new String[]{before, after});
+        beforeAfter.setSentence(Math.round(d.recoveredMinutesPerDay) <= 0 ? ""
+                : res.getString(R.string.all_progress_recovered,
+                ChartFormat.hoursMinutes(d.recoveredMinutesPerDay)));
     }
 
     // ------------------------------------------------------------------ utilidades

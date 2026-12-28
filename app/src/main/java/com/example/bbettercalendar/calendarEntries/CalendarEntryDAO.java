@@ -9,6 +9,7 @@ import androidx.room.Update;
 
 import com.example.bbettercalendar.projects.Project;
 
+import java.util.Calendar;
 import java.util.List;
 
 @Dao
@@ -19,6 +20,10 @@ public interface CalendarEntryDAO {
     // desarchivar. Las de un proyecto COMPLETED siguen saliendo.
     String NOT_IN_ARCHIVED_PROJECT = "(projectId = 0 OR projectId NOT IN "
             + "(SELECT id FROM project WHERE status = " + Project.STATUS_ARCHIVED + "))";
+
+    // calendario-del-movil: la fila de extras de un evento del móvil no es un elemento propio. Ni el
+    // Calendario ni las tareas de un proyecto la pintan (sus minutos de Focus sí cuentan al proyecto).
+    String NOT_PHONE_EXTRAS = "(externalEventId = 0 OR exportedToPhone = 1)";
     @Insert
     long insert(CalendarEntry calendarEntry);
 
@@ -59,7 +64,8 @@ public interface CalendarEntryDAO {
     // pero no deben pintarse — sólo sus ocurrencias materializadas se ven en el calendario/Home.
     // isDismissed = 0: las ocurrencias retiradas por el usuario ("quitar" en atrasadas) también
     // salen del calendario, coherente con las listas accionables (los datos siguen en la BD).
-    @Query("SELECT * FROM CalendarEntry WHERE isTemplate = 0 AND isDismissed = 0 AND (" +
+    @Query("SELECT * FROM CalendarEntry WHERE isTemplate = 0 AND isDismissed = 0 AND "
+            + NOT_PHONE_EXTRAS + " AND (" +
             "(startMillis BETWEEN :startMillis AND :endMillis) OR " +
             "(endMillis BETWEEN :startMillis AND :endMillis) OR " +
             "(startMillis <= :startMillis AND endMillis >= :endMillis)) AND " + NOT_IN_ARCHIVED_PROJECT)
@@ -67,7 +73,8 @@ public interface CalendarEntryDAO {
 
     // Igual que getEventsBetween pero síncrona, para los avisos diarios (notifications/nudge:
     // agenda de hoy / mañana), que leen desde el @IoExecutor de un receiver. Sin cambio de esquema.
-    @Query("SELECT * FROM CalendarEntry WHERE isTemplate = 0 AND isDismissed = 0 AND (" +
+    @Query("SELECT * FROM CalendarEntry WHERE isTemplate = 0 AND isDismissed = 0 AND "
+            + NOT_PHONE_EXTRAS + " AND (" +
             "(startMillis BETWEEN :startMillis AND :endMillis) OR " +
             "(endMillis BETWEEN :startMillis AND :endMillis) OR " +
             "(startMillis <= :startMillis AND endMillis >= :endMillis)) AND " + NOT_IN_ARCHIVED_PROJECT +
@@ -79,7 +86,7 @@ public interface CalendarEntryDAO {
     // usando getEventsBetween, porque ocultar es sólo visual y la tarea debe seguir siendo
     // accionable en su lista.
     @Query("SELECT * FROM CalendarEntry WHERE isTemplate = 0 AND isDismissed = 0 " +
-            "AND hiddenInCalendar = 0 AND (" +
+            "AND hiddenInCalendar = 0 AND " + NOT_PHONE_EXTRAS + " AND (" +
             "(startMillis BETWEEN :startMillis AND :endMillis) OR " +
             "(endMillis BETWEEN :startMillis AND :endMillis) OR " +
             "(startMillis <= :startMillis AND endMillis >= :endMillis)) AND " + NOT_IN_ARCHIVED_PROJECT)
@@ -167,14 +174,14 @@ public interface CalendarEntryDAO {
 
     // Items (dated o undated) de un proyecto, para la pantalla de detalle. isTemplate/isDismissed
     // se filtran igual que en el resto de queries de superficie — plantillas/retiradas no cuentan.
-    @Query("SELECT * FROM CalendarEntry WHERE projectId = :projectId " +
-            "AND isTemplate = 0 AND isDismissed = 0 ORDER BY startMillis ASC")
+    @Query("SELECT * FROM CalendarEntry WHERE projectId = :projectId AND " + NOT_PHONE_EXTRAS +
+            " AND isTemplate = 0 AND isDismissed = 0 ORDER BY startMillis ASC")
     LiveData<List<CalendarEntry>> observeItemsByProject(int projectId);
 
     // rediseno-proyectos: tablero de un proyecto. A diferencia de observeItemsByProject INCLUYE las
     // plantillas (el repositorio las marca en el TaskSnapshot); excluye solo las retiradas.
-    @Query("SELECT * FROM CalendarEntry WHERE projectId = :projectId AND isDismissed = 0 "
-            + "ORDER BY startMillis ASC")
+    @Query("SELECT * FROM CalendarEntry WHERE projectId = :projectId AND isDismissed = 0 AND "
+            + NOT_PHONE_EXTRAS + " ORDER BY startMillis ASC")
     LiveData<List<CalendarEntry>> observeTasksByProject(int projectId);
 
     // rediseno-proyectos: mover una tarea de seccion, y mover todas las de una seccion a otra.
@@ -186,8 +193,8 @@ public interface CalendarEntryDAO {
 
     // u16: items de TODOS los proyectos en una sola fuente reactiva, para las tarjetas desplegables
     // de la lista de Projects (agrupa por projectId en el ViewModel). Mismos filtros que arriba.
-    @Query("SELECT * FROM CalendarEntry WHERE projectId != 0 " +
-            "AND isTemplate = 0 AND isDismissed = 0 ORDER BY startMillis ASC")
+    @Query("SELECT * FROM CalendarEntry WHERE projectId != 0 AND " + NOT_PHONE_EXTRAS +
+            " AND isTemplate = 0 AND isDismissed = 0 ORDER BY startMillis ASC")
     LiveData<List<CalendarEntry>> observeAllProjectItems();
 
     // Cascade manual del borrado de proyecto (decisión #3 del proposal — sin Room FK onDelete).
@@ -195,8 +202,51 @@ public interface CalendarEntryDAO {
     @Query("SELECT * FROM CalendarEntry WHERE projectId = :projectId")
     List<CalendarEntry> getItemsByProjectNow(int projectId);
 
-    @Query("DELETE FROM CalendarEntry WHERE projectId = :projectId")
+    // Sin los extras de un evento del móvil: el evento no es del proyecto, solo lo pierde
+    // (detachPhoneExtrasFromProject, en la misma transacción).
+    @Query("DELETE FROM CalendarEntry WHERE projectId = :projectId AND " + NOT_PHONE_EXTRAS)
     void deleteItemsByProject(int projectId);
+
+    @Query("UPDATE CalendarEntry SET projectId = 0 WHERE projectId = :projectId "
+            + "AND externalEventId != 0 AND exportedToPhone = 0")
+    void detachPhoneExtrasFromProject(int projectId);
+
+    // --- Calendario del móvil: extras y eventos exportados (DB v20) ---
+
+    // La fila de extras de una instancia de un evento del móvil (null = aún no tiene).
+    @Query("SELECT * FROM CalendarEntry WHERE externalEventId = :eventId "
+            + "AND externalBeginMillis = :beginMillis AND exportedToPhone = 0 LIMIT 1")
+    LiveData<CalendarEntry> observePhoneExtras(long eventId, long beginMillis);
+
+    @Query("SELECT * FROM CalendarEntry WHERE externalEventId = :eventId "
+            + "AND externalBeginMillis = :beginMillis AND exportedToPhone = 0 LIMIT 1")
+    CalendarEntry findPhoneExtras(long eventId, long beginMillis);
+
+    // Todo lo que está o estuvo vinculado (con syncId se puede volver a encontrar): LinkReconciler.
+    @Query("SELECT * FROM CalendarEntry WHERE externalEventId != 0 OR externalSyncId IS NOT NULL")
+    List<CalendarEntry> getPhoneLinked();
+
+    // Lo que manda el móvil (título, descripción, horas) y el vínculo, sin tocar nada más de la fila:
+    // los extras pueden estar cambiando a la vez. Solo si sigue vinculada a lo que se leyó.
+    @Query("UPDATE CalendarEntry SET externalEventId = :newEventId, externalBeginMillis = :beginMillis, "
+            + "externalSyncId = :syncId, title = :title, description = :description, "
+            + "startDayAndHour = :start, endDayAndHour = :end, startMillis = :beginMillis, "
+            + "endMillis = :endMillis WHERE id = :id AND externalEventId = :oldEventId "
+            + "AND externalBeginMillis = :oldBeginMillis")
+    int updateFromPhone(int id, long oldEventId, long oldBeginMillis, long newEventId, long beginMillis,
+                        String syncId, String title, String description, Calendar start, Calendar end,
+                        long endMillis);
+
+    // Copia restaurada en otro teléfono (PhoneLinks): los ids no valen aquí. Con syncId el vínculo se puede
+    // rehacer; sin él, la fila queda como entrada propia.
+    @Query("UPDATE CalendarEntry SET externalEventId = 0 WHERE externalEventId != 0")
+    int forgetPhoneEventIds();
+
+    // El evento ya no está en el móvil: la fila queda como entrada propia. Conserva su syncId y si era
+    // exportada, por si la cuenta vuelve y se reencuentra.
+    @Query("UPDATE CalendarEntry SET externalEventId = 0 WHERE id = :id "
+            + "AND externalEventId = :oldEventId")
+    int unlinkFromPhone(int id, long oldEventId);
 
     // u17 (Progress, tile "Tasks done"): tareas marcadas como hechas DENTRO del rango. Desde v15
     // (mejora-visual u1) cuenta por la fecha real de completado (completedAtMillis, que pone

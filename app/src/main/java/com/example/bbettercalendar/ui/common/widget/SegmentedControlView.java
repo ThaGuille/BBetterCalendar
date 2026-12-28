@@ -129,6 +129,16 @@ public class SegmentedControlView extends LinearLayout {
         select(index, false);
     }
 
+    /** No item selected (a value that matches none of them); tapping any item selects it again. */
+    public void clearSelection() {
+        cancelSlide();
+        selected = -1;
+        leaving = -1;
+        for (int i = 0; i < getChildCount(); i++) getChildAt(i).setSelected(false);
+        applyLabelColors();
+        invalidate();
+    }
+
     /** Selects {@code index}; {@code animate} slides the pill (only once laid out and with animations on). */
     private void select(int index, boolean animate) {
         int previous = selected;

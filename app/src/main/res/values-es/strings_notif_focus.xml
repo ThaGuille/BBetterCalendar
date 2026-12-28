@@ -16,4 +16,12 @@
     <string name="notif_focus_ongoing_title_paused">En pausa</string>
     <string name="notif_focus_ongoing_body_running">Toca para abrir el temporizador</string>
     <string name="notif_focus_ongoing_body_paused">Quedan %1$s</string>
+    <string name="notif_focus_pause_ending_title">Queda 1 minuto de pausa</string>
+    <string name="notif_focus_pause_ending_body">Luego se bloquean las apps y el tiempo sigue</string>
+    <string name="notif_focus_pause_over_title">Se acabó la pausa, ¡a concentrarse!</string>
+    <string name="notif_focus_pause_over_body">El tiempo ya corre y las apps vuelven a estar bloqueadas</string>
+    <string name="notif_focus_ongoing_body_limited_pause">Las apps se bloquean al acabar la pausa</string>
+    <!-- Fin de la pausa con el proceso muerto: nada corre hasta abrir la app. -->
+    <string name="notif_focus_pause_over_closed_title">Se acabó la pausa</string>
+    <string name="notif_focus_pause_over_closed_body">Abre BBetter para seguir con la concentración</string>
 </resources>

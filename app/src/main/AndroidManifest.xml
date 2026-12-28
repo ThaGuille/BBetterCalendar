@@ -8,8 +8,10 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <!-- Calendario del movil (solo lectura); se pide al pulsar Conectar, nunca al arrancar. -->
+    <!-- Calendario del movil (lectura); se pide al pulsar Conectar, nunca al arrancar. -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <!-- Solo si el usuario enciende «Guardar mis eventos también en el móvil» (DeviceCalendarWriter). -->
+    <uses-permission android:name="android.permission.WRITE_CALENDAR" />
 
     <!-- Phase 2: lectura de uso de apps (acceso especial; se concede en Ajustes -> Acceso a uso,
          no por diálogo en runtime). tools:ignore para que lint no marque ProtectedPermissions. -->

@@ -191,17 +191,6 @@
             style="@style/GalleryChartLegend" />
     </LinearLayout>
 
-    <!-- 20 · Uso por app: one LimitBarView per row (rows built in Java). -->
-    <LinearLayout
-        android:id="@+id/galleryU4LimitRows"
-        style="@style/GalleryCard"
-        android:layout_marginTop="@dimen/spacing_card_gap">
-
-        <TextView
-            style="@style/GalleryChartTitle"
-            android:text="Uso por app" />
-    </LinearLayout>
-
     <!-- 21 · Día a día: stacked use per app with average. -->
     <LinearLayout
         style="@style/GalleryCard"

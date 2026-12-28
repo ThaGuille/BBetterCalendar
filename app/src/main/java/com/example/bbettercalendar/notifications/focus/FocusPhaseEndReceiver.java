@@ -32,7 +32,7 @@ public class FocusPhaseEndReceiver extends BroadcastReceiver {
         if (notice == null) {
             return;
         }
-        FocusPhaseEndNotifier.post(context, notice,
+        FocusPhaseEndNotifier.post(context, FocusPhaseAlarm.noticeWithoutSession(notice),
                 intent.getIntExtra(FocusPhaseAlarm.EXTRA_NEXT_MINUTES, 0));
     }
 }

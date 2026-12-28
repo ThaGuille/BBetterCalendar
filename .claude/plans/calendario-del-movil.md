@@ -2,7 +2,7 @@
 
 **Status:** in progress
 **Created:** 2026-12-01
-**Last updated:** 2026-12-01
+**Last updated:** 2026-12-27
 
 ## Summary
 
@@ -236,3 +236,30 @@ permiso, todo como hoy; el permiso se pide solo al pulsar «Conectar»).
 - Calendarios de Outlook y Samsung.
 - Sincronización real: un evento creado o borrado en la nube aparece o desaparece sin abrir la hoja.
 - Cambio de zona horaria del teléfono con eventos de día completo (solo cubierto por `DeviceEventTimesTest`).
+
+## Entrega 2 (extras y escritura), 2026-12-27
+
+Decidido por el usuario: extras E1 (enfocar), E2 (proyecto y etiqueta) y E4 (hecho y nota); exportación sí, con
+interruptor apagado al principio. Detalle técnico en `.claude/docs/systems/calendar.md` («Phone event extras and
+export»). Migración real: **v19 -> v20 (`MIGRATION_19_20`)**; donde arriba dice v17 o v18, léase v20.
+
+**Cambios respecto al diseño de arriba:**
+- Cuarta columna `exportedToPhone`: distingue los extras de un evento ajeno de un evento de BBetter guardado en el móvil.
+- Los extras no se pintan como fila propia: se pinta el evento del móvil y su hoja lee la fila. Así conserva su
+  calendario, su «Todo el día» y sus datos frescos sin copiarlos en cada pintado.
+- Enfocar no lleva meta (E3 no entró): una concentración de la duración configurada, que no marca el evento hecho.
+- El evento asignado a un proyecto **no sale en la lista de tareas del proyecto** (E2 decía que sí): esa pantalla
+  solo sabe abrir tareas y lo convertiría en una. Sus minutos de Focus sí cuentan al proyecto. Pendiente de decidir
+  si merece una sección de eventos en el proyecto.
+
+**Fuera:** tarea de preparación (E5), recordatorio propio (E6), bloqueo al enfocar (E7), meta (E3).
+
+### No verificado (solo en teléfono físico)
+- Con una cuenta de Google real: un evento creado en BBetter aparece en Google Calendar web, sin aviso duplicado.
+- Quitar y volver a añadir la cuenta conserva los extras (`externalSyncId`).
+- Mover o borrar en Google Calendar una sola repetición de un evento con extras.
+
+### Conocido y sin arreglar (leve)
+- Móvil recién restaurado de una copia: si se edita un evento guardado en el móvil **antes** de abrir el Calendario
+  (`AddEventActivity.writeEdit`), la fila pierde su `externalSyncId` y no se reencuentra; el evento del móvil queda como
+  una segunda copia. No se pierde nada de BBetter. Arreglo posible: reencontrar por `syncId` antes de escribir.

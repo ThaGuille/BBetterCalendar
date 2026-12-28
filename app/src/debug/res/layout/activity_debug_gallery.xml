@@ -588,48 +588,6 @@
                 app:rowValue="0m" />
         </LinearLayout>
 
-        <!-- ===================== AppUsageRowView ===================== -->
-        <TextView
-            style="@style/GalleryLabel"
-            android:text="AppUsageRowView · limit / over / suggested / none" />
-
-        <LinearLayout style="@style/GalleryCard">
-
-            <com.example.bbettercalendar.ui.common.widget.AppUsageRowView
-                android:id="@+id/galleryAppWarning"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                app:appLocked="true"
-                app:appName="Instagram"
-                app:appUsage="52 m / 1 h" />
-
-            <com.example.bbettercalendar.ui.common.widget.AppUsageRowView
-                android:id="@+id/galleryAppBlocked"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/spacing_card_gap"
-                app:appLocked="true"
-                app:appName="TikTok"
-                app:appUsage="48 m / 45 m" />
-
-            <com.example.bbettercalendar.ui.common.widget.AppUsageRowView
-                android:id="@+id/galleryAppOk"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/spacing_card_gap"
-                app:appName="YouTube"
-                app:appSuggested="true"
-                app:appUsage="44 m" />
-
-            <com.example.bbettercalendar.ui.common.widget.AppUsageRowView
-                android:id="@+id/galleryAppNoLimit"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/spacing_card_gap"
-                app:appName="Discord"
-                app:appUsage="18 m" />
-        </LinearLayout>
-
         <!-- ===================== PeriodNavigatorView + SegmentedControlView ===================== -->
         <TextView
             style="@style/GalleryLabel"

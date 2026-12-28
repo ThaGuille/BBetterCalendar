@@ -51,6 +51,8 @@ final class EntryEdits {
                 .setEventTemplateId(existing.getTemplateId())
                 .setEventIsDone(existing.isDone())
                 .setEventHiddenInCalendar(existing.isHiddenInCalendar())
+                .setExternalLink(existing.getExternalEventId(), existing.getExternalBeginMillis(),
+                        existing.getExternalSyncId(), existing.isExportedToPhone())
                 .copyTaskFieldsFrom(existing);
         // Sin día y sin haberle elegido uno: sigue sin día (startMillis 0, fuera del calendario).
         if (!(task && form.undated)) {

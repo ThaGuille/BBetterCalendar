@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- «Todo tu progreso» (mejora-visual u8): barra superior + selector de periodo fijo (Dia/Semana/Mes/Año +
-     navegador) + NestedScrollView con 8 tarjetas (item_chart_card). Mockups 11-18.
-     Las 8 tarjetas son include con id propio: la raiz de item_chart_card no lleva id. -->
+     navegador) + NestedScrollView con 10 tarjetas (item_chart_card). Mockups 11-18.
+     Las tarjetas son include con id propio: la raiz de item_chart_card no lleva id. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/allProgressScreen"
@@ -73,6 +73,14 @@
 
             <include
                 android:id="@+id/allProgressCardFocusVsPhone"
+                layout="@layout/item_chart_card" />
+
+            <include
+                android:id="@+id/allProgressCardApps"
+                layout="@layout/item_chart_card" />
+
+            <include
+                android:id="@+id/allProgressCardBeforeAfter"
                 layout="@layout/item_chart_card" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>

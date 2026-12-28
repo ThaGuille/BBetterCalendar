@@ -56,6 +56,14 @@
             android:name="com.example.bbettercalendar.debug.DebugLimitsReceiver"
             android:exported="true" />
 
+        <!-- bloqueo-f2: la portada de pausa como pantalla, para capturarla (kind: app | hours | day | phone | focus).
+             adb shell am start -n io.github.thaguille.bbettercalendar/com.example.bbettercalendar.blocking.DebugCoverActivity -es kind phone -->
+        <activity
+            android:name="com.example.bbettercalendar.blocking.DebugCoverActivity"
+            android:exported="true"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.BBetter.NoActionBar" />
+
         <!-- rediseno-proyectos u6: gallery of the task pickers (adb recording rp-pickers). Same rules as above:
              exported only in the debug manifest, no intent filter.
              adb shell am start -n io.github.thaguille.bbettercalendar/com.example.bbettercalendar.debug.DebugPickersGalleryActivity -->

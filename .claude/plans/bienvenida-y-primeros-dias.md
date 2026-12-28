@@ -73,7 +73,7 @@ falsas pantallas de «creando tu plan», culpa por fallar, y «Ahora no» escond
 2. **¿Cuántos días a la semana?** `WeeklyGoalStore.setGoal`. 3 recomendado. Botón «Me comprometo a N días».
 3. **¿A qué hora te viene bien?** Con «Avísame a esa hora». Solo al pedir el aviso sale el permiso de Android.
 4. **Tú decides los permisos.** Informa, no pide nada: qué hay, para qué y cuándo se pediría.
-5. **Tu primera sesión.** En qué y cuánto (10, 20 o 25 min). «Empezar ahora» abre Focus con todo puesto. Quien
+5. **Tu primera sesión.** En qué y cuánto (10, 15 o 20 min). «Empezar ahora» abre Focus con todo puesto. Quien
    eligió «usar menos el móvil» ve aquí «Elige la app que más te distrae» y crea su primer límite.
 
 Quien llega con una invitación de un amigo ve la cuenta antes: es el motivo por el que ha instalado la app.

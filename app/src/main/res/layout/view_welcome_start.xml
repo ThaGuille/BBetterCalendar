@@ -100,14 +100,14 @@
             app:chipMinHeight="@dimen/welcome_chip_height" />
 
         <com.google.android.material.chip.Chip
-            android:id="@+id/welcomeMinutes20"
+            android:id="@+id/welcomeMinutes15"
             style="@style/Widget.BBetter.Chip"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             app:chipMinHeight="@dimen/welcome_chip_height" />
 
         <com.google.android.material.chip.Chip
-            android:id="@+id/welcomeMinutes25"
+            android:id="@+id/welcomeMinutes20"
             style="@style/Widget.BBetter.Chip"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"

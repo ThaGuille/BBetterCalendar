@@ -6,17 +6,13 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.lifecycle.ViewModelProvider;
 
 import com.example.bbettercalendar.R;
 import com.example.bbettercalendar.notifications.AskReason;
 import com.example.bbettercalendar.ui.common.InsetsHelper;
-import com.example.bbettercalendar.ui.focus.FocusSessionViewModel;
-import com.example.bbettercalendar.ui.focus.FocusUiState;
 import com.example.bbettercalendar.ui.permissions.NotificationPermissionRequest;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
@@ -33,7 +29,7 @@ public class NotificationAskSheet extends BottomSheetDialogFragment {
 
     private final NotificationPermissionRequest request =
             new NotificationPermissionRequest(this, (granted, androidWontAsk) -> {
-                if (androidWontAsk) onAndroidWontAsk();
+                if (androidWontAsk) NotificationPermissionRequest.openSettingsUnlessFocusing(this);
                 dismissAllowingStateLoss();
             });
 
@@ -93,17 +89,6 @@ public class NotificationAskSheet extends BottomSheetDialogFragment {
             case LIMIT: return R.string.notif_ask_limit_body;
             case NEXT_SESSION: return R.string.notif_ask_next_body;
             default: return R.string.notif_ask_reminder_body;
-        }
-    }
-
-    /** Android ya no pregunta: quedan los ajustes. En plena sesión no, porque salir de la app cuenta como fallo. */
-    private void onAndroidWontAsk() {
-        FocusUiState session = new ViewModelProvider(requireActivity())
-                .get(FocusSessionViewModel.class).getUiState().getValue();
-        if (session != null && session.isSessionActive()) {
-            Toast.makeText(requireContext(), R.string.notif_ask_later_in_settings, Toast.LENGTH_LONG).show();
-        } else {
-            NotificationPermissionRequest.openSettings(this);
         }
     }
 

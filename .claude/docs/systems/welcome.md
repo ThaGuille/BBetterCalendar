@@ -27,10 +27,11 @@ prototype, in [`bienvenida-f2-implementacion.md`](../../plans/bienvenida-f2-impl
 ## Flow
 1. `SplashActivity.initializeStats()`: no `Stats` row means a new install → `WelcomePrefs.markFreshInstall()`. Whoever
    updates already has the row and never sees any of this.
-2. `MainActivity.openWelcomeIfPending()` opens `navigation_welcome` over Home, unless a notification, a link or a task
-   opened the app; then it waits for the next launch.
-3. With a friend's invitation waiting, the cover says so and offers the account first. Cover → goal → days a week (`WeeklyGoalStore`) → hour and notice → permissions → start. The step is saved, so closing
-   the app resumes there. Back goes one step back; «Skip» and «Later» finish the welcome.
+2. `MainActivity.openWelcomeIfPending()` opens `navigation_welcome` over Home, unless a notification (task, focus,
+   project, inbox) opened the app; then it waits for the next launch. A friend's link does open it, with its own cover.
+3. With an invitation waiting, the cover says so and offers the account first. Cover → goal → days a week
+   (`WeeklyGoalStore`) → hour and notice → permissions → start. The step is saved, so closing the app resumes there. Back
+   goes one step back; «Skip» and «Later» finish the welcome.
 4. «Start now» creates the task and calls `startTaskFocus`: it is the ordinary Focus screen, with nothing added. The goal
    «use my phone less» creates a limit and opens the Blocking tab instead.
 5. The session ends, **completed or cut**: account offer first (`FollowUp.ACCOUNT`), then, only if it was completed,
@@ -39,15 +40,23 @@ prototype, in [`bienvenida-f2-implementacion.md`](../../plans/bienvenida-f2-impl
 
 ## Invariants & gotchas
 - **Planning the next session is locked until the first one is completed** (`FollowUp`, and `FirstSteps.Item.locked`).
-- **A notice the user asked for is kept.** After «Notify me at 18:00», leaving the session for later, skipping or cutting it
-  moves the task once to the next 18:00 (`WelcomeSetup.keepAppointment`) and a toast says when.
+- **A notice the user asked for is kept.** «Notify me at 18:00» books the task at that moment (`WelcomeSetup.bookNotice`), so
+  closing the app, skipping, leaving it for later or cutting the session cannot lose it. «Start now» reuses that task when it
+  is for today and keeps its time. `WelcomePrefs` remembers id **and** time: a task the user moved, finished or deleted is no
+  longer the appointment, and is not touched.
+- **A repeating task is never reused** (`WelcomeSetup.pending`): saving a draft without its repetition deletes the series.
+- **The session can end with no activity alive**, so `MainActivity` compares with `WelcomePrefs.isSessionRunning()` on start.
+- **Existing limits are never loosened**: `LimitRulesRepository.startDailyLimit` only switches on a rule that already exists.
+- **Lengths are 10, 15 and 20 minutes**: longer than the default 20-minute timer would split into two blocks.
+- **The button bar ignores taps for 400 ms after a step changes**: every step has its main button in the same place, so a
+  double tap would answer the next question.
 - **The permission list is not the accessibility disclosure.** Play wants that one alone, right before the request and
   with an affirmative tap: «Allow» opens it full screen, and consent is recorded there (`ConsentRecord`), never in the list.
 - **Permission state is read from the system every time**, never remembered: a restored backup brings preferences without
   permissions. For the same reason `markFreshInstall()` clears the file.
 - **`UsageAccess` and `AccessibilityAccess` open Settings with `CLEAR_TASK`**: with an old Settings screen underneath,
   Back would land there and not in BBetter.
-- **The welcome counts as one offer of the notification permission** (`PermissionGate.recordOffer`). Planning a session is
+- **The welcome counts as one offer of the notification permission**, however many times it is seen (`countNoticeAsk`). Planning a session is
   an explicit request (`AskReason.NEXT_SESSION`): it skips the 7/14-day wait, not the maximum of 3.
 - **The `@phone` rule always exists, switched off**: `FirstStepsViewModel` counts a limit only if it is enabled or belongs
   to an app.
@@ -56,7 +65,7 @@ prototype, in [`bienvenida-f2-implementacion.md`](../../plans/bienvenida-f2-impl
 - **UI walks skip the welcome**: `START` adds `--ez bb_skip_welcome true` (debug only) unless the step says otherwise.
 
 ## Contracts
-- Writes: `CalendarEntry`, `Project` (through their repositories), `limit_rule` (`LimitRulesRepository.saveDailyLimit`),
+- Writes: `CalendarEntry`, `Project` (through their repositories), `limit_rule` (`LimitRulesRepository.startDailyLimit`),
   `WeeklyGoalStore`. Shared with: `notifications.md` (`PermissionGate`, task-start notice),
   `app-limits.md`, `social.md` (`JoinMethod`), `pomodoro-timer.md` (`FocusSessionEventPresenter`, Cycle complete).
 - Not verifiable on the emulator: each manufacturer's accessibility warning and real Google sign-in.

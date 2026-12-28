@@ -38,8 +38,9 @@ avatar), `FRIENDS`, `FRIEND_REQUESTS` (Friends at *Requests*) and `INVITE` (the 
 only decides where `DESTINATION` goes.
 
 The account is also offered once after the first session of a new install (`AccountOfferFragment`, see `welcome.md`) and on
-the welcome cover («I have an account»). There the way in is already chosen: `JoinMethod` (`ASK`, `GOOGLE`, `EMAIL`)
-travels as the `method` argument through the age gate, and `JoinFriendsSheet` opens Google's picker by itself.
+the welcome cover («I have an account»). From the offer the way in is already chosen: `JoinMethod` (`GOOGLE`,
+`EMAIL`) travels as the `method` argument through the age gate, and `JoinFriendsSheet` opens Google's picker by itself. The
+cover uses `ASK`, the sheet's usual choice.
 
 | Screen | Class | Notes |
 |---|---|---|

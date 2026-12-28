@@ -223,8 +223,11 @@ public class MainActivity extends AppCompatActivity {
             boolean active = state.isSessionActive();
             // El primer estado puede ser una sesión que ya corría (giro): eso no es empezar.
             if (active && Boolean.FALSE.equals(focusSessionActive)) permissionGate.want(AskReason.FOCUS_END);
-            boolean ended = !active && Boolean.TRUE.equals(focusSessionActive);
+            // Sin estado anterior (app cerrada o recreada a media sesión) vale lo que quedó guardado.
+            boolean ended = !active && (focusSessionActive == null
+                    ? welcomePrefs.isSessionRunning() : focusSessionActive);
             focusSessionActive = active;
+            welcomePrefs.setSessionRunning(active);
             if (ended) onFocusSessionEnded();
         });
         permissionGate.getWanted().observe(this, reason -> scheduleNotificationAsk());
@@ -271,8 +274,8 @@ public class MainActivity extends AppCompatActivity {
     /** Acaba una sesión, completa o cortada: tras la primera de la bienvenida viene {@link FollowUp}. */
     private void onFocusSessionEnded() {
         welcomePrefs.sessionEnded();
-        if (!welcomePrefs.isSessionCompleted()) {
-            welcomeSetup.keepAppointment(when -> TimeText.toastKept(getApplicationContext(), when));
+        if (welcomePrefs.isFirstSession() && !welcomePrefs.isSessionCompleted()) {
+            welcomeSetup.upcomingNotice(when -> TimeText.toastKept(getApplicationContext(), when));
         }
         scheduleFollowUp();
     }

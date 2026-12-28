@@ -145,9 +145,7 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
     // mientras corre la sesión (Play navega a Focus).
     private boolean foregroundServiceOn;
 
-    /** Lo concentrado de verdad en la sesión en curso: el plan de una tarea no mide lo que los ajustes. */
-    private long sessionFocusedMillis;
-    private long finishedCycleMillis;
+    private final FocusedTotal focused = new FocusedTotal();
 
     // El aviso de «queda un minuto de pausa» ya salió en esta pausa.
     private boolean pauseWarned;
@@ -373,6 +371,7 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
     private boolean beginTaskSession(int goalMinutes, int attributedMinutes, boolean blockOnFocus) {
         startToken++;
         boolean started = starter.begin(goalMinutes, attributedMinutes, blockOnFocus);
+        if (started && machine.hasPlan()) focused.planStarted();
         onTransition();
         return started;
     }
@@ -567,7 +566,7 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
         repository.recordFocusCompleted((int) sessionMillis, FocusTarget.getEntryId(),
                 FormatHelper.millisToMinutes((int) machine.getLastFocusElapsedMillis()),
                 machine.getFocusPauseCount());
-        sessionFocusedMillis += sessionMillis;
+        focused.add(sessionMillis);
         welcome.focusCompleted();
         focusCompleted.setValue(new SingleEvent<>(sessionMillis));
         if (FocusPhaseAlarm.isAppInForeground()) { // fuera de la app ya suena el aviso
@@ -578,7 +577,7 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
     @Override
     public void onAllCyclesCompleted(int cycles) {
         starter.onTaskSessionEnded(); // lo aplica el onTransition() que sigue a advance()
-        finishedCycleMillis = cycles <= 0 ? 0L : (sessionFocusedMillis + cycles - 1) / cycles;
+        focused.finished(cycles);
         cycleCompleted.setValue(new SingleEvent<>(cycles));
     }
 
@@ -651,9 +650,7 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
 
     /** After any transition: persist, push the block flag, publish and (re)arm the ticker. */
     private void onTransition() {
-        if (machine.getState() == State.STOPPED && machine.getCyclesCompleted() == 0 && !machine.hasPlan()) {
-            sessionFocusedMillis = 0L;
-        }
+        focused.settle(machine.getState() == State.STOPPED, machine.getCyclesCompleted(), machine.hasPlan());
         saveState();
         syncBlockState();
         syncRunningFlag();
@@ -814,7 +811,7 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
         savedState.set(KEY_COUNTDOWN, s.countdownMillis);
         savedState.set(KEY_SESSION, s.sessionMillis);
         savedState.set(KEY_CYCLES, s.cyclesCompleted);
-        savedState.set(KEY_FOCUSED, sessionFocusedMillis);
+        savedState.set(KEY_FOCUSED, focused.millis());
         savedState.set(KEY_FOCUS_PAUSES, s.focusPauseCount);
         savedState.set(KEY_LIMITED_PAUSE_END, s.limitedPauseEndsAtMillis);
         savedState.set(KEY_LIMITED_PAUSE_ACTIVE, s.limitedPauseActive);
@@ -878,7 +875,7 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
                         intOr(KEY_PLAN_INDEX, 0),
                         longOr(KEY_LIMITED_PAUSE_END, 0L),
                         Boolean.TRUE.equals(savedState.<Boolean>get(KEY_LIMITED_PAUSE_ACTIVE))));
-                sessionFocusedMillis = longOr(KEY_FOCUSED, 0L);
+                focused.restore(longOr(KEY_FOCUSED, 0L));
                 // Antes del advance() de abajo: un bloque que acabó con el proceso muerto se
                 // atribuye a su tarea.
                 restoreTarget();
@@ -909,7 +906,7 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
      * multiplies it by the cycles done); the configured length when there is none.
      */
     public long getFinishedCycleMillis() {
-        return finishedCycleMillis > 0L ? finishedCycleMillis : currentSettings().focusMillis;
+        return focused.finishedCycle(currentSettings().focusMillis);
     }
 
     /** The first session after the welcome: its own ending says it all, without the daily celebration. */

@@ -22,6 +22,11 @@ public final class SessionTimes {
         return Math.max(FIRST, Math.min(LAST, minutes));
     }
 
+    /** Hora elegida en el reloj. Las 00:00 en punto se guardan como «sin hora» y no avisarían: un minuto después. */
+    public static int picked(int minutes) {
+        return Math.max(1, minutes);
+    }
+
     /** Mañana a esa hora. */
     public static long tomorrowAt(int minutes, long nowMillis, TimeZone zone) {
         return dayAt(1, minutes, nowMillis, zone);

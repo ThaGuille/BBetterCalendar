@@ -62,7 +62,7 @@ public final class PermissionRows {
     public PermissionRows(@NonNull Fragment host) {
         this.host = host;
         this.notifications = new NotificationPermissionRequest(host, (granted, androidWontAsk) -> {
-            if (androidWontAsk) NotificationPermissionRequest.openSettings(host);
+            if (androidWontAsk) NotificationPermissionRequest.openSettingsUnlessFocusing(host);
             refresh();
         });
     }

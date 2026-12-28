@@ -35,6 +35,12 @@ public class SessionTimesTest {
     }
 
     @Test
+    public void medianocheEnPunto_unMinutoDespues() {
+        assertEquals(1, SessionTimes.picked(0));
+        assertEquals(SessionTimes.MORNING, SessionTimes.picked(SessionTimes.MORNING));
+    }
+
+    @Test
     public void manana_conservaLaHoraEnElCambioDeHora() {
         long before = at(2027, 3, 27, 20, 0); // esa noche se adelanta el reloj
         assertEquals(at(2027, 3, 28, 9, 0), SessionTimes.tomorrowAt(SessionTimes.MORNING, before, MADRID));

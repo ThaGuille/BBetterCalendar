@@ -26,13 +26,16 @@ public class WelcomePrefs {
     private static final String STEP = "step";
     private static final String GOAL = "goal";
     private static final String HOUR = "hour_minutes";
-    private static final String NOTIFY = "notify_at_hour";
+    private static final String APPOINTMENT_ID = "appointment_task_id";
+    private static final String APPOINTMENT_AT = "appointment_at";
+    private static final String NOTICE_ASKED = "notice_asked";
     private static final String FINISHED_AT = "finished_at";
     private static final String TASK_ID = "first_task_id";
     private static final String TITLE = "session_title";
     private static final String MINUTES = "session_minutes";
     private static final String PROJECT_ID = "session_project_id";
     private static final String PROJECT_NAME = "session_project_name";
+    private static final String SESSION_RUNNING = "session_running";
     private static final String SESSION_ENDED = "session_ended";
     private static final String SESSION_COMPLETED = "session_completed";
     private static final String ACCOUNT_OFFERED = "account_offered";
@@ -113,13 +116,25 @@ public class WelcomePrefs {
         prefs.edit().putInt(HOUR, SessionTimes.clamp(minutes)).apply();
     }
 
-    /** Tocó «Avísame a esa hora»: hay que cumplirlo aunque deje la sesión para luego. */
-    public boolean wantsNotice() {
-        return prefs.getBoolean(NOTIFY, false);
+    /** La tarea que avisa a la hora prometida, o 0. Ver {@link WelcomeSetup#bookNotice()}. */
+    public int appointmentId() {
+        return prefs.getInt(APPOINTMENT_ID, 0);
     }
 
-    public void setWantsNotice(boolean wants) {
-        put(NOTIFY, wants);
+    /** Para cuándo se puso: si la tarea ya no está a esa hora, la ha movido la persona. */
+    public long appointmentAt() {
+        return prefs.getLong(APPOINTMENT_AT, 0L);
+    }
+
+    public void setAppointment(int taskId, long atMillis) {
+        prefs.edit().putInt(APPOINTMENT_ID, taskId).putLong(APPOINTMENT_AT, atMillis).apply();
+    }
+
+    /** True solo la primera vez: contestar a los avisos en la bienvenida cuenta como un ofrecimiento, no más. */
+    public boolean countNoticeAsk() {
+        if (prefs.getBoolean(NOTICE_ASKED, false)) return false;
+        prefs.edit().putBoolean(NOTICE_ASKED, true).apply();
+        return true;
     }
 
     // ---- la primera sesión ----
@@ -158,6 +173,16 @@ public class WelcomePrefs {
     }
 
     // ---- después ----
+
+    /** Hay una sesión en marcha. Se guarda porque puede acabar sin pantalla que lo vea: app cerrada o en segundo plano. */
+    public boolean isSessionRunning() {
+        return prefs.getBoolean(SESSION_RUNNING, false);
+    }
+
+    public void setSessionRunning(boolean running) {
+        if (finishedAt() == 0L || running == isSessionRunning()) return;
+        prefs.edit().putBoolean(SESSION_RUNNING, running).apply();
+    }
 
     /** Una sesión ha acabado, completa o cortada. Solo importa a quien ha pasado por la bienvenida. */
     public void sessionEnded() {

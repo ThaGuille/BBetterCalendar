@@ -15,7 +15,6 @@ import com.example.bbettercalendar.limits.LimitClocks;
 import com.example.bbettercalendar.limits.data.LimitRulesRepository;
 import com.example.bbettercalendar.notifications.AskReason;
 import com.example.bbettercalendar.notifications.PermissionGate;
-import com.example.bbettercalendar.notifications.PermissionHelper;
 import com.example.bbettercalendar.notifications.task.TaskStartLauncher;
 import com.example.bbettercalendar.projects.Callback;
 import com.example.bbettercalendar.projects.MainThread;
@@ -52,6 +51,9 @@ public class WelcomeSetup {
 
     /** Límite que se pone a la app elegida, en minutos al día. */
     public static final int LIMIT_MINUTES = 30;
+
+    private static final long TODAY = 0L;
+    private static final long KEEP_START = -1L;
 
     private final Context context;
     private final WelcomePrefs prefs;
@@ -104,12 +106,12 @@ public class WelcomeSetup {
         io.execute(() -> {
             Project known = project == null ? null : activeProject(prefs.sessionProjectId());
             if (project == null) {
-                save(title, minutes, 0, 0L, id -> launcher.prepare(id, ready));
+                saveForNow(title, minutes, 0, id -> launcher.prepare(id, ready));
             } else if (known != null && project.equals(known.name)) {
-                save(title, minutes, known.id, 0L, id -> launcher.prepare(id, ready));
+                saveForNow(title, minutes, known.id, id -> launcher.prepare(id, ready));
             } else {
                 projects.createProject(project, "", 0L, 0, Project.DEFAULT_ICON_KEY, 0, projectId ->
-                        io.execute(() -> save(title, minutes, projectId, 0L, id -> launcher.prepare(id, ready))));
+                        io.execute(() -> saveForNow(title, minutes, projectId, id -> launcher.prepare(id, ready))));
             }
         });
     }
@@ -118,35 +120,43 @@ public class WelcomeSetup {
     public void planNext(long startMillis) {
         prefs.planned();
         io.execute(() -> {
-            schedule(startMillis);
+            book(startMillis);
             permissionGate.want(AskReason.NEXT_SESSION);
         });
     }
 
     /**
-     * «Avísame a las 18:00» se cumple aunque deje la primera sesión para luego o la corte: la tarea pasa a
-     * la próxima vez que sean las 18:00. Una sola vez.
-     *
-     * @param scheduled recibe el instante, o null si no había pedido el aviso
+     * «Avísame a las 18:00»: la cita queda puesta al aceptarla, para la próxima vez que sean las 18:00. Así se
+     * cumple aunque cierre la app, deje la sesión para luego o la corte.
      */
-    public void keepAppointment(@NonNull Callback<Long> scheduled) {
-        if (!prefs.wantsNotice() || !PermissionHelper.notificationsGranted(context)) {
-            scheduled.onResult(null);
-            return;
-        }
-        prefs.setWantsNotice(false);
+    public void bookNotice() {
         long when = SessionTimes.nextAt(prefs.hourMinutes(), System.currentTimeMillis(), TimeZone.getDefault());
+        io.execute(() -> book(when));
+    }
+
+    /** «Sin avisos» después de haberlos aceptado: se quita la cita, si sigue como se dejó. */
+    public void cancelNotice() {
         io.execute(() -> {
-            schedule(when);
-            mainThread.post(() -> scheduled.onResult(when));
+            CalendarEntry booked = appointment();
+            prefs.setAppointment(0, 0L);
+            if (booked != null) tasks.deleteTask(booked.getId());
         });
     }
 
-    /** Límite diario para las apps elegidas, encendido desde ya. */
+    /** Cuándo avisa la cita, o null si no hay ninguna pendiente. */
+    public void upcomingNotice(@NonNull Callback<Long> callback) {
+        io.execute(() -> {
+            CalendarEntry booked = appointment();
+            Long when = booked == null ? null : booked.getStartMillis();
+            mainThread.post(() -> callback.onResult(when));
+        });
+    }
+
+    /** Límite diario para las apps elegidas, encendido desde ya. La que ya tenía el suyo lo conserva. */
     public void limitApps(@NonNull List<String> packages, @NonNull Runnable done) {
         dbExecutor.execute(() -> {
             BlockingSettings.setEnforcementEnabled(context, true);
-            for (String pkg : packages) limits.saveDailyLimit(pkg, LIMIT_MINUTES, LimitClocks.current());
+            for (String pkg : packages) limits.startDailyLimit(pkg, LIMIT_MINUTES, LimitClocks.current());
             limitChecker.run();
             limitScheduler.arm();
             mainThread.post(done);
@@ -155,41 +165,74 @@ public class WelcomeSetup {
 
     // ---- hilo de E/S ----
 
-    private void schedule(long startMillis) {
+    /** Pone la cita, o mueve la que ya había. */
+    private void book(long when) {
         String title = prefs.sessionTitle();
         Project project = activeProject(prefs.sessionProjectId());
-        save(title == null ? context.getString(R.string.welcome_session_default) : title, prefs.sessionMinutes(),
-                project == null ? 0 : project.id, startMillis, id -> { });
+        save(appointment(), title == null ? context.getString(R.string.welcome_session_default) : title,
+                prefs.sessionMinutes(), project == null ? 0 : project.id, when, id -> prefs.setAppointment(id, when));
     }
 
-    /** @param startMillis 0 = hoy, sin hora ni aviso */
-    private void save(String title, int minutes, int projectId, long startMillis, Callback<Integer> saved) {
+    /**
+     * La tarea de la sesión de ahora: la cita, si es para hoy; si no, la que quedó sin hacer; si no, una nueva.
+     * Una hora que aún no ha llegado se respeta: si corta la sesión, el aviso sigue en pie.
+     */
+    private void saveForNow(String title, int minutes, int projectId, Callback<Integer> saved) {
+        long now = System.currentTimeMillis();
+        CalendarEntry booked = appointment();
+        CalendarEntry last = pending(prefs.sessionTaskId());
+        CalendarEntry reused = null;
+        if (booked != null && SessionTimes.isToday(booked.getStartMillis(), now, TimeZone.getDefault())) {
+            reused = booked;
+        } else if (last != null && last.getProjectId() == projectId && (last.getStartMillis() <= now
+                || SessionTimes.isToday(last.getStartMillis(), now, TimeZone.getDefault()))) {
+            reused = last;
+        }
+        long start = reused != null && reused.getStartMillis() > now ? KEEP_START : TODAY;
+        save(reused, title, minutes, projectId, start, id -> {
+            prefs.setSession(id, title, minutes, projectId);
+            saved.onResult(id);
+        });
+    }
+
+    /** La cita, si la persona no la ha hecho, movido ni borrado y aún no ha llegado. */
+    @Nullable
+    private CalendarEntry appointment() {
+        CalendarEntry booked = pending(prefs.appointmentId());
+        long at = prefs.appointmentAt();
+        return booked != null && booked.getStartMillis() == at && at > System.currentTimeMillis() ? booked : null;
+    }
+
+    /** Una tarea sin hacer que se puede reescribir. Una que se repite no: guardarla sin su repetición borra la serie. */
+    @Nullable
+    private CalendarEntry pending(int taskId) {
+        CalendarEntry task = taskId == 0 ? null : entryDao.getEventById(taskId);
+        return task == null || task.isDone() || task.isDismissed() || task.isTemplate() || task.getTemplateId() != 0
+                ? null : task;
+    }
+
+    /** @param start instante con aviso, {@link #TODAY} (hoy, sin hora) o {@link #KEEP_START} */
+    private void save(@Nullable CalendarEntry reused, String title, int minutes, int projectId, long start,
+                      Callback<Integer> saved) {
         ZoneId zone = ZoneId.systemDefault();
         long now = System.currentTimeMillis();
         long today = DateChoices.startOfToday(now, zone);
-        CalendarEntry last = prefs.sessionTaskId() == 0 ? null : entryDao.getEventById(prefs.sessionTaskId());
-        boolean reuse = last != null && !last.isDone() && !last.isDismissed() && last.getProjectId() == projectId;
-        TaskDraft draft = reuse
-                ? TaskEditorDrafts.fromEntry(last, subtaskDao.getByEntry(last.getId()), now, zone, 0L)
-                : new TaskDraft(today);
+        TaskDraft draft = reused == null ? new TaskDraft(today)
+                : TaskEditorDrafts.fromEntry(reused, subtaskDao.getByEntry(reused.getId()), now, zone, 0L);
+        if (draft.projectId != projectId) draft.sectionId = 0; // las secciones son de cada proyecto
         draft.projectId = projectId;
         draft.title = title;
         draft.setDurationMinutes(minutes);
         draft.setPomodoro(true);
-        if (startMillis == 0L) {
+        if (start == TODAY) {
             draft.setDay(today);
             draft.setTime(null);
-        } else {
-            long day = DateChoices.startOfToday(startMillis, zone);
-            int minuteOfDay = Instant.ofEpochMilli(startMillis).atZone(zone).toLocalTime().toSecondOfDay() / 60;
-            draft.setDay(day);
-            draft.setTime(minuteOfDay);
+        } else if (start != KEEP_START) {
+            draft.setDay(DateChoices.startOfToday(start, zone));
+            draft.setTime(Instant.ofEpochMilli(start).atZone(zone).toLocalTime().toSecondOfDay() / 60);
             draft.setReminder(TaskDraft.Reminder.AT_TIME);
         }
-        tasks.saveDraft(draft, id -> {
-            prefs.setSession(id, title, minutes, projectId);
-            saved.onResult(id);
-        });
+        tasks.saveDraft(draft, saved);
     }
 
     @Nullable

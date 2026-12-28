@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.LayoutInflater;
@@ -31,6 +32,7 @@ import androidx.navigation.NavOptions;
 import androidx.navigation.fragment.NavHostFragment;
 
 import com.example.bbettercalendar.R;
+import com.example.bbettercalendar.notifications.PermissionHelper;
 import com.example.bbettercalendar.feedback.HapticFeedback;
 import com.example.bbettercalendar.social.SocialFeature;
 import com.example.bbettercalendar.stats.StreakCalculator;
@@ -70,16 +72,26 @@ import dagger.hilt.android.AndroidEntryPoint;
 @AndroidEntryPoint
 public class WelcomeFragment extends Fragment implements InsetsHelper.LiftsWithIme {
 
+    private static final long BAR_GUARD_MILLIS = 400L;
+
     private WelcomeViewModel viewModel;
     private FocusSessionViewModel session;
     /** Solo con las cuentas encendidas. */
     @Nullable private SocialEntryViewModel account;
     private boolean invited;
+    private boolean waitingSettings;
+    /** Hasta cuándo se ignoran los botones de abajo: cambian de función en el sitio donde acaba de tocar. */
+    private long barReadyAt;
 
     private final PermissionRows permissions = new PermissionRows(this);
     private final NotificationPermissionRequest notices = new NotificationPermissionRequest(this,
             (granted, androidWontAsk) -> {
-                viewModel.answerNotice(granted, true);
+                if (!granted && androidWontAsk) {
+                    // Aceptó, pero los avisos están apagados en Android: al volver con ellos encendidos, sigue.
+                    waitingSettings = NotificationPermissionRequest.openSettingsUnlessFocusing(this);
+                    return;
+                }
+                viewModel.answerNotice(granted);
                 viewModel.next();
             });
     private final ActivityResultLauncher<android.content.Intent> pickApp = registerForActivityResult(
@@ -148,6 +160,11 @@ public class WelcomeFragment extends Fragment implements InsetsHelper.LiftsWithI
     public void onResume() {
         super.onResume();
         permissions.refresh();
+        if (waitingSettings && shown == Step.HOUR && PermissionHelper.notificationsGranted(requireContext())) {
+            waitingSettings = false;
+            viewModel.answerNotice(true);
+            viewModel.next();
+        }
         if (shown == Step.START && viewModel.limitsAnApp()) {
             renderMissingPermissions();
             viewModel.loadApps(); // con el acceso al uso recién dado, primero las que más usa
@@ -169,6 +186,7 @@ public class WelcomeFragment extends Fragment implements InsetsHelper.LiftsWithI
     private void show(Step step) {
         boolean animate = shown != null && shown != step && Motion.enabled(requireContext());
         boolean forward = shown == null || step.ordinal() > shown.ordinal();
+        if (shown != null) barReadyAt = SystemClock.elapsedRealtime() + BAR_GUARD_MILLIS;
         shown = step;
         View root = requireView();
         boolean numbered = step != Step.COVER;
@@ -178,6 +196,7 @@ public class WelcomeFragment extends Fragment implements InsetsHelper.LiftsWithI
         root.findViewById(R.id.welcomeSkip).setVisibility(alone ? View.INVISIBLE : View.VISIBLE);
         renderSegments(root.findViewById(R.id.welcomeSegments), WelcomeSteps.number(step));
 
+        waitingSettings = false;
         permissions.clear();
         stepHost.removeAllViews();
         stepView = LayoutInflater.from(requireContext()).inflate(layoutOf(step), stepHost, false);
@@ -228,13 +247,20 @@ public class WelcomeFragment extends Fragment implements InsetsHelper.LiftsWithI
 
     private void primary(CharSequence text, View.OnClickListener action) {
         primary.setText(text);
-        primary.setOnClickListener(action);
+        primary.setOnClickListener(guarded(action));
     }
 
     private void secondary(@StringRes int text, View.OnClickListener action) {
         secondary.setVisibility(View.VISIBLE);
         secondary.setText(text);
-        secondary.setOnClickListener(action);
+        secondary.setOnClickListener(guarded(action));
+    }
+
+    /** El segundo toque de un doble toque no puede contestar al paso siguiente. */
+    private View.OnClickListener guarded(View.OnClickListener action) {
+        return v -> {
+            if (SystemClock.elapsedRealtime() >= barReadyAt) action.onClick(v);
+        };
     }
 
     /** «Empezar ahora» va en ámbar, el color de Focus. */
@@ -402,14 +428,10 @@ public class WelcomeFragment extends Fragment implements InsetsHelper.LiftsWithI
                 R.string.notif_task_start_title, getString(R.string.welcome_session_default)));
         ((TextView) stepView.findViewById(R.id.welcomeHourPreviewBody)).setText(
                 getString(R.string.notif_task_start_duration, viewModel.minutes()));
-        renderHour();
-        // Una segunda pulsación con el diálogo en vuelo recibiría un «no» al momento.
-        primary.setOnClickListener(v -> {
-            v.setEnabled(false);
-            notices.launch();
-        });
+        primary(null, v -> notices.launch());
+        renderHour(); // pone la hora en el botón
         secondary(R.string.welcome_hour_no, v -> {
-            viewModel.answerNotice(false, true);
+            viewModel.answerNotice(false);
             viewModel.next();
         });
     }
@@ -485,7 +507,7 @@ public class WelcomeFragment extends Fragment implements InsetsHelper.LiftsWithI
                 renderInput(true);
             });
         }
-        int[] minutes = {R.id.welcomeMinutes10, R.id.welcomeMinutes20, R.id.welcomeMinutes25};
+        int[] minutes = {R.id.welcomeMinutes10, R.id.welcomeMinutes15, R.id.welcomeMinutes20};
         for (int i = 0; i < minutes.length; i++) {
             int value = WelcomeViewModel.MINUTES[i];
             Chip chip = stepView.findViewById(minutes[i]);
@@ -616,7 +638,7 @@ public class WelcomeFragment extends Fragment implements InsetsHelper.LiftsWithI
 
     private void leave(int tab) {
         Context app = requireContext().getApplicationContext();
-        viewModel.keepAppointment(when -> TimeText.toastKept(app, when));
+        viewModel.upcomingNotice(when -> TimeText.toastKept(app, when));
         viewModel.finish();
         NavController nav = NavHostFragment.findNavController(this);
         View bar = requireActivity().findViewById(R.id.nav_view);

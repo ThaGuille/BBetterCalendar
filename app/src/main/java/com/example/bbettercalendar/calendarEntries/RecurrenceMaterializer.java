@@ -11,6 +11,7 @@ import com.example.bbettercalendar.popups.RepetitionOptions;
 import com.example.bbettercalendar.popups.RepetitionSpec;
 import com.example.bbettercalendar.projects.Project;
 import com.example.bbettercalendar.projects.TaskStartAlarm;
+import com.example.bbettercalendar.projects.domain.TaskDraft;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -228,8 +229,9 @@ public class RecurrenceMaterializer {
         long rowId = dao.insert(occurrence);
         occurrence.setId((int) rowId);
         scheduler.scheduleFor(occurrence);
-        // El aviso de empezar es solo de las tareas de proyectos (rediseno-proyectos 3.8).
-        if (startAlarm != null && occurrence.getProjectId() != 0) {
+        // El aviso de empezar: tareas de proyectos (rediseno-proyectos 3.8) y sueltas «A la hora».
+        if (startAlarm != null && (occurrence.getProjectId() != 0
+                || TaskDraft.hasAtTimeFlag(occurrence.getNotifications()))) {
             startAlarm.schedule(occurrence);
         }
     }

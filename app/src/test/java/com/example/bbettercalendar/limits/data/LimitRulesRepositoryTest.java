@@ -56,6 +56,22 @@ public class LimitRulesRepositoryTest {
     }
 
     @Test
+    public void bienvenida_sinRegla_laCrea() {
+        assertTrue(repo.startDailyLimit("com.a", 30, clock(NOW)).isValid());
+        assertEquals(new LimitSpec(30, 24), repo.get("com.a").limits().get(0));
+        assertTrue(repo.get("com.a").enabled());
+    }
+
+    @Test
+    public void bienvenida_conRegla_noLaAfloja_soloLaEnciende() {
+        repo.save(RuleSpec.of("com.a", new LimitSpec(10, 24)).withEnabled(false), clock(NOW));
+        assertTrue(repo.startDailyLimit("com.a", 30, clock(NOW)).isValid());
+        assertEquals(1, repo.get("com.a").limits().size());
+        assertEquals(new LimitSpec(10, 24), repo.get("com.a").limits().get(0));
+        assertTrue(repo.get("com.a").enabled());
+    }
+
+    @Test
     public void rechazaTercerLimiteSuperaMaximoDos() {
         RuleValidator.Result r = repo.save(RuleSpec.of("com.a", new LimitSpec(10, 1), new LimitSpec(30, 2),
                 new LimitSpec(60, 4)), clock(NOW));

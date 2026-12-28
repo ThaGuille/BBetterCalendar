@@ -61,7 +61,6 @@ public class PlanNextSheet extends BottomSheetDialogFragment {
     public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         prefs.planOffered();
-        prefs.setWantsNotice(false); // la hora se decide aquí
     }
 
     @Nullable
@@ -135,7 +134,7 @@ public class PlanNextSheet extends BottomSheetDialogFragment {
     }
 
     private void listen(MaterialTimePicker picker) {
-        picker.addOnPositiveButtonClickListener(v -> plan(picker.getHour() * 60 + picker.getMinute()));
+        picker.addOnPositiveButtonClickListener(v -> plan(SessionTimes.picked(picker.getHour() * 60 + picker.getMinute())));
     }
 
     private void plan(int minutes) {

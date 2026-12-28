@@ -12,6 +12,7 @@ import androidx.lifecycle.SavedStateHandle;
 import com.example.bbettercalendar.R;
 import com.example.bbettercalendar.database.IoExecutor;
 import com.example.bbettercalendar.notifications.PermissionGate;
+import com.example.bbettercalendar.notifications.PermissionHelper;
 import com.example.bbettercalendar.projects.Callback;
 import com.example.bbettercalendar.stats.WeeklyGoalStore;
 import com.example.bbettercalendar.ui.common.SingleEvent;
@@ -53,12 +54,14 @@ public class WelcomeViewModel extends AndroidViewModel {
     private static final String KEY_INPUT = "input";
     private static final String KEY_MINUTES = "minutes";
     private static final String KEY_APPS = "apps";
+    private static final String KEY_BOOKED = "booked";
 
     /** «Otra cosa»: lo escribe la persona. */
     static final int WHAT_OTHER = 3;
     private static final int[] WHATS = {
             R.string.welcome_what_notes, R.string.welcome_what_homework, R.string.welcome_what_read};
-    static final int[] MINUTES = {10, 20, 25};
+    /** Hasta 20, lo que dura una concentración de fábrica: una más larga se partiría en dos con descanso. */
+    static final int[] MINUTES = {10, 15, 20};
     private static final int SUGGESTED_APPS = 4;
 
     private final SavedStateHandle saved;
@@ -182,15 +185,28 @@ public class WelcomeViewModel extends AndroidViewModel {
         prefs.setHourMinutes(minutes);
     }
 
-    /** Ha contestado a los avisos: cuenta como una vez, así la primera sesión no vuelve a preguntar. */
-    void answerNotice(boolean wants, boolean asked) {
-        prefs.setWantsNotice(wants);
-        if (asked) permissionGate.recordOffer();
+    /**
+     * Ha contestado a los avisos. Un «no» cuenta como un ofrecimiento, así la primera sesión no vuelve a
+     * preguntar; un «sí» deja puesta la cita.
+     */
+    void answerNotice(boolean granted) {
+        if (granted) {
+            saved.set(KEY_BOOKED, true);
+            setup.bookNotice();
+            return;
+        }
+        // En la bienvenida de verdad la única cita posible es la de este paso; al repasarla, solo la de ahora.
+        if (mode == Mode.SETUP || Boolean.TRUE.equals(saved.get(KEY_BOOKED))) setup.cancelNotice();
+        saved.set(KEY_BOOKED, false);
+        if (!PermissionHelper.notificationsGranted(getApplication()) && prefs.countNoticeAsk()) {
+            permissionGate.recordOffer();
+        }
     }
 
-    /** Se cumple el aviso que pidió; recibe el instante o null. */
-    void keepAppointment(@NonNull Callback<Long> scheduled) {
-        setup.keepAppointment(scheduled);
+    /** Cuándo avisa la cita que se ha puesto al pasar por aquí, o null. */
+    void upcomingNotice(@NonNull Callback<Long> callback) {
+        if (mode == Mode.SETUP || Boolean.TRUE.equals(saved.get(KEY_BOOKED))) setup.upcomingNotice(callback);
+        else callback.onResult(null);
     }
 
     // ---- primera sesión ----

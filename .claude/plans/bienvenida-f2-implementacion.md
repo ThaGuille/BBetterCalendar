@@ -34,8 +34,10 @@ primero para «usar menos el móvil»). Todo se puede dejar para luego.
    se completó, «¿Cuándo es la siguiente?».
 5. Inicio enseña «Primeros pasos» hasta completarlos, cerrarlos o 7 días.
 
-**La hora aceptada se cumple.** Quien toca «Avísame a las 18:00» y luego deja la sesión para más tarde, salta o la corta,
-recibe ese aviso en la siguiente vez que sean las 18:00 (la tarea se queda a esa hora).
+**La hora aceptada se cumple.** «Avísame a las 18:00» deja la cita puesta al tocarlo, para la próxima vez que sean las
+18:00. Se cumple aunque después cierre la app, salte, lo deje para más tarde o corte la sesión.
+
+**Duraciones.** 10, 15 y 20 minutos. El prototipo ofrecía 25, que con el temporizador de serie (20) sale partido en 20 + 5.
 
 **Avisos rechazados.** La bienvenida cuenta como un ofrecimiento (`recordOffer`). Planear una sesión es una petición
 explícita (`AskReason.NEXT_SESSION`): se salta la espera de 7 días, no el máximo de 3.
@@ -45,7 +47,7 @@ explícita (`AskReason.NEXT_SESSION`): se salta la espera de 7 días, no el máx
 | Pieza | Qué es |
 |---|---|
 | `welcome/WelcomePrefs`, `WelcomeGoal`, `WelcomeSteps`, `FollowUp`, `FirstSteps`, `SessionTimes` | Estado y reglas puras, con tests JVM |
-| `welcome/WelcomeSetup` | Crea tarea, proyecto o límite y mueve la cita |
+| `welcome/WelcomeSetup` | Crea tarea, proyecto o límite; pone y mueve la cita |
 | `ui/welcome/*` | `WelcomeFragment`, `AccountOfferFragment`, `PlanNextSheet`, `FirstStepsCard` |
 | `ui/permissions/*` | Explicación a pantalla completa y filas de permiso (bienvenida y «Avisos y permisos») |
 | `blocking/AdvancedProtection` | Protección avanzada de Android: dice que no se puede y no manda a Ajustes |

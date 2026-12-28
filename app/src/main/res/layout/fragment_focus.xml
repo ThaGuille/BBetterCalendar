@@ -260,6 +260,67 @@
                 android:visibility="gone"
                 tools:visibility="visible" />
 
+            <!-- ============ Sonido de fondo: icono activar/desactivar + desplegable ============ -->
+            <LinearLayout
+                android:id="@+id/focusSoundRow"
+                android:layout_width="wrap_content"
+                android:layout_height="@dimen/focus_sound_row_height"
+                android:layout_marginTop="@dimen/spacing_md"
+                android:background="@drawable/bg_sanct_chip"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageButton
+                    android:id="@+id/focusSoundToggle"
+                    android:layout_width="@dimen/focus_action_size"
+                    android:layout_height="@dimen/focus_action_size"
+                    android:background="@drawable/bg_sanct_action_plain"
+                    android:contentDescription="@string/focus_sound_turn_on"
+                    android:padding="@dimen/focus_action_icon_padding"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_music_off_24"
+                    app:tint="@color/bb_sanct_on_surface_muted" />
+
+                <View
+                    android:layout_width="@dimen/widget_hairline"
+                    android:layout_height="match_parent"
+                    android:layout_marginTop="@dimen/focus_action_icon_padding"
+                    android:layout_marginBottom="@dimen/focus_action_icon_padding"
+                    android:background="@color/bb_sanct_chip_rim" />
+
+                <LinearLayout
+                    android:id="@+id/focusSoundPicker"
+                    android:layout_width="wrap_content"
+                    android:layout_height="match_parent"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="@dimen/focus_action_icon_padding"
+                    android:paddingEnd="@dimen/focus_action_icon_padding">
+
+                    <TextView
+                        android:id="@+id/focusSoundName"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="@dimen/spacing_xs"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:maxWidth="@dimen/focus_sound_name_max_width"
+                        android:textAppearance="@style/TextAppearance.BBetter.Caption"
+                        android:textColor="@color/bb_sanct_on_surface"
+                        tools:text="@string/focus_sound_ambient" />
+
+                    <ImageView
+                        android:layout_width="@dimen/focus_sound_chevron"
+                        android:layout_height="@dimen/focus_sound_chevron"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_expand_more_24"
+                        app:tint="@color/bb_sanct_sage_bright" />
+                </LinearLayout>
+            </LinearLayout>
+
             <View
                 android:layout_width="match_parent"
                 android:layout_height="0dp"

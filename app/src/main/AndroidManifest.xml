@@ -108,7 +108,7 @@
 
         <service
             android:name=".ui.home.HomeForegroundService"
-            android:foregroundServiceType="specialUse" />
+            android:foregroundServiceType="specialUse|mediaPlayback" />
 
         <!-- Plan sistema-notificaciones (B.1): alarma exacta de fin de fase del pomodoro. -->
         <receiver
@@ -220,4 +220,7 @@
     <!-- Añadir el permiso de servicio en primer plano -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <!-- Sonido de fondo de Focus: el servicio reproduce audio y el móvil no se duerme mientras suena. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 </manifest>

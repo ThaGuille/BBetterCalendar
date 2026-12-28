@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Focus background sound: pill under the controls + its dropdown. -->
+<resources>
+    <dimen name="focus_sound_row_height">48dp</dimen>
+    <dimen name="focus_sound_name_max_width">160dp</dimen>
+    <dimen name="focus_sound_chevron">20dp</dimen>
+    <dimen name="focus_sound_menu_width">248dp</dimen>
+    <dimen name="focus_sound_menu_radius">20dp</dimen>
+    <dimen name="focus_sound_item_height">48dp</dimen>
+</resources>

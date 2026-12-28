@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One row of the Focus background-sound dropdown: name, optional second line, check on the chosen one. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:minHeight="@dimen/focus_sound_item_height"
+    android:orientation="horizontal"
+    android:paddingStart="@dimen/spacing_md"
+    android:paddingEnd="@dimen/spacing_md">
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/focusSoundItemName"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.BBetter.Body"
+            android:textColor="@color/bb_sanct_on_surface"
+            tools:text="@string/focus_sound_alpha" />
+
+        <TextView
+            android:id="@+id/focusSoundItemHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.BBetter.Micro"
+            android:textColor="@color/bb_sanct_on_surface_muted"
+            tools:text="@string/focus_sound_alpha_hint" />
+    </LinearLayout>
+
+    <ImageView
+        android:id="@+id/focusSoundItemCheck"
+        android:layout_width="@dimen/focus_sound_chevron"
+        android:layout_height="@dimen/focus_sound_chevron"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_check_24"
+        app:tint="@color/bb_sanct_primary" />
+</LinearLayout>

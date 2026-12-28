@@ -41,6 +41,8 @@ import com.example.bbettercalendar.ui.focus.FocusTimerStateMachine.Snapshot;
 import com.example.bbettercalendar.ui.focus.FocusTimerStateMachine.State;
 import com.example.bbettercalendar.ui.home.FocusSessionConstants;
 import com.example.bbettercalendar.ui.home.FocusTarget;
+import com.example.bbettercalendar.sound.FocusSound;
+import com.example.bbettercalendar.sound.FocusSoundController;
 import com.example.bbettercalendar.ui.home.HomeForegroundService;
 
 import javax.inject.Inject;
@@ -107,6 +109,7 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
     private final Context appContext;
     // F4-u3: presencia en directo (03 §8). Lazy y tras el flag: en release nunca se crea ni toca Firebase.
     private final Lazy<PresencePublisher> presence;
+    private final FocusSoundController sound;
     private final FocusTimerStateMachine machine;
     private final Handler handler = new Handler(Looper.getMainLooper());
 
@@ -158,9 +161,11 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
                                  FocusAttributionRepository focusAttributionRepository,
                                  FocusCompleteNotifier focusCompleteNotifier,
                                  @ApplicationContext Context appContext,
-                                 Lazy<PresencePublisher> presence) {
+                                 Lazy<PresencePublisher> presence,
+                                 FocusSoundController sound) {
         this.savedState = savedState;
         this.presence = presence;
+        this.sound = sound;
         this.configurationManager = configurationManager;
         this.repository = repository;
         this.focusFailNotifier = focusFailNotifier;
@@ -415,6 +420,22 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
         return starter.isBlockModeArmed();
     }
 
+    /** Background sound: on/off and which one. It plays only while a concentration runs. */
+    public LiveData<FocusSoundController.State> getSoundState() {
+        return sound.getState();
+    }
+
+    public void toggleSound() {
+        sound.toggle();
+        refreshServiceType();
+    }
+
+    /** Choosing a sound also turns it on. */
+    public void selectSound(@NonNull FocusSound chosen) {
+        sound.select(chosen);
+        refreshServiceType();
+    }
+
     /** Old fail-alert close -> resetTimer(): show the configured length again when idle. */
     public void resetIdleDisplay() {
         machine.resetIdleDisplay();
@@ -599,6 +620,8 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
         syncRunningFlag();
         syncPhaseAlarm();
         syncForegroundService();
+        // Después del servicio: en segundo plano sólo se concede el audio con él en marcha.
+        sound.setConcentrating(machine.getState() == State.RUNNING);
         publish();
         publishPresence();
         scheduleTick();
@@ -706,6 +729,19 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
             appContext.stopService(intent);
             FocusOngoingNotification.cancel(appContext);
             foregroundServiceOn = false;
+        }
+    }
+
+    /** El servicio declara reproducción de audio sólo con el sonido activado: se relanza al cambiarlo. */
+    private void refreshServiceType() {
+        if (!foregroundServiceOn) {
+            return;
+        }
+        try {
+            ContextCompat.startForegroundService(appContext,
+                    new Intent(appContext, HomeForegroundService.class));
+        } catch (RuntimeException e) {
+            Log.w(TAG, "Could not refresh the foreground service type", e);
         }
     }
 
@@ -850,6 +886,7 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
         FocusPhaseAlarm.sync(appContext, FocusPhaseAlarm.Plan.NONE);
         FocusRunningFlag.clear(appContext);
         FocusOngoingNotification.setLatest(null);
+        sound.setConcentrating(false);
         // The ticker dies with the ViewModel, but leaving the app with back mid-session (activity
         // finishing) still counts as a fail, as before. The process ON_STOP arrives ~700 ms AFTER
         // this (and nobody listens any more), so the grace is armed here with the same rule; one

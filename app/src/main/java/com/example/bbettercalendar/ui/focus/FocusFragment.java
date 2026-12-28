@@ -42,6 +42,7 @@ import com.example.bbettercalendar.popups.OnPopupListener;
 import com.example.bbettercalendar.popups.PopupHelper;
 import com.example.bbettercalendar.popups.TimerPopup;
 import com.example.bbettercalendar.social.SocialFeature;
+import com.example.bbettercalendar.sound.FocusSound;
 import com.example.bbettercalendar.ui.common.SingleEvent;
 import com.example.bbettercalendar.ui.common.widget.ProjectAccents;
 import com.example.bbettercalendar.ui.home.FocusTarget;
@@ -149,6 +150,7 @@ public class FocusFragment extends Fragment
     // vista (null = nada aún: el primer pintado no anima ni suena).
     @Nullable private FocusChains chains;
     @Nullable private Boolean chainsShown;
+    @Nullable private FocusSoundPill soundPill;
 
     public FocusFragment() {
         super(R.layout.fragment_focus);
@@ -185,7 +187,19 @@ public class FocusFragment extends Fragment
         lastRingState = null;
         chainsShown = null;
         chains = new FocusChains(view.findViewById(R.id.focusContent), view.findViewById(R.id.focusRingBox),
-                view.findViewById(R.id.focusControlsRow), view.findViewById(R.id.focusStatsCard));
+                view.findViewById(R.id.focusControlsRow), view.findViewById(R.id.focusSoundRow));
+        soundPill = new FocusSoundPill(view, new FocusSoundPill.Listener() {
+            @Override
+            public void onToggleSound() {
+                session.toggleSound();
+            }
+
+            @Override
+            public void onSoundChosen(@NonNull FocusSound sound) {
+                session.selectSound(sound);
+            }
+        });
+        session.getSoundState().observe(getViewLifecycleOwner(), soundPill::render);
         session.getUiState().observe(getViewLifecycleOwner(), this::render);
         session.getTodayTimeStudiedMillis().observe(getViewLifecycleOwner(), this::renderToday);
         session.getTodayFails().observe(getViewLifecycleOwner(), this::renderFails);
@@ -1009,6 +1023,10 @@ public class FocusFragment extends Fragment
             chains = null;
         }
         chainsShown = null;
+        if (soundPill != null) {
+            soundPill.release();
+            soundPill = null;
+        }
         toolbar = null;
         modeDot = null;
         modeChip = null;

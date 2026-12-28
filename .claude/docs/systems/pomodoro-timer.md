@@ -15,7 +15,7 @@ to `navigation_focus`); the Focus screen (`FocusFragment`, u14) owns the running
 | Fragment | `FocusFragment` (`navigation_focus`) — running-session UI (u14, html 01): chip + cycle dots, ring with remaining time and "Ends at", stop / play-pause / skip-rest, 🚫 block mode (top-bar action), Today/Streak + fails today, social mock. Back returns to Home without cancelling |
 | Process observer | `FocusBackgroundObserver` — singleton registered on `ProcessLifecycleOwner` (dependency `androidx.lifecycle:lifecycle-process`) the first time a `FocusSessionViewModel` is built; feeds `BackgroundGrace` (u14) |
 | Launcher | `SplashActivity` finishes at once when `!isTaskRoot()` and the intent is `MAIN`/`LAUNCHER` (u14): a launcher tap on a live task resumes the existing `MainActivity` and its session |
-| Service | `.ui.home.HomeForegroundService` (`foregroundServiceType="specialUse"`) — sticky notification to keep the process alive while the timer runs. **Started/stopped by `FocusSessionViewModel.syncForegroundService()`** on every transition: on while the state ≠ `STOPPED`, off otherwise and in `onCleared()` (u13; before it followed `HomeFragment.onStart/onStop`) |
+| Service | `.ui.home.HomeForegroundService` (`foregroundServiceType="specialUse|mediaPlayback"`; the second type is only passed to `startForeground` with the background sound on) — sticky notification to keep the process alive while the timer runs. **Started/stopped by `FocusSessionViewModel.syncForegroundService()`** on every transition: on while the state ≠ `STOPPED`, off otherwise and in `onCleared()` (u13; before it followed `HomeFragment.onStart/onStop`) |
 | Notification channel | `channelId` (legacy literal in `FocusOngoingNotification`, not in `NotificationChannels`) for the foreground service; `CHANNEL_FOCUS_ALERTS` for fail, task-complete and phase-end alerts — see `notifications.md` |
 
 ## Files
@@ -150,9 +150,38 @@ to `navigation_focus`); the Focus screen (`FocusFragment`, u14) owns the running
 
 ## Cadenas de bloqueo en Focus (2026-11-19, Last verified: 2026-11-19)
 - **When.** `FocusFragment.renderChains()` shows them while `FocusUiState.isBlockingActive()` (block mode armed + concentration `RUNNING`) AND `AccessibilityConsent.canFocusBlock()` (service on and Focus disclosure accepted), i.e. while other apps are really blocked. Called from the controls-changed branch of `render()` and from `onResume()` (coming back from Settings with the permission). The first paint of a view (`chainsShown == null`) is static and silent; later changes animate and play `SoundFeedback.playChainsLock()` / `playChainsRelease()`. When the entry ends, the block-mode icon in the top bar pops (scale 1.3).
-- **Drawing.** `FocusChains` (approved prototype A2g, artifact «Cadenas en Focus»): four straight chains (`bb_sanct_chain`, birch, drawn in one `saveLayerAlpha` at 70 %) from the corners of the zone (top of `focusContent` down to `max(2·ringCentreY, controls bottom + 5dp)`, capped at `focusStatsCard` top − 8dp) to the ring. Three end in a bolted plate on the ring stroke; the top-right one has no plate and a straight padlock whose shackle hugs the ring. Plates and padlock are opaque (`blendARGB(surface, chain, 0.7)`), otherwise the amber arc shows through. Chains are the **background** drawable of `focusContent` (behind every child); plates and padlock are a drawable in its **ViewOverlay** (above the ring). No layout change; geometry is read on each draw from `focusRingBox`, `focusControlsRow` and `focusStatsCard` (direct children of `focusContent`).
+- **Drawing.** `FocusChains` (approved prototype A2g, artifact «Cadenas en Focus»): four straight chains (`bb_sanct_chain`, birch, drawn in one `saveLayerAlpha` at 70 %) from the corners of the zone (top of `focusContent` down to `max(2·ringCentreY, controls bottom + 5dp)`, capped at `focusSoundRow` top − 8dp) to the ring. Three end in a bolted plate on the ring stroke; the top-right one has no plate and a straight padlock whose shackle hugs the ring. Plates and padlock are opaque (`blendARGB(surface, chain, 0.7)`), otherwise the amber arc shows through. Chains are the **background** drawable of `focusContent` (behind every child); plates and padlock are a drawable in its **ViewOverlay** (above the ring). No layout change; geometry is read on each draw from `focusRingBox`, `focusControlsRow` and `focusStatsCard` (direct children of `focusContent`).
 - **Timeline.** `FocusChainsMotion` (pure, `FocusChainsMotionTest`): 900 ms travel per chain, impact at 78 % with a 5dp overshoot, 70 ms stagger (TL, BR, TR, BL); padlock appears open at 1002 ms and snaps shut at 1242 ms; entry ends at 1312 ms. Exit 380 ms from wherever each chain is. With the system animations off it shows/hides without motion.
 - **Sound.** `res/raw/focus_chains_lock.wav` / `focus_chains_release.wav` are synthesised (stereo, the left/right corners panned) by `.claude/scripts/gen_focus_chain_sounds.py` with the same timeline; change both together.
+
+## Sonido de fondo (2026-12-28, Last verified: 2026-12-28)
+
+Optional background sound in Focus, off by default. The pill under the controls (`FocusSoundPill`, `focusSoundRow`) has an
+on/off icon and a dropdown with the nine sounds of `sound/FocusSound`. Choosing one also turns it on.
+
+- **When it plays:** only in `State.RUNNING`. `FocusSessionViewModel.onTransition()` calls
+  `FocusSoundController.setSession(live, concentrating)`, after `syncForegroundService()` because from the background Android grants
+  audio focus only with the service running. Pause, rest, stop and fail fade it out.
+- **Endless from a short clip:** each `res/raw/focus_sound_*.ogg` is 1 to 2.5 min. `SoundSplicer` (pure Java, JUnit) plays a
+  random piece and crossfades it, at constant power, into another piece of the *same* sound. The user rejected bundling
+  whole tracks (size) and mixing different sounds. Pieces: 24 s with a 9 s fade for music, 6 s with 2 s for rain and stream.
+  `ALPHA` has steady 191/201 Hz tones, so it joins only a whole number of seconds apart (`steadyTones`): anywhere else the
+  two pieces can cancel each other's tone.
+- **Threads:** the controller is main-thread only. Each `SoundPlayback` has its own thread, which writes an `AudioTrack`, and
+  its `SoundClip` decodes on another (up to ~15 MB of PCM). It starts with the first second ready and picks new pieces only
+  from what is decoded: a whole clip takes ~35 s on the emulator, thousands of tiny packets. So every start opens at the
+  beginning of the clip. Changing sound = fade one out, start another.
+- **Audio focus:** `FocusSoundPolicy` (pure Java, JUnit) decides. Focus is taken at the first concentration and **held
+  through pauses and rests** until the session ends: Android tells the app about unplugged headphones and other players only
+  while it plays or holds focus, and without that the next block would play aloud or cut the user's own music. A call
+  silences it and it comes back, also when the block started during the call (delayed focus gain, API 26+). A permanent
+  loss (another player) or unplugged headphones turn the setting **off**, so the icon tells the truth.
+- **Preferences:** `bb_focus_sound` SharedPreferences (`enabled`, `sound` = `FocusSound.key`; never rename a key).
+- **Service type:** any change of the setting mid-session, also when it turns itself off, relaunches
+  `HomeForegroundService` (`refreshServiceType()`), which adds or drops `mediaPlayback`. Play Console asks for a declaration and a video for that type: `docs/legal/play-declarations-phase4.md` §3.
+- **Add a sound:** a line in `SOURCES` of `.claude/scripts/gen_focus_sounds.py`, its licence in `res/raw/readme.txt`, an entry
+  in `FocusSound` and its strings. All clips share one mean level.
+- `FocusChains` ends its zone above the pill (it receives `focusSoundRow`, not the stats card).
 
 ## Luz del centro de Focus: «Llamarada» (2026-12-27, Last verified: 2026-12-27)
 

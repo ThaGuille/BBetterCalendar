@@ -1,0 +1,26 @@
+# Focus background sound: off by default, icon turns it on, dropdown picks another, silent in pause.
+# Run: python bbadb.py run-steps .claude/skills/adb-ui-test/steps/focus-sound.steps --save focus-sound
+CLEAR
+GRANT android.permission.POST_NOTIFICATIONS
+START .configuration.SplashActivity
+WAIT 5000
+TAP id=homePlayButton
+WAIT 3000
+ASSERT id=focusSoundRow
+ASSERT id=focusSoundName expect~=Ambient|Ambiente
+SHOT focus-sound-off
+TAP id=focusSoundToggle
+WAIT 3500
+SHOT focus-sound-on
+TAP id=focusSoundPicker
+WAIT 1200
+SHOT focus-sound-menu
+TAP text=Glimmers|Destellos
+WAIT 2500
+ASSERT id=focusSoundName expect~=Glimmers|Destellos
+TAP id=focusPlayButton
+WAIT 2000
+SHOT focus-sound-paused
+TAP id=focusPlayButton
+WAIT 2500
+ASSERT id=focusSoundName expect~=Glimmers|Destellos

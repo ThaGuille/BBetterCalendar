@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Focus background sound. Spanish in values-es/strings_focus_sound.xml. -->
+<resources>
+    <string name="focus_sound_turn_on">Turn on background sound</string>
+    <string name="focus_sound_turn_off">Turn off background sound</string>
+    <string name="focus_sound_pick_desc">Background sound: %1$s. Choose another</string>
+    <string name="focus_sound_ambient">Ambient</string>
+    <string name="focus_sound_choir">Distant choir</string>
+    <string name="focus_sound_glimmer">Glimmers</string>
+    <string name="focus_sound_drift">Drift</string>
+    <string name="focus_sound_air">Air</string>
+    <string name="focus_sound_bells">Bells</string>
+    <string name="focus_sound_alpha">Alpha waves</string>
+    <string name="focus_sound_alpha_hint">With headphones</string>
+    <string name="focus_sound_rain">Rain</string>
+    <string name="focus_sound_stream">Stream</string>
+</resources>

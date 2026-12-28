@@ -77,6 +77,14 @@ A bound AccessibilityService is OS-managed; the battery-exemption prompt + keep-
 for the blocking feature. (The unrelated Pomodoro `HomeForegroundService` keeps its existing
 `specialUse` declaration.)
 
+**Background sound in Focus (2026-12-28):** `HomeForegroundService` also declares `mediaPlayback`, used only while the
+user has the background sound on. Play Console → App content → Foreground service permissions needs, for that type:
+
+- **Use:** "Plays the background sound the user chose while a focus session runs, also with the screen off."
+- **If interrupted:** the sound stops in the middle of the session.
+- **Video:** Focus screen → open the sound dropdown → choose a sound → press play → the sound starts → turn the screen off
+  and it goes on. Google requires playback to be started by the user; the sound is off by default.
+
 ---
 
 ## 4. Demo-video shot-list (required for accessibility-using apps)

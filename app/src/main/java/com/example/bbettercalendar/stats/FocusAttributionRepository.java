@@ -31,7 +31,7 @@ public class FocusAttributionRepository {
     private final FocusEventDAO focusEventDao;
     private final CalendarEntryDAO calendarEntryDao;
     private final EventReminderScheduler eventReminderScheduler;
-    private final MutableLiveData<String> autoCompletedTaskTitle = new MutableLiveData<>();
+    private final MutableLiveData<AutoCompletedTask> autoCompletedTask = new MutableLiveData<>();
 
     // Avisos de la fecha límite (DB v18); null en los tests JVM que no los ejercitan.
     private final com.example.bbettercalendar.notifications.task.TaskDeadlineScheduler taskDeadlineScheduler;
@@ -179,16 +179,16 @@ public class FocusAttributionRepository {
             calendarEntryDao.update(entry);
             eventReminderScheduler.cancelFor(entry);
             if (taskDeadlineScheduler != null) taskDeadlineScheduler.cancel(entry);
-            autoCompletedTaskTitle.postValue(entry.getTitle());
+            autoCompletedTask.postValue(new AutoCompletedTask(entryId, entry.getTitle()));
         }
     }
 
-    public LiveData<String> getAutoCompletedTaskTitle() {
-        return autoCompletedTaskTitle;
+    public LiveData<AutoCompletedTask> getAutoCompletedTask() {
+        return autoCompletedTask;
     }
 
     /** El fragment lo llama tras consumir el evento de auto-completado (evita re-disparo). */
-    public void clearAutoCompletedTaskTitle() {
-        autoCompletedTaskTitle.setValue(null);
+    public void clearAutoCompletedTask() {
+        autoCompletedTask.setValue(null);
     }
 }

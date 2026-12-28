@@ -19,6 +19,7 @@ import com.example.bbettercalendar.popups.AlertPopup;
 import com.example.bbettercalendar.popups.FirstFocusCelebrationPopup;
 import com.example.bbettercalendar.popups.OnPopupListener;
 import com.example.bbettercalendar.popups.PopupHelper;
+import com.example.bbettercalendar.stats.AutoCompletedTask;
 import com.example.bbettercalendar.ui.common.SingleEvent;
 import com.example.bbettercalendar.ui.home.FocusTarget;
 
@@ -70,7 +71,7 @@ public final class FocusSessionEventPresenter implements OnPopupListener<Object>
         session.getCycleCompletedEvents().observe(owner, this::onCycleCompleted);
         session.getSessionFailedEvents().observe(owner, this::onSessionFailed);
         session.getFirstFocusOfDay().observe(owner, this::onFirstFocusOfDay);
-        session.getAutoCompletedTaskTitle().observe(owner, this::onAutoCompletedTask);
+        session.getAutoCompletedTask().observe(owner, this::onAutoCompletedTask);
     }
 
     /**
@@ -81,7 +82,7 @@ public final class FocusSessionEventPresenter implements OnPopupListener<Object>
         onCycleCompleted(session.getCycleCompletedEvents().getValue());
         onSessionFailed(session.getSessionFailedEvents().getValue());
         onFirstFocusOfDay(session.getFirstFocusOfDay().getValue());
-        onAutoCompletedTask(session.getAutoCompletedTaskTitle().getValue());
+        onAutoCompletedTask(session.getAutoCompletedTask().getValue());
     }
 
     /**
@@ -138,13 +139,13 @@ public final class FocusSessionEventPresenter implements OnPopupListener<Object>
     }
 
     /** Spec focus-attribution: in-app feedback first, the notification is the fallback. */
-    private void onAutoCompletedTask(@Nullable String title) {
-        if (title == null || !host.isAdded()) {
+    private void onAutoCompletedTask(@Nullable AutoCompletedTask task) {
+        if (task == null || !host.isAdded()) {
             return;
         }
         // Rediseno de Proyectos (3.5): una tarea de un proyecto la avisa Projects («Tiempo cumplido»,
         // con nota y Deshacer), el unico que llama a onAutoCompletedTaskShown; aqui queda pendiente.
-        if (FocusTarget.isSet() && FocusTarget.getProjectId() > 0) {
+        if (FocusTarget.isProjectTask(task.entryId)) {
             return;
         }
         View view = host.getView();
@@ -152,7 +153,7 @@ public final class FocusSessionEventPresenter implements OnPopupListener<Object>
             HapticFeedback.confirm(view);
         }
         SoundFeedback.get(host.requireContext()).playSuccess();
-        session.onAutoCompletedTaskShown(title);
+        session.onAutoCompletedTaskShown(task);
         if (onTargetCleared != null) {
             onTargetCleared.run();
         }

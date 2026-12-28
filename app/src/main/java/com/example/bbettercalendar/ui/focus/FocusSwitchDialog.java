@@ -12,7 +12,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 /**
  * Asked when a task is started while the pomodoro of another one (or of none) is running. There is a single
  * timer, so without asking, Focus showed the old countdown under the new title and its minutes changed task.
- * Home and Projects share it.
+ * Every start of a task goes through it: Home, Projects, the start notification and the Calendar sheet.
  */
 public final class FocusSwitchDialog {
 

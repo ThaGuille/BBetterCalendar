@@ -34,6 +34,7 @@ import com.example.bbettercalendar.notifications.focus.FocusPhaseAlarm;
 import com.example.bbettercalendar.notifications.focus.FocusPhaseEndNotifier;
 import com.example.bbettercalendar.social.SocialFeature;
 import com.example.bbettercalendar.social.presence.PresencePublisher;
+import com.example.bbettercalendar.stats.AutoCompletedTask;
 import com.example.bbettercalendar.stats.FocusAttributionRepository;
 import com.example.bbettercalendar.stats.FocusSessionRepository;
 import com.example.bbettercalendar.ui.common.SingleEvent;
@@ -260,20 +261,20 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
         repository.clearFirstFocusOfDay();
     }
 
-    /** Title of a bound task that just reached its target (null when nothing is pending). */
-    public LiveData<String> getAutoCompletedTaskTitle() {
-        return focusAttributionRepository.getAutoCompletedTaskTitle();
+    /** The task that just reached its target (null when nothing is pending). */
+    public LiveData<AutoCompletedTask> getAutoCompletedTask() {
+        return focusAttributionRepository.getAutoCompletedTask();
     }
 
     /**
      * The screen gave the in-app feedback for an auto-completed task: fire the fallback
-     * notification, unbind {@link FocusTarget} and clear the pending title (the body of the old
-     * HomeFragment observer).
+     * notification, unbind {@link FocusTarget} and clear the pending event. The timer keeps its task
+     * when it already belongs to another one (the user switched, or this was pending from before).
      */
-    public void onAutoCompletedTaskShown(@NonNull String title) {
-        focusCompleteNotifier.fire(title);
-        FocusTarget.clear();
-        focusAttributionRepository.clearAutoCompletedTaskTitle();
+    public void onAutoCompletedTaskShown(@NonNull AutoCompletedTask task) {
+        focusCompleteNotifier.fire(task.title);
+        FocusTarget.clearIf(task.entryId);
+        focusAttributionRepository.clearAutoCompletedTask();
     }
 
     /**
@@ -550,7 +551,7 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
     @Override
     public void onFocusCompleted(long sessionMillis) {
         // Atribuye la sesión a la tarea vinculada (0 = genérica). El auto-completado, si procede,
-        // lo evalúa FocusAttributionRepository y avisa por getAutoCompletedTaskTitle().
+        // lo evalúa FocusAttributionRepository y avisa por getAutoCompletedTask().
         // v15 (mejora-visual u1): minutos corridos y pausas de esta concentración, de la máquina.
         repository.recordFocusCompleted((int) sessionMillis, FocusTarget.getEntryId(),
                 FormatHelper.millisToMinutes((int) machine.getLastFocusElapsedMillis()),

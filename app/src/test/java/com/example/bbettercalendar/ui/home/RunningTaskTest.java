@@ -34,6 +34,15 @@ public class RunningTaskTest {
                 .setEventIsDone(done).build();
     }
 
+    @Test
+    public void losMinutosQueFaltanCuentanElBloqueActual() {
+        RunningTask running = RunningTask.of(ui(State.RUNNING, 24 * MIN + 30_000L, 25 * MIN), 7);
+        assertEquals(1, running.missingMinutes(0, 25));
+        assertEquals(11, running.missingMinutes(0, 35));
+        // El bloque acaba en este instante: aun no esta guardado, no puede decir «faltan 0».
+        assertEquals(1, RunningTask.of(ui(State.RUNNING, 25 * MIN, 25 * MIN), 7).missingMinutes(0, 25));
+    }
+
     private static List<Integer> ids(List<CalendarEntry> tasks) {
         List<Integer> out = new ArrayList<>();
         for (CalendarEntry t : tasks) out.add(t.getId());

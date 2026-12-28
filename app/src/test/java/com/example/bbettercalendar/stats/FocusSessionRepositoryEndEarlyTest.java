@@ -156,7 +156,8 @@ public class FocusSessionRepositoryEndEarlyTest {
 
         verify(calendarEntryDao).update(task);
         assertTrue(task.isDone());
-        assertEquals("Repasar el tema 4", attribution.getAutoCompletedTaskTitle().getValue());
+        assertEquals("Repasar el tema 4", attribution.getAutoCompletedTask().getValue().title);
+        assertEquals(TASK_ID, attribution.getAutoCompletedTask().getValue().entryId);
     }
 
     @Test

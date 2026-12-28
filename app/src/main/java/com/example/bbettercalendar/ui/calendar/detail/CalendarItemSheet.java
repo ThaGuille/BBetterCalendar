@@ -52,8 +52,7 @@ import com.example.bbettercalendar.ui.calendar.domain.CalendarItem;
 import com.example.bbettercalendar.ui.calendar.domain.DeviceRef;
 import com.example.bbettercalendar.ui.calendar.domain.TaskDeadlineItemMapper;
 import com.example.bbettercalendar.ui.focus.FocusSessionViewModel;
-import com.example.bbettercalendar.ui.focus.FocusTimerStateMachine;
-import com.example.bbettercalendar.ui.focus.FocusUiState;
+import com.example.bbettercalendar.ui.focus.FocusSwitchDialog;
 import com.example.bbettercalendar.ui.projects.picker.PickerLabels;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
@@ -463,19 +462,22 @@ public class CalendarItemSheet extends BottomSheetDialogFragment {
                 .show();
     }
 
-    /** Como en Proyectos: con una sesión en marcha solo abre Focus, sin tocarla. */
+    /** Como en Proyectos: si la sesión en marcha es de este evento solo abre Focus; si es de otra cosa, pregunta. */
     private void startFocus(PhoneEventExtras.Ref ref) {
         FocusSessionViewModel session =
                 new ViewModelProvider(requireActivity()).get(FocusSessionViewModel.class);
-        FocusUiState ui = session.getUiState().getValue();
-        if (ui != null && ui.getState() != FocusTimerStateMachine.State.STOPPED) {
-            openFocus();
-            return;
-        }
         phoneViewModel.prepareFocus(ref, request -> {
             if (!isAdded()) return;
-            session.startTaskFocus(request);
-            openFocus();
+            Runnable start = () -> {
+                if (!isAdded()) return;
+                session.startTaskFocus(request); // no toca nada si ya corre la de este evento
+                openFocus();
+            };
+            if (FocusSwitchDialog.isNeeded(session.getUiState().getValue(), request.getEntryId())) {
+                FocusSwitchDialog.show(requireContext(), session, start);
+            } else {
+                start.run();
+            }
         });
     }
 

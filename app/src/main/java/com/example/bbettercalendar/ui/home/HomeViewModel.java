@@ -497,15 +497,6 @@ public class HomeViewModel extends AndroidViewModel {
         focusSessionRepository.clearFirstFocusOfDay();
     }
 
-    public LiveData<String> getAutoCompletedTaskTitle() {
-        return focusAttributionRepository.getAutoCompletedTaskTitle();
-    }
-
-    /** El fragment lo llama tras consumir el evento de auto-completado (evita re-disparo). */
-    public void clearAutoCompletedTaskTitle() {
-        focusAttributionRepository.clearAutoCompletedTaskTitle();
-    }
-
     // El texto del temporizador y el modo (concentración/descanso) ya no viven aquí: los pinta
     // HomeFragment desde FocusSessionViewModel.getUiState() (migración visual, u2).
 

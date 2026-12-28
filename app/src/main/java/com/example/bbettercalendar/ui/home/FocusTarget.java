@@ -80,6 +80,16 @@ public final class FocusTarget {
         set(0, null, 0);
     }
 
+    /** Desvincula solo si el timer sigue siendo de {@code completedEntryId}. */
+    public static void clearIf(int completedEntryId) {
+        if (entryId == completedEntryId) clear();
+    }
+
+    /** True si el timer es de {@code id} y la sesión salió de un proyecto: su final lo avisa Projects. */
+    public static boolean isProjectTask(int id) {
+        return id != 0 && entryId == id && projectId > 0;
+    }
+
     /** Devuelve true una sola vez si hay arranque pendiente, y lo consume. */
     public static boolean consumePendingAutoStart() {
         boolean pending = pendingAutoStart;

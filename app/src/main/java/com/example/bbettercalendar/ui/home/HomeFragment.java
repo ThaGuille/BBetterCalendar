@@ -437,10 +437,14 @@ public class HomeFragment extends Fragment implements View.OnClickListener, OnPo
     /** Cronómetro de una tarea que solo se completa con Pomodoro: dice por qué no se marca y la empieza. */
     private void onLockedTaskTapped(CalendarEntry entry) {
         if (binding == null) return;
-        int missing = PomodoroLock.missingMinutes(entry.getTargetMinutes(), entry.getAttributedMinutes());
+        RunningTask running = RunningTask.of(focusSession.getUiState().getValue(), FocusTarget.getEntryId());
+        boolean live = running != null && running.entryId == entry.getId();
+        int missing = live ? running.missingMinutes(entry.getAttributedMinutes(), entry.getTargetMinutes())
+                : PomodoroLock.missingMinutes(entry.getTargetMinutes(), entry.getAttributedMinutes());
         Snackbar.make(binding.getRoot(), getResources().getQuantityString(
                         R.plurals.task_pomodoro_only_missing, missing, missing), Snackbar.LENGTH_LONG)
-                .setAction(R.string.task_pomodoro_only_start, v -> onFocusRequested(entry))
+                .setAction(live ? R.string.widget_focus_timer_open : R.string.task_pomodoro_only_start,
+                        v -> onFocusRequested(entry))
                 .show();
     }
 

@@ -7,6 +7,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Toast;
 
+import androidx.annotation.Nullable;
 import androidx.annotation.NonNull;
 import androidx.fragment.app.DialogFragment;
 import androidx.fragment.app.Fragment;
@@ -24,6 +25,8 @@ import com.example.bbettercalendar.social.SocialFeature;
 import com.example.bbettercalendar.social.inbox.InboxItem;
 import com.example.bbettercalendar.social.push.FriendsPushHandler;
 import com.example.bbettercalendar.social.push.FriendsPushPayload;
+import com.example.bbettercalendar.ui.focus.FocusSwitchDialog;
+import com.example.bbettercalendar.ui.focus.TaskFocusRequest;
 import com.example.bbettercalendar.ui.notifications.NotificationAskSheet;
 import com.example.bbettercalendar.ui.social.InboxFragment;
 import com.google.firebase.auth.FirebaseAuth;
@@ -359,7 +362,7 @@ public class MainActivity extends AppCompatActivity {
 
     /**
      * EXTRA_START_TASK_ID: arranca la sesion de Focus de la tarea del aviso y abre Focus.
-     * Con una sesion ya en marcha solo abre Focus (startTaskFocus no toca nada). Consumido.
+     * Si la sesion en marcha es de otra tarea pregunta antes; si es de esta, solo abre Focus. Consumido.
      */
     private void startTaskFromIntent(Intent intent) {
         if (intent == null || navController == null) return;
@@ -371,12 +374,21 @@ public class MainActivity extends AppCompatActivity {
         FocusSessionViewModel session = new ViewModelProvider(this).get(FocusSessionViewModel.class);
         taskStartLauncher.prepare(entryId, request -> {
             if (isFinishing() || isDestroyed()) return;
-            if (request != null) session.startTaskFocus(request);
-            NavDestination current = navController.getCurrentDestination();
-            if (current != null && current.getId() == R.id.navigation_focus) return;
-            navController.navigate(R.id.navigation_focus, null,
-                    new androidx.navigation.NavOptions.Builder().setLaunchSingleTop(true).build());
+            if (request != null && FocusSwitchDialog.isNeeded(session.getUiState().getValue(), entryId)) {
+                FocusSwitchDialog.show(this, session, () -> startTaskAndOpenFocus(session, request));
+                return;
+            }
+            startTaskAndOpenFocus(session, request);
         });
+    }
+
+    /** {@code request} null: la tarea ya no existe o esta hecha; solo abre Focus. */
+    private void startTaskAndOpenFocus(FocusSessionViewModel session, @Nullable TaskFocusRequest request) {
+        if (request != null) session.startTaskFocus(request);
+        NavDestination current = navController.getCurrentDestination();
+        if (current != null && current.getId() == R.id.navigation_focus) return;
+        navController.navigate(R.id.navigation_focus, null,
+                new androidx.navigation.NavOptions.Builder().setLaunchSingleTop(true).build());
     }
 
     /**

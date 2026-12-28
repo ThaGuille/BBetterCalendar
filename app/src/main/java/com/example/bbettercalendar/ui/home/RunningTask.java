@@ -4,6 +4,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.example.bbettercalendar.calendarEntries.CalendarEntry;
+import com.example.bbettercalendar.calendarEntries.PomodoroLock;
 import com.example.bbettercalendar.ui.focus.FocusUiState;
 
 import java.util.ArrayList;
@@ -43,6 +44,11 @@ public final class RunningTask {
     /** Minutos enteros que lleva la tarea: los guardados más los del bloque actual. */
     public int minutes(int attributedMinutes) {
         return attributedMinutes + (int) (blockMillis / MINUTE_MILLIS);
+    }
+
+    /** Minutos que faltan para la meta contando el bloque actual; al menos 1, porque aún está en marcha. */
+    public int missingMinutes(int attributedMinutes, int targetMinutes) {
+        return Math.max(1, PomodoroLock.missingMinutes(targetMinutes, minutes(attributedMinutes)));
     }
 
     /** Lo mismo sobre la meta, 0..1, sin redondear a minutos. */

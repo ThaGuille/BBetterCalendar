@@ -50,6 +50,7 @@ import com.example.bbettercalendar.projects.Tag;
 import com.example.bbettercalendar.projects.TaskSubtask;
 import com.example.bbettercalendar.projects.domain.TaskOrdering;
 import com.example.bbettercalendar.projects.domain.TaskSnapshot;
+import com.example.bbettercalendar.stats.AutoCompletedTask;
 import com.example.bbettercalendar.ui.common.KeyboardHelper;
 import com.example.bbettercalendar.ui.common.motion.Motion;
 import com.example.bbettercalendar.ui.common.motion.ScreenTransitions;
@@ -57,7 +58,9 @@ import com.example.bbettercalendar.ui.common.widget.ProjectAccents;
 import com.example.bbettercalendar.ui.focus.CelebrationPrefs;
 import com.example.bbettercalendar.ui.focus.CelebrationSheet;
 import com.example.bbettercalendar.ui.focus.FocusSessionViewModel;
+import com.example.bbettercalendar.ui.focus.FocusUiState;
 import com.example.bbettercalendar.ui.home.FocusTarget;
+import com.example.bbettercalendar.ui.home.RunningTask;
 import com.example.bbettercalendar.ui.projects.list.ProjectsListAdapter;
 import com.example.bbettercalendar.ui.projects.list.ProjectsSelectorAdapter;
 import com.google.android.material.snackbar.BaseTransientBottomBar;
@@ -177,19 +180,19 @@ public class ProjectsFragment extends Fragment {
         });
         // Meta cumplida de una tarea de un proyecto: el sitio unico que la avisa (el presentador de
         // Home/Focus la deja pendiente), ahora o la proxima vez que se abre Projects.
-        session.getAutoCompletedTaskTitle().observe(getViewLifecycleOwner(), this::onTimeReached);
+        session.getAutoCompletedTask().observe(getViewLifecycleOwner(), this::onTimeReached);
         return binding.getRoot();
     }
 
     /** The goal of a project task was reached and the engine marked it done: "Time reached" + note + Undo. */
-    private void onTimeReached(@Nullable String title) {
-        if (title == null || binding == null || !isAdded() || isStateSaved()) return;
-        if (!FocusTarget.isSet() || FocusTarget.getProjectId() <= 0) return;
-        int entryId = FocusTarget.getEntryId();
+    private void onTimeReached(@Nullable AutoCompletedTask task) {
+        if (task == null || binding == null || !isAdded() || isStateSaved()) return;
+        if (!FocusTarget.isProjectTask(task.entryId)) return;
+        int entryId = task.entryId;
         FocusSessionViewModel session = new ViewModelProvider(requireActivity()).get(FocusSessionViewModel.class);
         HapticFeedback.confirm(binding.getRoot());
         SoundFeedback.get(requireContext()).playSuccess();
-        session.onAutoCompletedTaskShown(title);
+        session.onAutoCompletedTaskShown(task);
         viewModel.keepInPlace(entryId);
         showCompleted(entryId, R.string.projects_focus_time_reached);
     }
@@ -475,10 +478,16 @@ public class ProjectsFragment extends Fragment {
         @Override
         public void onTaskLocked(@NonNull TaskSnapshot task) {
             if (binding == null) return;
-            int missing = task.missingMinutes();
+            FocusUiState ui = new ViewModelProvider(requireActivity()).get(FocusSessionViewModel.class)
+                    .getUiState().getValue();
+            RunningTask running = RunningTask.of(ui, FocusTarget.getEntryId());
+            boolean live = running != null && running.entryId == (int) task.id;
+            int missing = live ? running.missingMinutes(task.attributedMinutes, task.targetMinutes)
+                    : task.missingMinutes();
             Snackbar snack = Snackbar.make(binding.projectsRoot, getResources().getQuantityString(
                     R.plurals.task_pomodoro_only_missing, missing, missing), Snackbar.LENGTH_LONG);
-            snack.setAction(R.string.task_pomodoro_only_start, v -> navigator.startFocus(task));
+            snack.setAction(live ? R.string.widget_focus_timer_open : R.string.task_pomodoro_only_start,
+                    v -> navigator.startFocus(task));
             show(snack);
         }
 

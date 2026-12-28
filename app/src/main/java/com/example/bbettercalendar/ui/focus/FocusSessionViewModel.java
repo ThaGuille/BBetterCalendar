@@ -16,6 +16,7 @@ import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
+import androidx.lifecycle.Observer;
 import androidx.lifecycle.SavedStateHandle;
 import androidx.lifecycle.ViewModel;
 
@@ -110,6 +111,8 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
     // F4-u3: presencia en directo (03 §8). Lazy y tras el flag: en release nunca se crea ni toca Firebase.
     private final Lazy<PresencePublisher> presence;
     private final FocusSoundController sound;
+    // Forever: the sound also turns itself off (headphones unplugged, another player) with the screen off.
+    private final Observer<FocusSoundController.State> soundObserver = state -> refreshServiceType();
     private final FocusTimerStateMachine machine;
     private final Handler handler = new Handler(Looper.getMainLooper());
 
@@ -166,6 +169,7 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
         this.savedState = savedState;
         this.presence = presence;
         this.sound = sound;
+        sound.getState().observeForever(soundObserver);
         this.configurationManager = configurationManager;
         this.repository = repository;
         this.focusFailNotifier = focusFailNotifier;
@@ -427,13 +431,11 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
 
     public void toggleSound() {
         sound.toggle();
-        refreshServiceType();
     }
 
     /** Choosing a sound also turns it on. */
     public void selectSound(@NonNull FocusSound chosen) {
         sound.select(chosen);
-        refreshServiceType();
     }
 
     /** Old fail-alert close -> resetTimer(): show the configured length again when idle. */
@@ -621,7 +623,7 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
         syncPhaseAlarm();
         syncForegroundService();
         // Después del servicio: en segundo plano sólo se concede el audio con él en marcha.
-        sound.setConcentrating(machine.getState() == State.RUNNING);
+        sound.setSession(machine.getState() != State.STOPPED, machine.getState() == State.RUNNING);
         publish();
         publishPresence();
         scheduleTick();
@@ -886,7 +888,8 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
         FocusPhaseAlarm.sync(appContext, FocusPhaseAlarm.Plan.NONE);
         FocusRunningFlag.clear(appContext);
         FocusOngoingNotification.setLatest(null);
-        sound.setConcentrating(false);
+        sound.getState().removeObserver(soundObserver);
+        sound.setSession(false, false);
         // The ticker dies with the ViewModel, but leaving the app with back mid-session (activity
         // finishing) still counts as a fail, as before. The process ON_STOP arrives ~700 ms AFTER
         // this (and nobody listens any more), so the grace is armed here with the same rule; one

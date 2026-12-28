@@ -25,6 +25,7 @@ final class SoundSplicer {
     private final int channels;
     private final int piece;
     private final int fade;
+    private final int joinStep;
     /** Último comienzo posible de un trozo, en frames. */
     private final int maxStart;
     private final Random random;
@@ -37,8 +38,11 @@ final class SoundSplicer {
      * @param pcm      muestras intercaladas del fragmento
      * @param piece    frames de cada trozo (se recorta si el fragmento es más corto)
      * @param fade     frames del fundido (como mucho la mitad del trozo)
+     * @param joinStep el trozo entrante empieza a un múltiplo de estos frames del saliente; 1 = donde sea.
+     *                 Con tonos fijos, su periodo común: si no, en la unión se anularían entre sí
      */
-    SoundSplicer(@NonNull short[] pcm, int channels, int piece, int fade, @NonNull Random random) {
+    SoundSplicer(@NonNull short[] pcm, int channels, int piece, int fade, int joinStep,
+                 @NonNull Random random) {
         int frames = pcm.length / channels;
         if (frames < 2) {
             throw new IllegalArgumentException("Empty sound");
@@ -47,6 +51,7 @@ final class SoundSplicer {
         this.channels = channels;
         this.piece = Math.min(piece, frames);
         this.fade = Math.max(1, Math.min(fade, this.piece / 2));
+        this.joinStep = Math.max(1, joinStep);
         this.maxStart = frames - this.piece;
         this.random = random;
         this.start = random.nextInt(maxStart + 1);
@@ -85,9 +90,14 @@ final class SoundSplicer {
 
     /** Otro comienzo, a más de medio trozo del actual si el fragmento da para ello. */
     private int pick(int current) {
-        int candidate = 0;
+        // Mismo punto del periodo que el saliente cuando empieza el fundido.
+        int offset = (current + piece - fade) % joinStep;
+        if (offset > maxStart) {
+            return current; // fragmento demasiado corto para elegir
+        }
+        int candidate = offset;
         for (int i = 0; i < PICK_TRIES; i++) {
-            candidate = random.nextInt(maxStart + 1);
+            candidate = offset + joinStep * random.nextInt((maxStart - offset) / joinStep + 1);
             if (Math.abs(candidate - current) >= piece / 2) {
                 break;
             }

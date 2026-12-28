@@ -67,12 +67,8 @@ public final class FocusSoundController {
         }
     };
 
-    private boolean enabled;
+    private final FocusSoundPolicy policy = new FocusSoundPolicy();
     private FocusSound sound;
-    private boolean concentrating;
-    private boolean hasFocus;
-    /** Otra app tiene el audio un momento (una llamada). */
-    private boolean interrupted;
     @Nullable private SoundPlayback playback;
     @Nullable private FocusSound playing;
     /** AudioFocusRequest; Object porque la clase no existe antes de API 26. */
@@ -86,9 +82,9 @@ public final class FocusSoundController {
         PowerManager power = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
         wakeLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "bbetter:focus-sound");
         wakeLock.setReferenceCounted(false);
-        enabled = prefs.getBoolean(KEY_ENABLED, false);
+        policy.enabled = prefs.getBoolean(KEY_ENABLED, false);
         sound = FocusSound.fromKey(prefs.getString(KEY_SOUND, null));
-        state.setValue(new State(enabled, sound));
+        state.setValue(new State(policy.enabled, sound));
     }
 
     public LiveData<State> getState() {
@@ -102,7 +98,7 @@ public final class FocusSoundController {
 
     @MainThread
     public void toggle() {
-        setEnabled(!enabled);
+        setEnabled(!policy.enabled);
     }
 
     /** Elegir un sonido también lo activa. */
@@ -112,41 +108,39 @@ public final class FocusSoundController {
         setEnabled(true);
     }
 
-    /** La sesión avisa en cada transición: true sólo con la concentración corriendo. */
+    /**
+     * La sesión avisa en cada transición.
+     *
+     * @param live          hay sesión, aunque esté en pausa o en descanso
+     * @param concentrating la concentración está corriendo
+     */
     @MainThread
-    public void setConcentrating(boolean running) {
-        if (concentrating != running) {
-            concentrating = running;
-            sync();
-        }
+    public void setSession(boolean live, boolean concentrating) {
+        policy.sessionLive = live;
+        policy.concentrating = concentrating;
+        sync();
     }
 
     private void setEnabled(boolean on) {
-        enabled = on;
+        policy.enabled = on;
         prefs.edit().putBoolean(KEY_ENABLED, on).putString(KEY_SOUND, sound.key).apply();
         state.setValue(new State(on, sound));
         sync();
     }
 
     private void sync() {
-        if (!enabled || !concentrating) {
-            stopPlayback();
+        if (policy.releasesFocus()) {
             releaseFocus();
-            return;
         }
-        if (interrupted) {
+        if (policy.needsFocus()) {
+            requestFocus();
+        }
+        if (!policy.plays()) {
             stopPlayback();
-            return;
+        } else if (playback == null || playing != sound) {
+            stopPlayback();
+            startPlayback();
         }
-        if (playback != null && playing == sound) {
-            return;
-        }
-        // Denegado (una llamada en curso): se vuelve a intentar en la próxima transición o toque.
-        if (!hasFocus && !requestFocus()) {
-            return;
-        }
-        stopPlayback();
-        startPlayback();
     }
 
     private void startPlayback() {
@@ -155,9 +149,6 @@ public final class FocusSoundController {
         playback = self[0];
         playing = sound;
         wakeLock.acquire(WAKE_LOCK_MILLIS);
-        ContextCompat.registerReceiver(context, noisyReceiver,
-                new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY),
-                ContextCompat.RECEIVER_NOT_EXPORTED);
         playback.start();
     }
 
@@ -168,7 +159,6 @@ public final class FocusSoundController {
         playback.fadeOut();
         playback = null;
         playing = null;
-        context.unregisterReceiver(noisyReceiver);
         if (wakeLock.isHeld()) {
             wakeLock.release();
         }
@@ -181,11 +171,14 @@ public final class FocusSoundController {
     }
 
     private void onAudioFocusChange(int change) {
+        if (policy.focus == FocusSoundPolicy.Focus.NONE) {
+            return; // aviso que ya estaba en cola al soltar el foco
+        }
         if (change == AudioManager.AUDIOFOCUS_GAIN) {
-            interrupted = false;
+            policy.focus = FocusSoundPolicy.Focus.HELD;
             sync();
         } else if (change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
-            interrupted = true;
+            policy.focus = FocusSoundPolicy.Focus.INTERRUPTED;
             sync();
         } else if (change == AudioManager.AUDIOFOCUS_LOSS) {
             setEnabled(false);
@@ -194,12 +187,13 @@ public final class FocusSoundController {
     }
 
     @SuppressWarnings("deprecation")
-    private boolean requestFocus() {
+    private void requestFocus() {
         int result;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             AudioFocusRequest request = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
                     .setAudioAttributes(SoundPlayback.ATTRIBUTES)
                     .setOnAudioFocusChangeListener(focusListener, main)
+                    .setAcceptsDelayedFocusGain(true)
                     .build();
             focusRequest = request;
             result = audio.requestAudioFocus(request);
@@ -207,18 +201,26 @@ public final class FocusSoundController {
             result = audio.requestAudioFocus(focusListener, AudioManager.STREAM_MUSIC,
                     AudioManager.AUDIOFOCUS_GAIN);
         }
-        hasFocus = result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
-        return hasFocus;
+        if (result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+            policy.focus = FocusSoundPolicy.Focus.HELD;
+        } else if (result == AudioManager.AUDIOFOCUS_REQUEST_DELAYED) {
+            // Hay una llamada en curso: el sistema avisa con AUDIOFOCUS_GAIN cuando acabe.
+            policy.focus = FocusSoundPolicy.Focus.INTERRUPTED;
+        } else {
+            focusRequest = null; // se vuelve a intentar en la próxima transición
+            return;
+        }
+        // Mientras se tiene el foco, no sólo sonando: desenchufar en un descanso también cuenta.
+        ContextCompat.registerReceiver(context, noisyReceiver,
+                new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY),
+                ContextCompat.RECEIVER_NOT_EXPORTED);
     }
 
     @SuppressLint("NewApi") // focusRequest sólo existe desde API 26
     @SuppressWarnings("deprecation")
     private void releaseFocus() {
-        interrupted = false;
-        if (!hasFocus) {
-            return;
-        }
-        hasFocus = false;
+        policy.focus = FocusSoundPolicy.Focus.NONE;
+        context.unregisterReceiver(noisyReceiver);
         if (focusRequest != null) {
             audio.abandonAudioFocusRequest((AudioFocusRequest) focusRequest);
             focusRequest = null;

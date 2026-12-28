@@ -77,7 +77,8 @@ final class SoundPlayback implements Runnable {
                 .build();
         try {
             SoundSplicer splicer = new SoundSplicer(clip.pcm, clip.channels,
-                    sound.pieceSeconds * clip.sampleRate, sound.fadeSeconds * clip.sampleRate, new Random());
+                    sound.pieceSeconds * clip.sampleRate, sound.fadeSeconds * clip.sampleRate,
+                    sound.steadyTones ? clip.sampleRate : 1, new Random());
             int frames = clip.sampleRate / BLOCKS_PER_SECOND;
             short[] block = new short[frames * clip.channels];
             float gain = 0f;

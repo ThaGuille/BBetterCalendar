@@ -13,16 +13,16 @@ import com.example.bbettercalendar.R;
  * licencia de cada uno en res/raw/readme.txt).
  */
 public enum FocusSound {
-    AMBIENT("ambient", R.string.focus_sound_ambient, 0, R.raw.focus_sound_ambient, 24, 9),
-    CHOIR("choir", R.string.focus_sound_choir, 0, R.raw.focus_sound_choir, 24, 9),
-    GLIMMER("glimmer", R.string.focus_sound_glimmer, 0, R.raw.focus_sound_glimmer, 24, 9),
-    DRIFT("drift", R.string.focus_sound_drift, 0, R.raw.focus_sound_drift, 24, 9),
-    AIR("air", R.string.focus_sound_air, 0, R.raw.focus_sound_air, 24, 9),
-    BELLS("bells", R.string.focus_sound_bells, 0, R.raw.focus_sound_bells, 24, 9),
+    AMBIENT("ambient", R.string.focus_sound_ambient, 0, R.raw.focus_sound_ambient, 24, 9, false),
+    CHOIR("choir", R.string.focus_sound_choir, 0, R.raw.focus_sound_choir, 24, 9, false),
+    GLIMMER("glimmer", R.string.focus_sound_glimmer, 0, R.raw.focus_sound_glimmer, 24, 9, false),
+    DRIFT("drift", R.string.focus_sound_drift, 0, R.raw.focus_sound_drift, 24, 9, false),
+    AIR("air", R.string.focus_sound_air, 0, R.raw.focus_sound_air, 24, 9, false),
+    BELLS("bells", R.string.focus_sound_bells, 0, R.raw.focus_sound_bells, 24, 9, false),
     ALPHA("alpha", R.string.focus_sound_alpha, R.string.focus_sound_alpha_hint,
-            R.raw.focus_sound_alpha, 24, 9),
-    RAIN("rain", R.string.focus_sound_rain, 0, R.raw.focus_sound_rain, 6, 2),
-    STREAM("stream", R.string.focus_sound_stream, 0, R.raw.focus_sound_stream, 6, 2);
+            R.raw.focus_sound_alpha, 24, 9, true),
+    RAIN("rain", R.string.focus_sound_rain, 0, R.raw.focus_sound_rain, 6, 2, false),
+    STREAM("stream", R.string.focus_sound_stream, 0, R.raw.focus_sound_stream, 6, 2, false);
 
     /** Lo que se guarda en preferencias: no cambiarlo. */
     @NonNull public final String key;
@@ -32,15 +32,18 @@ public enum FocusSound {
     @RawRes final int rawRes;
     final int pieceSeconds;
     final int fadeSeconds;
+    /** Lleva tonos fijos de un número entero de Hz: se une cada segundo justo, donde coinciden. */
+    final boolean steadyTones;
 
     FocusSound(@NonNull String key, @StringRes int nameRes, @StringRes int hintRes, @RawRes int rawRes,
-               int pieceSeconds, int fadeSeconds) {
+               int pieceSeconds, int fadeSeconds, boolean steadyTones) {
         this.key = key;
         this.nameRes = nameRes;
         this.hintRes = hintRes;
         this.rawRes = rawRes;
         this.pieceSeconds = pieceSeconds;
         this.fadeSeconds = fadeSeconds;
+        this.steadyTones = steadyTones;
     }
 
     /** Una clave desconocida (o ninguna) es el primero. */

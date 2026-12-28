@@ -524,7 +524,11 @@ public class FocusFragment extends Fragment
                             ContextCompat.getColor(requireContext(), R.color.bb_sanct_on_surface)),
                     0, nl, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
             if (state.isPauseLimited()) {
-                sp.setSpan(new RelativeSizeSpan(LIMITED_PAUSE_TEXT_SCALE), 0, line.length(),
+                // Crece sólo hasta donde la segunda línea cabe en el anillo (letra grande del sistema).
+                float width = endsAtText.getPaint().measureText(line, nl + 1, line.length());
+                float fits = (endsAtText.getMaxWidth() - 1) / Math.max(1f, width);
+                float scale = Math.max(1f, Math.min(LIMITED_PAUSE_TEXT_SCALE, fits));
+                sp.setSpan(new RelativeSizeSpan(scale), 0, line.length(),
                         Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
                 sp.setSpan(new ForegroundColorSpan(
                                 ContextCompat.getColor(requireContext(), R.color.bb_sanct_sage_bright)),

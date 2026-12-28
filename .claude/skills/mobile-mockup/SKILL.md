@@ -1,5 +1,6 @@
 ---
 name: mobile-mockup
+disable-model-invocation: true
 description: GENERATES IMAGES of Android app screen concepts and multi-screen flows — visual mockups to look at and choose from, before any XML is written. Use when the user wants to SEE options ("show me what X could look like", "mock up the progress screen", "give me 3 directions for the timer"). Prioritizes clean hierarchy, readable text, multi-screen consistency, controlled palettes, non-generic art direction, textured surfaces, and custom iconography. Frame screens in an ANDROID device mockup (this is an Android app — never an iPhone frame). This skill outputs images ONLY; it writes no code. For identity/logo boards use `brandkit`; to turn a chosen mockup into real XML use `image-to-code`.
 ---
 

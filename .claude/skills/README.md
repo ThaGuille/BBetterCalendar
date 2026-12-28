@@ -4,7 +4,7 @@ Guide to every skill available in this repo: what each one is *for*, everything 
 which one fires for which kind of request.
 
 **Platform reality check.** BBetter is **Java + Android XML Views** on Material Components
-1.9.0 (min 21 / target 34). It is not Compose and not web. Most design skills in the ecosystem
+1.9.0. It is not Compose and not web. Most design skills in the ecosystem
 were written for the web; the ones below have a **PROJECT OVERRIDE block** at the top of their
 `SKILL.md` that redirects them to Android XML, the `bb_*` token system, and emulator
 verification. Those blocks are local edits — see [Maintenance](#maintenance) before updating a

@@ -1,6 +1,6 @@
 # The BBetter AI Harness — what it is and how to use it
 
-**Last updated:** 2026-10-21
+**Last updated:** 2026-12-28 (reviewed against [Rethinking Claude Code best practices](https://claude.dev/blog/rethinking-claude-code-best-practices))
 
 This is the single reference for the Claude Code "harness" built into this repo: the skills,
 subagents, hooks, and code-intelligence index — plus the reusable plugin that
@@ -20,15 +20,15 @@ the only non-free piece; everything else is free and local.
 ```
 DISTRIBUTION   claude-harness plugin + marketplace   -> reuse across N apps
 WORKFLOW       direct prompts + planner / /save-plan for bigger changes
-CAPABILITIES   skills + 4 subagents + (a few MCP servers)
+CAPABILITIES   skills + 5 subagents + (a few MCP servers)
 KNOWLEDGE      CLAUDE.md + .claude/docs + CodeGraph index (just-in-time)
-GUARDRAILS     hooks + /check verification + file memory
+GUARDRAILS     auto mode + deny rules + hooks + scripts/check.sh + CI + review
 ```
 
 **How a turn actually flows:** the main chat session is the **orchestrator**. It pulls knowledge
 just-in-time (CodeGraph, docs), delegates verbose work to **subagents** (which return ~1–2k-token
 summaries, keeping your context clean), and **hooks**
-enforce/inject context deterministically around tool calls and session start.
+run deterministic checks around edits and at the end of a turn.
 
 ---
 
@@ -39,10 +39,11 @@ enforce/inject context deterministically around tool calls and session start.
 | Skill | Run it when | Scope |
 |---|---|---|
 | **`/save-plan`** | You produced a plan you want to survive the conversation | generic |
-| **`/check`** | You want to verify the current change compiles + lints (on demand) | **Android-specific** |
+| **`/check`** | You want to verify the current change: `scripts/check.sh` | **Android-specific** |
+| **`/verify`** | You want proof that the change works in the running app (delegates to `ui-tester`) | **Android-specific** |
 | **`/bb-build`** | "build / assemble / test / lint / clean" via the right `gradlew.bat` invocation | **Android-specific** |
 | `/code-review` | Review the current diff for bugs (low→ultra effort; `ultra` = cloud multi-agent) | built-in |
-| `/verify`, `/run` | Drive the app on an emulator and confirm a change works | built-in |
+| `/run` | Launch the app | built-in |
 
 Skills are model-invoked too: if you describe a task that matches a skill's description, Claude
 will use it without you typing the slash command.
@@ -59,29 +60,41 @@ They run in their own context window and **do not nest**.
 | **planner** | turn a goal into a step plan | opus | read-only |
 | **code-reviewer** | review the current local diff vs `CLAUDE.md` rules | sonnet | read-only |
 | **test-writer** | add/extend JUnit + Espresso tests, run the test task | sonnet | test sources only |
+| **ui-tester** | drive a flow on a leased emulator and report pass/fail | sonnet | no |
 
-All four are **CodeGraph-first**: they query the index before grepping/reading, so they answer
+The first four are **CodeGraph-first**: they query the index before grepping/reading, so they answer
 in a few calls instead of dozens. The local (BBetter) copies are tuned with the project's rules
 (bb_* palette, `postValue`, `EventBuilder`, schema policy); the plugin ships generic versions.
 
-### 2c. Hooks — automatic, you don't invoke these
+### 2c. Guardrails: what holds even when Claude forgets
 
-Configured in [`.claude/settings.local.json`](../settings.local.json), scripts in
-[`.claude/hooks/`](../hooks/). Each command is `node "$CLAUDE_PROJECT_DIR/.claude/hooks/run-hook.js" <name>`:
-[`run-hook.js`](../hooks/run-hook.js) runs `<name>.ps1` on Windows and the `<name>.sh` / `<name>.py`
-twin on Linux/macOS. Change both twins together.
+A sentence in `CLAUDE.md` is advice, and it can be lost when the conversation is compacted. What must hold is below.
+Everything is in [`.claude/settings.json`](../settings.json), which is committed; `.claude/settings.local.json` is
+personal and git-ignored.
 
-| Event | Script | What it does |
-|---|---|---|
-| **SessionStart** | `session-context.ps1` / `.sh` | Injects the 4 key rule reminders at the top of every session |
-| **PostToolUse** (Edit/Write/MultiEdit) | `check-legacy-palette.ps1` / `.py` | **Warn-only**: if an edit adds a design-token violation to a `.java`/`.kt`/`.xml` (legacy palette `azul`/`verde`/`white`…, hex in layout/drawable, `@android:color/white|black`, `Color.WHITE`, literal `sp`, `@font/`, `fraunces`, `setTheme(`), prints a notice. The edit is kept (rule #2). Same categories as the ratchet script `.claude/scripts/token_audit.py`. |
+| Layer | What it does here |
+|---|---|
+| **Auto mode** | A classifier reviews each command. An `allow` rule skips it, so the allow list only has the Gradle checks and a few harmless entries |
+| **`permissions.deny`** | What cannot be undone: discarding uncommitted work, force push, erasing the app's data through raw `adb`, `firebase deploy`, deleting or changing the GitHub repo, reading the signing keys. If you want one of these, run it yourself |
+| **PostToolUse hook** `check-legacy-palette` | Warns when an edit adds a design-token violation (rule #2). The edit is kept |
+| **Stop hook** `verify-ui-reminder` | Blocks the stop once when the uncommitted UI/runtime diff is large and an emulator is attached (rule #7) |
+| **[`scripts/check.sh`](../../scripts/check.sh)** | Build, unit tests, lint, design tokens and harness script tests, in one command. `--quick` skips Gradle |
+| **CI** ([`ci.yml`](../../.github/workflows/ci.yml)) | Runs `check.sh` and the Firebase suite on every push |
+| **[`REVIEW.md`](../../REVIEW.md)** | What a review must treat as important. Read by `/code-review` and by `review-branch` |
 
-There is deliberately **no gradle-on-stop hook** — too slow to run every turn. That role is the
-manual `/check` skill instead.
+Rules match the text of the command, so they are a net and not a wall: `sh -c '…'` or a script gets past them and falls to
+the classifier. Native Windows has no sandbox.
+
+Hook commands are `node "$CLAUDE_PROJECT_DIR/.claude/hooks/run-hook.js" <name>`: [`run-hook.js`](../hooks/run-hook.js) runs
+the `.ps1` on Windows and the `.sh` / `.py` twin elsewhere. Change both twins together.
+
+There is no Gradle-on-stop hook: it takes minutes, and several sessions share this machine.
 
 ### 2d. Knowledge + code intelligence
 
-- **`CLAUDE.md`** — the rules that override defaults (style tokens, threading, EventBuilder, schema).
+- **`CLAUDE.md`** — only what the code does not show: rules with their reason, machines, where the docs are. Before
+  adding a line, ask whether Claude could read it in the code or a tool could check it. `/doctor prompt-audit` reviews it
+  after a model change.
 - **[`.claude/docs/`](.)** — the knowledge base (architecture, patterns, style, workflows, errors).
 - **CodeGraph** — a local SQLite knowledge graph of every symbol/edge/file (MCP tools
   `codegraph_explore/search/callers/callees/impact/...`). ~234 files / 2.5k nodes indexed.
@@ -128,14 +141,13 @@ Plan mode) and `/save-plan` it if it should outlive the conversation. Then imple
 ### Long tasks (AI-kit's `/big-task`)
 
 - `/big-task "<goal>"` → you approve the plan once; the chat then orchestrates by itself and stops only for what its
-  policy escalates. Up to **2 units run at once** (`bigTask.parallel`), each in its own worktree under
+  policy escalates. Up to **3 units run at once** (`bigTask.parallel`), each in its own worktree under
   `.claude/worktrees/`; Gradle builds share 2 machine-wide slots; units that drive the emulator say `@emulator` and never
   overlap (lease: `.claude/scripts/emulator-lease.ps1`, on Linux/macOS `emulator-lease.py`). It closes by merging into `main` and pushing.
 - Its telemetry (and review-branch's) is the **Telemetry** tab of the Bench Log.
 
 ### Things that happen automatically (don't type anything)
 
-- Session start → rule reminders injected.
 - Any edit → legacy-palette warn check.
 - Any architecture/trace question → CodeGraph is consulted before grep.
 - `git push` from Claude → push gate (above).
@@ -202,13 +214,13 @@ The marketplace currently lives inside BBetter. To use it on another machine, co
 | Build / test | `/bb-build` or `/check` |
 | Review my diff | ask "review my changes" (**code-reviewer**) or `/code-review [high\|ultra]` |
 | Add tests | "add tests for X" (**test-writer**) |
-| Verify on the emulator | `/verify` or `/run` |
+| Verify on the emulator | `/verify` |
 | Reuse this setup in a new app | `/plugin marketplace add …` + `/plugin install claude-harness@harness-marketplace` |
 | Force a specific subagent | "use the **<name>** subagent to …" |
 
 ### What you never type (it's automatic)
 
-- SessionStart context injection · legacy-palette warn on edits · CodeGraph lookups.
+- Legacy-palette warn on edits · emulator reminder at the end of a large change · CodeGraph lookups · CI on push.
 
 ---
 
@@ -216,10 +228,10 @@ The marketplace currently lives inside BBetter. To use it on another machine, co
 
 | Path | What |
 |---|---|
-| [`.claude/skills/`](../skills/) | `save-plan`, `check`, `bb-build` |
-| [`.claude/agents/`](../agents/) | explorer, planner, code-reviewer, test-writer |
-| [`.claude/hooks/`](../hooks/) | `run-hook.js` (per-OS dispatcher) + `session-context`, `check-legacy-palette`, `verify-ui-reminder` (`.ps1` for Windows, `.sh`/`.py` for Linux/macOS) |
-| [`.claude/settings.local.json`](../settings.local.json) | hook wiring + permission allow-list (committed; the hook commands work on both OSes) |
+| [`.claude/skills/`](../skills/) | `save-plan`, `check`, `verify`, `bb-build`, `adb-ui-test` and the design skills |
+| [`.claude/agents/`](../agents/) | explorer, planner, code-reviewer, test-writer, ui-tester |
+| [`.claude/hooks/`](../hooks/) | `run-hook.js` (per-OS dispatcher) + `check-legacy-palette`, `verify-ui-reminder` (`.ps1` for Windows, `.sh`/`.py` for Linux/macOS) |
+| [`.claude/settings.json`](../settings.json) | hooks + allow and deny rules (committed; works on both OSes) |
 | [`.claude/plans/`](../plans/) | saved plans (incl. the harness roadmap) |
 | [`.claude/docs/`](.) | knowledge base (this file included); [`systems/`](systems/) holds the per-runtime-subsystem living docs — `capabilities/` is retired in favor of these |
 | [`.claude/harness-marketplace/`](../harness-marketplace/) | the reusable plugin + marketplace (Phase 4) |

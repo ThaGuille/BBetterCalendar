@@ -1,3 +1,92 @@
 {
-  "plansDirectory": ".claude/plans"
+  "plansDirectory": ".claude/plans",
+  "permissions": {
+    "allow": [
+      "Bash(./gradlew assembleDebug*)",
+      "Bash(./gradlew testDebugUnitTest*)",
+      "Bash(./gradlew lintDebug*)",
+      "Bash(./gradlew --stop)",
+      "Bash(./gradlew.bat assembleDebug*)",
+      "Bash(./gradlew.bat testDebugUnitTest*)",
+      "Bash(./gradlew.bat lintDebug*)",
+      "Bash(./gradlew.bat --stop)",
+      "Bash(bash scripts/check.sh*)",
+      "Bash(adb devices*)",
+      "Skill(save-plan)",
+      "Skill(bb-build)",
+      "Skill(check)",
+      "WebSearch",
+      "WebFetch(domain:developer.android.com)",
+      "WebFetch(domain:docs.gradle.org)"
+    ],
+    "deny": [
+      "Read(keystore.properties)",
+      "Read(*.jks)",
+      "Read(*.keystore)",
+      "Bash(git reset --hard*)",
+      "Bash(git reset * --hard*)",
+      "Bash(git -C * reset --hard*)",
+      "Bash(git checkout -- *)",
+      "Bash(git checkout .)",
+      "Bash(git restore .)",
+      "Bash(git clean *)",
+      "Bash(git stash drop*)",
+      "Bash(git stash clear*)",
+      "Bash(git push --force*)",
+      "Bash(git push * --force*)",
+      "Bash(git push -f*)",
+      "Bash(git push * -f)",
+      "Bash(adb *pm clear io.github*)",
+      "Bash(adb *uninstall*)",
+      "Bash(firebase deploy*)",
+      "Bash(firebase * deploy*)",
+      "Bash(npx firebase* deploy*)",
+      "Bash(gh repo delete*)",
+      "Bash(gh repo edit*)",
+      "PowerShell(git reset --hard*)",
+      "PowerShell(git reset * --hard*)",
+      "PowerShell(git -C * reset --hard*)",
+      "PowerShell(git checkout -- *)",
+      "PowerShell(git checkout .)",
+      "PowerShell(git restore .)",
+      "PowerShell(git clean *)",
+      "PowerShell(git stash drop*)",
+      "PowerShell(git stash clear*)",
+      "PowerShell(git push --force*)",
+      "PowerShell(git push * --force*)",
+      "PowerShell(git push -f*)",
+      "PowerShell(git push * -f)",
+      "PowerShell(adb *pm clear io.github*)",
+      "PowerShell(adb *uninstall*)",
+      "PowerShell(firebase deploy*)",
+      "PowerShell(firebase * deploy*)",
+      "PowerShell(npx firebase* deploy*)",
+      "PowerShell(gh repo delete*)",
+      "PowerShell(gh repo edit*)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/run-hook.js\" check-legacy-palette"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/run-hook.js\" verify-ui-reminder",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
 }

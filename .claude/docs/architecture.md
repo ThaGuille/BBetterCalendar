@@ -2,34 +2,48 @@
 
 Single-module Android app written in **Java 8** that combines a Pomodoro-style study timer with a calendar for managing events, tasks, and reminders. Tracks daily study time, streaks, phone/app usage, and usage limits.
 
-> Version source of truth: [`app/build.gradle`](../../app/build.gradle) and [`build.gradle`](../../build.gradle) at the repo root. If a number here drifts, the gradle file wins.
-
 For per-package class tables, flow walkthroughs, and invariants, see the **system docs** under
-[`.claude/docs/systems/`](systems/) — indexed by task in the "System docs" table in
+[`.claude/docs/systems/`](systems/) — listed in
 [`CLAUDE.md`](../../CLAUDE.md). This file stays at the "how the pieces fit together" altitude.
 
 ---
 
-## Stack and build
+## Stack
 
-| Key | Value |
-|-----|-------|
-| Language | Java 8 (source/target compatibility 1.8) — Kotlin plugin is on the classpath only for transitive deps + the vendored week-view, no first-party Kotlin source |
-| Android Gradle Plugin | 8.13.2 |
-| Gradle wrapper | 8.13 |
-| compileSdk / targetSdk | 34 |
-| minSdk | 21 |
-| Module structure | Single `:app` module, Groovy Gradle |
-| DI | Dagger Hilt 2.51.1 |
-| Database | Room 2.6.1 (v10) |
-| Navigation | Navigation Component 2.5.3 |
-| Serialization | Gson 2.9.1 |
-| UI toolkit | Views + ViewBinding (no Compose) |
-| Design system | Material Components 1.9.0 |
-| Calendar lib | `com.kizitonwose.calendar:view:2.5.4` |
-| Charts | MPAndroidChart v3.1.0 (JitPack) |
+Java 8 with Views and ViewBinding (no Compose), Hilt, Room, LiveData, Navigation, one `:app` module. The only Kotlin is
+the vendored WeekView in `ui/calendar/weekview/`. Versions are in [`app/build.gradle`](../../app/build.gradle) and
+[`build.gradle`](../../build.gradle); the database version is in `AppDatabase`. They are not repeated here because the
+copies went stale.
 
-> **Do not upgrade `com.google.android.material` past `1.9.0`** — comment in `app/build.gradle` says it breaks. The Kizitonwose calendar is pinned to 2.5.4.
+`com.google.android.material` stays at 1.9.0, `appcompat` at 1.6.1 and Kizitonwose at 2.5.4 on purpose; the
+comments in `app/build.gradle` say why.
+
+---
+
+## Package map
+
+`.../` is `app/src/main/java/com/example/bbettercalendar/`.
+
+| Path | Purpose |
+|---|---|
+| `.../ui/` | MVVM screens: `home/`, `focus/`, `calendar/`, `progress/`, `blocking/` (the Bloqueo tab), `screentime/` (app detail), `projects/` (subpackages `quickadd/`, `editor/`, `form/`, `tags/`, `picker/`, `agenda/`, `list/`); `common/` = reusable widgets (`widget/`), the chart kit (`chart/`: `ChartStyler` + hand-drawn chart views) and motion (`motion/`: `Motion`, `ScreenTransitions`) |
+| `.../calendarEntries/` | `CalendarEntry` entity + `EventBuilder`, `AddEventActivity` |
+| `.../configuration/` | `Configuration` entity, `ConfigurationManager`, `SplashActivity`, Hilt modules |
+| `.../database/` | `AppDatabase` (v20, real migrations up to `MIGRATION_19_20` (additive: link of a `calendarEntry` with a phone calendar event; before it `MIGRATION_18_19`, data only, drops the limit rules of untracked apps, `MIGRATION_17_18`, additive `calendarEntry.deadlineMillis`, `MIGRATION_16_17`, `DBMigration.migration16To17()`, which backfills `limit_rule` / `usage_limit` from `app_rule` and seeds the `@phone` rule, and `MIGRATION_15_16`, `DBMigration.migration15To16(Context)`) + destructive fallback; schema exported to `app/schemas/`), `DBConverter`, `DBMigration` (Application class) |
+| `.../stats/` | `Stats`, `DailyStat`, `FocusEvent`, `AppRule`, `ConsentRecord` entities + DAOs |
+| `.../devicecalendar/` | Phone calendar: `DeviceCalendarWriter` (saves BBetter events there, off by default), `PhoneEventExtras` (project, tag, note, done, focus on a phone event), `LinkReconciler`; reading: `DeviceCalendarSource` (CalendarContract + ContentObserver), `DeviceCalendarRepository` (@Singleton, third source of `CalendarViewModel`), `DeviceCalendarPrefs` (SharedPreferences), `DeviceEvent`, `DeviceCalendar`, `DeviceEventTimes`; sheet UI in `ui/calendar/device/` (see `systems/calendar.md`) |
+| `.../usage/` | Usage measurement (`UsageStatsRepository`) + `limits/` (alarm-based warn pipeline) |
+| `.../limits/` | Interval (tramo) limit rules in pure Java (`LimitEvaluator`, `Tramo`, `RuleValidator`, injected `LimitClock`) + `data/` (`limit_rule` / `usage_limit` / `limit_pause` entities, `LimitRulesDao`, `LimitRulesRepository`) (see `systems/app-limits.md`) |
+| `.../blocking/` | Accessibility-service enforcement (cover overlay / bounce-to-home) |
+| `.../notifications/` | Channels, `BBetterNotifier`, permission gate + per-feature notifiers (`focus/`, `usage/`, `event/`, `project/`, `task/` = task-start notification: `TaskStartReceiver`, `TaskStartScheduler`) |
+| `.../projects/` | `Project`, `ProjectSection`, `TaskSubtask`, `Tag` entities + DAOs, repositories (`ProjectsRepository`, `ProjectTasksRepository`, `TagRepository`), `ProjectLifecycle`, `TaskAlarms`; `domain/` = pure-Java rules (`TaskDraft`, `TaskOrdering`, `NextTaskRule`, `TodayBadge`...) |
+| `.../social/` | Social behind `BuildConfig.FEATURE_SOCIAL_MOCK` (mock) and `FEATURE_SOCIAL` (real): `SocialFeature`, `SocialRepository` (one `getSnapshot()`: `FirebaseSocialRepository` / mock / empty), Hilt `SocialModule`; F1 accounts behind `FEATURE_SOCIAL` in `account/` and `profile/`; F2 friends in `common/` (`SerialExecutor`, `WatchedListener`, `Backoff`), `friends/` (`FriendsRepository`, `ReportRepository`, `*Writes`) and `invite/` (`InviteRepository`, `InviteCodes`, `QrMatrix`, `InstallReferrerReader`); F3 stats in `stats/` (`StatsPublisher`, `StatsComputer`, `StatsWrites`, `WeekKey`, `RankingCalculator`, `RankingRepository`); F4 presence in `presence/` (`PresencePublisher`, `PresenceTransitions`, `PresenceWrites`, `PresenceSharing`, `PresenceMapping`, `Rtdb*Backend`); F5 interaction in `inbox/` (`InboxRepository`), `interaction/` (`InteractionRepository`, `NudgeEligibility`) and `push/` (`PushTokenRegistrar`, `FriendsMessagingService`, `FriendsPushHandler`) (see `systems/social.md`); L gate in `block/` (`BlockRepository`: block, blocked list, unblock), `firebase/AppCheckPolicy` + `AppCheckInstaller` (App Check) and `push/FriendsNotificationsCleaner`; `firebase/FirebaseModule` (Hilt, 4 Firebase clients, emulator switch, `FIREBASE_EMULATOR_HOST`) |
+| `firebase/` | Backend of the social system (D-016): Firestore / RTDB rules (F1 + F2), Functions (`deleteAccount`, `onFriendRequestAccepted`, `removeFriend`), rules and integration tests, `tests/tools/actor.js`, Hosting emulator files, `scripts/adb-reverse.ps1`, `scripts/run-tests.sh` (the test suite: timeout, retry, port blocks), Emulator Suite config. Commands in its `README.md` (needs JDK 21 for the CLI) |
+| `.../helpers/` | `FormatHelper`, `ScreenHelper`, `ToolbarHelper`, toolbar listener interfaces |
+| `.../popups/` | `PopupHelper` base + 6 concrete dialog fragments |
+| `.../feedback/` | `HapticFeedback`, `SoundFeedback` |
+| `app/src/main/res/navigation/` | Bottom-nav graph (Home, Progress, Calendar, Projects, Blocking) + secondary destinations |
+| `app/src/main/res/values/` | `colors.xml` (palette), `themes.xml`, `styles_typography.xml`, `style.xml`, `dimens.xml`, `strings.xml` |
 
 ---
 
@@ -46,7 +60,7 @@ graph TD
         CalWeekFrag["CalendarFragmentWeek"]
         ProgressFrag["ProgressFragment"]
         AppPicker["AppPickerActivity"]
-        ProjectsFrag["ProjectsFragment (stub)"]
+        ProjectsFrag["ProjectsFragment"]
         Popups["DialogFragments: Alert, Timer, Notifications, Repetition, Description, Message, AppLimit, UsageDisclosure"]
     end
 
@@ -54,7 +68,7 @@ graph TD
         HomeVM["HomeViewModel"]
         CalVM["CalendarViewModel"]
         ProgVM["ProgressViewModel"]
-        ProjVM["ProjectsViewModel (stub)"]
+        ProjVM["ProjectsViewModel"]
     end
 
     subgraph domain [Domain / Controllers]
@@ -65,7 +79,7 @@ graph TD
         LimitChecker["UsageLimitChecker / Scheduler"]
     end
 
-    subgraph data [Data Layer -- Room, v10]
+    subgraph data [Data Layer -- Room]
         AppDB["AppDatabase (singleton)"]
         EntryDAO["CalendarEntryDAO"]
         StatsDAO["StatsDAO / DailyStatDAO / FocusEventDAO"]
@@ -113,7 +127,7 @@ these **independently** — no shared cache between the two pipelines.
 
 ```mermaid
 graph LR
-    DataModel["data-model.md<br/>(Room v10, 7 entities)"]
+    DataModel["data-model.md<br/>(Room)"]
     StartupConfig["startup-config.md"]
     Pomodoro["pomodoro-timer.md"]
     Calendar["calendar.md"]

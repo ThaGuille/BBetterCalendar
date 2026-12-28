@@ -29,7 +29,8 @@ How to work:
    `find-node.ps1 -Id <suffix>` (check returned text) and scan
    `adb -s <serial> logcat -d -b crash` (`<serial>` = `$ANDROID_SERIAL` / the leased one) for `FATAL EXCEPTION`.
 4. For a multi-step flow write a steps file and run it in ONE command: `python .claude/skills/adb-ui-test/scripts/bbadb.py run-steps <file>` (one result line per step, one contact-sheet PNG of the captures; `--keep-going` to see every failure; `--save <name>` keeps it as a recording). Do not issue one `record` call per step. Verify a saved flow with `replay <name>` (no recorded pacing, so it is fast).
-5. `pm clear io.github.thaguille.bbettercalendar` to reset between scenarios.
+5. Reset between scenarios with a `CLEAR` step in the steps file, inside `with-emulator.py`. It empties the app's database, so a
+   raw `adb … pm clear` is denied: it could reach the user's phone.
 
 What to return (keep it tight, ~1k tokens):
 - **PASS / FAIL** per scenario, with the deciding signal (assertion text, or the logcat

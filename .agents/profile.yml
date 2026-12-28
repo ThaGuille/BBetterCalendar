@@ -62,11 +62,11 @@ bigTask:
       why: "desplegar reglas o funciones es una decisión del usuario, nunca de una unidad"
 
 review:
-  rules: [CLAUDE.md, .claude/docs/style_guide.md, .claude/docs/architectural_patterns.md]
+  rules: [CLAUDE.md, REVIEW.md, .claude/docs/style_guide.md, .claude/docs/architectural_patterns.md]
   codemap: .claude/docs/architecture.md
   gate: "./gradlew.bat assembleDebug testDebugUnitTest"
   paths:
-    guards: [".claude/hooks/**", ".claude/settings*.json", ".github/workflows/**", "firebase/firestore.rules", "firebase/database.rules.json"]
+    guards: [".claude/hooks/**", ".claude/settings*.json", "scripts/check.sh", ".github/workflows/**", "firebase/firestore.rules", "firebase/database.rules.json"]
     keys: ["app/google-services.json", "firebase/firebase.json", "app/build.gradle"]
     migration: ["app/src/main/java/com/example/bbettercalendar/database/**", "app/schemas/**"]
     docs: ["docs/**", "**/*.md", ".claude/plans/**"]

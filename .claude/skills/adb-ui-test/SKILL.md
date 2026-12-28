@@ -118,8 +118,10 @@ re-derive ids.
 
 6. **Reset** between scenarios (hermetic):
    ```powershell
-   adb -s emulator-5554 shell pm clear io.github.thaguille.bbettercalendar
+   python .claude/scripts/with-emulator.py -- "adb shell pm clear io.github.thaguille.bbettercalendar"
    ```
+   Through `with-emulator.py` it can only reach an emulator; a raw `adb … pm clear` is denied, because on the phone it
+   would erase the user's data.
    `pm clear` revokes runtime grants: re-run the step-2 `pm grant POST_NOTIFICATIONS` after it,
    or the permission dialog comes back on the next launch.
 

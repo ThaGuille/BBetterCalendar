@@ -23,3 +23,6 @@ keystore.properties
 # Python bytecode (Linux harness scripts: bbadb.py, emulator-lease.py)
 __pycache__/
 *.pyc
+
+# Permisos personales de Claude Code; las reglas y hooks del proyecto van en .claude/settings.json
+.claude/settings.local.json

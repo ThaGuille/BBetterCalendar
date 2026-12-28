@@ -19,7 +19,7 @@ This dev machine is **Windows 11 + PowerShell 5.1**. Most online Android docs as
 | Stop daemons | `.\gradlew.bat --stop` | `./gradlew --stop` |
 | Build without daemon | `.\gradlew.bat assembleDebug --no-daemon` | — |
 
-`.\gradlew.bat` works from PowerShell. `./gradlew` (bash-style) is currently allow-listed in [`.claude/settings.local.json`](../settings.local.json) for the `Bash` tool, but the canonical command on this machine is `.\gradlew.bat`.
+`.\gradlew.bat` works from PowerShell. From Git Bash use `./gradlew.bat`.
 
 ### When a build hangs
 
@@ -113,16 +113,11 @@ git log --oneline -n 10
 git fetch --all --prune
 ```
 
-The path uses `OneDrive\Documentos\Proyectos\…`. OneDrive sync occasionally locks files (build outputs, `app.apk`) — if a `gradlew clean` fails, pause OneDrive sync for a minute and retry.
-
 ---
 
-## 6. Permissions allow-list
+## 6. Permissions
 
-`.claude/settings.local.json` is the place to allow-list new commands you'll run repeatedly. Use the form Claude Code actually sees in tool calls:
+Rules are in [`.claude/settings.json`](../settings.json) (committed). Auto mode reviews every other command, so add an
+allow rule only for a frequent and harmless one: an allowed command skips that review. `deny` holds what cannot be
+undone. See [`harness.md`](harness.md) §2c.
 
-- `Bash(./gradlew.bat *)` — covers any `gradlew.bat` invocation through the Bash tool.
-- `PowerShell(.\gradlew.bat *)` — same but through the PowerShell tool.
-- `Bash(adb *)` — adb commands.
-
-See [`fewer-permission-prompts`](../../README.md) (`/fewer-permission-prompts` skill) to scan past sessions and auto-suggest allow-list additions.

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// run-hook.js <name> — one hook command for every OS (settings.local.json):
+// run-hook.js <name> — one hook command for every OS (settings.json):
 //   node "$CLAUDE_PROJECT_DIR/.claude/hooks/run-hook.js" <name>
 // Windows runs <name>.ps1 through Windows PowerShell, exactly as before; Linux/macOS run <name>.sh
 // (bash) or, when there is none, <name>.py (python3). stdin, stdout, stderr and the exit code pass

@@ -205,7 +205,11 @@ class UiServer:
             if not head.isdigit():
                 self.answers.put(None)  # it died
                 return
-            self.answers.put(out.read(int(head)))
+            body = out.read(int(head))
+            if len(body) != int(head):
+                self.answers.put(None)  # it died while writing
+                return
+            self.answers.put(body)
 
     def dump(self):
         self.proc.stdin.write(f'dump {QUIET_MS} {QUIET_TIMEOUT_MS}\n'.encode())
@@ -249,7 +253,14 @@ def ui_dump(serial, dump_path=DUMP_PATH):
     server = ui_server(serial)
     if server:
         try:
-            return server.dump() or None
+            # An empty answer is "no active window" (a transition): ask again. Never uiautomator here, it cannot
+            # run while the server holds the UiAutomation connection.
+            for _ in range(3):
+                xml = server.dump()
+                if xml:
+                    return xml
+                time.sleep(0.4)
+            return None
         except (OSError, queue.Empty):
             server.close()
             _servers[serial] = None

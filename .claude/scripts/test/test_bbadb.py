@@ -260,5 +260,62 @@ with tempfile.TemporaryDirectory() as tmp:
             seen_ui = seen_ui or verb in ui
     check('no recording restarts mid-walk', real.is_dir() and not restarts, restarts)
 
+print('== dump server client (ui-server/UiServer.java), with a fake server')
+
+
+class FakeServer:
+    """Answers the next canned dump; the last one repeats."""
+
+    def __init__(self, *answers):
+        self.answers, self.asked = list(answers), 0
+
+    def dump(self):
+        self.asked += 1
+        return self.answers.pop(0) if len(self.answers) > 1 else self.answers[0]
+
+    def close(self):
+        pass
+
+
+def with_server(fake_server, serial='emulator-9'):
+    """ui_dump through `fake_server`; returns (dump, the fake adb)."""
+    bbadb.adb = fake = FakeAdb(dumps=[dump()])
+    bbadb._servers[serial] = fake_server
+    del os.environ['BB_UI_SERVER']
+    try:
+        return bbadb.ui_dump(serial), fake
+    finally:
+        os.environ['BB_UI_SERVER'] = '0'
+        bbadb._servers.pop(serial, None)
+
+
+# F3: no active window (a transition) is an empty answer.
+server = FakeServer('', dump(node('a')))
+got, fake = with_server(server)
+check('an empty server answer is asked again', got == dump(node('a')) and server.asked == 2, (got, server.asked))
+server = FakeServer('')
+got, fake = with_server(server)
+check('a server that stays empty gives None after a few tries, without uiautomator',
+      got is None and 1 < server.asked <= 5 and fake.count('shell', 'uiautomator') == 0, (got, server.asked, fake.calls))
+
+
+# F7: the server dies while it writes a dump, or before it says anything.
+def dying_server(written):
+    script = ("import sys;o=sys.stdout.buffer;o.write(b'READY\\n');o.flush();sys.stdin.readline();"
+              f"o.write({written!r});o.flush()")
+    real = (bbadb.subprocess.Popen, bbadb.adb_path, bbadb.adb)
+    bbadb.adb, bbadb.adb_path = FakeAdb(dumps=[dump()]), lambda: 'adb'
+    bbadb.subprocess.Popen = lambda *a, **k: real[0]([sys.executable, '-c', script], **k)
+    try:
+        return bbadb.UiServer('emulator-9')
+    finally:
+        bbadb.subprocess.Popen, bbadb.adb_path, bbadb.adb = real
+
+
+for what, written in (('a cut dump', b'500\n<hierarchy><node '), ('no answer', b'')):
+    got, fake = with_server(dying_server(written))
+    check(f'{what} from a dead server falls back to uiautomator',
+          got == dump() and fake.count('shell', 'uiautomator') == 1, (got, fake.calls))
+
 print('test-bbadb: ' + (f'{fails} failures' if fails else 'all good'))
 sys.exit(1 if fails else 0)

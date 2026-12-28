@@ -8,6 +8,7 @@ import android.util.Log;
 import com.example.bbettercalendar.database.IoExecutor;
 import com.example.bbettercalendar.debug.limits.DebugLimits;
 import com.example.bbettercalendar.limits.data.LimitRulesRepository;
+import com.example.bbettercalendar.usage.limits.UsageLimitScheduler;
 
 import java.time.ZoneId;
 import java.util.concurrent.ExecutorService;
@@ -36,6 +37,7 @@ public class DebugLimitsReceiver extends BroadcastReceiver {
     public static final String ACTION_RULE = "io.github.thaguille.bbettercalendar.debug.LIMITS_RULE";
 
     @Inject LimitRulesRepository rules;
+    @Inject UsageLimitScheduler scheduler;
     @Inject @IoExecutor ExecutorService io;
 
     /** Acepta el prefijo del applicationId y el antiguo del namespace: lo que cuenta es el final. */
@@ -60,6 +62,8 @@ public class DebugLimitsReceiver extends BroadcastReceiver {
                 } else if (isAction(action, ACTION_RULE)) {
                     Log.i(TAG, DebugLimits.ruleCommand(target, minutes, period, remove, rules));
                 }
+                // Como la pestaña al guardar: la alarma armada puede estar a 30 min.
+                scheduler.arm();
             } catch (RuntimeException e) {
                 Log.e(TAG, "debug limits failed", e);
             } finally {

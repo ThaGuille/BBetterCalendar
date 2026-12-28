@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 
 /** Ordering of the tasks inside a project (spec 3.1 item 1). Pure Java. */
 public final class TaskOrdering {
@@ -25,6 +26,15 @@ public final class TaskOrdering {
      * ones. The zone is accepted for API symmetry with the other rules: ordering compares instants.
      */
     public static List<TaskSnapshot> sort(List<TaskSnapshot> tasks, Mode mode, ZoneId zone) {
+        return sort(tasks, mode, zone, Collections.<Integer>emptySet());
+    }
+
+    /**
+     * Like {@link #sort(List, Mode, ZoneId)}, but the done tasks of {@code inPlace} are ordered as if they
+     * were pending: a task that was just checked must not jump away from under the finger.
+     */
+    public static List<TaskSnapshot> sort(List<TaskSnapshot> tasks, Mode mode, ZoneId zone,
+                                          final Set<Integer> inPlace) {
         List<TaskSnapshot> out = new ArrayList<>(tasks);
         final Comparator<TaskSnapshot> inner;
         switch (mode) {
@@ -61,7 +71,9 @@ public final class TaskOrdering {
         }
         Collections.sort(out, new Comparator<TaskSnapshot>() {
             @Override public int compare(TaskSnapshot a, TaskSnapshot b) {
-                if (a.done != b.done) return a.done ? 1 : -1;
+                boolean aLast = a.done && !inPlace.contains((int) a.id);
+                boolean bLast = b.done && !inPlace.contains((int) b.id);
+                if (aLast != bLast) return aLast ? 1 : -1;
                 return inner.compare(a, b);
             }
         });

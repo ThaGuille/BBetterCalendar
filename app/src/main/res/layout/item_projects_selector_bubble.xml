@@ -19,7 +19,7 @@
         android:layout_height="wrap_content"
         android:ellipsize="end"
         android:gravity="center"
-        android:maxLines="1"
+        android:maxLines="2"
         android:paddingStart="@dimen/spacing_xs"
         android:paddingEnd="@dimen/spacing_xs"
         android:textAppearance="@style/TextAppearance.BBetter.ProjectsCaption"

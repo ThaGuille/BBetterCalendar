@@ -1,6 +1,6 @@
 # BBetterCalendar — Style Guide
 
-**Last verified:** 2026-11-25 (DB v16, rediseno-proyectos u16) · Code wins on conflict — if you find drift, fix this doc and bump the date.
+**Last verified:** 2026-12-28 (pulido de Proyectos) · Code wins on conflict — if you find drift, fix this doc and bump the date.
 
 The visual language is **Stitch «Calm Focus»**: dark-first, sage on deep pine, honey amber only for earned moments, one family (Plus Jakarta Sans). Source of truth for look and feel: [`.stitch/DESIGN.md`](../../.stitch/DESIGN.md) and the exported designs in `.stitch/designs/` (PNG) + `.stitch/html/`. History and per-unit decisions: [`migracion-visual-stitch-impl.md`](../plans/migracion-visual-stitch-impl.md); open design questions: [`migracion-visual-stitch-questions.md`](../plans/migracion-visual-stitch-questions.md).
 
@@ -204,6 +204,8 @@ blocks identical — a MaterialComponents dialog parent would otherwise reset th
 | `Widget.BBetter.BottomNav` (+ `.ActiveIndicator`) | `bottomNavigationStyle` | Pine Card bar, labels on, sage active icon over a Forest pill |
 | `Widget.BBetter.Toolbar` | `toolbarStyle` | surface background, Headline title |
 | `Widget.BBetter.BottomSheet` | `bottomSheetStyle` (in `ThemeOverlay.BBetter.BottomSheetDialog`) | surface_card, 24dp top corners. The sheet layout's root must not set a background |
+| `Widget.BBetter.Snackbar` (+ `SnackbarText`, `SnackbarButton`) | `snackbarStyle`, `snackbarTextViewStyle`, `snackbarButtonStyle` | surface_highest, 12dp corners, Body text, bright sage action |
+| `bg_popup_menu` | `popupMenuBackground` (+ `textAppearanceLarge/SmallPopupMenu` = Body) | surface_highest, 12dp corners. Anchor the menu of a button at the right edge with `Gravity.END` |
 
 Button / chip label appearances: `TextAppearance.BBetter.Button` (theme `textAppearanceButton`,
 15sp 700 sentence case) and `TextAppearance.BBetter.ChipLabel` (12sp 600 sentence case).
@@ -239,6 +241,8 @@ The one-line Java API of each view is in `.claude/plans/migracion-visual-stitch-
 | `FocusTimerButton` | Stopwatch (`ic_timer_24`) in a translucent amber disc (`bb_sanct_primary`) with an amber ring of attributed minutes (shared `RingPainter`); `setGoal(attributed, goal)`, `setProgress`, `setRunning` (pause icon); `app:timerSize` = `row` 34dp / `big` 42dp, always a 48dp touch area |
 | `ProjectBubbleView` | 56dp view, 42dp circle in the project colour with its icon, progress ring (hand-drawn, any project colour), `setBadge(count, late)` ("9+" from 10), `setSelected`, `setNewProject` (dashed). Used by the Projects selector |
 | `ProjectAccents` | Pure helper: `colorResFor(int)` (cycles `bb_project_1..4`, negative-safe), `projectIconRes(key)`, `tagIconRes(key)`, `tagColorRes(key)` and the key lists. Progress takes its project colour from here |
+| `WrapRowLayout` | Row of facts that goes on to the next line when it does not fit (`app:wrapGapH`, `wrapGapV`); `GONE` children leave no hole. The task row and the project summary |
+| `OptionGridLayout` | Options in columns of the same width; drops columns when a text does not fit (large font) or one option would be alone in the last row (`app:optionColumns`, `optionMinColumns`, `optionGap`). Use it instead of a `ChipGroup` for a picker: free-width chips left ragged rows |
 
 Colour: **`bb_project_2` is lilac** (`lilac_300`, primitive in `palette.xml`; D-P13) so projects never read as Focus amber or `bb_danger`; contrast checked by `.claude/scripts/check_project_colours.py` (prints `project colours ok`). A project's lit card = `bg_card_lit` + a view with the tintable `bg_glow_project` (`backgroundTint` = project colour); there is no per-colour drawable. Everything amber on the Projects screen means "focus". Debug gallery: `DebugProjectsGalleryActivity` (widgets) and `DebugPickersGalleryActivity` (pickers), both in `app/src/debug/`.
 

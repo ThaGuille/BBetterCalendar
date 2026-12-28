@@ -156,28 +156,29 @@ Salto debug: `am start -n ...SplashActivity --es bb_debug_nav cycle_complete`.
 
 ## Projects (rediseno-proyectos)
 
-Walks (`steps/`, run with `run-steps`): `rp-widgets` (debug gallery), `rp-pickers` (debug gallery), `rp-main`, `rp-quick-add`, `rp-editor`, `rp-project-form`, `rp-agenda`, `rp-focus-engine`, `rp-focus`, `rp-task-start`, `rp-lifecycle`, `rp-lifecycle-home`, and the whole `rp-tour` (345 steps). `action_global_project_detail` now opens `navigation_projects` with the project selected (arg `projectId`).
+Walks (`steps/`, run with `run-steps`, on a seeded 1080x1920 emulator): `rp-widgets` (debug gallery), `rp-pickers` (debug gallery), `rp-main`, `rp-sections`, `rp-quick-add`, `rp-editor`, `rp-project-form`, `rp-area-filter`, `rp-agenda`, `rp-focus-engine`, `rp-focus`, `rp-task-start`, `rp-lifecycle`, `rp-lifecycle-home`, and the whole tour in three parts, `rp-tour`, `rp-tour-focus`, `rp-tour-lifecycle`. `action_global_project_detail` opens `navigation_projects` with the project selected (arg `projectId`).
 
 Ids by part:
-- Main screen: `projectsRoot`, `projectsToolbar`, `projectsTitle`, `projectsAgendaButton`, `projectsSortButton`, `projectsMenuButton`, `projectsSelector`, `projectsList`, `projectsSummary` (`projectsSummaryTitle`, `projectsSummaryMeta`, `projectsSummaryFocus`, `projectsSummaryRing`), `projectsFab`, `projectsFirstState` (`projectsCreateFirst`, `projectsAddFirstTask`), `projectsNoteBar` (`projectsNoteInput`, `projectsNoteDone`); selector `projectsBubble`, `projectsNewButton`.
-- Quick add: `quickAddRoot`, `quickAddBox`, `quickAddTitle`, `quickAddSend`, `quickAddSection`, `quickAddChips`, icon row `quickAddDate`, `quickAddDuration`, `quickAddPriority`, `quickAddTag`, `quickAddSubtasks`, `quickAddMore`, `quickAddExpand`, `quickAddPickerPanel`, chips `quickAddChipDate|Duration|Priority|Tag|Subtasks|Note`.
-- Pickers: `pickerHeaderDone`, `pickerDateToday|Tomorrow|Sat|None|Other`, `pickerTime*`, `pickerDur*`, `pickerPomodoroSwitch`, `pickerBlockSwitch`, `pickerPri*`, `pickerTagNone|New|Item0..7`, `pickerSubtaskInput`, `pickerRep*`, `pickerRem*`, `pickerNoteInput`, `pickerSectionItem0..7`.
+- Main screen: `projectsRoot`, `projectsToolbar`, `projectsTitle`, `projectsAgendaButton`, `projectsMenuButton`, `projectsSelector`, `projectsList`, `projectsFab` (text "New task", shrunk to "+" going down), `projectsFirstState` (`projectsCreateFirst`, `projectsAddFirstTask`), `projectsFilterState` (`projectsClearFilter`), `projectsNoteBar` (`projectsNoteInput`, `projectsNoteDone`), `projectsSnackNote`; selector `projectsBubble`, `projectsNewButton`; inside the list `projectsSortButton` (`projectsSortLabel`; opens a menu), `projectsAddSection`.
+- Quick add: `quickAddRoot`, `quickAddBox`, `quickAddTitle`, `quickAddToday`, `quickAddTomorrow`, `quickAddOtherDay`, `quickAddSection` (`quickAddSectionName`; only with several sections, opens a menu), `quickAddExpand` ("More options"), `quickAddSend` ("Add task").
+- Pickers (only in the task editor and the debug gallery): `pickerDateToday|Tomorrow|Sat|Other`, `pickerDateNone` ("Remove date", with a date), `pickerTime*` (with a date; `pickerTimeNone` = "Remove time"), `pickerDur*` (`pickerDurInput` after "Other"), `pickerPomodoroSwitch`, `pickerBlockSwitch`, `pickerPri*`, `pickerTagNone|New|Item0..7`, `pickerSubtaskInput`, `pickerRep*`, `pickerRem*`, `pickerSectionItem0..7`.
 - Task editor: `taskEditorClose`, `taskEditorTitle`, `taskEditorSave`, `taskEditorDelete`, `taskEditorWhen`, `taskEditorFocus`, `taskEditorPriority`, `taskEditorTag`, `taskEditorSection`, `taskEditorSubtasks`, `taskEditorSlot1..4`, `taskEditorDone`, `taskEditorCompletionNote`, `taskEditorFocusedMinutes`.
 - Project form: `projectFormClose`, `projectFormSave`, `projectFormName`, `projectFormIcons`, `projectFormColors`, `projectFormNotes`, `projectFormDeadlineChips`, `projectFormAreaChips`, `projectFormArchive`, `projectFormDelete`; tag editor `tagEditorName`, `tagEditorIcons`, `tagEditorColors`.
 - Agenda: `agendaTitle`, `agendaClose`, `agendaList`, `agendaRowTitle`, `agendaDeadlineText`, `agendaHeaderToday`, `agendaHeaderYesterday`.
 - Focus link: `focusProjectChipRow`, `focusProjectChip`, `focusProjectChipIcon`, `focusTaskTitle`; the task-start notification is fired with the debug broadcast in `notifications.md` (`rp-task-start.steps`).
 - Debug galleries: `DebugProjectsGalleryActivity` (`galleryTaskCheck*`, `galleryTimer*`, `galleryBubble*`, `galleryLit*`) and `DebugPickersGalleryActivity` (`galleryDraftSummary`, `galleryTab*`).
 
-- Pantalla unica `fragment_projects.xml` (ya no hay lista de tarjetas ni detalle): `projectsToolbar`, `projectsAgendaButton`, `projectsSortButton`
-  (+ `projectsSortLabel`), `projectsMenuButton` (Editar proyecto, Ocultar hechas, Anadir seccion, Filtrar por area, Archivar, Completar), `projectsSelector`
-  (burbujas "Nombre, N tareas"; `projectsNewButton` = circulo punteado), `projectsList`, `projectsFab`, `projectsFirstState` (`projectsAddFirstTask`).
-- Resumen (`item_projects_summary.xml`): `projectsSummary`, `projectsSummaryTitle`, `projectsSummaryMeta`, `projectsSummaryFocus` (cronometro).
-- Seccion (`item_projects_section.xml`): `projectsSectionHeader` (pulsacion larga = SWIPE en un punto 900 ms: Renombrar / Eliminar), `projectsSectionAdd`,
-  chevron con descripcion "Collapse|Expand <seccion>".
-- Fila de tarea: `projectsTaskCheck` ("Complete: <titulo>"), `projectsTaskTitle`, `projectsTaskFocus`, `projectsTaskSubtasks` (despliega), `projectsSubtaskCheck`.
-- Crear rapido `quickAdd*`, selectores `picker*`, editor `taskEditor*`, formulario `projectForm*`, editor de etiquetas `tagEditor*`, agenda `agenda*`:
-  ver `res/values/ids_*.xml`. Recorrido completo: `steps/rp-tour.steps`.
-- Retirados en rediseno-proyectos: `projectCard*`, `projectDetail*`, `projectItem*`, `projectSubtask*`, `projectTasksText`, `projectsAddButton`.
+- Burbujas del selector: descripcion "Nombre, N ..."; se tocan con `text=Nombre,`.
+- Resumen (`item_projects_summary.xml`): `projectsSummary`, `projectsSummaryName`, `projectsSummaryDone|Late|Today|Days|Focused`, `projectsSummaryNext` (oculto con una sola
+  tarea; `projectsSummaryNextOpen` abre la tarea, `projectsSummaryTitle`, `projectsSummaryFocus` = cronometro, solo si la tarea tiene duracion).
+- Seccion (`item_projects_section.xml`): `projectsSectionHeader` (descripcion "Collapse|Expand <seccion>"), `projectsSectionMenu` ("Options for <seccion>": Renombrar / Eliminar),
+  `projectsSectionAdd` ("Add task"), `projectsSectionDoneHeader` ("Show|Hide the done tasks (n)").
+- Fila de tarea: `projectsTaskCheck` ("Complete|Uncheck: <titulo>"), `projectsTaskTitle`, `projectsTaskFocus` (solo con duracion), `projectsTaskSubtasks` (despliega), `projectsSubtaskCheck`.
+  El titulo suelto casa antes con la descripcion de la casilla: para abrir una tarea usa `projectsSummaryNextOpen`, `id=projectsTaskTitle` (la primera) o una posicion.
+- Un gesto sobre la lista tiene que empezar por debajo del selector (y >= 700 en 1080x1920) y no sobre el snackbar.
+- Editor `taskEditor*`, formulario `projectForm*`, editor de etiquetas `tagEditor*`, agenda `agenda*`: ver `res/values/ids_*.xml`.
+- Retirados: `projectCard*`, `projectDetail*`, `projectItem*`, `projectSubtask*`, `projectTasksText`, `projectsAddButton`; en el pulido de 2026-12, `quickAddDate|Duration|Priority|Tag|Subtasks|More`,
+  `quickAddChip*`, `quickAddPickerPanel`, `pickerHeaderDone`, `pickerNoteInput` y `projectsSummaryMeta`.
 
 
 ## All progress (u18)

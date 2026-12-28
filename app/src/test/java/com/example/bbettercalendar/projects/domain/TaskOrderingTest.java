@@ -92,4 +92,14 @@ public class TaskOrderingTest {
         TaskOrdering.sort(in, Mode.UPCOMING, ZONE);
         assertArrayEquals(new long[]{1, 2}, ids(in));
     }
+
+    @Test
+    public void doneTasksInPlaceAreOrderedLikePendingOnes() {
+        List<TaskSnapshot> out = TaskOrdering.sort(Arrays.asList(
+                task(1).due(day(2026, 12, 3)).build(),
+                task(2).due(day(2026, 12, 2)).done().build(),
+                task(3).due(day(2026, 12, 1)).done().build()), Mode.UPCOMING, ZONE,
+                java.util.Collections.singleton(2));
+        assertArrayEquals(new long[]{2, 1, 3}, ids(out));
+    }
 }

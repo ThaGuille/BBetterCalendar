@@ -1,0 +1,53 @@
+# The sections of a project on the seeded app: collapse, add (Save waits for a name), rename and delete from the
+# section's own menu, and the collapsed state kept when the tab is left. The walk leaves everything as it found it.
+# Positions are for a 1080x1920 emulator (adb shell wm size).
+# Needs the seed: python .claude/scripts/seed_progress_db.py --device
+# Run: python bbadb.py run-steps .claude/skills/adb-ui-test/steps/rp-sections.steps --save rp-sections
+GRANT android.permission.POST_NOTIFICATIONS
+START .configuration.SplashActivity
+WAIT 5000
+TAP id=navigation_projects
+WAIT 2500
+TAP text=Tesis final,
+WAIT 1200
+# Collapse Redacción and Defensa: Add section comes into view under them.
+TAP text=Collapse Redacción|Plegar Redacción
+WAIT 800
+TAP text=Collapse Defensa|Plegar Defensa
+WAIT 800
+ASSERT id=projectsAddSection expect~=Add section|Añadir sección
+SHOT rp-sections-collapsed
+# Add a section (Save waits for a name), rename it and delete it from its own menu.
+TAP id=projectsAddSection
+WAIT 1500
+SHOT rp-sections-add-section
+TYPE Extras
+WAIT 400
+TAP id=button1
+WAIT 1200
+SWIPE 540 1500 540 700 400
+WAIT 800
+TAP text=Options for Extras|Opciones de Extras
+WAIT 800
+TAP text=Rename|Renombrar
+WAIT 1200
+TYPE Extras2
+TAP id=button1
+WAIT 1200
+SHOT rp-sections-renamed
+TAP text=Options for Extras2|Opciones de Extras2
+WAIT 800
+TAP text=Delete section|Eliminar sección
+WAIT 1000
+SHOT rp-sections-delete-section
+TAP id=button1
+WAIT 1200
+# Leave the tab and come back: Defensa is still collapsed (its Expand control is there; tapping it restores it).
+TAP id=navigation_progress
+WAIT 2500
+TAP id=navigation_projects
+WAIT 2500
+TAP text=Expand Defensa|Desplegar Defensa
+WAIT 800
+TAP text=Expand Redacción|Desplegar Redacción
+WAIT 800

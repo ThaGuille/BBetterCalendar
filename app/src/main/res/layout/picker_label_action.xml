@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Label of a picker group with a text button at the end ("Remove date"). The row keeps its height while the
+     button is invisible, so nothing jumps when a value is set. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:minHeight="@dimen/touch_target_min"
+    android:orientation="horizontal">
+
+    <TextView
+        android:id="@+id/pickerLabelText"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:textAppearance="@style/TextAppearance.BBetter.PickerLabel" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/pickerLabelAction"
+        style="@style/Widget.BBetter.Button.Text"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="@dimen/projects_picker_action_outset" />
+</LinearLayout>

@@ -9,7 +9,7 @@ import com.example.bbettercalendar.projects.domain.TagRef;
 import java.util.List;
 
 /**
- * What a task picker needs from its host (the quick-add box, the full editor or the debug gallery):
+ * What a task picker needs from its host (the full editor or the debug gallery):
  * a FragmentManager for the Material date and time dialogs, the change callbacks and the lists of
  * tags and sections of the project being edited.
  */
@@ -21,9 +21,6 @@ public interface PickerHost {
 
     /** The draft was changed by a picker (the host refreshes whatever shows its value). */
     void onDraftChanged();
-
-    /** The "Done" of a picker header was tapped. */
-    void onDone();
 
     /** "New" of the tag picker: the host opens the tag editor. */
     void onNewTag();

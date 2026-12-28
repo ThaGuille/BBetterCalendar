@@ -11,9 +11,9 @@ import androidx.annotation.Nullable;
 
 import com.example.bbettercalendar.R;
 import com.example.bbettercalendar.projects.domain.TagRef;
+import com.example.bbettercalendar.ui.common.widget.OptionGridLayout;
 import com.example.bbettercalendar.ui.common.widget.ProjectAccents;
 import com.google.android.material.chip.Chip;
-import com.google.android.material.chip.ChipGroup;
 
 import java.util.List;
 
@@ -40,20 +40,10 @@ public class TagPickerView extends PickerView {
     }
 
     @Override
-    protected int headerIconRes() {
-        return R.drawable.ic_tag_24;
-    }
-
-    @Override
-    protected int titleRes() {
-        return R.string.projects_picker_title_tag;
-    }
-
-    @Override
     public void refresh() {
         if (draft == null) return;
         body.removeAllViews();
-        ChipGroup group = addGroup(body);
+        OptionGridLayout group = addGroup(body, 2, 3);
         Chip none = addChip(group, R.id.pickerTagNone, getContext().getString(R.string.projects_picker_tag_none), v -> {
             if (draft != null) draft.tagId = 0;
             changed();
@@ -86,6 +76,8 @@ public class TagPickerView extends PickerView {
         TextView hint = new TextView(getContext());
         hint.setText(R.string.projects_picker_tag_hint);
         hint.setTextAppearance(R.style.TextAppearance_BBetter_Caption);
-        body.addView(hint, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
+        LayoutParams hintParams = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
+        hintParams.topMargin = getResources().getDimensionPixelSize(R.dimen.projects_picker_gap);
+        body.addView(hint, hintParams);
     }
 }

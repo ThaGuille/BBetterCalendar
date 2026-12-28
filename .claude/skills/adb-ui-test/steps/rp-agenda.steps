@@ -32,7 +32,8 @@ TAP id=projectsMenuButton
 WAIT 1000
 SHOT rp-agenda-closed
 TAP text=Add section|Añadir sección
+WAIT 1500
 WAIT 1000
-KEY KEYCODE_BACK
-WAIT 500
+TAP text=Cancel|Cancelar
+WAIT 1000
 ASSERT id=projectsFab

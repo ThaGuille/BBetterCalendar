@@ -75,6 +75,12 @@
         <item name="circularProgressIndicatorStyle">@style/Widget.BBetter.CircularProgress</item>
         <item name="bottomNavigationStyle">@style/Widget.BBetter.BottomNav</item>
         <item name="toolbarStyle">@style/Widget.BBetter.Toolbar</item>
+        <item name="snackbarStyle">@style/Widget.BBetter.Snackbar</item>
+        <item name="snackbarTextViewStyle">@style/Widget.BBetter.SnackbarText</item>
+        <item name="snackbarButtonStyle">@style/Widget.BBetter.SnackbarButton</item>
+        <item name="popupMenuBackground">@drawable/bg_popup_menu</item>
+        <item name="textAppearanceLargePopupMenu">@style/TextAppearance.BBetter.Body</item>
+        <item name="textAppearanceSmallPopupMenu">@style/TextAppearance.BBetter.Body</item>
 
         <!-- Dialogs, sheets and pickers -->
         <item name="alertDialogTheme">@style/ThemeOverlay.BBetter.Dialog.Alert</item>

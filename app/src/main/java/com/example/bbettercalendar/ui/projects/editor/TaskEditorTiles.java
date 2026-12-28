@@ -1,13 +1,14 @@
 package com.example.bbettercalendar.ui.projects.editor;
 
+import androidx.annotation.Nullable;
+
 import com.example.bbettercalendar.projects.domain.DateChoices;
+import com.example.bbettercalendar.projects.domain.TagRef;
 import com.example.bbettercalendar.projects.domain.TaskDraft;
 import com.example.bbettercalendar.ui.projects.picker.PickerLabels;
 
 import java.time.Instant;
-import java.time.LocalDate;
 import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -35,11 +36,10 @@ public final class TaskEditorTiles {
         return DayKind.DATE;
     }
 
-    /** Weekday and day of month: "Fri 20" / "Vie 20". */
-    public static String dayDate(long dayStartMillis, ZoneId zone, Locale locale) {
-        LocalDate date = Instant.ofEpochMilli(dayStartMillis).atZone(zone).toLocalDate();
-        String text = DateTimeFormatter.ofPattern("EEE d", locale).format(date).replace(".", "");
-        return text.isEmpty() ? text : text.substring(0, 1).toUpperCase(locale) + text.substring(1);
+    /** Weekday and day of month: "Fri 20" / "Vie 20", with the month when it is not this one. */
+    public static String dayDate(long dayStartMillis, long nowMillis, ZoneId zone, Locale locale) {
+        return PickerLabels.nearDayLabel(Instant.ofEpochMilli(dayStartMillis).atZone(zone).toLocalDate(),
+                Instant.ofEpochMilli(nowMillis).atZone(zone).toLocalDate(), locale);
     }
 
     /** "50 min", "1 h 30"; null for Free (no duration), which the tile writes as "Free". */
@@ -78,6 +78,20 @@ public final class TaskEditorTiles {
     /** n of "+n more": the subtasks that do not fit in the lines of the tile. */
     public static int moreSubtasks(TaskDraft draft) {
         return Math.max(0, draft.subtasks.size() - MAX_SUBTASK_LINES);
+    }
+
+    /**
+     * The tag that was not there before New was pressed, so that a tag created from the task is put on it;
+     * 0 when there is none. {@code before} is null when nobody asked for a new tag.
+     */
+    public static long createdTag(@Nullable List<TagRef> before, List<TagRef> now) {
+        if (before == null) return 0;
+        for (TagRef tag : now) {
+            boolean known = false;
+            for (TagRef old : before) known |= old.id == tag.id;
+            if (!known) return tag.id;
+        }
+        return 0;
     }
 
     /**

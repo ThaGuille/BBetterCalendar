@@ -10,6 +10,7 @@ import com.example.bbettercalendar.calendarEntries.AddEventActivity;
 import com.example.bbettercalendar.calendarEntries.CalendarEntry;
 import com.example.bbettercalendar.projects.TaskSubtask;
 import com.example.bbettercalendar.projects.domain.DateChoices;
+import com.example.bbettercalendar.projects.domain.TagRef;
 import com.example.bbettercalendar.projects.domain.TaskDraft;
 
 import org.junit.Test;
@@ -43,8 +44,8 @@ public class TaskEditorTilesTest {
     @Test
     public void whenTileWritesLaterDatesAsWeekdayAndDay() {
         assertEquals(TaskEditorTiles.DayKind.DATE, TaskEditorTiles.dayKind(dayStart(27), NOW, ZONE));
-        assertEquals("Fri 20", TaskEditorTiles.dayDate(dayStart(20), ZONE, Locale.ENGLISH));
-        assertEquals("Vie 20", TaskEditorTiles.dayDate(dayStart(20), ZONE, new Locale("es", "ES")));
+        assertEquals("Fri 20", TaskEditorTiles.dayDate(dayStart(20), NOW, ZONE, Locale.ENGLISH));
+        assertEquals("Vie 20", TaskEditorTiles.dayDate(dayStart(20), NOW, ZONE, new Locale("es", "ES")));
     }
 
     @Test
@@ -104,6 +105,15 @@ public class TaskEditorTilesTest {
         assertNotEquals(TaskEditorTiles.signature(a), TaskEditorTiles.signature(b));
         b.subtasks.add(new TaskDraft.Subtask("x", true));
         assertNotEquals(TaskEditorTiles.signature(a), TaskEditorTiles.signature(b));
+    }
+
+    @Test
+    public void aTagCreatedFromTheTaskIsTheOneThatWasNotThereBefore() {
+        TagRef writing = new TagRef(1, "writing", "", "", 0);
+        TagRef trips = new TagRef(9, "Trips", "", "", 0);
+        assertEquals(9, TaskEditorTiles.createdTag(Arrays.asList(writing), Arrays.asList(trips, writing)));
+        assertEquals(0, TaskEditorTiles.createdTag(Arrays.asList(writing), Arrays.asList(writing))); // cancelled
+        assertEquals(0, TaskEditorTiles.createdTag(null, Arrays.asList(writing, trips))); // nobody pressed New
     }
 
     @Test

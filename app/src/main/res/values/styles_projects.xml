@@ -31,9 +31,13 @@
     </style>
 
     <!-- rediseno-proyectos: pickers -->
-    <!-- Option chip of the task pickers: 48dp tall, selected on bb_primary_container. -->
+    <!-- Option of a task picker, a cell of an OptionGridLayout: a filled 12dp box of 40dp (48dp to the touch)
+         with its text centred, bb_primary_container when chosen. -->
     <style name="Widget.BBetter.Chip.Picker">
+        <item name="shapeAppearance">@style/ShapeAppearance.BBetter.Medium</item>
         <item name="chipMinHeight">@dimen/projects_picker_chip_height</item>
+        <item name="ensureMinTouchTargetSize">true</item>
+        <item name="android:textAlignment">center</item>
         <item name="chipBackgroundColor">@color/bb_picker_chip_bg</item>
         <item name="chipStrokeColor">@color/bb_picker_chip_stroke</item>
         <item name="android:textColor">@color/bb_picker_chip_text</item>
@@ -49,16 +53,6 @@
     </style>
 
     <!-- rediseno-proyectos: quickadd -->
-    <!-- Value chip of the quick-add box: not checkable, 32dp drawn (the touch target stays 48dp). -->
-    <style name="Widget.BBetter.Chip.QuickValue">
-        <item name="chipMinHeight">@dimen/projects_quick_chip_height</item>
-        <item name="android:checkable">false</item>
-        <item name="chipIconSize">18dp</item>
-        <item name="closeIconSize">18dp</item>
-        <item name="chipIconTint">@null</item>
-        <item name="closeIconTint">@color/bb_on_surface_muted</item>
-    </style>
-
     <!-- Window of the quick-add box: transparent so the scrim and the box draw themselves. -->
     <style name="Theme.BBetter.QuickAdd" parent="Base.Theme.BBetter.Dialog">
         <item name="android:windowBackground">@android:color/transparent</item>

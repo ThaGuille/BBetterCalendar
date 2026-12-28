@@ -77,8 +77,8 @@
         <item quantity="other">%1$s, %2$d tareas para hoy</item>
     </plurals>
     <plurals name="widget_bubble_desc_late">
-        <item quantity="one">%1$s, %2$d tarea para hoy, alguna atrasada</item>
-        <item quantity="other">%1$s, %2$d tareas para hoy, alguna atrasada</item>
+        <item quantity="one">%1$s, %2$d tarea atrasada</item>
+        <item quantity="other">%1$s, %2$d tareas atrasadas</item>
     </plurals>
     <string name="widget_bubble_new">Nuevo proyecto</string>
 
@@ -91,27 +91,46 @@
     <string name="projects_main_sort_priority">Prioridad primero</string>
     <string name="projects_main_sort_recent">Recientes</string>
     <string name="projects_main_menu_edit">Editar proyecto</string>
-    <string name="projects_main_menu_hide_done">Ocultar hechas</string>
-    <string name="projects_main_menu_show_done">Mostrar hechas</string>
-    <string name="projects_main_menu_add_section">Añadir sección</string>
     <string name="projects_main_menu_filter_area">Filtrar por área</string>
     <string name="projects_main_menu_archive">Archivar proyecto</string>
     <string name="projects_main_menu_complete">Completar proyecto</string>
     <string name="projects_main_selector_new">Nuevo</string>
-    <string name="projects_main_summary_next">SIGUIENTE</string>
+    <string name="projects_main_summary_next">Siguiente tarea</string>
+    <string name="projects_main_summary_done">%1$d de %2$d hechas</string>
+    <plurals name="projects_main_summary_late">
+        <item quantity="one">%1$d atrasada</item>
+        <item quantity="other">%1$d atrasadas</item>
+    </plurals>
+    <plurals name="projects_main_summary_today">
+        <item quantity="one">%1$d para hoy</item>
+        <item quantity="other">%1$d para hoy</item>
+    </plurals>
     <string name="projects_main_summary_all_done">Todo hecho</string>
     <string name="projects_main_summary_no_tasks">Sin tareas aún</string>
-    <string name="projects_main_summary_focused_desc">Enfocado esta semana: %1$s</string>
-    <string name="projects_main_summary_days">%1$d d</string>
-    <string name="projects_main_summary_days_desc">Entrega en %1$d días</string>
+    <string name="projects_main_summary_focused">%1$s de enfoque esta semana</string>
+    <string name="projects_main_deadline_today">Fecha límite: hoy</string>
+    <plurals name="projects_main_deadline_in">
+        <item quantity="one">Fecha límite: en %1$d día</item>
+        <item quantity="other">Fecha límite: en %1$d días</item>
+    </plurals>
+    <plurals name="projects_main_deadline_past">
+        <item quantity="one">Fecha límite: hace %1$d día</item>
+        <item quantity="other">Fecha límite: hace %1$d días</item>
+    </plurals>
     <string name="projects_main_section_count">%1$d/%2$d</string>
+    <string name="projects_main_add_task">Añadir tarea</string>
     <string name="projects_main_section_add_desc">Añadir tarea en %1$s</string>
+    <string name="projects_main_section_menu_desc">Opciones de %1$s</string>
+    <string name="projects_main_done_group">Hechas · %1$d</string>
+    <string name="projects_main_done_show_desc">Ver las tareas hechas (%1$d)</string>
+    <string name="projects_main_done_hide_desc">Ocultar las tareas hechas (%1$d)</string>
     <string name="projects_main_section_collapse_desc">Plegar %1$s</string>
     <string name="projects_main_section_expand_desc">Desplegar %1$s</string>
     <string name="projects_main_section_rename">Renombrar</string>
     <string name="projects_main_section_delete">Eliminar sección</string>
     <string name="projects_main_section_rename_title">Renombrar sección</string>
     <string name="projects_main_section_new_title">Nueva sección</string>
+    <string name="projects_main_section_new_message">Las secciones separan las tareas del proyecto por fases o temas, como «Investigación» y «Redacción».</string>
     <string name="projects_main_section_name_hint">Nombre de la sección</string>
     <string name="projects_main_section_delete_title">¿Eliminar esta sección?</string>
     <string name="projects_main_section_delete_message">Sus tareas pasan a la primera sección.</string>
@@ -124,22 +143,26 @@
     <string name="projects_main_when_tomorrow">Mañana</string>
     <string name="projects_main_when_yesterday">Ayer</string>
     <string name="projects_main_when_with_time">%1$s · %2$s</string>
-    <string name="projects_main_icon_duration">Tiene duración</string>
+    <string name="projects_main_when_late">Atrasada · %1$s</string>
+    <string name="projects_main_priority_desc">Prioridad: %1$s</string>
     <string name="projects_main_icon_repeat">Se repite</string>
     <string name="projects_main_icon_reminder">Tiene recordatorio</string>
     <string name="projects_main_icon_lock">Bloquea apps al enfocar</string>
     <string name="projects_main_icon_note">Tiene nota</string>
     <string name="projects_main_tag_desc">Etiqueta: %1$s</string>
-    <string name="projects_main_subtasks_desc">Subtareas, %1$d de %2$d hechas</string>
+    <string name="projects_main_subtasks_show_desc">Ver subtareas, %1$d de %2$d hechas</string>
+    <string name="projects_main_subtasks_hide_desc">Ocultar subtareas, %1$d de %2$d hechas</string>
     <string name="projects_main_subtask_check_desc">Marcar subtarea: %1$s</string>
     <string name="projects_main_task_open_desc">Abrir %1$s</string>
-    <string name="projects_main_fab_desc">Nueva tarea</string>
+    <string name="projects_main_new_task">Nueva tarea</string>
     <string name="projects_main_completed">Completada</string>
+    <string name="projects_main_completed_note">Nota</string>
     <string name="projects_main_completed_note_desc">Añadir nota al completar</string>
     <string name="projects_main_note_hint">Escribe una nota</string>
     <string name="projects_main_note_done">Listo</string>
     <string name="projects_main_undo">Deshacer</string>
     <string name="projects_main_added_to">Añadida a %1$s</string>
+    <string name="projects_main_task_added">Tarea añadida</string>
     <string name="projects_main_changes_saved">Cambios guardados</string>
     <string name="projects_main_project_created">Proyecto creado</string>
     <string name="projects_main_project_archived">Proyecto archivado</string>
@@ -159,27 +182,23 @@
     <string name="projects_main_ready_button">Añadir tarea</string>
 
     <!-- rediseno-proyectos: pickers -->
-    <string name="projects_picker_header_done">Listo</string>
-    <string name="projects_picker_title_date">Fecha</string>
-    <string name="projects_picker_title_duration">Duración</string>
-    <string name="projects_picker_title_priority">Prioridad</string>
-    <string name="projects_picker_title_tag">Etiqueta</string>
-    <string name="projects_picker_title_subtasks">Subtareas</string>
-    <string name="projects_picker_title_more">Más</string>
-    <string name="projects_picker_title_section">Sección</string>
     <string name="projects_picker_date_today">Hoy</string>
     <string name="projects_picker_date_tomorrow">Mañana</string>
     <string name="projects_picker_date_none">Sin fecha</string>
+    <string name="projects_picker_date_other">Otro día</string>
+    <string name="projects_picker_date_label">Fecha</string>
+    <string name="projects_picker_date_remove">Quitar fecha</string>
     <string name="projects_picker_other">Otra</string>
     <string name="projects_picker_time_label">Hora</string>
-    <string name="projects_picker_time_none">Sin hora</string>
+    <string name="projects_picker_time_remove">Quitar hora</string>
     <string name="projects_picker_date_dialog_title">Elige una fecha</string>
     <string name="projects_picker_time_dialog_title">Elige una hora</string>
-    <string name="projects_picker_dur_free">Libre</string>
+    <string name="projects_picker_dur_none">Ninguna</string>
     <string name="projects_picker_dur_minutes_hint">Minutos</string>
     <string name="projects_picker_dur_minutes_desc">Duración en minutos</string>
-    <string name="projects_picker_dur_pomodoro">Pomodoro: al acabar, se completa</string>
-    <string name="projects_picker_dur_block">Bloqueo suave al enfocar</string>
+    <string name="projects_picker_dur_pomodoro">Pomodoro</string>
+    <string name="projects_picker_dur_pomodoro_help">La tarea se completa sola al llegar al tiempo</string>
+    <string name="projects_picker_dur_block">Bloquear apps al enfocar</string>
     <string name="projects_picker_pri_none">Ninguna</string>
     <string name="projects_picker_pri_low">Baja</string>
     <string name="projects_picker_pri_medium">Media</string>
@@ -199,29 +218,11 @@
     <string name="projects_picker_rem_at_time">A la hora</string>
     <string name="projects_picker_rem_15">15 min antes</string>
     <string name="projects_picker_rem_60">1 h antes</string>
-    <string name="projects_picker_note_label">Nota</string>
-    <string name="projects_picker_note_hint">Escribe una nota</string>
 
     <!-- rediseno-proyectos: quickadd -->
-    <string name="projects_quick_title_hint">Nueva tarea</string>
-    <string name="projects_quick_send">Añadir tarea</string>
+    <string name="projects_quick_title_hint">¿Qué hay que hacer?</string>
     <string name="projects_quick_section_desc">Cambiar de sección: %1$s</string>
-    <string name="projects_quick_context_separator">·</string>
-    <string name="projects_quick_icon_date">Fecha</string>
-    <string name="projects_quick_icon_duration">Duración</string>
-    <string name="projects_quick_icon_priority">Prioridad</string>
-    <string name="projects_quick_icon_tag">Etiqueta</string>
-    <string name="projects_quick_icon_subtasks">Subtareas</string>
-    <string name="projects_quick_icon_more">Más</string>
-    <string name="projects_quick_icon_expand">Abrir el editor completo</string>
-    <string name="projects_quick_chip_today">Hoy</string>
-    <string name="projects_quick_chip_tomorrow">Mañana</string>
-    <string name="projects_quick_chip_note">Con nota</string>
-    <plurals name="projects_quick_chip_subtasks">
-        <item quantity="one">%d subtarea</item>
-        <item quantity="other">%d subtareas</item>
-    </plurals>
-
+    <string name="projects_quick_more">Más opciones</string>
 
     <!-- rediseno-proyectos: editor -->
     <string name="projects_editor_title_new">Nueva tarea</string>
@@ -233,16 +234,17 @@
     <string name="projects_editor_add_note">Añadir nota</string>
     <string name="projects_editor_note_hint">Escribe una nota</string>
     <string name="projects_editor_tile_when">Cuándo</string>
-    <string name="projects_editor_tile_focus">Enfoque</string>
+    <string name="projects_editor_tile_duration">Duración</string>
+    <string name="projects_editor_duration_none">Sin duración</string>
     <string name="projects_editor_tile_priority">Prioridad</string>
     <string name="projects_editor_tile_tag">Etiqueta</string>
-    <string name="projects_editor_tile_section">Sección</string>
     <string name="projects_editor_tile_subtasks">Subtareas</string>
     <string name="projects_editor_subtasks_header">Subtareas · %1$s</string>
     <string name="projects_editor_subtasks_none">Ninguna</string>
     <string name="projects_editor_subtasks_more">+%1$d más</string>
     <string name="projects_editor_pomodoro">Pomodoro</string>
-    <string name="projects_editor_lock_desc">Bloqueo suave al enfocar</string>
+    <string name="projects_editor_lock_desc">Bloquea apps</string>
+    <string name="projects_editor_section_value">Sección: %1$s</string>
     <string name="projects_editor_discard_title">¿Descartar los cambios?</string>
     <string name="projects_editor_discard_confirm">Descartar</string>
     <string name="projects_editor_discard_keep">Seguir editando</string>

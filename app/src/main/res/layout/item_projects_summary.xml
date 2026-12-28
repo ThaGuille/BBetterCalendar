@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- rediseno-proyectos: summary R2 card, lit in the project colour (bg_card_lit + bg_glow_project tinted by
-     code). Ring with the percentage, the next task, the weekly focus and days left, and the big timer. -->
+     code). Top: ring with the percentage, project name and its facts. Under the divider, the next task. The
+     name is what tells the card apart from a task row. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -8,8 +9,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="@dimen/projects_main_section_gap"
-    android:background="@drawable/bg_card_lit"
-    android:minHeight="@dimen/projects_main_summary_min_height">
+    android:background="@drawable/bg_card_lit">
 
     <View
         android:id="@+id/projectsSummaryGlow"
@@ -21,106 +21,159 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:minHeight="@dimen/projects_main_summary_min_height"
-        android:orientation="horizontal"
-        android:paddingStart="@dimen/spacing_card_gap"
-        android:paddingTop="@dimen/spacing_sm"
-        android:paddingEnd="@dimen/spacing_xs"
-        android:paddingBottom="@dimen/spacing_sm">
-
-        <com.example.bbettercalendar.ui.common.widget.ProgressRingView
-            android:id="@+id/projectsSummaryRing"
-            android:layout_width="@dimen/projects_main_summary_ring"
-            android:layout_height="@dimen/projects_main_summary_ring"
-            app:ringStroke="@dimen/projects_main_summary_ring_stroke" />
+        android:orientation="vertical">
 
         <LinearLayout
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/spacing_card_gap"
-            android:layout_weight="1"
-            android:orientation="vertical">
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="@dimen/spacing_md">
 
-            <TextView
-                android:id="@+id/projectsSummaryLabel"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/projects_main_summary_next"
-                android:textAppearance="@style/TextAppearance.BBetter.Micro.Bold"
-                android:textColor="@color/bb_on_surface_muted" />
-
-            <TextView
-                android:id="@+id/projectsSummaryTitle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:textAppearance="@style/TextAppearance.BBetter.BodyStrong"
-                tools:text="Reunión con la tutora" />
+            <com.example.bbettercalendar.ui.common.widget.ProgressRingView
+                android:id="@+id/projectsSummaryRing"
+                android:layout_width="@dimen/projects_main_summary_ring"
+                android:layout_height="@dimen/projects_main_summary_ring"
+                android:layout_marginEnd="@dimen/spacing_md"
+                app:ringStroke="@dimen/projects_main_summary_ring_stroke" />
 
             <LinearLayout
-                android:id="@+id/projectsSummaryMeta"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/spacing_xs"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:layout_weight="1"
+                android:orientation="vertical">
 
-                <LinearLayout
-                    android:id="@+id/projectsSummaryFocused"
-                    android:layout_width="wrap_content"
+                <TextView
+                    android:id="@+id/projectsSummaryName"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
+                    android:ellipsize="end"
+                    android:maxLines="2"
+                    android:textAppearance="@style/TextAppearance.BBetter.Title"
+                    tools:text="Trabajo de fin de grado" />
 
-                    <ImageView
-                        android:layout_width="@dimen/projects_main_summary_icon"
-                        android:layout_height="@dimen/projects_main_summary_icon"
-                        android:importantForAccessibility="no"
-                        android:src="@drawable/ic_timer_24"
-                        app:tint="@color/bb_sanct_primary" />
+                <com.example.bbettercalendar.ui.common.widget.WrapRowLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/spacing_xs"
+                    app:wrapGapH="@dimen/spacing_card_gap"
+                    app:wrapGapV="@dimen/spacing_xs">
 
                     <TextView
-                        android:id="@+id/projectsSummaryFocusedText"
+                        android:id="@+id/projectsSummaryDone"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="@dimen/spacing_xs"
-                        android:textAppearance="@style/TextAppearance.BBetter.Caption.Semibold"
-                        android:textColor="@color/bb_sanct_primary"
-                        tools:text="35 min" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/projectsSummaryDays"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/spacing_card_gap"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <ImageView
-                        android:layout_width="@dimen/projects_main_summary_icon"
-                        android:layout_height="@dimen/projects_main_summary_icon"
-                        android:importantForAccessibility="no"
-                        android:src="@drawable/ic_flag_24"
-                        app:tint="@color/bb_on_surface_muted" />
-
-                    <TextView
-                        android:id="@+id/projectsSummaryDaysText"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="@dimen/spacing_xs"
                         android:textAppearance="@style/TextAppearance.BBetter.ProjectsCaption"
-                        tools:text="24 d" />
-                </LinearLayout>
+                        tools:text="4 de 16 hechas" />
+
+                    <TextView
+                        android:id="@+id/projectsSummaryLate"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textAppearance="@style/TextAppearance.BBetter.Caption.Semibold"
+                        android:textColor="@color/bb_danger"
+                        tools:text="1 atrasada" />
+
+                    <TextView
+                        android:id="@+id/projectsSummaryToday"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textAppearance="@style/TextAppearance.BBetter.Caption.Semibold"
+                        android:textColor="@color/bb_primary_bright"
+                        tools:text="2 para hoy" />
+
+                    <TextView
+                        android:id="@+id/projectsSummaryDays"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textAppearance="@style/TextAppearance.BBetter.ProjectsCaption"
+                        tools:text="Fecha límite en 3 días" />
+
+                    <LinearLayout
+                        android:id="@+id/projectsSummaryFocused"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:layout_width="@dimen/projects_main_summary_icon"
+                            android:layout_height="@dimen/projects_main_summary_icon"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_timer_24"
+                            app:tint="@color/bb_sanct_primary" />
+
+                        <TextView
+                            android:id="@+id/projectsSummaryFocusedText"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/spacing_xs"
+                            android:textAppearance="@style/TextAppearance.BBetter.Caption.Semibold"
+                            android:textColor="@color/bb_sanct_primary"
+                            tools:text="35 min esta semana" />
+                    </LinearLayout>
+                </com.example.bbettercalendar.ui.common.widget.WrapRowLayout>
             </LinearLayout>
         </LinearLayout>
 
-        <com.example.bbettercalendar.ui.common.widget.FocusTimerButton
-            android:id="@+id/projectsSummaryFocus"
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:id="@+id/projectsSummaryNext"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            app:timerSize="big" />
+            android:orientation="vertical">
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginStart="@dimen/spacing_md"
+                android:layout_marginEnd="@dimen/spacing_md"
+                android:background="@color/bb_outline" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:minHeight="@dimen/projects_main_row_min"
+                android:orientation="horizontal"
+                android:paddingEnd="@dimen/spacing_sm">
+
+                <LinearLayout
+                    android:id="@+id/projectsSummaryNextOpen"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:minHeight="@dimen/projects_main_row_min"
+                    android:orientation="vertical"
+                    android:paddingStart="@dimen/spacing_md"
+                    android:paddingEnd="@dimen/spacing_sm">
+
+                    <TextView
+                        android:id="@+id/projectsSummaryLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/projects_main_summary_next"
+                        android:textAppearance="@style/TextAppearance.BBetter.ProjectsCaption" />
+
+                    <TextView
+                        android:id="@+id/projectsSummaryTitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:textAppearance="@style/TextAppearance.BBetter.Body.Medium"
+                        tools:text="Reunión con la tutora" />
+                </LinearLayout>
+
+                <com.example.bbettercalendar.ui.common.widget.FocusTimerButton
+                    android:id="@+id/projectsSummaryFocus"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    app:timerSize="big" />
+            </LinearLayout>
+        </LinearLayout>
     </LinearLayout>
 </FrameLayout>

@@ -5,13 +5,9 @@ import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
-import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.text.Editable;
-import android.text.Spannable;
-import android.text.SpannableStringBuilder;
 import android.text.TextWatcher;
-import android.text.style.ImageSpan;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -41,6 +37,7 @@ import com.example.bbettercalendar.projects.Tag;
 import com.example.bbettercalendar.projects.domain.SectionRef;
 import com.example.bbettercalendar.projects.domain.TagRef;
 import com.example.bbettercalendar.projects.domain.TaskDraft;
+import com.example.bbettercalendar.ui.common.InsetsHelper;
 import com.example.bbettercalendar.ui.common.motion.ScreenTransitions;
 import com.example.bbettercalendar.ui.common.widget.ProjectAccents;
 import com.example.bbettercalendar.ui.projects.ProjectsNavigator;
@@ -68,9 +65,11 @@ import dagger.hilt.android.AndroidEntryPoint;
  * shows the values; tapping a tile opens its picker (ui/projects/picker) right under the tile's row at full
  * width, one at a time. Saving goes through {@link TaskEditorViewModel#save} and tells the Projects screen with
  * {@link ProjectsResults#TASK_SAVED}; the trash asks it to delete with {@link ProjectsResults#TASK_DELETE_REQUESTED}.
+ * The screen shrinks with the keyboard ({@link InsetsHelper.LiftsWithIme}): the subtask, minutes and note fields are
+ * low in the form and were written blind under it.
  */
 @AndroidEntryPoint
-public class TaskEditorFragment extends Fragment implements PickerHost {
+public class TaskEditorFragment extends Fragment implements PickerHost, InsetsHelper.LiftsWithIme {
 
     public static final String ARG_PROJECT_ID = "projectId";
     public static final String ARG_ENTRY_ID = "entryId";
@@ -89,6 +88,8 @@ public class TaskEditorFragment extends Fragment implements PickerHost {
     private TaskEditorViewModel.State loaded;
     private TaskDraft draft;
     private final List<TagRef> tags = new ArrayList<>();
+    /** The tags there were when New was pressed; null when no new tag is expected. */
+    @Nullable private List<TagRef> tagsBeforeNew;
 
     private View root;
     private View scroll;
@@ -219,6 +220,11 @@ public class TaskEditorFragment extends Fragment implements PickerHost {
                 for (Tag t : list) tags.add(new TagRef(t.id, t.name, t.iconKey, t.colorKey, t.kind));
             }
             if (draft != null) {
+                long created = TaskEditorTiles.createdTag(tagsBeforeNew, tags);
+                if (created != 0) {
+                    draft.tagId = created;
+                    tagsBeforeNew = null;
+                }
                 renderTiles();
                 if (openTile == Tile.TAG && openPicker != null) openPicker.refresh();
             }
@@ -287,7 +293,7 @@ public class TaskEditorFragment extends Fragment implements PickerHost {
         switch (kind) {
             case TODAY: dayText = getString(R.string.projects_picker_date_today); break;
             case TOMORROW: dayText = getString(R.string.projects_picker_date_tomorrow); break;
-            case DATE: dayText = TaskEditorTiles.dayDate(day, zone, locale); break;
+            case DATE: dayText = TaskEditorTiles.dayDate(day, System.currentTimeMillis(), zone, locale); break;
             default: dayText = getString(R.string.projects_picker_date_none); break;
         }
         whenValue.setText(dayText);
@@ -318,11 +324,11 @@ public class TaskEditorFragment extends Fragment implements PickerHost {
 
         // Focus
         String duration = TaskEditorTiles.durationText(draft);
-        focusValue.setText(duration != null ? duration : getString(R.string.projects_picker_dur_free));
+        focusValue.setText(duration != null ? duration : getString(R.string.projects_editor_duration_none));
         focusValue.setTextColor(ContextCompat.getColor(ctx, duration == null
                 ? R.color.bb_on_surface_muted : R.color.bb_on_surface));
         focusMeta.removeAllViews();
-        StringBuilder focusDesc = new StringBuilder(getString(R.string.projects_editor_tile_focus))
+        StringBuilder focusDesc = new StringBuilder(getString(R.string.projects_editor_tile_duration))
                 .append(": ").append(focusValue.getText());
         if (TaskEditorTiles.showsPomodoro(draft)) {
             String pomodoro = getString(R.string.projects_editor_pomodoro);
@@ -332,24 +338,21 @@ public class TaskEditorFragment extends Fragment implements PickerHost {
         }
         if (TaskEditorTiles.showsLock(draft)) {
             String lock = getString(R.string.projects_editor_lock_desc);
-            addMeta(focusMeta, R.id.taskEditorMetaLock, R.drawable.ic_lock_24, R.color.bb_on_surface_muted, "",
-                    R.color.bb_on_surface, lock);
+            addMeta(focusMeta, R.id.taskEditorMetaLock, R.drawable.ic_lock_24, R.color.bb_on_surface_muted, lock,
+                    R.color.bb_on_surface, null);
             focusDesc.append(", ").append(lock);
         }
         focusTile.setContentDescription(focusDesc);
 
-        // Priority: icon, coloured dot and name; muted "Priority" without one.
+        // Priority: the flag in its colour, as in the list, and its name; muted "Priority" without one.
         int pri = Math.max(0, Math.min(3, draft.priority));
         priorityTile.setCompoundDrawablesRelative(sized(R.drawable.ic_flag_24,
-                pri == 0 ? R.color.bb_on_surface_muted : R.color.bb_primary), null, null, null);
+                pri == 0 ? R.color.bb_on_surface_muted : PRIORITY_COLORS[pri]), null, null, null);
         if (pri == 0) {
             priorityTile.setText(R.string.projects_editor_tile_priority);
             priorityTile.setTextColor(ContextCompat.getColor(ctx, R.color.bb_on_surface_muted));
         } else {
-            SpannableStringBuilder sb = new SpannableStringBuilder(" ");
-            sb.setSpan(centeredSpan(dot(PRIORITY_COLORS[pri])), 0, 1, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
-            sb.append("  ").append(getString(PRIORITY_NAMES[pri]));
-            priorityTile.setText(sb);
+            priorityTile.setText(PRIORITY_NAMES[pri]);
             priorityTile.setTextColor(ContextCompat.getColor(ctx, R.color.bb_on_surface));
         }
 
@@ -367,9 +370,9 @@ public class TaskEditorFragment extends Fragment implements PickerHost {
                     ProjectAccents.tagColorRes(tag.colorKey)), null, null, null);
         }
 
-        // Section
-        sectionTile.setText(sectionName());
-        sectionTile.setContentDescription(getString(R.string.projects_editor_tile_section) + ": " + sectionName());
+        // Section: only when there is another one to move the task to.
+        sectionTile.setVisibility(loaded.sections.size() > 1 ? View.VISIBLE : View.GONE);
+        sectionTile.setText(getString(R.string.projects_editor_section_value, sectionName()));
 
         // Subtasks
         String progress = TaskEditorTiles.subtasksProgress(draft);
@@ -512,30 +515,6 @@ public class TaskEditorFragment extends Fragment implements PickerHost {
         return d;
     }
 
-    /** An ImageSpan drawn at the vertical centre of its line (ALIGN_CENTER needs API 29). */
-    private static ImageSpan centeredSpan(Drawable d) {
-        return new ImageSpan(d) {
-            @Override
-            public void draw(@NonNull android.graphics.Canvas canvas, CharSequence text, int start, int end,
-                             float x, int top, int y, int bottom, @NonNull android.graphics.Paint paint) {
-                Drawable drawable = getDrawable();
-                canvas.save();
-                canvas.translate(x, top + (bottom - top - drawable.getBounds().bottom) / 2f);
-                drawable.draw(canvas);
-                canvas.restore();
-            }
-        };
-    }
-
-    private Drawable dot(@ColorRes int color) {
-        int size = getResources().getDimensionPixelSize(R.dimen.projects_picker_dot);
-        GradientDrawable d = new GradientDrawable();
-        d.setShape(GradientDrawable.OVAL);
-        d.setColor(ContextCompat.getColor(requireContext(), color));
-        d.setBounds(0, 0, size, size);
-        return d;
-    }
-
     @Nullable
     private TagRef findTag(long id) {
         if (id == 0) return null;
@@ -565,6 +544,7 @@ public class TaskEditorFragment extends Fragment implements PickerHost {
     }
 
     private void closePicker() {
+        if (openPicker != null) openPicker.commitPending();
         if (openPicker != null && openPicker.getParent() instanceof ViewGroup) {
             FrameLayout slot = (FrameLayout) openPicker.getParent();
             slot.removeView(openPicker);
@@ -622,18 +602,14 @@ public class TaskEditorFragment extends Fragment implements PickerHost {
     }
 
     @Override
-    public void onDone() {
-        closePicker();
-        renderTiles();
-    }
-
-    @Override
     public void onNewTag() {
+        tagsBeforeNew = new ArrayList<>(tags);
         new ProjectsNavigator(this).openTagEditor(Tag.KIND_TAG, 0);
     }
 
     @Override
     public void onEditTag(long tagId) {
+        tagsBeforeNew = null;
         new ProjectsNavigator(this).openTagEditor(Tag.KIND_TAG, (int) tagId);
     }
 
@@ -662,7 +638,7 @@ public class TaskEditorFragment extends Fragment implements PickerHost {
             return;
         }
         hideKeyboard();
-        new AlertDialog.Builder(requireContext())
+        new AlertDialog.Builder(requireContext(), R.style.RoundedDialog)
                 .setTitle(R.string.projects_editor_discard_title)
                 .setPositiveButton(R.string.projects_editor_discard_confirm, (d, w) -> pop())
                 .setNegativeButton(R.string.projects_editor_discard_keep, null)
@@ -671,6 +647,7 @@ public class TaskEditorFragment extends Fragment implements PickerHost {
 
     private void save() {
         if (draft == null || !draft.canSave() || closing) return;
+        if (openPicker != null) openPicker.commitPending(); // minutes or a subtask still being typed
         boolean isNew = draft.editId == 0;
         String section = sectionName();
         viewModel.save(draft);
@@ -711,6 +688,8 @@ public class TaskEditorFragment extends Fragment implements PickerHost {
 
     @Override
     public void onDestroyView() {
+        // The system can recreate the screen in the middle of a word (theme, font size): what is typed goes to the draft.
+        if (openPicker != null) openPicker.commitPending();
         super.onDestroyView();
         openPicker = null;
         openTile = null;

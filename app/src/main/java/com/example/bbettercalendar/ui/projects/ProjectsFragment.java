@@ -6,6 +6,10 @@ import android.graphics.Rect;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.text.Editable;
+import android.text.InputType;
+import android.text.TextWatcher;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuItem;
@@ -15,6 +19,7 @@ import android.view.ViewTreeObserver;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.ArrayAdapter;
+import android.widget.Button;
 import android.widget.CheckedTextView;
 import android.widget.EditText;
 import android.widget.FrameLayout;
@@ -30,6 +35,11 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.recyclerview.widget.RecyclerView;
+import androidx.transition.ChangeBounds;
+import androidx.transition.Fade;
+import androidx.transition.TransitionManager;
+import androidx.transition.TransitionSet;
 
 import com.example.bbettercalendar.R;
 import com.example.bbettercalendar.databinding.FragmentProjectsBinding;
@@ -37,7 +47,10 @@ import com.example.bbettercalendar.feedback.HapticFeedback;
 import com.example.bbettercalendar.feedback.SoundFeedback;
 import com.example.bbettercalendar.projects.Tag;
 import com.example.bbettercalendar.projects.TaskSubtask;
+import com.example.bbettercalendar.projects.domain.TaskOrdering;
 import com.example.bbettercalendar.projects.domain.TaskSnapshot;
+import com.example.bbettercalendar.ui.common.KeyboardHelper;
+import com.example.bbettercalendar.ui.common.motion.Motion;
 import com.example.bbettercalendar.ui.common.motion.ScreenTransitions;
 import com.example.bbettercalendar.ui.common.widget.ProjectAccents;
 import com.example.bbettercalendar.ui.focus.CelebrationPrefs;
@@ -66,11 +79,10 @@ public class ProjectsFragment extends Fragment {
     public static final String ARG_PROJECT_ID = "projectId";
 
     private static final int MENU_EDIT = 1;
-    private static final int MENU_HIDE_DONE = 2;
-    private static final int MENU_ADD_SECTION = 3;
-    private static final int MENU_FILTER_AREA = 4;
+    private static final int MENU_ADD_SECTION = 2;
+    private static final int MENU_FILTER_AREA = 3;
+    private static final int MENU_COMPLETE = 4;
     private static final int MENU_ARCHIVE = 5;
-    private static final int MENU_COMPLETE = 6;
 
     private static final long COMPLETED_SNACK_MS = 7000L;
 
@@ -81,9 +93,14 @@ public class ProjectsFragment extends Fragment {
     private ProjectsSelectorAdapter selectorAdapter;
     private ProjectsScreenModel current;
     private int lastSelectedProject = -1;
+    /** The next model comes from folding something or from a task that changes place: draw it as a movement. */
+    private boolean animateNextRender;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private Snackbar completedSnack;
+    /** The message on screen, of any kind; null when there is none. */
+    @Nullable private Snackbar messageUp;
+    private boolean scrolledDown;
     private int completedEntryId;
     private final Runnable dismissCompleted = () -> {
         if (completedSnack != null) completedSnack.dismiss();
@@ -128,11 +145,20 @@ public class ProjectsFragment extends Fragment {
 
         listAdapter = new ProjectsListAdapter(new ListHost());
         binding.projectsList.setAdapter(listAdapter);
+        binding.projectsList.setItemAnimator(null); // the movements are the ones of animateList()
 
         setupToolbar();
         binding.projectsFab.setOnClickListener(v -> {
             if (current == null || current.noProjects()) return;
             navigator.openQuickAdd(current.selectedProjectId, firstSectionId());
+        });
+        binding.projectsList.addOnScrollListener(new RecyclerView.OnScrollListener() {
+            @Override
+            public void onScrolled(@NonNull RecyclerView list, int dx, int dy) {
+                if (binding == null || dy == 0) return;
+                scrolledDown = dy > 0;
+                sizeFab();
+            }
         });
         binding.projectsCreateFirst.setOnClickListener(v -> navigator.openProjectForm(0));
         binding.projectsClearFilter.setOnClickListener(v -> viewModel.setAreaFilter(0));
@@ -172,7 +198,6 @@ public class ProjectsFragment extends Fragment {
         binding.projectsAgendaButton.setOnClickListener(v -> {
             if (current != null && !current.noProjects()) navigator.openAgenda(current.selectedProjectId);
         });
-        binding.projectsSortButton.setOnClickListener(v -> viewModel.cycleSort());
         binding.projectsMenuButton.setOnClickListener(this::showMenu);
     }
 
@@ -185,21 +210,18 @@ public class ProjectsFragment extends Fragment {
         if (current.noProjects()) {
             // F4: the filter hides every project; the menu keeps the way to change the filter.
             if (!current.filterHidesAll()) return;
-            PopupMenu filterOnly = new PopupMenu(requireContext(), anchor);
+            PopupMenu filterOnly = new PopupMenu(requireContext(), anchor, Gravity.END);
             filterOnly.getMenu().add(Menu.NONE, MENU_FILTER_AREA, 1, R.string.projects_main_menu_filter_area);
             filterOnly.setOnMenuItemClickListener(this::onMenuItem);
             filterOnly.show();
             return;
         }
-        PopupMenu menu = new PopupMenu(requireContext(), anchor);
-        boolean hideDone = viewModel.isHideDone(current.selectedProjectId);
+        PopupMenu menu = new PopupMenu(requireContext(), anchor, Gravity.END);
         menu.getMenu().add(Menu.NONE, MENU_EDIT, 1, R.string.projects_main_menu_edit);
-        menu.getMenu().add(Menu.NONE, MENU_HIDE_DONE, 2, hideDone
-                ? R.string.projects_main_menu_show_done : R.string.projects_main_menu_hide_done);
-        menu.getMenu().add(Menu.NONE, MENU_ADD_SECTION, 3, R.string.projects_main_menu_add_section);
-        menu.getMenu().add(Menu.NONE, MENU_FILTER_AREA, 4, R.string.projects_main_menu_filter_area);
+        menu.getMenu().add(Menu.NONE, MENU_ADD_SECTION, 2, R.string.projects_main_add_section);
+        menu.getMenu().add(Menu.NONE, MENU_FILTER_AREA, 3, R.string.projects_main_menu_filter_area);
+        menu.getMenu().add(Menu.NONE, MENU_COMPLETE, 4, R.string.projects_main_menu_complete);
         menu.getMenu().add(Menu.NONE, MENU_ARCHIVE, 5, R.string.projects_main_menu_archive);
-        menu.getMenu().add(Menu.NONE, MENU_COMPLETE, 6, R.string.projects_main_menu_complete);
         menu.setOnMenuItemClickListener(this::onMenuItem);
         menu.show();
     }
@@ -214,9 +236,6 @@ public class ProjectsFragment extends Fragment {
         switch (item.getItemId()) {
             case MENU_EDIT:
                 navigator.openProjectForm(projectId);
-                break;
-            case MENU_HIDE_DONE:
-                viewModel.toggleHideDone(projectId);
                 break;
             case MENU_ADD_SECTION:
                 askAddSection();
@@ -236,6 +255,24 @@ public class ProjectsFragment extends Fragment {
                 break;
         }
         return true;
+    }
+
+    /** The three orders with the current one marked; the button used to change it blindly on every tap. */
+    private void showSortMenu(View anchor) {
+        if (current == null) return;
+        PopupMenu menu = new PopupMenu(requireContext(), anchor);
+        TaskOrdering.Mode[] modes = TaskOrdering.Mode.values();
+        for (int i = 0; i < modes.length; i++) {
+            menu.getMenu().add(1, i, i, ProjectsListAdapter.sortLabel(requireContext(), modes[i]))
+                    .setChecked(modes[i] == current.sort);
+        }
+        menu.getMenu().setGroupCheckable(1, true, true);
+        menu.setOnMenuItemClickListener(item -> {
+            animateNextRender = true;
+            viewModel.setSort(modes[item.getItemId()]);
+            return true;
+        });
+        menu.show();
     }
 
     private void completeProject(int projectId) {
@@ -305,40 +342,81 @@ public class ProjectsFragment extends Fragment {
         binding.projectsFilterState.setVisibility(filtered ? View.VISIBLE : View.GONE);
         binding.projectsList.setVisibility(none ? View.GONE : View.VISIBLE);
         binding.projectsSelector.setVisibility(none ? View.GONE : View.VISIBLE);
-        binding.projectsFab.setVisibility(none ? View.GONE : View.VISIBLE);
+        // Without tasks the empty state has its own button in the middle: two of them would compete.
+        binding.projectsFab.setVisibility(none || model.noTasks() ? View.GONE : View.VISIBLE);
         int tools = none ? View.GONE : View.VISIBLE;
         binding.projectsAgendaButton.setVisibility(tools);
-        binding.projectsSortButton.setVisibility(tools);
         // The menu is the way to the area filter: it stays when the filter hides everything.
         binding.projectsMenuButton.setVisibility(none && !filtered ? View.GONE : View.VISIBLE);
 
-        String sortName = ProjectsListAdapter.sortLabel(requireContext(), model.sort);
-        String sortDesc = getString(R.string.projects_main_sort_desc, sortName);
-        binding.projectsSortButton.setContentDescription(sortDesc);
-        TooltipCompat.setTooltipText(binding.projectsSortButton, sortDesc);
-
         selectorAdapter.submit(model.bubbles);
-        if (model.selectedProjectId != lastSelectedProject) {
+        boolean sameProject = model.selectedProjectId == lastSelectedProject;
+        if (!sameProject) {
             lastSelectedProject = model.selectedProjectId;
             for (int i = 0; i < model.bubbles.size(); i++) {
                 if (model.bubbles.get(i).selected) binding.projectsSelector.scrollToPosition(i);
             }
         }
+        if (sameProject && animateNextRender) animateList();
+        animateNextRender = false;
         listAdapter.submit(model);
+        if (!sameProject) {
+            binding.projectsList.scrollToPosition(0);
+            scrolledDown = false;
+            sizeFab();
+        }
         ScreenTransitions.startWhenDrawn(this, binding.projectsList);
+    }
+
+    /**
+     * The "New task" button keeps its text except where it would cover the tasks: going down the list, and over
+     * a message, which lifts it on top of the task just checked or saved.
+     */
+    private void sizeFab() {
+        if (binding == null) return;
+        if (scrolledDown || messageUp != null) {
+            binding.projectsFab.shrink();
+        } else {
+            binding.projectsFab.extend();
+        }
+    }
+
+    /** The next layout of the list moves what changes place and fades what comes or goes. */
+    private void animateList() {
+        if (binding == null || !Motion.enabled(requireContext())) return;
+        TransitionSet set = new TransitionSet()
+                .setOrdering(TransitionSet.ORDERING_TOGETHER)
+                .addTransition(new Fade(Fade.OUT))
+                .addTransition(new ChangeBounds())
+                .addTransition(new Fade(Fade.IN));
+        set.setDuration(Motion.duration(requireContext(), R.integer.bb_motion_expand));
+        set.setInterpolator(Motion.interpolator(requireContext(), R.interpolator.bb_standard));
+        TransitionManager.beginDelayedTransition(binding.projectsList, set);
     }
 
     // ---------------------------------------------------------------- list taps
 
     private final class ListHost implements ProjectsListAdapter.Host {
         @Override
-        public void onSummaryFocus(@NonNull TaskSnapshot task) {
-            navigator.startFocus(task);
+        public void onSortClick(@NonNull View anchor) {
+            showSortMenu(anchor);
         }
 
         @Override
         public void onSectionToggle(int sectionId) {
+            animateNextRender = true;
             viewModel.toggleCollapsed(sectionId);
+        }
+
+        @Override
+        public void onSectionDoneToggle(int sectionId) {
+            animateNextRender = true;
+            viewModel.toggleDoneOpen(sectionId);
+        }
+
+        @Override
+        public void onBeforeUnfold() {
+            animateList();
         }
 
         @Override
@@ -348,9 +426,12 @@ public class ProjectsFragment extends Fragment {
 
         @Override
         public void onSectionMenu(@NonNull ProjectsScreenModel.Section section, @NonNull View anchor) {
-            PopupMenu menu = new PopupMenu(requireContext(), anchor);
+            PopupMenu menu = new PopupMenu(requireContext(), anchor, Gravity.END);
             menu.getMenu().add(Menu.NONE, 1, 1, R.string.projects_main_section_rename);
-            menu.getMenu().add(Menu.NONE, 2, 2, R.string.projects_main_section_delete);
+            // A project always keeps one section: the entry would only answer "it cannot be deleted".
+            if (current != null && current.sections.size() > 1) {
+                menu.getMenu().add(Menu.NONE, 2, 2, R.string.projects_main_section_delete);
+            }
             menu.setOnMenuItemClickListener(item -> {
                 if (item.getItemId() == 1) {
                     askRenameSection(section);
@@ -378,6 +459,7 @@ public class ProjectsFragment extends Fragment {
             if (checked) {
                 showCompleted((int) task.id);
             } else {
+                animateNextRender = true;
                 dismissCompletedNow();
             }
         }
@@ -393,15 +475,22 @@ public class ProjectsFragment extends Fragment {
         }
 
         @Override
-        public void onSubtaskToggle(@NonNull TaskSubtask subtask) {
-            viewModel.toggleSubtask(subtask.id);
+        public void onSubtaskToggle(@NonNull ProjectsScreenModel.Row row, @NonNull TaskSubtask subtask) {
+            int entryId = (int) row.task.id;
+            if (row.isLastPending(subtask)) {
+                viewModel.completeWithSubtask(entryId, subtask.id);
+                showCompleted(entryId, R.string.projects_main_completed,
+                        () -> viewModel.toggleSubtask(subtask.id));
+            } else {
+                viewModel.toggleSubtask(subtask.id);
+            }
         }
     }
 
     // ---------------------------------------------------------------- section dialogs
 
     private void askAddSection() {
-        askName(R.string.projects_main_section_new_title, "", name -> {
+        askName(R.string.projects_main_section_new_title, R.string.projects_main_section_new_message, "", name -> {
             if (current != null && !current.noProjects()) {
                 viewModel.addSection(current.selectedProjectId, name);
             }
@@ -409,23 +498,22 @@ public class ProjectsFragment extends Fragment {
     }
 
     private void askRenameSection(ProjectsScreenModel.Section section) {
-        askName(R.string.projects_main_section_rename_title, section.name,
+        askName(R.string.projects_main_section_rename_title, 0, section.name,
                 name -> viewModel.renameSection(section.id, name));
     }
 
     private void askDeleteSection(ProjectsScreenModel.Section section) {
         if (current != null && current.sections.size() <= 1) {
-            Snackbar.make(binding.projectsRoot, R.string.projects_main_section_last, Snackbar.LENGTH_SHORT).show();
+            showMessage(getString(R.string.projects_main_section_last));
             return;
         }
         new AlertDialog.Builder(requireContext(), R.style.RoundedDialog)
                 .setTitle(R.string.projects_main_section_delete_title)
-                .setMessage(R.string.projects_main_section_delete_message)
+                .setMessage(section.total == 0 ? null : getString(R.string.projects_main_section_delete_message))
                 .setPositiveButton(R.string.projects_main_action_delete, (d, w) ->
                         viewModel.deleteSection(section.id, deleted -> {
                             if (!deleted && binding != null) {
-                                Snackbar.make(binding.projectsRoot, R.string.projects_main_section_last,
-                                        Snackbar.LENGTH_SHORT).show();
+                                showMessage(getString(R.string.projects_main_section_last));
                             }
                         }))
                 .setNegativeButton(R.string.projects_main_action_cancel, null)
@@ -436,19 +524,22 @@ public class ProjectsFragment extends Fragment {
         void onName(String name);
     }
 
-    private void askName(int title, String initial, NameListener listener) {
+    /** {@code message} = a line that says what the name is for; 0 = none. */
+    private void askName(int title, int message, String initial, NameListener listener) {
         Context context = requireContext();
         EditText input = new EditText(context);
         input.setHint(R.string.projects_main_section_name_hint);
-        input.setSingleLine(true);
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        input.setImeOptions(EditorInfo.IME_ACTION_DONE);
         input.setText(initial);
-        input.setSelection(initial.length());
+        input.selectAll(); // renaming usually means writing another name
         FrameLayout holder = new FrameLayout(context);
         int pad = context.getResources().getDimensionPixelSize(R.dimen.spacing_lg);
         holder.setPadding(pad, 0, pad, 0);
         holder.addView(input);
         AlertDialog dialog = new AlertDialog.Builder(context, R.style.RoundedDialog)
                 .setTitle(title)
+                .setMessage(message == 0 ? null : getString(message))
                 .setView(holder)
                 .setPositiveButton(R.string.projects_main_action_save, (d, w) -> {
                     String name = input.getText().toString().trim();
@@ -456,12 +547,29 @@ public class ProjectsFragment extends Fragment {
                 })
                 .setNegativeButton(R.string.projects_main_action_cancel, null)
                 .create();
-        dialog.setOnShowListener(d -> {
-            input.requestFocus();
-            InputMethodManager imm = (InputMethodManager) context.getSystemService(Context.INPUT_METHOD_SERVICE);
-            if (imm != null) imm.showSoftInput(input, InputMethodManager.SHOW_IMPLICIT);
-        });
         dialog.show();
+        if (dialog.getWindow() != null) KeyboardHelper.showWhenFocused(dialog.getWindow(), input);
+        Button save = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+        save.setEnabled(!initial.trim().isEmpty());
+        input.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence text, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence text, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable text) {
+                save.setEnabled(!text.toString().trim().isEmpty());
+            }
+        });
+        input.setOnEditorActionListener((v, actionId, event) -> {
+            if (actionId != EditorInfo.IME_ACTION_DONE) return false;
+            if (save.isEnabled()) save.performClick();
+            return true;
+        });
     }
 
     // ---------------------------------------------------------------- snackbars
@@ -479,37 +587,52 @@ public class ProjectsFragment extends Fragment {
                 }
             });
         }
-        snack.show();
+        show(snack);
     }
 
     private void showMessage(String text) {
         if (binding == null) return;
-        Snackbar.make(binding.projectsRoot, text, Snackbar.LENGTH_SHORT).show();
+        show(Snackbar.make(binding.projectsRoot, text, Snackbar.LENGTH_SHORT));
     }
 
-    /** "Completed" with the note icon button and Undo; stays 7 s (longer while the note is being written). */
+    /** Every message of the screen goes through here, so that the button knows when there is one. */
+    private void show(Snackbar snack) {
+        messageUp = snack;
+        snack.addCallback(new BaseTransientBottomBar.BaseCallback<Snackbar>() {
+            @Override
+            public void onDismissed(Snackbar transientBottomBar, int event) {
+                if (messageUp == transientBottomBar) {
+                    messageUp = null;
+                    sizeFab();
+                }
+            }
+        });
+        sizeFab();
+        snack.show();
+    }
+
+    /** "Completed" with the Note and Undo buttons; stays 7 s (longer while the note is being written). */
     private void showCompleted(int entryId) {
         showCompleted(entryId, R.string.projects_main_completed);
     }
 
     private void showCompleted(int entryId, int text) {
+        showCompleted(entryId, text, () -> viewModel.setTaskDone(entryId, false));
+    }
+
+    /**
+     * While the message is up the task stays struck through in its place; when it goes away the task moves to
+     * the Done group. Completing another one meanwhile keeps both where they are until the last message.
+     */
+    private void showCompleted(int entryId, int text, Runnable onUndo) {
         if (binding == null) return;
         dismissCompletedNow();
         completedEntryId = entryId;
         Snackbar snack = Snackbar.make(binding.projectsRoot, text,
                 Snackbar.LENGTH_INDEFINITE);
-        snack.setAction(R.string.projects_main_undo, v -> viewModel.setTaskDone(entryId, false));
+        snack.setAction(R.string.projects_main_undo, v -> onUndo.run());
         ViewGroup content = (ViewGroup) ((ViewGroup) snack.getView()).getChildAt(0);
-        ImageButton note = new ImageButton(requireContext());
-        android.util.TypedValue ripple = new android.util.TypedValue();
-        requireContext().getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, ripple, true);
-        note.setBackgroundResource(ripple.resourceId);
-        note.setImageResource(R.drawable.ic_note_24);
-        note.setImageTintList(ColorStateList.valueOf(ContextCompat.getColor(requireContext(), R.color.bb_primary_dark)));
-        note.setContentDescription(getString(R.string.projects_main_completed_note_desc));
-        TooltipCompat.setTooltipText(note, note.getContentDescription());
-        int size = getResources().getDimensionPixelSize(R.dimen.touch_target_min);
-        note.setLayoutParams(new android.widget.LinearLayout.LayoutParams(size, size));
+        View note = getLayoutInflater().inflate(R.layout.view_projects_snack_note, content, false);
         note.setOnClickListener(v -> openNoteBar());
         content.addView(note, Math.max(0, content.getChildCount() - 1));
         snack.addCallback(new BaseTransientBottomBar.BaseCallback<Snackbar>() {
@@ -519,11 +642,13 @@ public class ProjectsFragment extends Fragment {
                     completedSnack = null;
                     handler.removeCallbacks(dismissCompleted);
                     closeNoteBar();
+                    animateNextRender = true;
+                    viewModel.settleCompleted();
                 }
             }
         });
         completedSnack = snack;
-        snack.show();
+        show(snack);
         handler.postDelayed(dismissCompleted, COMPLETED_SNACK_MS);
     }
 
@@ -609,7 +734,10 @@ public class ProjectsFragment extends Fragment {
                     }
                     String section = ProjectsResults.sectionName(bundle);
                     if (ProjectsResults.isNew(bundle) && section != null) {
-                        showMessage(getString(R.string.projects_main_added_to, section));
+                        // The section only matters when there is more than one.
+                        boolean several = current != null && current.sections.size() > 1;
+                        showMessage(several ? getString(R.string.projects_main_added_to, section)
+                                : getString(R.string.projects_main_task_added));
                     } else {
                         showMessage(getString(R.string.projects_main_changes_saved));
                     }
@@ -663,9 +791,12 @@ public class ProjectsFragment extends Fragment {
         super.onDestroyView();
         handler.removeCallbacks(dismissCompleted);
         stopWatchingKeyboard();
-        // The screen is left: whatever still waits for its Undo window is deleted for real (D-P17).
+        // The screen is left: whatever still waits for its Undo window is deleted for real (D-P17), and the
+        // tasks just checked are in their Done group when it comes back.
         viewModel.flushPendingDeletes();
+        viewModel.settleCompleted();
         completedSnack = null;
+        messageUp = null;
         binding = null;
     }
 }

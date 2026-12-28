@@ -72,7 +72,7 @@ public final class AgendaGrouping {
         if (offset == 1) return AgendaRow.header(AgendaRow.Day.TOMORROW, AgendaRow.Tone.NORMAL, null);
         return AgendaRow.header(AgendaRow.Day.DATE,
                 offset < 0 ? AgendaRow.Tone.OVERDUE : AgendaRow.Tone.NORMAL,
-                dayLabel(day, "EEE d", locale));
+                PickerLabels.nearDayLabel(day, today, locale));
     }
 
     // "Mon 23" / "Lun 23": the weekday starts with a capital in both languages.

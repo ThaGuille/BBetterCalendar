@@ -2,8 +2,11 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:minHeight="@dimen/projects_picker_row_min"
+    android:layout_marginTop="@dimen/projects_picker_gap"
+    android:background="?attr/selectableItemBackground"
     android:gravity="center_vertical"
+    android:importantForAccessibility="no"
+    android:minHeight="@dimen/projects_picker_row_min"
     android:orientation="horizontal">
 
     <ImageView
@@ -12,13 +15,26 @@
         android:layout_height="@dimen/projects_picker_icon"
         android:importantForAccessibility="no" />
 
-    <TextView
-        android:id="@+id/pickerSwitchLabel"
+    <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="@dimen/projects_picker_gap"
+        android:layout_marginStart="@dimen/spacing_card_gap"
         android:layout_weight="1"
-        android:textAppearance="@style/TextAppearance.BBetter.Body" />
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/pickerSwitchLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.BBetter.Body" />
+
+        <TextView
+            android:id="@+id/pickerSwitchHelp"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.BBetter.ProjectsCaption"
+            android:visibility="gone" />
+    </LinearLayout>
 
     <com.google.android.material.switchmaterial.SwitchMaterial
         android:id="@+id/pickerSwitch"

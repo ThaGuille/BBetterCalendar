@@ -1,6 +1,6 @@
 # System — Projects (`projects/` + `projects/domain/` + `ui/projects/`)
 
-**Last verified:** 2026-11-25 (DB v16, rediseno-proyectos u16) · Code wins on conflict — if you find drift, fix this doc and bump the date.
+**Last verified:** 2026-12-28 (DB v20, pulido de Proyectos) · Code wins on conflict — if you find drift, fix this doc and bump the date.
 
 The Projects bottom-nav tab, rebuilt in rediseno-proyectos (phases 1 and 2; spec and board:
 `.claude/plans/rediseno-proyectos.md`, prototype `docs/proyectos/prototipo-v5.html`). A `Project` groups
@@ -16,16 +16,18 @@ delete. Phase 3 (shared projects with friends) is deferred and nothing of it exi
 | Fragment | `ProjectsFragment` — bottom-nav destination `navigation_projects`, optional int arg `projectId` (0 = none), consumed once |
 | Fragment | `TaskEditorFragment` (`navigation_task_editor`, args `projectId`, `entryId` 0 = new, optional serializable `draft`) — full-screen D1 create/edit; secondary, no bottom nav |
 | Fragment | `ProjectFormFragment` (`navigation_project_form`, arg `projectId`, 0 = new) — full-screen project create/edit |
-| Dialog | `QuickAddDialog` (A2 box above the keyboard), `TagEditorDialog` (tag or area), `AgendaSheet` (`BottomSheetDialogFragment`, tag `project_agenda_sheet`) |
+| Dialog | `QuickAddDialog` (short box above the keyboard), `TagEditorDialog` (tag or area), `AgendaSheet` (`BottomSheetDialogFragment`, tag `project_agenda_sheet`) |
 | Nav contract | `action_global_project_detail` is global and now points at `navigation_projects` (`launchSingleTop`, `popUpTo navigation_projects`) with the `projectId` argument. Progress rows, Calendar deadline markers and the deadline notification still call it; none was edited. `navigation_project_detail` and the old detail screen no longer exist |
 | Receiver | `.notifications.project.ProjectDeadlineReceiver` (deadlines) and `.notifications.task.TaskStartReceiver` (task start, see `notifications.md`) |
 
 ## Screen anatomy (`ui/projects/`)
-- **Selector** (`projectsSelector`): `ProjectBubbleView` per active project (accent colour, icon, progress ring, badge = today + late tasks; `bb_danger` badge if any late) plus a dashed "new" bubble. Order `createdAtMillis ASC`.
-- **R2 summary** (`projectsSummary`): lit card (`bg_card_lit` + tinted `bg_glow_project`), next task from `NextTaskRule`, days to the deadline (`DueDays`), focused minutes this week, big `FocusTimerButton`.
-- **Sections**: collapsible cards (`projectsSectionCard`), long-press = rename / delete (last section cannot be deleted), per-section add button. Order by `TaskOrdering` (modes UPCOMING / PRIORITY / RECENT, cycled by `projectsSortButton`), Hide done, collapse state in `ProjectsPrefs`.
-- **Task row**: `TaskCheckView` (priority = border colour only, D-P03), title, meta icons (duration, repeat, reminder, lock, note), tag pill, `FocusTimerButton` (amber ring = attributed minutes, pause icon while running), expandable subtasks (`SubtaskCountView` n/m).
-- **Toolbar menu** (`projectsMenuButton`): edit project, Hide done, add section, filter by area, archive, complete. The **area filter** is deliberately easy to remove (D-P14): one menu entry plus `ProjectsViewModel.setAreaFilter` and the pure filter in `ProjectsScreenModel`.
+- **Selector** (`projectsSelector`): `ProjectBubbleView` per active project (accent colour, icon, progress ring, name in up to two lines) plus a dashed "new" bubble. The badge counts **one thing at a time**: the late tasks in `bb_danger` if there are any, otherwise the ones due today in sage (`TodayBadge.shownCount`); its content description says which. Order `createdAtMillis ASC`.
+- **R2 summary** (`projectsSummary`): lit card (`bg_card_lit` + tinted `bg_glow_project`) with the project's name, "n of m done", "n late" (red), "n due today" (sage), days to the deadline (`DueDays`) and the minutes focused this week. Under a line, **Next task** (`NextTaskRule`): tapping it opens the task, and it has a big `FocusTimerButton` only if the task has a duration. That block is hidden when a single task is pending or shown (`ProjectsScreenModel.showsNext`): it would repeat the only row.
+- **Sections**: collapsible cards (`projectsSectionCard`). Header = name, `done/total`, chevron and ⋮ (`projectsSectionMenu`: rename, delete; delete is not offered for the only section; long press opens the same menu). After the pending rows come **"+ Add task"** (`projectsSectionAdd`) and the folded **"Done · n"** group (`projectsSectionDone*`, open state per section in `ProjectsPrefs`). "Add section" (`projectsAddSection`) is a quiet text button at the end of the list and an entry of the ⋮ menu.
+- **Task row**: `TaskCheckView` (priority = border colour), title (2 lines), then a `WrapRowLayout` with day · time ("Late · Yesterday" in red, the month when it is not this one, `PickerLabels.nearDayLabel`), duration, priority flag and name (medium and high), tag icon and name, and the repeat / reminder / lock / note icons; subtasks `n/m` with a chevron, and `FocusTimerButton` **only when the task has a duration or a goal** (`Row.offersFocus`).
+- **Sort** (`projectsSortButton`, first line of the list, hidden with a single task): menu with UPCOMING / PRIORITY / RECENT and the current one marked.
+- **Toolbar menu** (`projectsMenuButton`): edit project, add section, filter by area, complete, archive. The **area filter** is deliberately easy to remove (D-P14): one menu entry plus `ProjectsViewModel.setAreaFilter` and the pure filter in `ProjectsScreenModel`.
+- **New task** (`projectsFab`, extended): shrinks to "+" going down the list and while any message is up (every snackbar goes through `ProjectsFragment.show`); hidden in a project without tasks, whose empty state has its own button.
 - **Agenda** (`AgendaSheet`): pending dated tasks grouped by day (Yesterday / Today / Tomorrow / dates), the deadline row, then undated; built by pure `AgendaGrouping.build(...)`.
 
 ## Files
@@ -40,32 +42,32 @@ delete. Phase 3 (shared projects with friends) is deferred and nothing of it exi
 | `ProjectLifecycle` | `projects/` | `@Singleton`: `onProjectClosed` (cancels task alarms, retires future unfinished occurrences of its series) and `onProjectReopened` (restores them, re-arms, advances watermarks) — called by `ProjectsRepository.archive/complete/unarchive/reopen` |
 | `TaskAlarms` / `TaskStartAlarm` | `projects/` | `onTaskSaved`, `onTaskClosed`, `onProjectClosed`, `onProjectReopened`; `TaskStartAlarm` is implemented by `TaskStartScheduler` (Hilt `ProjectsModule`) |
 | `projects/domain/*` | pure Java (`java.*` only) | `TaskSnapshot`, `TaskOrdering`, `NextTaskRule`, `TodayBadge`, `ProjectProgress`, `DueDays`, `DateChoices`, `TaskDraft` (+ `Repeat`, `Reminder`, `Subtask`), `SectionRef`, `TagRef`. All tested on the JVM |
-| `ProjectsScreenModel` / `ProjectsViewModel` / `ProjectsPrefs` | `ui/projects/` | The VM publishes one `LiveData<ProjectsScreenModel>` built on `@IoExecutor` with `postValue`; the model is pure (area filter, badge, summary, ordering, collapse, pending deletes). Prefs = `projects_screen` SharedPreferences |
+| `ProjectsScreenModel` / `ProjectsViewModel` / `ProjectsPrefs` | `ui/projects/` | The VM publishes one `LiveData<ProjectsScreenModel>` built on `@IoExecutor` with `postValue`; the model is pure (area filter, badge, summary, ordering, collapse, Done groups, pending deletes, tasks just completed). Prefs = `projects_screen` SharedPreferences |
 | `ProjectsNavigator` | `ui/projects/` | One method per destination: `openQuickAdd`, `openTaskEditor`, `openTaskEditorWithDraft`, `openProjectForm`, `openTagEditor`, `openAgenda`, `startFocus(TaskSnapshot)`. Sub-screens never touch `ProjectsFragment` navigation |
 | `ProjectsResults` | `ui/projects/` | Fragment-result keys on the NavHost child FragmentManager: `TASK_SAVED`, `TASK_DELETE_REQUESTED`, `PROJECT_SAVED`, `PROJECT_ARCHIVE_REQUESTED`, `PROJECT_DELETE_REQUESTED`, `TAG_SAVED`. `ProjectsFragment` is the single listener per key |
-| `QuickAddDialog` / `QuickAddViewModel` / `QuickAddChips` | `ui/projects/quickadd/` | A2 box (see below) |
+| `QuickAddDialog` / `QuickAddViewModel` | `ui/projects/quickadd/` | Quick-add box (see below) |
 | `TaskEditorFragment` / `TaskEditorViewModel` / `TaskEditorTiles` / `TaskEditorDrafts` / `WhenPickerView` | `ui/projects/editor/` | D1 editor (see below) |
 | `ProjectFormFragment` / `ProjectFormViewModel` / `ProjectFormModel` / `FormPickers`, `TagEditorDialog` | `ui/projects/form/`, `ui/projects/tags/` | Project create/edit (icon, colour, deadline, area, archive, delete) and tag/area editor |
-| Pickers | `ui/projects/picker/` | `PickerHost`, `PickerView` base, `DatePickerView`, `DurationPickerView`, `PriorityPickerView`, `TagPickerView`, `SubtasksPickerView`, `MorePickerView`, `SectionPickerView`, `RepeatAvailability` (now `DEFAULT = true`), `PickerLabels` |
+| Pickers | `ui/projects/picker/` | `PickerHost`, `PickerView` base (options in `OptionGridLayout` grids, `commitPending`), `DatePickerView`, `DurationPickerView`, `PriorityPickerView`, `TagPickerView`, `SubtasksPickerView`, `ReminderRepeatPickerView`, `SectionPickerView`, `RepeatAvailability` (now `DEFAULT = true`), `PickerLabels` |
 | `FocusLink` | `ui/projects/FocusLink.java` | Pure: `decide(task, sessionRunning)` -> OPEN_ONLY / START / ENABLE_POMODORO_THEN_START; builds the `TaskFocusRequest` |
 | Deadline pipeline | `notifications/project/*`, `ProjectDeadlineState`, `ProjectDeadlineItemMapper`, `ProjectMinutes` | Unchanged since Phase 5 (below) |
-| Widgets | `ui/common/widget/` | `TaskCheckView`, `FocusTimerButton`, `ProjectBubbleView`, `ProjectAccents` (see `style_guide.md`) |
+| Widgets | `ui/common/widget/` | `TaskCheckView`, `FocusTimerButton`, `ProjectBubbleView`, `ProjectAccents`, `WrapRowLayout`, `OptionGridLayout` (see `style_guide.md`) |
 
 Removed: `ProjectDetailFragment`, `ProjectDetailViewModel`, `CreateProjectDialog`, `ProjectItemAdapter`, `ProjectListAdapter`, `ProjectListItem`, `ProjectFormat`.
 
-## Quick add (A2) and full editor (D1) share `TaskDraft` and the pickers
-- Both edit one `TaskDraft` through its setters (rules: choosing a time puts Today if no day; removing the day clears time, reminder and repeat; `setTime(null)` also clears the reminder). Both host the same `PickerView`s through `PickerHost`.
-- **A2** (`QuickAddDialog`): box glued above the keyboard (IME inset), fixed icon row (date, duration, priority, tag, subtasks, more) that never moves, chips only for values set (`QuickAddChips.derive`), each picker opens in the keyboard's place. Send = `saveDraft` into the chosen section. Expand passes the whole draft to `openTaskEditorWithDraft`. Home's `QuickAddTaskSheet` is untouched except it lost its project path.
-- **D1** (`TaskEditorFragment`): tile grid (When, Focus big; Priority, Tag, Section one line; Subtasks wide); a tile opens its picker right under its row, one at a time. Editing adds "Mark as done" (+ completion note) and focused minutes. Discard prompt only with changes (`TaskEditorTiles.signature`). Delete posts `TASK_DELETE_REQUESTED` and the screen does the deferred delete.
-- Date/time dialogs ("Other") do not survive rotation (the draft does).
+## Quick add and full editor (D1) share `TaskDraft`
+- Both edit one `TaskDraft` through its setters (rules: choosing a time puts Today if no day; removing the day clears time, reminder and repeat; `setTime(null)` also clears the reminder).
+- **Quick add** (`QuickAddDialog`): box glued above the keyboard (IME inset) with the title, the day (Today / Tomorrow / Other day; tapping the chosen one clears it), the section only when there are several, "More options" and "Add task". "More options" passes the whole draft to `openTaskEditorWithDraft`. A tap outside closes the box, but with something written and the keyboard up it closes only the keyboard, like Back, so that a stray tap does not lose the text. It has no pickers on purpose: everything else is one tap away in the editor. Home's `QuickAddTaskSheet` is a different sheet.
+- **D1** (`TaskEditorFragment`, `InsetsHelper.LiftsWithIme`): tile grid (When, Duration big; Priority, Tag one line; Section wide, hidden with a single section; Subtasks wide); a tile opens its picker right under its row, one at a time, through `PickerHost`. The time, reminder and repeat options appear once the task has a date. **Text typed in a picker (minutes, a subtask) is committed when the picker closes and on Save** (`PickerView.commitPending`), not only with the keyboard's Done. Editing adds "Mark as done" (+ completion note) and focused minutes. A tag created with New from the picker is put on the task (`TaskEditorTiles.createdTag`). Discard prompt only with changes (`TaskEditorTiles.signature`). Delete posts `TASK_DELETE_REQUESTED` and the screen does the deferred delete.
+- The app is locked to portrait, but a theme, font or language change recreates the screen: the draft survives, with what was being typed in a picker (`onDestroyView` commits it), and the date and time dialogs ("Other") close.
 
 ## Undoable deletes, archive and complete (D-P17)
-- Deleting a task, a section or a project hides it in the model first (`ProjectsViewModel.hideTask/hideProject`) and shows a snackbar with Undo; the real delete (`commitTaskDelete`, `commitProjectDelete`) runs when the snackbar leaves without Undo, and `flushPendingDeletes` on `onDestroyView`.
+- Deleting a task or a project hides it in the model first (`ProjectsViewModel.hideTask/hideProject`) and shows a snackbar with Undo; the real delete (`commitTaskDelete`, `commitProjectDelete`) runs when the snackbar leaves without Undo, and `flushPendingDeletes` on `onDestroyView`. Deleting a section has no Undo: it asks first and its tasks move to the first section, so nothing is lost.
 - Archive and complete are status changes with Undo (`unarchive` / `reopen`). Both go through `ProjectLifecycle`: alarms off, series cut. Completing a project is in the ⋮ menu (user decision d6).
-- Completing a task shows a snackbar with Undo and an optional completion note (`setCompletionNote`); the "Completed" snackbar is `LENGTH_INDEFINITE` with a 7 s timer that pauses while typing.
+- **A completed task stays struck through in its place while the "Completed" snackbar is up** (`ProjectsViewModel.settling`; Undo and an optional completion note, `setCompletionNote`), and moves to the section's Done group when it goes (`settleCompleted`). Completing another one meanwhile keeps both in place. Checking the last pending subtask completes the task with the same message, and its Undo unchecks that subtask too. The snackbar is `LENGTH_INDEFINITE` with a 7 s timer that pauses while a note is typed.
 
 ## Focus link (phase 1, D-P10 to D-P12)
-- The row / summary stopwatch calls `ProjectsNavigator.startFocus`. A task without a goal gets a pomodoro first (`ensurePomodoro`: its duration or 25 min, d9). With a session already running it only opens Focus.
+- The row / summary stopwatch calls `ProjectsNavigator.startFocus`; it is only shown for tasks with a duration or a goal. A task without a goal gets a pomodoro first (`ensurePomodoro`: its duration; the 25 min fallback of d9 is no longer reachable from this screen). With a session already running it only opens Focus.
 - `FocusSessionViewModel.startTaskFocus(TaskFocusRequest)` builds a **`TaskCyclePlan`** (D-P11): what is left of the goal in blocks of the configured work time, last block shortened, rests between them (example in `pomodoro-timer.md`). Cycles that already ran count (attributed minutes).
 - **Block auto-armed (D-P12)**: a task with `blockOnFocus` arms the existing block mode when the accessibility service is on; if not, the session starts unarmed and Focus shows the existing explanation once (d3). The armed state returns to what it was when the task session ends.
 - **Ending early keeps minutes (d4)**: "Terminar antes" on a task session stores a normal `focus_event` with the task and whole minutes only.
@@ -92,13 +94,13 @@ Removed: `ProjectDetailFragment`, `ProjectDetailViewModel`, `CreateProjectDialog
 - **Task editing from the Calendar**: `AddEventActivity` edits an existing row (`EXTRA_ENTRY_ID`) through the pure `EntryEdits.rewrite`, which keeps everything the form does not show (project, series, the five v16 fields via `EventBuilder.copyTaskFieldsFrom`) and carries `deadlineMillis` by hand.
 
 ## Decisions the user took (rediseno-proyectos)
-d1 "At time" fires the start notification for any task with it · d2 two new channels, the blocking one with a long vibration · d3 block unarmed + existing explanation once without accessibility · d4 early end = normal focus record with the task, whole minutes · d5 editing an occurrence = that occurrence, Repeat edits the series · d6 complete project from the ⋮ menu (also stops repeats) · d7 tapping a Calendar task opens the Calendar screen · d8 seed tags / areas / section in the phone's language · d9 stopwatch on a task without goal = pomodoro with its duration or 25 min. Earlier: D-P01..D-P17 in the spec.
+d1 "At time" fires the start notification for any task with it · d2 two new channels, the blocking one with a long vibration · d3 block unarmed + existing explanation once without accessibility · d4 early end = normal focus record with the task, whole minutes · d5 editing an occurrence = that occurrence, Repeat edits the series · d6 complete project from the ⋮ menu (also stops repeats) · d7 tapping a Calendar task opens the Calendar screen · d8 seed tags / areas / section in the phone's language · d9 stopwatch on a task without goal = pomodoro with its duration (a task without duration has no stopwatch since 2026-12-28). Earlier: D-P01..D-P17 in the spec; what the 2026-12-28 polish changed is in its §1.1.
 
 ## Deadline pipeline (Phase 5, unchanged)
 `ProjectDeadlineScheduler` (`@Singleton`, `AlarmReminderCore`, offsets `{3d, 1d}`, `requestCodeFor` = `500_000 + projectId * 10 + offsetIndex`, notification id `70_000 + ...`, `cancelFor(int)` takes the id), `ProjectDeadlineReceiver` (`goAsync()` + re-read + `shouldNotify()`), `ProjectDeadlineItemMapper` (`Type.DEADLINE`, `id = -project.id`), `ProjectDeadlineState` (NONE / APPROACHING / PASSED), channel `bb_project_deadlines`. `BootReceiver` re-arms ACTIVE deadlines.
 
 ## Verification
-Emulator only: `.claude/skills/adb-ui-test/steps/rp-*.steps` (see `bbetter-selectors.md`), whole walk `rp-tour.steps`. Nothing was tested on the phone.
+Emulator only: `.claude/skills/adb-ui-test/steps/rp-*.steps` (see `bbetter-selectors.md`), whole walk in three parts: `rp-tour`, `rp-tour-focus`, `rp-tour-lifecycle`.
 
 ## History
 
@@ -110,3 +112,4 @@ Emulator only: `.claude/skills/adb-ui-test/steps/rp-*.steps` (see `bbetter-selec
 | 2026-09-01 | Phase 5: deadline alarms, Calendar markers, Progress band, `action_global_project_detail` | — |
 | 2026-11-11 | mejora-visual redesign (cards, detail, `CelebrationSheet`) — replaced below | — |
 | 2026-11-25 | rediseno-proyectos phases 1 and 2: one screen, sections / subtasks / tags / areas, A2 + D1, project form, agenda, DB v16, Focus cycles, task-start notification, repeat in projects, archived filter | `.claude/plans/rediseno-proyectos.md` |
+| 2026-12-28 | Polish after the user tried it: short quick add, "Add task" in words, Done groups instead of Hide done, completed task stays until the message goes, badge with one meaning, stopwatch only with a duration, option grids, themed snackbars and popup menus | `.claude/plans/rediseno-proyectos.md` §1.1 |

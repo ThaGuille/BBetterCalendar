@@ -74,8 +74,9 @@ tema; el detalle vive en el plan enlazado.
 ### 4. Pulido visual: botones e iconos
 
 - **Objetivo:** que la app se vea acabada. Hay botones feos e iconos por mejorar.
-- **Estado:** la paleta y las pantallas ya se rediseñaron ([`mejora-visual.md`](mejora-visual.md)). El usuario aún no ha
-  dicho qué botones e iconos concretos no le gustan.
+- **Estado:** la paleta y las pantallas ya se rediseñaron ([`mejora-visual.md`](mejora-visual.md)). Proyectos ya pasó su
+  pulido con lo que señaló el usuario (2026-12-28, [`rediseno-proyectos.md`](rediseno-proyectos.md) §1.1). Del resto de
+  pantallas aún no ha dicho qué botones e iconos no le gustan.
 - **Sin el usuario:** inventario con capturas de los botones e iconos de cada pantalla, incoherencias señaladas y una
   propuesta de familia única de iconos. Con `impeccable` y [`style_guide.md`](../docs/style_guide.md).
 - **Necesita al usuario:** señalar los que no le gustan y aprobar la propuesta antes de cambiar toda la app.

@@ -1,11 +1,13 @@
-# rediseno-proyectos u6: the reusable task pickers in the debug gallery (one draft, one picker at a time).
-# Debug build only. The gallery turns Repeat on for itself (RepeatAvailability), so the Repeat row shows here.
+# The reusable task pickers in the debug gallery (one draft, one picker at a time). Debug build only.
+# Every option is on screen, in grids of equal columns: nothing scrolls sideways.
 # Run: python bbadb.py run-steps .claude/skills/adb-ui-test/steps/rp-pickers.steps --save rp-pickers
 GRANT android.permission.POST_NOTIFICATIONS
 START .debug.DebugPickersGalleryActivity
 WAIT 2500
 ASSERT id=galleryDraftSummary expect~=day=none
 ASSERT id=pickerDateToday
+# Without a date there is no time to choose.
+ABSENT id=pickerTime1700
 SHOT rp-pickers-date-initial
 TAP id=pickerDateTomorrow
 WAIT 500
@@ -13,6 +15,7 @@ ASSERT id=galleryDraftSummary expect~=day=tomorrow
 TAP id=pickerTime1700
 WAIT 500
 ASSERT id=galleryDraftSummary expect~=time=17:00
+ASSERT id=pickerTimeNone
 SHOT rp-pickers-date
 TAP id=galleryTabDuration
 WAIT 500
@@ -64,6 +67,7 @@ WAIT 500
 ASSERT id=galleryDraftSummary expect~=time=none
 ASSERT id=galleryDraftSummary expect~=rep=NONE
 ASSERT id=galleryDraftSummary expect~=rem=NONE
+ABSENT id=pickerTime1700
 SHOT rp-pickers-cleared
 TAP id=galleryTabDuration
 WAIT 500

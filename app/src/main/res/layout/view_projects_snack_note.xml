@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- rediseno-proyectos: "Note" button of the "Completed" snackbar, before its Undo action. -->
+<com.google.android.material.button.MaterialButton xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/projectsSnackNote"
+    style="@style/Widget.BBetter.SnackbarButton"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_gravity="center_vertical"
+    android:contentDescription="@string/projects_main_completed_note_desc"
+    android:text="@string/projects_main_completed_note" />

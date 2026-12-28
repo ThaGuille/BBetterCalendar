@@ -132,10 +132,13 @@ SHOT rp-project-form-discard
 TAP id=button1
 WAIT 1200
 ASSERT id=projectsFab
-# Tag picker New: the tag editor with the 8 tag icons and the 4 tag colours.
+# Tag picker New (in the task editor): the tag editor with the 8 tag icons and the 4 tag colours.
 TAP id=projectsFab
+WAIT 1500
+WAIT 1500
+TAP id=quickAddExpand
 WAIT 2000
-TAP id=quickAddTag
+TAP id=taskEditorTag
 WAIT 1000
 TAP id=pickerTagNew
 WAIT 1200

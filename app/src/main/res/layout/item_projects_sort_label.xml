@@ -1,9 +1,46 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- rediseno-proyectos: small muted label with the current sort, above the sections. -->
-<TextView xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/projectsSortLabel"
+<!-- rediseno-proyectos: the current order of the tasks; a tap opens the three of them. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:layout_marginBottom="@dimen/spacing_sm"
-    android:paddingStart="@dimen/spacing_xs"
-    android:textAppearance="@style/TextAppearance.BBetter.ProjectsCaption" />
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:id="@+id/projectsSortButton"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:background="?attr/selectableItemBackground"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center_vertical"
+        android:minHeight="@dimen/touch_target_min"
+        android:orientation="horizontal"
+        android:paddingStart="@dimen/spacing_xs"
+        android:paddingEnd="@dimen/spacing_xs">
+
+        <ImageView
+            android:layout_width="@dimen/projects_main_add_icon"
+            android:layout_height="@dimen/projects_main_add_icon"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_sort_24"
+            app:tint="@color/bb_on_surface_muted" />
+
+        <TextView
+            android:id="@+id/projectsSortLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/spacing_sm"
+            android:textAppearance="@style/TextAppearance.BBetter.Label"
+            android:textColor="@color/bb_on_surface_muted"
+            tools:text="Próximas primero" />
+
+        <ImageView
+            android:layout_width="@dimen/projects_main_add_icon"
+            android:layout_height="@dimen/projects_main_add_icon"
+            android:layout_marginStart="@dimen/spacing_xs"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_expand_more_24"
+            app:tint="@color/bb_on_surface_muted" />
+    </LinearLayout>
+</FrameLayout>

@@ -1,0 +1,55 @@
+# The Projects tab end to end on the seeded app, part 2 of 3: Focus from a task row and from the summary card.
+# Positions are for a 1080x1920 emulator (adb shell wm size); texts carry both languages.
+# Needs the seed: python .claude/scripts/seed_progress_db.py --device
+# Run: python bbadb.py run-steps .claude/skills/adb-ui-test/steps/rp-tour-focus.steps --save rp-tour-focus
+GRANT android.permission.POST_NOTIFICATIONS
+START .configuration.SplashActivity
+WAIT 5000
+TAP id=navigation_projects
+WAIT 2500
+ASSERT id=projectsSelector
+# 1. Focus from a row: Focus opens with the project and the task (this task asks for block mode, so the
+# accessibility explanation shows first while the service is off; Back dismisses it).
+TAP text=Tesis final,
+WAIT 1500
+ASSERT id=projectsSummary
+# The New task button floats over the row's timer: move the list up first.
+SWIPE 540 1500 540 1100 900
+WAIT 800
+TAP id=projectsTaskFocus
+WAIT 3500
+KEY KEYCODE_BACK
+WAIT 1000
+ASSERT id=focusProjectChip expect~=Tesis final
+ASSERT id=focusTaskTitle expect~=tulo 3
+SHOT rp-tour-focus-row
+# Back keeps the session: the row shows the running ring; the timer opens Focus again; End early (stop) keeps the minutes.
+KEY KEYCODE_BACK
+WAIT 2500
+ASSERT id=projectsSummary
+SHOT rp-tour-focus-running-row
+TAP id=projectsTaskFocus
+WAIT 3000
+ASSERT id=focusProjectChip expect~=Tesis final
+TAP id=focusStopButton
+WAIT 2000
+KEY KEYCODE_BACK
+WAIT 2500
+ASSERT id=projectsSummary
+# 2. Focus from the summary card. Its next task is the late one, which has no duration, so there is no timer on the
+# card until that one is done.
+ABSENT id=projectsSummaryFocus
+TAP text=Complete: Reunión con la tutora|Completar: Reunión con la tutora
+WAIT 1500
+TAP id=projectsSummaryFocus
+WAIT 3500
+KEY KEYCODE_BACK
+WAIT 1000
+ASSERT id=focusProjectChip expect~=Tesis final
+ASSERT id=focusTaskTitle
+SHOT rp-tour-focus-summary
+TAP id=focusStopButton
+WAIT 2000
+KEY KEYCODE_BACK
+WAIT 2500
+ASSERT id=projectsSummary

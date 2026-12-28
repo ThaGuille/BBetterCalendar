@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- rediseno-proyectos u9: full-screen task editor (D1, spec 3.4). Bar, big title, note, then the grid of tiles:
-     row 1 When + Focus, row 2 Priority + Tag, row 3 Section, row 4 Subtasks. The picker of a tile opens in the
+     row 1 When + Duration, row 2 Priority + Tag, row 3 Section, row 4 Subtasks. The picker of a tile opens in the
      FrameLayout right under its row (taskEditorSlot1..4), at full width. Edit mode adds the done block. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -47,9 +47,11 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/taskEditorSave"
-            style="@style/Widget.BBetter.Button.Text"
+            style="@style/Widget.BBetter.Button.Primary"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/spacing_sm"
+            android:layout_marginEnd="@dimen/spacing_sm"
             android:minHeight="@dimen/projects_editor_tile_min"
             android:text="@string/projects_editor_save" />
     </LinearLayout>
@@ -118,7 +120,7 @@
                 android:layout_marginTop="@dimen/projects_editor_gap"
                 android:orientation="vertical">
 
-                <!-- Row 1: When + Focus (medium, tall). -->
+                <!-- Row 1: When + Duration (medium, tall). -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -182,7 +184,7 @@
                             android:drawableStart="@drawable/ic_timer_24"
                             android:drawableTint="@color/bb_sanct_primary"
                             android:gravity="center_vertical"
-                            android:text="@string/projects_editor_tile_focus"
+                            android:text="@string/projects_editor_tile_duration"
                             android:textAppearance="@style/TextAppearance.BBetter.PickerLabel" />
 
                         <TextView
@@ -191,7 +193,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="@dimen/spacing_xs"
                             android:textAppearance="@style/TextAppearance.BBetter.EditorTileValue"
-                            tools:text="Free" />
+                            tools:text="No duration" />
 
                         <LinearLayout
                             android:id="@+id/taskEditorFocusMeta"
@@ -257,39 +259,25 @@
                     android:layout_height="wrap_content"
                     android:visibility="gone" />
 
-                <!-- Row 3: Section (small, left column). -->
-                <LinearLayout
+                <!-- Row 3: Section (one line, whole width). GONE with a single section. -->
+                <TextView
+                    android:id="@+id/taskEditorSection"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/projects_editor_gap"
-                    android:baselineAligned="false"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:id="@+id/taskEditorSection"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginEnd="@dimen/projects_editor_gap"
-                        android:layout_weight="1"
-                        android:background="@drawable/bg_task_editor_tile"
-                        android:clickable="true"
-                        android:drawablePadding="@dimen/projects_editor_gap"
-                        android:drawableStart="@drawable/ic_section_24"
-                        android:drawableTint="@color/bb_on_surface_muted"
-                        android:ellipsize="end"
-                        android:focusable="true"
-                        android:gravity="center_vertical"
-                        android:maxLines="1"
-                        android:minHeight="@dimen/projects_editor_tile_min"
-                        android:padding="@dimen/projects_editor_tile_pad"
-                        android:textAppearance="@style/TextAppearance.BBetter.Body"
-                        tools:text="Redacción" />
-
-                    <Space
-                        android:layout_width="0dp"
-                        android:layout_height="0dp"
-                        android:layout_weight="1" />
-                </LinearLayout>
+                    android:background="@drawable/bg_task_editor_tile"
+                    android:clickable="true"
+                    android:drawablePadding="@dimen/spacing_sm"
+                    android:drawableStart="@drawable/ic_section_24"
+                    android:drawableTint="@color/bb_on_surface_muted"
+                    android:ellipsize="end"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:maxLines="1"
+                    android:minHeight="@dimen/projects_editor_tile_min"
+                    android:padding="@dimen/projects_editor_tile_pad"
+                    android:textAppearance="@style/TextAppearance.BBetter.Body"
+                    tools:text="Sección: Redacción" />
 
                 <FrameLayout
                     android:id="@+id/taskEditorSlot3"

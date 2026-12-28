@@ -99,6 +99,21 @@ fixes, clean trees, and "no device" stay silent; it re-arms after you commit. Th
 tunable via `BB_UI_VERIFY_LINES` / `BB_UI_VERIFY_FILES`. This hook is the **standing
 authorization** to launch the `ui-tester` subagent for this workflow.
 
+### 8. Finished work goes straight to `main`, pushed, without asking
+
+When a task that changed files is finished, commit it, bring it into `main` (fast-forward when
+possible; no pull requests) and `git push origin main`. Don't ask first: this rule is the user's
+**standing authorization** to commit, merge and push. Then say in one line what was pushed.
+
+Hold the push, and say why, only when:
+
+- an important decision is still the user's to make;
+- a check failed or could not be run (build, tests, lint, emulator, review), or a bug you found is still open;
+- something is left for the user to review or try before it should ship.
+
+If the push gate asks for a review, run it, fix what it finds and push. Stage only the files of your
+own task: other chats may have uncommitted work in the same tree. Never force-push `main`.
+
 ## Knowledge index — `.claude/docs/`
 
 Open the file that matches the task before guessing:

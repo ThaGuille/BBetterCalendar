@@ -55,7 +55,7 @@ public class CoverGateTest {
 
     @Test
     public void sinAccesoAlUsoOSinIconoNoCuenta() {
-        assertFalse(CoverGate.isAppChange(false, CHROME, LAUNCHER, false, front(null, true)));
+        assertFalse(CoverGate.isAppChange(false, CHROME, LAUNCHER, false, noAccess()));
         assertFalse(CoverGate.isAppChange(false, "permisos", LAUNCHER, false, front("permisos", false)));
     }
 
@@ -63,20 +63,35 @@ public class CoverGateTest {
     public void laVentanaDeDesinstalarCuentaAunqueSoloAviseSuDialogo() {
         // No sale en el lanzador; sin acceso al uso (solo Focus) tampoco se puede quedar tapada.
         assertTrue(CoverGate.isAppChange(false, UNINSTALLER, CHROME, true, front(UNINSTALLER, false)));
-        assertTrue(CoverGate.isAppChange(false, UNINSTALLER, CHROME, true, front(null, false)));
+        assertTrue(CoverGate.isAppChange(false, UNINSTALLER, CHROME, true, noAccess()));
     }
 
     @Test
     public void unaVentanaSueltaDeAjustesNoDestapaLaAppDeDelante() {
         assertFalse(CoverGate.isAppChange(false, UNINSTALLER, CHROME, true, front(CHROME, true)));
         assertFalse(CoverGate.isAppChange(false, UNINSTALLER, UNINSTALLER, true, null));
+        // Con acceso al uso y nada abierto en el ultimo minuto: la app tapada sigue delante.
+        assertFalse(CoverGate.isAppChange(false, UNINSTALLER, CHROME, true, front(null, false)));
+    }
+
+    private static CoverGate.FrontApp noAccess() {
+        return front(null, true, false);
     }
 
     private static CoverGate.FrontApp front(String lastResumed, boolean launchable) {
+        return front(lastResumed, launchable, true);
+    }
+
+    private static CoverGate.FrontApp front(String lastResumed, boolean launchable, boolean usageAccess) {
         return new CoverGate.FrontApp() {
             @Override
             public String lastResumedPackage() {
                 return lastResumed;
+            }
+
+            @Override
+            public boolean hasUsageAccess() {
+                return usageAccess;
             }
 
             @Override

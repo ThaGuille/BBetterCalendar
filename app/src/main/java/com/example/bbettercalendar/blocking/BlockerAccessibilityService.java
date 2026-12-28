@@ -27,6 +27,7 @@ import com.example.bbettercalendar.database.IoExecutor;
 import com.example.bbettercalendar.limits.LimitClocks;
 import com.example.bbettercalendar.limits.RuleSpec;
 import com.example.bbettercalendar.limits.data.LimitRulesRepository;
+import com.example.bbettercalendar.usage.UsageAccess;
 import com.example.bbettercalendar.usage.UsageStatsRepository;
 
 import java.util.Collections;
@@ -352,6 +353,11 @@ public class BlockerAccessibilityService extends AccessibilityService {
         public String lastResumedPackage() {
             return new UsageStatsRepository(BlockerAccessibilityService.this)
                     .lastResumedPackage(LAST_RESUMED_WINDOW_MILLIS);
+        }
+
+        @Override
+        public boolean hasUsageAccess() {
+            return UsageAccess.hasUsageAccess(BlockerAccessibilityService.this);
         }
 
         @Override

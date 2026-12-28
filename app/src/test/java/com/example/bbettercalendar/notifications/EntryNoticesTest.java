@@ -5,6 +5,7 @@ import static org.junit.Assert.assertTrue;
 
 import com.example.bbettercalendar.calendarEntries.AddEventActivity;
 import com.example.bbettercalendar.calendarEntries.CalendarEntry;
+import com.example.bbettercalendar.calendarEntries.EntryFormRules;
 import com.example.bbettercalendar.projects.domain.TaskDraft;
 
 import org.junit.Test;
@@ -65,6 +66,7 @@ public class EntryNoticesTest {
     @Test
     public void tarea_avisaAlEmpezarSiTieneHoraYMeta() {
         CalendarEntry task = entry(AddEventActivity.TYPE_TASK, NOW + HOUR, false);
+        task.setProjectId(3);
         assertFalse(expects(task));
         task.setTargetMinutes(25);
         assertTrue(expects(task));
@@ -91,5 +93,51 @@ public class EntryNoticesTest {
         assertFalse(EntryNotices.expects(draft, NOW));
         draft.setRepeat(TaskDraft.Repeat.DAILY);
         assertTrue(EntryNotices.expects(draft, NOW));
+    }
+
+    @Test
+    public void recordatorioYaPasado_noAvisa() {
+        CalendarEntry e = entry(AddEventActivity.TYPE_EVENT, NOW + 5 * 60_000L, true); // 10 min antes
+        assertFalse(expects(e));
+    }
+
+    @Test
+    public void fechaLimiteDeHoyPasadasLas9_noAvisa() {
+        CalendarEntry task = entry(AddEventActivity.TYPE_TASK, NOW - HOUR, false);
+        task.setDeadlineMillis(EntryFormRules.deadlineOfDay(NOW, TimeZone.getDefault()));
+        long after9 = task.getDeadlineMillis() - 13 * HOUR; // 10:59 del mismo día
+        assertFalse(EntryNotices.expects(task, after9, UTC));
+        assertTrue(EntryNotices.expects(task, after9 - 3 * HOUR, UTC)); // 7:59: queda el de las 9:00
+    }
+
+    @Test
+    public void avisoDeEmpezar_soloEnProyectos_tambienEnSeries() {
+        CalendarEntry template = entry(AddEventActivity.TYPE_TASK, NOW + HOUR, false);
+        template.setTemplate(true);
+        template.setTargetMinutes(25);
+        assertFalse(expects(template));
+        template.setProjectId(3);
+        assertTrue(expects(template));
+        template.setTemplate(false);
+        assertTrue(expects(template));
+        template.setProjectId(0);
+        assertFalse(expects(template));
+    }
+
+    @Test
+    public void borrador_recordatorioPasadoOSueltoSinProyecto_noAvisa() {
+        TaskDraft draft = new TaskDraft(TODAY);
+        draft.setTime(10 * 60 + 5); // en 5 min: el de 15 antes ya pasó
+        draft.setReminder(TaskDraft.Reminder.MIN_15);
+        assertFalse(EntryNotices.expects(draft, NOW));
+        draft.setReminder(TaskDraft.Reminder.AT_TIME); // lo sirve el aviso de empezar: solo en proyectos
+        assertFalse(EntryNotices.expects(draft, NOW));
+        draft.projectId = 3;
+        assertTrue(EntryNotices.expects(draft, NOW));
+        draft.setReminder(TaskDraft.Reminder.NONE);
+        draft.setDurationMinutes(25);
+        assertTrue(EntryNotices.expects(draft, NOW));
+        draft.projectId = 0;
+        assertFalse(EntryNotices.expects(draft, NOW));
     }
 }

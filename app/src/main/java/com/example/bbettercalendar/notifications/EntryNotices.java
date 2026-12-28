@@ -2,6 +2,7 @@ package com.example.bbettercalendar.notifications;
 
 import com.example.bbettercalendar.calendarEntries.AddEventActivity;
 import com.example.bbettercalendar.calendarEntries.CalendarEntry;
+import com.example.bbettercalendar.notifications.task.TaskDeadlineScheduler;
 import com.example.bbettercalendar.notifications.task.TaskStartPolicy;
 import com.example.bbettercalendar.projects.domain.TaskDraft;
 
@@ -15,29 +16,50 @@ public final class EntryNotices {
 
     private EntryNotices() { }
 
-    /** Una plantilla avisa por sus ocurrencias, aunque su propia fecha ya haya pasado. */
+    /**
+     * Solo cuenta un aviso que vaya a sonar después de ahora, con las mismas cuentas que los schedulers.
+     * Una plantilla avisa por sus ocurrencias, aunque su propia fecha ya haya pasado.
+     */
     public static boolean expects(CalendarEntry entry, long nowMillis, TimeZone zone) {
         if (entry == null || entry.isDone() || entry.isDismissed()) return false;
-        boolean task = entry.getType() == AddEventActivity.TYPE_TASK;
-        if (task && entry.getDeadlineMillis() > nowMillis) return true;
-        if (!entry.isTemplate() && entry.getStartMillis() <= nowMillis) return false;
-        if (anyTrue(entry.getNotifications())) return true;
-        return task && TaskStartPolicy.hasTimeOfDay(entry.getStartMillis(), zone)
-                && (entry.getDuration() > 0L || entry.getTargetMinutes() > 0);
+        if (TaskDeadlineScheduler.isEligible(entry) && anyAhead(TaskDeadlineScheduler.OFFSET_MILLIS,
+                null, entry.getDeadlineMillis(), nowMillis)) return true;
+        boolean template = entry.isTemplate();
+        long start = entry.getStartMillis();
+        boolean[] flags = entry.getNotifications();
+        if (flags != null && anyAhead(NotificationOffsets.OFFSET_MILLIS, flags,
+                template ? Long.MAX_VALUE : start, nowMillis)) return true;
+        return entry.getType() == AddEventActivity.TYPE_TASK
+                && (template || TaskStartPolicy.triggerMillis(start) > nowMillis)
+                && startNotice(TaskStartPolicy.hasTimeOfDay(start, zone), entry.getDuration(),
+                entry.getTargetMinutes(), entry.getProjectId(), flags);
     }
 
     public static boolean expects(TaskDraft draft, long nowMillis) {
         if (draft == null || draft.done) return false;
         if (draft.getDayStartMillis() == null || draft.getTimeOfDayMinutes() == null) return false;
         long start = draft.getDayStartMillis() + draft.getTimeOfDayMinutes() * 60_000L;
-        if (draft.getRepeat() == TaskDraft.Repeat.NONE && start <= nowMillis) return false;
-        return draft.getReminder() != TaskDraft.Reminder.NONE || draft.getDurationMinutes() > 0;
+        boolean series = draft.getRepeat() != TaskDraft.Repeat.NONE;
+        boolean[] flags = draft.toNotificationFlags();
+        if (anyAhead(NotificationOffsets.OFFSET_MILLIS, flags,
+                series ? Long.MAX_VALUE : start, nowMillis)) return true;
+        return (series || TaskStartPolicy.triggerMillis(start) > nowMillis)
+                && startNotice(draft.getTimeOfDayMinutes() != 0, draft.durationMillis(),
+                draft.targetMinutes(), draft.projectId, flags);
     }
 
-    private static boolean anyTrue(boolean[] flags) {
-        if (flags == null) return false;
-        for (boolean f : flags) {
-            if (f) return true;
+    /** El aviso de empezar solo lo publica TaskStartReceiver para tareas de proyecto. */
+    private static boolean startNotice(boolean hasTime, long durationMillis, int targetMinutes,
+                                       long projectId, boolean[] flags) {
+        return TaskStartPolicy.isEligible(hasTime, durationMillis, targetMinutes, false, false, false,
+                projectId != 0, TaskDraft.hasAtTimeFlag(flags));
+    }
+
+    /** ¿Queda algún disparo (ancla - offset) por delante? enabled null = todos. */
+    private static boolean anyAhead(long[] offsets, boolean[] enabled, long anchorMillis, long nowMillis) {
+        int count = enabled == null ? offsets.length : Math.min(enabled.length, offsets.length);
+        for (int i = 0; i < count; i++) {
+            if ((enabled == null || enabled[i]) && anchorMillis - offsets[i] > nowMillis) return true;
         }
         return false;
     }

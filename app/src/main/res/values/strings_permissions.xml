@@ -9,5 +9,5 @@
     <string name="notif_ask_limit_body">We\'ll tell you when you\'re close, so it doesn\'t catch you by surprise. You choose which notifications you get, and you can turn them off at any time.</string>
     <string name="notif_ask_yes">Yes, notify me</string>
     <string name="notif_ask_no">Not now</string>
-    <string name="notif_ask_later_in_settings">Android won\'t ask again. When you finish, turn them on in Notifications, inside BBetter.</string>
+    <string name="notif_ask_later_in_settings">You can turn them on later, from the bell in Home.</string>
 </resources>

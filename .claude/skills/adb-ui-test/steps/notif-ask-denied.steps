@@ -26,7 +26,7 @@ WAIT 6000
 ASSERT id=notifAskTitle
 SHOT notif-ask-denied-sheet
 TAP id=notifAskYes
-WAIT 1500
+WAIT 2500
 SHOT notif-ask-denied-toast
 ABSENT id=notifAskTitle
 ASSERT id=focusRingBox

@@ -8,5 +8,5 @@
     <string name="notif_ask_limit_body">Te lo decimos cuando te quede poco, para que no te pille por sorpresa. Tú eliges qué avisos recibes y puedes quitarlos cuando quieras.</string>
     <string name="notif_ask_yes">Sí, avísame</string>
     <string name="notif_ask_no">Ahora no</string>
-    <string name="notif_ask_later_in_settings">Android ya no lo pregunta. Al acabar, actívalos en Notificaciones, dentro de BBetter.</string>
+    <string name="notif_ask_later_in_settings">Puedes activarlos luego, en la campana de Inicio.</string>
 </resources>

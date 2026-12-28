@@ -20,6 +20,7 @@ import androidx.annotation.Nullable;
 
 import com.example.bbettercalendar.R;
 import com.example.bbettercalendar.notifications.AskReason;
+import com.example.bbettercalendar.notifications.PermissionHelper;
 import com.example.bbettercalendar.ui.common.InsetsHelper;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
@@ -33,17 +34,19 @@ public class NotificationAskSheet extends BottomSheetDialogFragment {
 
     public static final String TAG = "notification_ask";
     private static final String ARG_REASON = "reason";
-    /** Una negativa más rápida que esto no la ha dado una persona: Android ya no enseña el diálogo. */
-    private static final long NO_DIALOG_MILLIS = 400L;
 
+    // Estado de la petición en curso, leído justo antes de lanzarla.
     private long launchedAt;
+    private boolean rationaleBefore;
 
     private final ActivityResultLauncher<String> permissionLauncher =
             registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
                 if (!isAdded()) return;
-                boolean noDialog = launchedAt > 0L
-                        && SystemClock.elapsedRealtime() - launchedAt < NO_DIALOG_MILLIS;
-                if (!granted && noDialog) onAndroidWontAsk();
+                if (launchedAt > 0L && PermissionHelper.refusedWithoutDialog(granted, rationaleBefore,
+                        shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS),
+                        SystemClock.elapsedRealtime() - launchedAt)) {
+                    onAndroidWontAsk();
+                }
                 dismissAllowingStateLoss();
             });
 
@@ -70,6 +73,7 @@ public class NotificationAskSheet extends BottomSheetDialogFragment {
         ((TextView) view.findViewById(R.id.notifAskTitle)).setText(titleOf(reason));
         ((TextView) view.findViewById(R.id.notifAskBody)).setText(bodyOf(reason));
         view.findViewById(R.id.notifAskYes).setOnClickListener(v -> {
+            rationaleBefore = shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS);
             launchedAt = SystemClock.elapsedRealtime();
             permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
         });

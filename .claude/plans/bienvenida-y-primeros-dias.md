@@ -1,6 +1,6 @@
 # Bienvenida, permisos y primeros días
 
-**Status:** in progress (aprobado por el usuario el 2026-12-28; prototipo v1 hecho, a falta de sus cinco decisiones; primera mitad de la fase 1 programada, a falta de acabar de comprobarla)
+**Status:** in progress (aprobado por el usuario el 2026-12-28; prototipo v1 hecho, a falta de sus cinco decisiones; primera mitad de la fase 1 hecha y comprobada en el emulador)
 **Created:** 2026-12-28
 **Last updated:** 2026-12-28
 
@@ -106,7 +106,7 @@ Además, una pantalla «Permisos» con el estado de cada uno y cómo quitarlo.
 | Fase | Qué se entrega | Tamaño | Depende de |
 |---|---|---|---|
 | **0 · Prototipo** (v1 hecha, faltan decisiones P1 a P5) | [Artefacto interactivo](https://claude.ai/artifact/T5pjYdELFLuQ3suym2if5m) con todas las pantallas y alternativas; copia en `docs/bienvenida/prototipo-v1.html` y capturas en `docs/bienvenida/ref/` | Pequeño | D-W1 |
-| **1 · Permisos sin susto** | Programado: fuera el diálogo del arranque y hoja que explica los avisos. Visto en el emulador (recorridos `notif-ask-focus`, `-reminder` y `-limit`); sin ver: el caso de dos negativas (`notif-ask-denied`). Falta: pantallas de uso y accesibilidad; pantalla «Permisos»; estado de Protección avanzada | Pequeño | Que esté en `main` el cambio en curso de `AccessibilityDisclosureDialog` y `AccessibilityConsent` |
+| **1 · Permisos sin susto** | Programado: fuera el diálogo del arranque y hoja que explica los avisos. Visto en el emulador (recorridos `notif-ask-focus`, `-reminder`, `-limit` y `-denied`). Falta: pantallas de uso y accesibilidad; pantalla «Permisos»; estado de Protección avanzada | Pequeño | Que esté en `main` el cambio en curso de `AccessibilityDisclosureDialog` y `AccessibilityConsent` |
 | **2 · Bienvenida y primera sesión** | Pasos 0 a 5, detección de instalación nueva, «Ver la bienvenida otra vez» | Grande | 0 |
 | **3 · Volver mañana** | Pasos 6, 8, 9 y 10 | Mediano | 2 |
 | **4 · Cuenta** | Paso 7, «Ya tengo cuenta» y el camino de la invitación, todo tras `FEATURE_SOCIAL` | Mediano | 2 |

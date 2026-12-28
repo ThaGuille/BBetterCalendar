@@ -19,12 +19,14 @@ final class FocusFlame {
     static final int SIZE = 96;
     /** Length of the tips chosen by the user on the prototype (1 = its default). */
     private static final float TIPS = 1.2f;
+    /** Size of the whole light over the prototype, asked for by the user after seeing it in the app. */
+    private static final float SCALE = 1.15f;
 
     private static final double TAU = Math.PI * 2;
     private static final int TONGUES = 8;
 
     /** The light fades out between these radii (1 = edge of the box), before the ring at 0.874. */
-    private static final float FADE_START = 0.52f;
+    private static final float FADE_START = 0.6f;
     private static final float FADE_END = 0.84f;
 
     private static final int ANGLES = 360;
@@ -120,7 +122,7 @@ final class FocusFlame {
         for (int p = 0; p < index.length; p++) {
             float r = radius[p];
             float bend = bendScale * r * wave(curl, p);
-            float q = r / (reachAt(angle[p] + bend) * (1f + 0.42f * TIPS * r * wave(lick, p)));
+            float q = r / (SCALE * reachAt(angle[p] + bend) * (1f + 0.42f * TIPS * r * wave(lick, p)));
             out[index[p]] = (byte) Math.round(255f * fall(q * q) * fade[p]);
         }
     }

@@ -11,7 +11,7 @@ final class FocusLight {
     static final float PAUSED_ARC_ALPHA = 0.45f;
     static final float PAUSED_LIGHT_LEVEL = 1f / 3f;
     /** Alpha of the amber centre at the start of a session and on a full ring. */
-    static final float AMBER_ALPHA_START = 0.18f;
+    static final float AMBER_ALPHA_START = 0.3f;
     static final float AMBER_ALPHA_FULL = 0.45f;
     /** Alpha of the sage centre while resting (steady). */
     static final float SAGE_ALPHA = 0.24f;

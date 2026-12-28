@@ -33,10 +33,11 @@ public class FocusFlameTest {
 
     @Test
     public void matchesThePrototype() {
-        // Values printed by glow.js of the prototype (variant "corona", tips 1.2).
-        assertMatchesPrototype(20, 255, 162, 114, 22, 4, 47);
-        assertMatchesPrototype(75.5, 255, 125, 30, 34, 76, 19);
-        assertMatchesPrototype(1500, 255, 104, 113, 32, 24, 1);
+        // Values printed by glow.js of the prototype (variant "corona", tips 1.2) with the
+        // size x1.15 and the fade from 0.6.
+        assertMatchesPrototype(20, 255, 181, 139, 45, 12, 89);
+        assertMatchesPrototype(75.5, 255, 149, 50, 61, 124, 45);
+        assertMatchesPrototype(1500, 255, 130, 139, 59, 52, 4);
         assertEquals(0.7896f, FocusFlame.breath(20), 0.001f);
         assertEquals(0.1422f, FocusFlame.breath(1500), 0.001f);
     }

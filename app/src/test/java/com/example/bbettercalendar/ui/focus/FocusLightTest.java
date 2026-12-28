@@ -106,7 +106,7 @@ public class FocusLightTest {
             light.setMoving(false);
             assertEquals(before, light.centreAlpha(), EPS);
             assertTrue(largestFrameStep(light) < 0.03f);
-            assertEquals(0.18f, light.centreAlpha(), 0.005f);
+            assertEquals(0.3f, light.centreAlpha(), 0.005f);
         }
     }
 
@@ -119,7 +119,7 @@ public class FocusLightTest {
         light.setProgress(0.8f);
         assertFalse(light.settled());
         run(light, 5f);
-        assertEquals(0.18f + 0.27f * 0.8f, light.centreAlpha(), 0.005f);
+        assertEquals(0.3f + 0.15f * 0.8f, light.centreAlpha(), 0.005f);
     }
 
     @Test

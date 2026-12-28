@@ -1,6 +1,6 @@
 ---
 name: mobile-mockup
-description: GENERATES IMAGES of Android app screen concepts and multi-screen flows — visual mockups to look at and choose from, before any XML is written. Use when the user wants to SEE options ("show me what X could look like", "mock up the progress screen", "give me 3 directions for the timer"). Prioritizes clean hierarchy, readable text, multi-screen consistency, controlled palettes, non-generic art direction, textured surfaces, and custom iconography. Frame screens in an ANDROID device mockup (this is an Android app — never an iPhone frame). This skill outputs images ONLY; it writes no code. For identity/logo boards use `brandkit`; to turn a chosen mockup into real XML use `image-to-code`.
+description: NOT RUNNABLE in Claude Code here (needs an image model); to show screen options use `stitch-generate-design`. With an image model, GENERATES IMAGES of Android app screen concepts and multi-screen flows — visual mockups to look at and choose from, before any XML is written. Use when the user wants to SEE options ("show me what X could look like", "mock up the progress screen", "give me 3 directions for the timer"). Prioritizes clean hierarchy, readable text, multi-screen consistency, controlled palettes, non-generic art direction, textured surfaces, and custom iconography. Frame screens in an ANDROID device mockup (this is an Android app — never an iPhone frame). This skill outputs images ONLY; it writes no code. For identity/logo boards use `brandkit`; to turn a chosen mockup into real XML use `image-to-code`.
 ---
 
 > ## ⚠️ PROJECT OVERRIDE — BBetterCalendar (read first, outranks everything below)
@@ -12,7 +12,7 @@ description: GENERATES IMAGES of Android app screen concepts and multi-screen fl
 > - **Patterns:** Material Design 3 — navigation bar (3–5 destinations), top app bar,
 >   FAB for the single primary action, snackbars for transient feedback, bottom sheets.
 >   Never Cupertino switches, iOS dialogs, or a back-chevron that ignores system Back.
-> - **Type:** the app's own faces (Plus Jakarta Sans body / Fraunces display) unless the
+> - **Type:** the app's own faces (Plus Jakarta Sans, the only family) unless the
 >   brief is explicitly exploring a new direction.
 > - **Palette:** the `bb_*` semantic tokens, unless the brief is exploring a new direction.
 >   See [`.claude/docs/style_guide.md`](../../docs/style_guide.md).
@@ -153,7 +153,6 @@ Interpretation:
 - If the user says "Android", bias toward stronger Material-like structure and navigation clarity.
 - If the user says "creative social app", increase visual variance and image creativity without sacrificing readability.
 - If the user says "fintech", "health", or "productivity", increase trust, calmness, and structural clarity.
-- Do not be lazy with screen count.
 - If more screens would make the flow better, generate more screens.
 - If more detail renders would make the UI clearer, generate more detail renders.
 - Default toward richer art direction than standard AI mobile output.
@@ -230,8 +229,6 @@ The main deliverable is:
 ## 4. GENERATE ENOUGH SCREENS RULE
 
 Generate enough screens to make the flow feel real.
-
-Do not be lazy with screen count.
 
 If the user asks for:
 - 1 screen → generate 1 screen image

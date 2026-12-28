@@ -13,7 +13,7 @@ BBetterCalendar is an Android productivity app: Pomodoro timer + habit streaks +
 - **Min / target / compile SDK:** 24 / 36 / 36
 - **Build:** AGP 8.13.2, Gradle wrapper 8.13
 - **Key libs:** Hilt 2.51.1, Room 2.6.1, Navigation 2.5.3, Material 1.9.0, Gson 2.9.1, Kizitonwose Calendar 2.5.4, Firebase BoM 35.0.2 (auth, firestore, database, functions)
-- **Pin:** Do not upgrade `com.google.android.material` past `1.9.0` (see `app/build.gradle:47`).
+- **Pin:** Do not upgrade `com.google.android.material` past `1.9.0` (the `material` line in `app/build.gradle`).
 
 ## Environment
 
@@ -21,7 +21,7 @@ The repo is worked on from **two machines**: check the OS you are on (the sessio
 
 | | Windows 11 | Linux (Ubuntu) |
 |---|---|---|
-| **Shell** | PowerShell 5.1 — no `&&` / `\|\|`; chain with `; if ($?) { B }` | bash |
+| **Shell** | Git Bash (the Bash tool) by default; PowerShell 5.1 for the `.ps1` scripts — no `&&` / `\|\|`; chain with `; if ($?) { B }` | bash |
 | **Paths** | backslashes (`app\src\main\...`); forward slashes work in most tools | forward slashes |
 | **Gradle** | `.\gradlew.bat <task>` (`./gradlew` via Git Bash also works) | `./gradlew <task>` |
 | **adb** | on PATH | usually not on PATH: `python3 .claude/skills/adb-ui-test/scripts/bbadb.py adb <args>` (SDK in `~/Android/Sdk`) |
@@ -178,14 +178,17 @@ Reference libraries (knowledge, not invokable) live in [`.claude/references/`](.
 `interaction-design/` (22 docs — motion, feedback, loading, gestures, state machines, UX laws),
 `visual-critique/` (7 critique lenses), `design-systems/` (74 real brand `DESIGN.md` files).
 
-> These are **vendored copies carrying local edits** — a PROJECT OVERRIDE block plus rewritten
-> `description` fields that make routing work. Re-cloning upstream destroys both. See the
+> These are **vendored copies carrying local edits**: rewritten `description` fields that make routing
+> work, plus a PROJECT OVERRIDE block in `impeccable`, `mobile-mockup` and the `stitch-*` skills.
+> Re-cloning upstream destroys them. See the
 > Maintenance section of the skills README.
 
 ## Subagents — `.claude/agents/`
 
-The main session is the orchestrator: it auto-delegates to a subagent when the task matches that
-agent's `description` (the descriptions **are** the routing logic — there is no central router).
+Each subagent re-reads its context and reports back, so do work that takes a handful of tool calls
+(a lookup, a few edits, a simple check) in the main session. Delegate when the work is large and
+independent, or when its raw output would flood the conversation; rule #7 is the standing case.
+Each agent's `description` says what it is for.
 Each runs in an isolated context window and returns a summary; they don't nest. Invoke explicitly
 with e.g. "use the code-reviewer subagent".
 
@@ -195,6 +198,7 @@ with e.g. "use the code-reviewer subagent".
 | [`planner`](.claude/agents/planner.md) | Read-only; turns a goal into a step plan (opus). |
 | [`code-reviewer`](.claude/agents/code-reviewer.md) | Read-only diff review vs CLAUDE.md rules (local; cloud review = `/code-review`). |
 | [`test-writer`](.claude/agents/test-writer.md) | Writes JUnit/Espresso tests; may edit test sources + run `test`. |
+| [`ui-tester`](.claude/agents/ui-tester.md) | Runs a UI flow on the emulator over adb and reports pass/fail (rule #7). |
 
 ## Hooks — `.claude/settings.local.json` + `.claude/hooks/`
 
@@ -213,7 +217,7 @@ with e.g. "use the code-reviewer subagent".
 | `app/src/main/java/.../ui/` | MVVM screens: `home/`, `focus/`, `calendar/`, `progress/`, `blocking/` (the Bloqueo tab), `screentime/` (app detail), `projects/` (subpackages `quickadd/`, `editor/`, `form/`, `tags/`, `picker/`, `agenda/`, `list/`); `common/` = reusable widgets (`widget/`), the chart kit (`chart/`: `ChartStyler` + hand-drawn chart views) and motion (`motion/`: `Motion`, `ScreenTransitions`) |
 | `app/src/main/java/.../calendarEntries/` | `CalendarEntry` entity + `EventBuilder`, `AddEventActivity` |
 | `app/src/main/java/.../configuration/` | `Configuration` entity, `ConfigurationManager`, `SplashActivity`, Hilt modules |
-| `app/src/main/java/.../database/` | `AppDatabase` (v20, real migrations up to `MIGRATION_19_20` (additive: link of a `calendarEntry` with a phone calendar event; before it `MIGRATION_18_19`, data only, drops the limit rules of untracked apps, `MIGRATION_17_18`, additive `calendarEntry.deadlineMillis`, `MIGRATION_16_17`, `DBMigration.migration16To17()`, which backfills `limit_rule` / `usage_limit` from `app_rule` and seeds the `@phone` rule, and `MIGRATION_15_16`, `DBMigration.migration15To16(Context)`) + destructive fallback; schema exported to `app/schemas/`), `DBConverter`, `DBMigration` (Application class) |
+| `app/src/main/java/.../database/` | `AppDatabase` (v20, real migrations up to `MIGRATION_19_20` + destructive fallback; what each migration does is in [`data-model.md`](.claude/docs/systems/data-model.md); schema exported to `app/schemas/`), `DBConverter`, `DBMigration` (Application class) |
 | `app/src/main/java/.../stats/` | `Stats`, `DailyStat`, `FocusEvent`, `AppRule`, `ConsentRecord` entities + DAOs |
 | `app/src/main/java/.../devicecalendar/` | Phone calendar: `DeviceCalendarWriter` (saves BBetter events there, off by default), `PhoneEventExtras` (project, tag, note, done, focus on a phone event), `LinkReconciler`; reading: `DeviceCalendarSource` (CalendarContract + ContentObserver), `DeviceCalendarRepository` (@Singleton, third source of `CalendarViewModel`), `DeviceCalendarPrefs` (SharedPreferences), `DeviceEvent`, `DeviceCalendar`, `DeviceEventTimes`; sheet UI in `ui/calendar/device/` (see `systems/calendar.md`) |
 | `app/src/main/java/.../usage/` | Usage measurement (`UsageStatsRepository`) + `limits/` (alarm-based warn pipeline) |
@@ -224,7 +228,7 @@ with e.g. "use the code-reviewer subagent".
 | `app/src/main/java/.../social/` | Social behind `BuildConfig.FEATURE_SOCIAL_MOCK` (mock) and `FEATURE_SOCIAL` (real): `SocialFeature`, `SocialRepository` (one `getSnapshot()`: `FirebaseSocialRepository` / mock / empty), Hilt `SocialModule`; F1 accounts behind `FEATURE_SOCIAL` in `account/` and `profile/`; F2 friends in `common/` (`SerialExecutor`, `WatchedListener`, `Backoff`), `friends/` (`FriendsRepository`, `ReportRepository`, `*Writes`) and `invite/` (`InviteRepository`, `InviteCodes`, `QrMatrix`, `InstallReferrerReader`); F3 stats in `stats/` (`StatsPublisher`, `StatsComputer`, `StatsWrites`, `WeekKey`, `RankingCalculator`, `RankingRepository`); F4 presence in `presence/` (`PresencePublisher`, `PresenceTransitions`, `PresenceWrites`, `PresenceSharing`, `PresenceMapping`, `Rtdb*Backend`); F5 interaction in `inbox/` (`InboxRepository`), `interaction/` (`InteractionRepository`, `NudgeEligibility`) and `push/` (`PushTokenRegistrar`, `FriendsMessagingService`, `FriendsPushHandler`) (see `systems/social.md`); L gate in `block/` (`BlockRepository`: block, blocked list, unblock), `firebase/AppCheckPolicy` + `AppCheckInstaller` (App Check) and `push/FriendsNotificationsCleaner`; `firebase/FirebaseModule` (Hilt, 4 Firebase clients, emulator switch, `FIREBASE_EMULATOR_HOST`) |
 | `firebase/` | Backend of the social system (D-016): Firestore / RTDB rules (F1 + F2), Functions (`deleteAccount`, `onFriendRequestAccepted`, `removeFriend`), rules and integration tests, `tests/tools/actor.js`, Hosting emulator files, `scripts/adb-reverse.ps1`, `scripts/run-tests.sh` (the test suite: timeout, retry, port blocks), Emulator Suite config. Commands in its `README.md` (needs JDK 21 for the CLI) |
 | `app/src/main/java/.../helpers/` | `FormatHelper`, `ScreenHelper`, `ToolbarHelper`, toolbar listener interfaces |
-| `app/src/main/java/.../popups/` | `PopupHelper` base + 6 concrete dialog fragments |
+| `app/src/main/java/.../popups/` | `PopupHelper` + the dialog and bottom-sheet fragments |
 | `app/src/main/java/.../feedback/` | `HapticFeedback`, `SoundFeedback` |
 | `app/src/main/res/navigation/` | Bottom-nav graph (Home, Progress, Calendar, Projects, Blocking) + secondary destinations |
 | `app/src/main/res/values/` | `colors.xml` (palette), `themes.xml`, `styles_typography.xml`, `style.xml`, `dimens.xml`, `strings.xml` |
@@ -234,6 +238,6 @@ with e.g. "use the code-reviewer subagent".
 | `docs/social/` | Social system guide: research, product, architecture, compliance, future, decision log (`D-xxx`). Work protocol in its `README.md` |
 | `.claude/references/` | Design knowledge libraries: `interaction-design/`, `visual-critique/`, `design-systems/` |
 | `.claude/skills/` | Project-level skills |
-| `.claude/agents/` | Subagent definitions (explorer, planner, code-reviewer, test-writer) |
-| `.claude/hooks/` | PowerShell hook scripts referenced by `settings.local.json` |
+| `.claude/agents/` | Subagent definitions (explorer, planner, code-reviewer, test-writer, ui-tester) |
+| `.claude/hooks/` | Hook scripts, run through `run-hook.js` and referenced by `settings.local.json` |
 | `.claude/harness-marketplace/` | Reusable `claude-harness` plugin + marketplace (Phase 4) — install in new apps |

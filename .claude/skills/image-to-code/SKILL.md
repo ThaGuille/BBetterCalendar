@@ -33,7 +33,7 @@ Reconstruct a design from a visual reference as a real design system, not a one-
    | Card / dialog surface | `bb_surface_card`, `bb_surface_subtle` |
    | Primary action | `bb_primary` / `bb_primary_dark` |
    | Secondary action | `bb_secondary` |
-   | Accent / energy | `bb_accent_energy` |
+   | Accent / energy | `bb_primary` |
    | Reward / streak | `bb_accent_reward` |
    | Body / muted text | `bb_on_surface`, `bb_on_surface_muted` |
    | Error / destructive | `bb_danger` |

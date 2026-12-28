@@ -4,8 +4,8 @@ Guide to every skill available in this repo: what each one is *for*, everything 
 which one fires for which kind of request.
 
 **Platform reality check.** BBetter is **Java + Android XML Views** on Material Components
-1.9.0 (min 21 / target 34). It is not Compose and not web. Most design skills in the ecosystem
-were written for the web; the ones below have a **PROJECT OVERRIDE block** at the top of their
+1.9.0 (min 24 / target 36). It is not Compose and not web. Most design skills in the ecosystem
+were written for the web; `impeccable`, `mobile-mockup` and the `stitch-*` skills have a **PROJECT OVERRIDE block** at the top of their
 `SKILL.md` that redirects them to Android XML, the `bb_*` token system, and emulator
 verification. Those blocks are local edits — see [Maintenance](#maintenance) before updating a
 vendored skill.
@@ -34,7 +34,7 @@ human-readable version of that.
 **Precedence when two could fire:**
 
 1. A **reference image** in the request → `image-to-code` (it hands values back to `impeccable`).
-2. The request asks to **see** options rather than change code → `mobile-mockup` / `brandkit`.
+2. The request asks to **see** options rather than change code → `stitch-generate-design` (screens); `brandkit` for identity, where an image model is available.
 3. The request is a **narrow factual lookup** → `ui-ux-pro-max` or `material-3`.
 4. **Everything else visual → `impeccable`.** It pulls the other three in as it needs them.
 

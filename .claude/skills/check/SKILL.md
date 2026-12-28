@@ -1,6 +1,6 @@
 ---
 name: check
-description: Verify the current changes compile and pass lint, on demand. Use when the user says "/check", "verify my changes build". Replaces an auto-run-gradle-on-stop hook (gradle is too slow to run every turn). Runs lint/compile via the gradle wrapper (gradlew.bat on Windows, ./gradlew on Linux/macOS) and reports.
+description: Verify the current changes compile and pass lint, on demand. Use when the user says "/check", "verify my changes build". Runs lint/compile via the gradle wrapper (gradlew.bat on Windows, ./gradlew on Linux/macOS) and reports.
 ---
 
 # check — on-demand build/lint verification

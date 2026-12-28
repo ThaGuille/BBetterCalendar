@@ -1,6 +1,6 @@
 ---
 name: explorer
-description: Read-only codebase exploration. Use PROACTIVELY to locate code, trace how a feature works, or map an area before editing. Returns a concise summary (file:line refs + how the pieces connect), never raw file dumps. Prefers the codegraph index over grep/read loops.
+description: Read-only codebase exploration. Use for wide investigations that span many files, such as mapping an unfamiliar area; a lookup that one or two codegraph calls answer stays in the main session. Returns a concise summary (file:line refs + how the pieces connect), never raw file dumps. Prefers the codegraph index over grep/read loops.
 tools: Read, Grep, Glob, mcp__codegraph__codegraph_explore, mcp__codegraph__codegraph_search, mcp__codegraph__codegraph_callers, mcp__codegraph__codegraph_callees, mcp__codegraph__codegraph_impact, mcp__codegraph__codegraph_node
 model: sonnet
 ---

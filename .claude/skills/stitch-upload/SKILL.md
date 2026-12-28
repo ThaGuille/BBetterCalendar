@@ -52,18 +52,11 @@ Use `list_projects` to find the correct `projectId`.
 
 ### 2. Get the API Key
 
-Locate your active MCP server configuration file and extract the API key:
-- **Antigravity**: `.gemini/antigravity/mcp_config.json` or `.gemini/jetski/mcp_config.json`
-- **Gemini CLI**: `~/.gemini/settings.json` or `~/.gemini/extensions/Stitch/gemini-extension.json`
-- **Claude Code**: `~/.claude.json`
+Take the key from the `STITCH_API_KEY` environment variable and pass it as
+`--api-key "$STITCH_API_KEY"`, so its value never appears in a file or in the chat.
 
-Extract:
-- **API Key**: From the `X-Goog-Api-Key` header or auth argument
-- **MCP URL** (optional): From the `httpUrl` or endpoint argument (defaults to
-  `https://stitch.googleapis.com`)
-
-> [!IMPORTANT]
-> If you cannot find the API key in any of these locations, or if you cannot access these files, you MUST ask the user to provide the Stitch API key. Do not proceed without a valid API key.
+If the variable is not set, stop and point the user to `.claude/docs/stitch-setup.md`. Do not
+open MCP configuration files to look for the key, and do not ask the user to paste it.
 
 ### 3. Run Upload Script
 
@@ -79,7 +72,7 @@ Use `run_command` to execute the Python script:
 python3 <SKILL_DIR>/scripts/upload_to_stitch.py \
   --project-id <PROJECT_ID> \
   --file-path <PATH_TO_FILE> \
-  --api-key <API_KEY> \
+  --api-key "$STITCH_API_KEY" \
   [--api-url <STITCH_API_URL>] \
   [--title <SCREEN_TITLE>] \
   [--generated-by <GENERATED_BY>]
@@ -94,7 +87,7 @@ python3 <SKILL_DIR>/scripts/upload_to_stitch.py \
 > SSL_CERT_FILE=$(python3 -c "import certifi; print(certifi.where())") python3 <SKILL_DIR>/scripts/upload_to_stitch.py \
 >   --project-id <PROJECT_ID> \
 >   --file-path <PATH_TO_FILE> \
->   --api-key <API_KEY> \
+>   --api-key "$STITCH_API_KEY" \
 >   [--api-url <STITCH_API_URL>] \
 >   [--title <SCREEN_TITLE>] \
 >   [--generated-by <GENERATED_BY>]

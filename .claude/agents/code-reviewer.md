@@ -1,6 +1,6 @@
 ---
 name: code-reviewer
-description: Read-only review of the current local diff for correctness bugs and project-rule violations. Use PROACTIVELY after finishing a code change. Reports findings by severity with file:line + fixes; does not edit. For the heavyweight multi-agent cloud review, use the /code-review skill instead.
+description: Read-only review of the current local diff for correctness bugs and project-rule violations. Use when the user or a workflow asks for a local review. Reports findings by severity with file:line + fixes; does not edit. For the heavyweight multi-agent cloud review, use the /code-review skill instead.
 tools: Read, Grep, Glob, Bash, mcp__codegraph__codegraph_explore, mcp__codegraph__codegraph_callers, mcp__codegraph__codegraph_impact
 model: sonnet
 ---

@@ -100,13 +100,14 @@ final class SoundPlayback implements Runnable {
             track.play();
             Log.i(TAG, "Playing " + sound + " after " + (SystemClock.elapsedRealtime() - asked) + " ms, "
                     + clip.sampleRate + " Hz, " + clip.channels + " ch");
+            playing:
             while (!stopping || gain > 0f) {
                 float target = stopping
                         ? Math.max(0f, gain - 1f / (FADE_OUT_SECONDS * BLOCKS_PER_SECOND))
                         : Math.min(1f, gain + 1f / (FADE_IN_SECONDS * BLOCKS_PER_SECOND));
                 while (!clip.isDone() && clip.readyFrames() < splicer.needs(frames)) {
                     if (stopping) {
-                        return;
+                        break playing; // sin datos para el fundido: que acabe lo que hay en el búfer
                     }
                     Thread.sleep(WAIT_MILLIS);
                 }

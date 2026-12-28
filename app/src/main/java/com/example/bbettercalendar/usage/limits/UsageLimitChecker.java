@@ -9,6 +9,7 @@ import com.example.bbettercalendar.limits.RuleSpec;
 import com.example.bbettercalendar.limits.data.LimitRulesRepository;
 import com.example.bbettercalendar.notifications.usage.UsageLimitNotifier;
 import com.example.bbettercalendar.usage.RealUsageSource;
+import com.example.bbettercalendar.usage.UsageAccess;
 import com.example.bbettercalendar.usage.UsageSource;
 import com.example.bbettercalendar.usage.UsageSources;
 import com.example.bbettercalendar.usage.UsageStatsRepository;
@@ -45,9 +46,15 @@ public class UsageLimitChecker {
         this.notifier = notifier;
     }
 
-    public void run() {
+    /**
+     * Un tick: avisa de lo que toque.
+     *
+     * @return cuando mirar otra vez (reloj de limites), o 0 si no se sabe (nada que vigilar o sin
+     * acceso de uso): el llamador rearma entonces con el sondeo de siempre.
+     */
+    public long run() {
         List<RuleSpec> watched = LimitWarnPlanner.watched(rules.getAll());
-        if (watched.isEmpty()) return;
+        if (watched.isEmpty()) return 0L;
 
         LimitClock clock = LimitClocks.current();
         warnedStore.prune(clock.nowMillis() - PRUNE_AFTER_MILLIS);
@@ -77,5 +84,6 @@ public class UsageLimitChecker {
             }
             warnedStore.mark(w.kind(), w.target(), w.limit().periodHours(), w.tramo().startMillis());
         }
+        return UsageAccess.hasUsageAccess(appContext) ? plan.nextAlarmMillis() : 0L;
     }
 }

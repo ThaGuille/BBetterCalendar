@@ -33,7 +33,7 @@ PALETTE_XML = os.path.join(RES, "values", "palette.xml")
 
 # Blocklist of the legacy palette names. u24 deleted them from values/colors.xml, so this list is
 # now the source of truth: any new reference to one of them is a legacy_color hit. Keep it in sync
-# with .claude/hooks/check-legacy-palette.ps1.
+# with .claude/hooks/check-legacy-palette.js.
 FALLBACK_LEGACY = [
     "purple_200", "purple_500", "purple_700", "teal_200", "teal_700",
     "black", "white", "transparent",

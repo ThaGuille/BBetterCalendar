@@ -1,6 +1,7 @@
 package com.example.bbettercalendar.usage;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
@@ -33,8 +34,8 @@ import dagger.hilt.android.qualifiers.ApplicationContext;
  *   <li><b>Idempotente</b>: upsert por (día, paquete) y nunca baja una cifra ya guardada (un día que
  *       Android empieza a purgar devolvería menos minutos que los que ya se guardaron).</li>
  *   <li><b>Sin acceso de uso no hace nada</b> (ni lee ni escribe).</li>
- *   <li>Una vez por día civil y proceso: los días completos no cambian a lo largo del día, y el
- *       receptor de límites lo llama en cada tick.</li>
+ *   <li>Una vez por día civil, aunque el proceso muera ({@link DoneStore}): los días completos no
+ *       cambian a lo largo del día, y lo llaman cada arranque en frío y cada tick de límites.</li>
  * </ul>
  *
  * Lo llaman {@code DBMigration.onCreate()} (arranque en frío, {@link #snapshotAsync()} en el executor
@@ -58,22 +59,50 @@ public class UsageSnapshotter {
         Map<String, long[]> foregroundMillisByDay(@NonNull LocalDate firstDay, int days);
     }
 
+    /** Día (ISO) de la última instantánea hecha, o null: sobrevive a la muerte del proceso. */
+    public interface DoneStore {
+        String get();
+
+        void set(@NonNull String day);
+    }
+
+    private static final String PREFS_NAME = "usage_snapshotter";
+    private static final String KEY_DONE_ON = "done_on";
+
     private final UsageSource source;
     private final AppUsageDailyDAO dao;
     private final Executor executor;
     private final Supplier<LocalDate> today;
-    // Día civil en el que ya se hizo la instantánea en este proceso (null = ninguna aún).
-    private LocalDate snapshotDoneOn;
+    private final DoneStore doneStore;
 
     @Inject
     public UsageSnapshotter(@ApplicationContext Context context, AppUsageDailyDAO dao,
                             @IoExecutor ExecutorService ioExecutor) {
-        this(systemSource(context), dao, ioExecutor, LocalDate::now);
+        this(systemSource(context), dao, ioExecutor, LocalDate::now, prefsStore(context));
     }
 
-    /** Para tests: fuente de uso, executor y "hoy" inyectables. */
+    /** Para tests: la marca del día vive solo en esta instancia (como un proceso nuevo sin marca). */
     UsageSnapshotter(UsageSource source, AppUsageDailyDAO dao, Executor executor,
                      Supplier<LocalDate> today) {
+        this(source, dao, executor, today, new DoneStore() {
+            private String day;
+
+            @Override
+            public String get() {
+                return day;
+            }
+
+            @Override
+            public void set(@NonNull String value) {
+                day = value;
+            }
+        });
+    }
+
+    /** Para tests: fuente de uso, executor, "hoy" y marca del día inyectables. */
+    UsageSnapshotter(UsageSource source, AppUsageDailyDAO dao, Executor executor,
+                     Supplier<LocalDate> today, DoneStore doneStore) {
+        this.doneStore = doneStore;
         this.source = source;
         this.dao = dao;
         this.executor = executor;
@@ -98,7 +127,7 @@ public class UsageSnapshotter {
      */
     public synchronized int snapshotNow() {
         LocalDate todayDate = today.get();
-        if (todayDate.equals(snapshotDoneOn) || !source.hasUsageAccess()) {
+        if (todayDate.toString().equals(doneStore.get()) || !source.hasUsageAccess()) {
             return 0;
         }
         LocalDate firstDay = todayDate.minusDays(DAYS_BACK);
@@ -130,12 +159,32 @@ public class UsageSnapshotter {
         if (!rows.isEmpty()) {
             dao.upsertAll(rows);
         }
-        snapshotDoneOn = todayDate;
+        doneStore.set(todayDate.toString());
         return rows.size();
     }
 
     private static String key(String day, String packageName) {
         return day + '|' + packageName;
+    }
+
+    private static DoneStore prefsStore(Context context) {
+        final Context app = context.getApplicationContext();
+        return new DoneStore() {
+            // Se abre al usarla (hilo de fondo), no en el constructor: Hilt lo crea en el principal.
+            private SharedPreferences prefs() {
+                return app.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+            }
+
+            @Override
+            public String get() {
+                return prefs().getString(KEY_DONE_ON, null);
+            }
+
+            @Override
+            public void set(@NonNull String day) {
+                prefs().edit().putString(KEY_DONE_ON, day).apply();
+            }
+        };
     }
 
     private static UsageSource systemSource(Context context) {

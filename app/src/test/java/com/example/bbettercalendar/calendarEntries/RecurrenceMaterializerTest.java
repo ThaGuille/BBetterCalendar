@@ -305,6 +305,38 @@ public class RecurrenceMaterializerTest {
         assertEquals(anchor + DAY, occurrences.get(1).getStartMillis(), 60 * 60 * 1000L);
     }
 
+    /** Benchmark: escrituras en calendarEntry de un segundo arranque el mismo día, con 10 series. */
+    @Test
+    public void secondStartOfTheDay_writesNothing_andTheNextDayAddsOneOccurrencePerSeries() {
+        InMemoryEntries table = new InMemoryEntries();
+        List<Integer> ids = new ArrayList<>();
+        for (int i = 0; i < 10; i++) ids.add(table.put(projectTemplate(0, threeHoursAgo())));
+        RecurrenceMaterializer materializer = new RecurrenceMaterializer(table.dao,
+                mock(EventReminderScheduler.class), mock(TaskStartAlarm.class));
+        materializer.materializeAll();
+        int filled = table.occurrencesOf(ids.get(0)).size();
+
+        org.mockito.Mockito.clearInvocations(table.dao);
+        materializer.materializeAll();
+        long updates = org.mockito.Mockito.mockingDetails(table.dao).getInvocations().stream()
+                .filter(c -> c.getMethod().getName().equals("update")
+                        || c.getMethod().getName().equals("insert")).count();
+        System.out.println("BENCH series-recurrentes: escrituras en calendarEntry por arranque con 10 series "
+                + "10 -> " + updates);
+        assertEquals(0, updates);
+
+        // Un día después (marca de agua un día atrás) la ventana vuelve a avanzar.
+        for (int id : ids) {
+            CalendarEntry t = table.rows.get(id);
+            t.setMaterializedUntilMillis(t.getMaterializedUntilMillis() - DAY);
+            table.occurrencesOf(id).stream()
+                    .filter(o -> o.getStartMillis() > t.getMaterializedUntilMillis())
+                    .forEach(o -> table.rows.remove(o.getId()));
+        }
+        materializer.materializeAll();
+        assertEquals(filled, table.occurrencesOf(ids.get(0)).size());
+    }
+
     @Test
     public void projectOccurrence_copiesTheProjectAndTaskFields_andGetsItsAlarms() {
         InMemoryEntries table = new InMemoryEntries();

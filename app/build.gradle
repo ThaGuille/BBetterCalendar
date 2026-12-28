@@ -3,6 +3,7 @@ plugins {
     id 'dagger.hilt.android.plugin'
     id 'org.jetbrains.kotlin.android'
     id 'com.google.gms.google-services'
+    id 'androidx.room'
 }
 
 // Clave de subida (upload key) para builds de release firmadas. keystore.properties NO se versiona
@@ -34,11 +35,7 @@ android {
 
         // mejora-visual u1 (decisión d1): Room exporta el esquema de cada versión a app/schemas/ (14.json,
         // 15.json...). Lo leen el test de migración, seed_progress_db.py --self-test y las migraciones futuras.
-        javaCompileOptions {
-            annotationProcessorOptions {
-                arguments += ["room.schemaLocation": "$projectDir/schemas".toString()]
-            }
-        }
+        // La carpeta se declara en room { } (plugin androidx.room), más abajo.
     }
 
     signingConfigs {
@@ -101,6 +98,13 @@ android {
     viewBinding {
         enabled = true
     }
+}
+
+// Con el plugin la ruta del esquema es una entrada relativa del compilador. Como argumento absoluto
+// (room.schemaLocation) cambiaba la clave de caché en cada carpeta: un worktree nuevo recompilaba todo
+// el Java (~20 s) en vez de sacarlo de la caché de Gradle.
+room {
+    schemaDirectory "$projectDir/schemas"
 }
 
 dependencies {

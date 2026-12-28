@@ -29,6 +29,12 @@ public class PermissionHelperTest {
     }
 
     @Test
+    public void firstDialogClosedQuicklyButNotInstantlyDoesNotCount() {
+        assertFalse(PermissionHelper.refusedWithoutDialog(false, false, false, 1500L));
+        assertFalse(PermissionHelper.refusedWithoutDialog(false, false, false, 2000L));
+    }
+
+    @Test
     public void grantedNeverCounts() {
         assertFalse(PermissionHelper.refusedWithoutDialog(true, false, false, 100L));
     }

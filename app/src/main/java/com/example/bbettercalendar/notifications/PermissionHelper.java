@@ -10,8 +10,12 @@ import androidx.core.content.ContextCompat;
 
 public final class PermissionHelper {
 
-    /** Sin diálogo, Android contesta solo: 0,3 a 1,2 s medidos en el emulador, según lo cargado que esté. */
-    static final long NO_DIALOG_MILLIS = 2500L;
+    /**
+     * Sin diálogo, Android contesta solo: 0,3 a 1,2 s medidos en el emulador, según lo cargado que esté.
+     * Mismo tope que DeviceCalendarsViewModel.IMMEDIATE_MS. Queda una ambigüedad aceptada: un primer
+     * diálogo cerrado con atrás en menos de este tiempo cuenta como si no hubiera salido.
+     */
+    static final long NO_DIALOG_MILLIS = 1500L;
 
     public static boolean notificationsGranted(Context context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {

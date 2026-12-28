@@ -30,9 +30,10 @@ import java.nio.ByteBuffer;
  * <pre>
  *   FOCUS   amber arc, amber light that brightens as the session fills
  *   REST    sage → light sage arc, the same light in sage, slower
- *   PAUSED  the FOCUS arc at 45 %, light at a third, slowing down to a stop
+ *   PAUSED  focus or rest: its arc at 45 %, light at a third, slowing down to a stop
  * </pre>
  *
+ * The values of the light and how they ease are in {@link FocusLight}.
  * Track and arc are painted by the shared {@link RingPainter} (mejora-visual u6), the same one the
  * play buttons use; this view adds the light. Its shape comes from {@link FocusFlame}: a small alpha
  * map, tinted and scaled up on each draw. {@link #setBreathing(boolean)} sets it in motion (about 30
@@ -41,30 +42,16 @@ import java.nio.ByteBuffer;
  */
 public class FocusRingView extends View {
 
-    public enum Mode { FOCUS, REST, PAUSED }
+    public enum Mode { FOCUS, REST }
 
     // Proportions of the html: 270px ring box, r = 118, track 6, arc 7. The light fills the box and
     // fades out before the ring.
     private static final float RING_RADIUS_OF_SIZE = 118f / 270f;
-    private static final float PAUSED_ARC_ALPHA = 0.45f;
-    private static final float PAUSED_LIGHT_LEVEL = 1f / 3f;
-
-    /** Alpha of the amber centre at the start of a session and on a full ring. */
-    private static final float AMBER_ALPHA_START = 0.18f;
-    private static final float AMBER_ALPHA_FULL = 0.45f;
-    /** Alpha of the sage centre while resting (steady). */
-    private static final float SAGE_ALPHA = 0.24f;
     /** The breathing takes the light from this share of its alpha to all of it. */
     private static final float BREATH_MIN = 0.72f;
 
-    /** Seconds of flame per second of clock, while concentrating (chosen by the user) and resting. */
-    private static final float PACE_FOCUS = 1.35f;
-    private static final float PACE_REST = PACE_FOCUS * 0.7f;
     /** Moment of the flame shown first, and always with the animations off: a well-shaped star. */
     private static final double FLAME_START_S = 20;
-    /** Time constant (s) of the changes of mode: pause, resume, rest. */
-    private static final float SETTLE_S = 0.6f;
-    private static final float SETTLED = 0.004f;
     /** Waited before asking for the next vsync: 30 frames a second at 60 Hz, up to 40 at 120 Hz. */
     private static final long FRAME_DELAY_MS = 25L;
     private static final long MAX_STEP_MS = 100L;
@@ -87,15 +74,13 @@ public class FocusRingView extends View {
     private Mode mode = Mode.FOCUS;
     private float progress = 0f;
 
+    private boolean paused;
     private boolean breathingWanted;
     private boolean onScreen;
     private boolean framePosted;
     private long lastFrameMs;
     private double flameTime = FLAME_START_S;
-    /** Eased towards the values of the mode: brightness, speed of the flame, amber (0) to sage (1). */
-    private float level = 1f;
-    private float pace = 0f;
-    private float sageMix = 0f;
+    private final FocusLight light = new FocusLight();
 
     private final Runnable frame = this::onFrame;
 
@@ -123,13 +108,25 @@ public class FocusRingView extends View {
         float f = Math.max(0f, Math.min(1f, fraction));
         if (f != progress) {
             progress = f;
-            invalidate();
+            light.setProgress(f);
+            onLightChanged();
         }
     }
 
     public void setMode(@NonNull Mode newMode) {
         if (newMode != mode) {
             mode = newMode;
+            light.setRest(newMode == Mode.REST);
+            updateShaders(getWidth(), getHeight());
+            onLightChanged();
+        }
+    }
+
+    /** A paused focus or rest: its arc and its light are dimmed. */
+    public void setPaused(boolean value) {
+        if (value != paused) {
+            paused = value;
+            light.setPaused(value);
             updateShaders(getWidth(), getHeight());
             onLightChanged();
         }
@@ -144,36 +141,19 @@ public class FocusRingView extends View {
     public void setBreathing(boolean on) {
         if (breathingWanted != on) {
             breathingWanted = on;
+            light.setMoving(on);
             onLightChanged();
         }
     }
 
-    private float targetLevel() {
-        return mode == Mode.PAUSED ? PAUSED_LIGHT_LEVEL : 1f;
-    }
-
-    private float targetPace() {
-        return !breathingWanted ? 0f : mode == Mode.REST ? PACE_REST : PACE_FOCUS;
-    }
-
-    private float targetSageMix() {
-        return mode == Mode.REST ? 1f : 0f;
-    }
-
-    /** Mode or motion changed: eases to it on screen, jumps to it otherwise. */
+    /** Mode, pause, motion or progress changed: eases to it on screen, jumps to it otherwise. */
     private void onLightChanged() {
         if (canAnimate()) {
             startFrames();
         } else {
-            jumpToTargets();
+            light.jumpToTargets();
         }
         invalidate();
-    }
-
-    private void jumpToTargets() {
-        level = targetLevel();
-        pace = targetPace();
-        sageMix = targetSageMix();
     }
 
     private boolean canAnimate() {
@@ -196,32 +176,23 @@ public class FocusRingView extends View {
     private void onFrame() {
         framePosted = false;
         if (!canAnimate()) {
-            jumpToTargets();
+            light.jumpToTargets();
             invalidate();
             return;
         }
         long now = AnimationUtils.currentAnimationTimeMillis();
         float step = Math.min(MAX_STEP_MS, Math.max(0L, now - lastFrameMs)) / 1000f;
         lastFrameMs = now;
-        float ease = 1f - (float) Math.exp(-step / SETTLE_S);
-        level += (targetLevel() - level) * ease;
-        pace += (targetPace() - pace) * ease;
-        sageMix += (targetSageMix() - sageMix) * ease;
-        flameTime += step * pace;
+        light.step(step);
+        flameTime += step * light.pace();
         renderFlame();
         invalidate();
-        if (breathingWanted || !settled()) {
+        if (breathingWanted || !light.settled()) {
             framePosted = true;
             postOnAnimationDelayed(frame, FRAME_DELAY_MS);
         } else {
-            jumpToTargets();
+            light.jumpToTargets();
         }
-    }
-
-    private boolean settled() {
-        return Math.abs(targetLevel() - level) < SETTLED
-                && Math.abs(targetPace() - pace) < SETTLED
-                && Math.abs(targetSageMix() - sageMix) < SETTLED;
     }
 
     private void renderFlame() {
@@ -237,7 +208,7 @@ public class FocusRingView extends View {
         onScreen = visibility == VISIBLE;
         if (!onScreen) {
             stopFrames();
-            jumpToTargets();
+            light.jumpToTargets();
         } else if (breathingWanted) {
             startFrames();
         }
@@ -247,7 +218,7 @@ public class FocusRingView extends View {
     protected void onDetachedFromWindow() {
         onScreen = false;
         stopFrames();
-        jumpToTargets();
+        light.jumpToTargets();
         ring.cancelSweep();
         super.onDetachedFromWindow();
     }
@@ -272,7 +243,7 @@ public class FocusRingView extends View {
 
         boolean rest = mode == Mode.REST;
         ring.setRest(rest);
-        ring.setArcAlpha(mode == Mode.PAUSED ? PAUSED_ARC_ALPHA : 1f);
+        ring.setArcAlpha(light.arcAlpha());
 
         flameBounds.set(cx - size / 2f, cy - size / 2f, cx + size / 2f, cy + size / 2f);
         // Inner sage wash (bg-secondary/10 blur-2xl, 240/300 box), under every mode.
@@ -284,13 +255,12 @@ public class FocusRingView extends View {
     @Override
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
-        float light = level * (BREATH_MIN + (1f - BREATH_MIN) * FocusFlame.breath(flameTime));
-        float amberAlpha = AMBER_ALPHA_START + (AMBER_ALPHA_FULL - AMBER_ALPHA_START) * progress;
-        float centre = amberAlpha + (SAGE_ALPHA - amberAlpha) * sageMix;
-        flamePaint.setColor(ColorUtils.blendARGB(amber, sage, sageMix));
-        flamePaint.setAlpha(Math.round(255 * light * centre));
+        float brightness =
+                light.level() * (BREATH_MIN + (1f - BREATH_MIN) * FocusFlame.breath(flameTime));
+        flamePaint.setColor(ColorUtils.blendARGB(amber, sage, light.sageMix()));
+        flamePaint.setAlpha(Math.round(255 * brightness * light.centreAlpha()));
         canvas.drawBitmap(flameMap, null, flameBounds, flamePaint);
-        sageGlowPaint.setAlpha(Math.round(255 * light));
+        sageGlowPaint.setAlpha(Math.round(255 * brightness));
         canvas.drawCircle(flameBounds.centerX(), flameBounds.centerY(), flameBounds.width() * 0.4f,
                 sageGlowPaint);
         ring.draw(canvas, progress);

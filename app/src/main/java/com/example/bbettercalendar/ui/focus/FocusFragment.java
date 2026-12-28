@@ -4,6 +4,7 @@ import android.os.Bundle;
 import android.text.Spannable;
 import android.text.SpannableString;
 import android.text.style.ForegroundColorSpan;
+import android.text.style.RelativeSizeSpan;
 import android.text.style.StyleSpan;
 import android.graphics.Typeface;
 import android.text.format.DateFormat;
@@ -37,6 +38,7 @@ import com.example.bbettercalendar.configuration.Configuration;
 import com.example.bbettercalendar.configuration.ConfigurationManager;
 import com.example.bbettercalendar.database.DbWriteExecutor;
 import com.example.bbettercalendar.helpers.FormatHelper;
+import com.example.bbettercalendar.popups.FocusPausePopup;
 import com.example.bbettercalendar.popups.OnPopupListener;
 import com.example.bbettercalendar.popups.PopupHelper;
 import com.example.bbettercalendar.popups.TimerPopup;
@@ -91,6 +93,8 @@ public class FocusFragment extends Fragment
     private static final int MAX_CYCLE_DOTS = 12;
     private static final float DISABLED_ALPHA = 0.4f;
     private static final float PAUSED_DOT_ALPHA = 0.5f;
+    // «Vuelves en 4:32» se lee de un vistazo: es lo que queda al cerrar FocusPausePopup.
+    private static final float LIMITED_PAUSE_TEXT_SCALE = 1.25f;
 
     @javax.inject.Inject
     ConfigurationManager configurationManager;
@@ -169,6 +173,9 @@ public class FocusFragment extends Fragment
         stopButton.setOnClickListener(this::onStopTapped);
         playButton.setOnClickListener(this::onPlayTapped);
         skipButton.setOnClickListener(this::onSkipTapped);
+        // El texto de la pausa limitada vuelve a abrir su pop-up (renderControls lo activa).
+        endsAtText.setOnClickListener(v -> showPausePopup());
+        endsAtText.setClickable(false);
         // u6: los botones fantasma adoptan la pulsación de la familia (el de anillo ya la trae).
         Motion.pressable(stopButton);
         Motion.pressable(skipButton);
@@ -444,8 +451,8 @@ public class FocusFragment extends Fragment
     private void renderRings(@NonNull FocusUiState state) {
         RingStateMapper.Ring r = RingStateMapper.map(state);
         ring.setProgress(r.progress);
-        ring.setMode(r.rest ? FocusRingView.Mode.REST
-                : r.state == RingState.PAUSED ? FocusRingView.Mode.PAUSED : FocusRingView.Mode.FOCUS);
+        ring.setMode(r.rest ? FocusRingView.Mode.REST : FocusRingView.Mode.FOCUS);
+        ring.setPaused(r.state == RingState.PAUSED);
         playButton.setRest(r.rest);
         playButton.setProgress(r.progress);
         boolean firstRender = lastRingState == null;
@@ -516,6 +523,17 @@ public class FocusFragment extends Fragment
             sp.setSpan(new ForegroundColorSpan(
                             ContextCompat.getColor(requireContext(), R.color.bb_sanct_on_surface)),
                     0, nl, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+            if (state.isPauseLimited()) {
+                // Crece sólo hasta donde la segunda línea cabe en el anillo (letra grande del sistema).
+                float width = endsAtText.getPaint().measureText(line, nl + 1, line.length());
+                float fits = (endsAtText.getMaxWidth() - 1) / Math.max(1f, width);
+                float scale = Math.max(1f, Math.min(LIMITED_PAUSE_TEXT_SCALE, fits));
+                sp.setSpan(new RelativeSizeSpan(scale), 0, line.length(),
+                        Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+                sp.setSpan(new ForegroundColorSpan(
+                                ContextCompat.getColor(requireContext(), R.color.bb_sanct_sage_bright)),
+                        nl + 1, line.length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
             endsAtText.setText(sp);
             icon = false;
         } else if (!line.equals(endsAtShown) || endsAtText.getText() instanceof Spannable) {
@@ -584,6 +602,8 @@ public class FocusFragment extends Fragment
         skipButton.setAlpha(state.isPaused() ? DISABLED_ALPHA : 1f);
         restHint.setVisibility(rest && state.isSessionActive() ? View.VISIBLE : View.GONE);
 
+        endsAtText.setClickable(state.isPauseLimited());
+
         // Stop: sólo hay algo que parar con una sesión viva.
         boolean active = state.isSessionActive();
         stopButton.setEnabled(active);
@@ -607,6 +627,15 @@ public class FocusFragment extends Fragment
             SoundFeedback.get(requireContext()).playStart();
         } else {
             SoundFeedback.get(requireContext()).playStop();
+            showPausePopup();
+        }
+    }
+
+    /** Pausa del modo bloqueo: el tiempo que queda, en grande. En una pausa libre no hace nada. */
+    private void showPausePopup() {
+        FocusUiState state = session.getUiState().getValue();
+        if (state != null && state.isPauseLimited()) {
+            FocusPausePopup.show(getChildFragmentManager());
         }
     }
 

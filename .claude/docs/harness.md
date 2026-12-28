@@ -86,7 +86,8 @@ Rules match the text of the command, so they are a net and not a wall: `sh -c 'â
 the classifier. Native Windows has no sandbox.
 
 Hook commands are `node "$CLAUDE_PROJECT_DIR/.claude/hooks/run-hook.js" <name>`: [`run-hook.js`](../hooks/run-hook.js) runs
-the `.ps1` on Windows and the `.sh` / `.py` twin elsewhere. Change both twins together.
+`<name>.js` in-process on every OS when there is one; otherwise the `.ps1` on Windows and the `.sh` / `.py` twin
+elsewhere. Change both twins together.
 
 There is no Gradle-on-stop hook: it takes minutes, and several sessions share this machine.
 
@@ -230,7 +231,7 @@ The marketplace currently lives inside BBetter. To use it on another machine, co
 |---|---|
 | [`.claude/skills/`](../skills/) | `save-plan`, `check`, `verify`, `bb-build`, `adb-ui-test` and the design skills |
 | [`.claude/agents/`](../agents/) | explorer, planner, code-reviewer, test-writer, ui-tester |
-| [`.claude/hooks/`](../hooks/) | `run-hook.js` (per-OS dispatcher) + `check-legacy-palette`, `verify-ui-reminder` (`.ps1` for Windows, `.sh`/`.py` for Linux/macOS) |
+| [`.claude/hooks/`](../hooks/) | `run-hook.js` (per-OS dispatcher) + `check-legacy-palette.js` (every OS, in-process), `verify-ui-reminder` (`.ps1` for Windows, `.sh` for Linux/macOS) |
 | [`.claude/settings.json`](../settings.json) | hooks + allow and deny rules (committed; works on both OSes) |
 | [`.claude/plans/`](../plans/) | saved plans (incl. the harness roadmap) |
 | [`.claude/docs/`](.) | knowledge base (this file included); [`systems/`](systems/) holds the per-runtime-subsystem living docs â€” `capabilities/` is retired in favor of these |

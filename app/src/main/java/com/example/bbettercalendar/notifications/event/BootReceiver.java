@@ -71,9 +71,9 @@ public class BootReceiver extends BroadcastReceiver {
                 }
                 long now = System.currentTimeMillis();
                 // El bloque tiene ya tres inquilinos independientes: que uno no encuentre filas no
-                // puede saltarse los otros dos (antes un getAllEvents() nulo se llevaba por delante
+                // puede saltarse los otros dos (antes una lista nula se llevaba por delante
                 // el arm() del monitor de límites).
-                List<CalendarEntry> all = calendarEntryDAO.getAllEvents();
+                List<CalendarEntry> all = calendarEntryDAO.getUpcomingEntries(now);
                 int rescheduled = 0;
                 int startAlarms = 0;
                 Map<Integer, Boolean> activeProject = new HashMap<>();

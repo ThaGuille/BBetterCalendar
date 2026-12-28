@@ -172,8 +172,6 @@ public class HomeFragment extends Fragment implements View.OnClickListener, OnPo
 
         setUpTaskList();
 
-        SoundFeedback.get(requireContext()); // warm singleton so first tap is silent-fast
-
         // u6: entrada escalonada de las tarjetas, solo la primera vez (no al volver de Focus).
         if (homeViewModel.consumeEntrance()) {
             Motion.staggerIn(binding.homeContent);

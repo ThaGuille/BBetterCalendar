@@ -17,4 +17,8 @@
     <string name="focus_paused_limited_line">Paused\nBack in %1$s</string>
     <string name="focus_pause_spent">You already used this round\'s pause</string>
     <string name="focus_block_mode_locked">Block mode stays on until this round ends</string>
+    <string name="focus_pause_popup_title">Paused</string>
+    <string name="focus_pause_popup_body">You can use your other apps. When it ends, the timer goes on by itself and they are blocked again.</string>
+    <string name="focus_pause_popup_resume">Resume now</string>
+    <string name="focus_pause_popup_close">Close and stay paused</string>
 </resources>

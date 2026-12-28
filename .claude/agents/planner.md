@@ -23,4 +23,4 @@ Output exactly:
 Hard rules:
 - **READ-ONLY** — never edit, write, or build. Hand the plan back to the main agent.
 - Prefer the smallest change that satisfies the goal. Flag anything needing a DB migration or
-  anything that would leave Claude Code's free tool stack.
+  anything that would need a new paid tool or service.

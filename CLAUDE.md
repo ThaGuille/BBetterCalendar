@@ -30,6 +30,12 @@ Other files cite these by number, so keep the numbers.
    the unit tests. The [`verify`](.claude/skills/verify/SKILL.md) skill says how, and it delegates to the `ui-tester`
    subagent to keep UI dumps out of the conversation. The user has authorised launching that subagent for this. A Stop
    hook reminds you once when the uncommitted diff is large and an emulator is attached.
+8. **Finished work goes straight to `main`, pushed, without asking.** Commit it, bring it into `main` (fast-forward when
+   possible; there are no pull requests) and `git push origin main`, then say in one line what was pushed. This is the
+   user's standing authorization to commit, merge and push. Hold the push, and say why, only when an important decision is
+   still the user's; a check failed or could not run, or a bug you found is still open; or something is left for the user
+   to review or try before it ships. If the push gate asks for a review, run it, fix what it finds and push. Stage only
+   the files of your own task, because other chats may have uncommitted work in the same tree. Never force-push `main`.
 
 ## Done means
 
@@ -45,7 +51,6 @@ when it applies, and the system doc of the area matches the new behaviour. A cha
 - The phone the user connects holds their real data. Test on the emulator; use the phone only when asked.
 - Debug builds talk to the Firebase Emulator Suite. `-PfirebaseEmulator=false` would create real users, and deploying to
   Firebase is the user's step ([`firebase/DEPLOY.md`](firebase/DEPLOY.md)).
-- There are no pull requests. A finished branch is pushed, `main` is fast-forwarded to it and pushed.
 - Several sessions often work at once. If the checkout has changes you did not make, leave them alone and work in a
   `git worktree` (copy `local.properties` into it).
 
@@ -58,8 +63,8 @@ when it applies, and the system doc of the area matches the new behaviour. A cha
 | adb | on PATH | `python3 .claude/skills/adb-ui-test/scripts/bbadb.py adb <args>` |
 | Emulator | `python .claude/scripts/with-emulator.py [--install] -- "<cmd>"` | the same with `python3` |
 
-`with-emulator.py` leases a free emulator, so parallel sessions do not collide. Hooks and adb scripts have a Windows
-version (`.ps1`) and a Linux twin (`.sh` or `.py`): change both.
+`with-emulator.py` leases a free emulator, so parallel sessions do not collide. Most hooks and adb scripts have a
+Windows version (`.ps1`) and a Linux twin (`.sh` or `.py`): change both.
 
 ## Where the knowledge is
 

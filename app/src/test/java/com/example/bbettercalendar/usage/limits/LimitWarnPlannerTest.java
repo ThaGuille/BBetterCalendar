@@ -338,9 +338,33 @@ public class LimitWarnPlannerTest {
         assertEquals(0L, planner.nextAlarmMillis(Collections.<RuleSpec>emptyList()));
         assertEquals(0L, planner.nextAlarmMillis(
                 rules(RuleSpec.of(APP, new LimitSpec(20, 1)).withEnabled(false))));
-        // El plan lo lleva igual: la alarma siguiente sale del mismo calculo.
-        assertEquals(at(16, 47), planner.plan(rules(RuleSpec.of(APP, new LimitSpec(20, 1))),
-                new FakeSource(), new MemoryMarks()).nextAlarmMillis());
+    }
+
+    @Test
+    public void elPlanNoMiraAntesDeQuePuedaHaberUnAviso() {
+        FakeClock clock = new FakeClock(at(16, 42));
+        LimitWarnPlanner planner = new LimitWarnPlanner(clock);
+        MemoryMarks marks = new MemoryMarks();
+        // Sin uso, faltan 15 min para el aviso de "quedan 5" de 20: 16:57.
+        List<RuleSpec> hourly = rules(RuleSpec.of(APP, new LimitSpec(20, 1)));
+        assertEquals(at(16, 57), planner.plan(hourly, new FakeSource(), marks).nextAlarmMillis());
+
+        // A las 16:50 ya no cabe en el tramo: 15 min dentro del siguiente (17:15).
+        clock.now = at(16, 50);
+        assertEquals(at(17, 15), planner.plan(hourly, new FakeSource(), marks).nextAlarmMillis());
+
+        // Pasado el aviso previo (17 min usados), el siguiente umbral es el limite.
+        FakeSource used = new FakeSource().add(APP, at(16, 20), at(16, 37));
+        assertEquals(at(16, 53), planner.plan(hourly, used, marks).nextAlarmMillis());
+
+        // Con mucho margen manda el tope de 30 min; a segundos del umbral, el minimo de 1 min.
+        List<RuleSpec> daily = rules(RuleSpec.of(APP, new LimitSpec(120, 24)));
+        assertEquals(at(17, 20), planner.plan(daily, new FakeSource(), marks).nextAlarmMillis());
+        FakeSource almost = new FakeSource().add(APP, at(16, 20), at(16, 35) - 5_000L);
+        assertEquals(at(16, 51), planner.plan(hourly, almost, marks).nextAlarmMillis());
+
+        // Nada que vigilar.
+        assertEquals(0L, planner.plan(rules(), new FakeSource(), marks).nextAlarmMillis());
     }
 
     @Test
@@ -355,5 +379,33 @@ public class LimitWarnPlannerTest {
         RuleSpec phone = RuleSpec.of(UsageSource.PHONE, new LimitSpec(30, 1));
         assertEquals(1, LimitWarnPlanner.watched(rules(phone)).size());
         assertTrue(LimitWarnPlanner.watched(rules(phone.withEnabled(false))).isEmpty());
+    }
+
+    // ---- F2 de la revision: fuera del horario el uso no cuenta, no hay nada que mirar cada minuto
+
+    @Test
+    public void pasadoElHorarioNoSeMiraCadaMinuto() {
+        // 24 min de 30 dentro del horario 09-17: a las 17:30 ya no puede crecer hasta manana.
+        List<RuleSpec> rules = rules(RuleSpec.of(APP, new LimitSpec(30, 24))
+                .withSchedule(RuleSpec.ALL_DAYS, 9 * 60, 17 * 60));
+        FakeClock clock = new FakeClock(at(17, 30));
+        FakeSource usage = new FakeSource().add(APP, at(10, 0), at(10, 24));
+
+        assertEquals(at(18, 0), tick(clock, rules, usage, new MemoryMarks()).nextAlarmMillis());
+    }
+
+    @Test
+    public void antesDelHorarioYEnDiaExcluidoSeMiraAlAbrirseOAlAcabarElTramo() {
+        RuleSpec hourly = RuleSpec.of(APP, new LimitSpec(20, 1))
+                .withSchedule(RuleSpec.ALL_DAYS, 9 * 60 + 30, 17 * 60);
+        FakeClock clock = new FakeClock(at(9, 10));
+        assertEquals(at(9, 30),
+                tick(clock, rules(hourly), new FakeSource(), new MemoryMarks()).nextAlarmMillis());
+
+        // 2 dic 2026 es miercoles (bit 2): fuera de dias, el final del tramo.
+        clock.now = at(9, 45);
+        RuleSpec notToday = hourly.withSchedule(RuleSpec.ALL_DAYS & ~(1 << 2), 9 * 60, 17 * 60);
+        assertEquals(at(10, 0),
+                tick(clock, rules(notToday), new FakeSource(), new MemoryMarks()).nextAlarmMillis());
     }
 }

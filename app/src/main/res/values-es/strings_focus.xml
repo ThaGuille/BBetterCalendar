@@ -14,4 +14,8 @@
     <string name="focus_paused_limited_line">En pausa\nVuelves en %1$s</string>
     <string name="focus_pause_spent">Ya has usado la pausa de esta concentración</string>
     <string name="focus_block_mode_locked">El bloqueo sigue hasta que acabe esta concentración</string>
+    <string name="focus_pause_popup_title">En pausa</string>
+    <string name="focus_pause_popup_body">Puedes usar tus otras apps. Al acabar, el tiempo sigue solo y se vuelven a bloquear.</string>
+    <string name="focus_pause_popup_resume">Reanudar ahora</string>
+    <string name="focus_pause_popup_close">Cerrar y seguir en pausa</string>
 </resources>

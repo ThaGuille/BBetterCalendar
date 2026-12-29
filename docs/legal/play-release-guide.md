@@ -171,9 +171,9 @@ Then work through **Dashboard → "Set up your app"**. The ones that need our sp
    countdown disappears and the system may close the app in the middle of the session. The user can stop it at any
    time." Video: open Focus → start → go to the home screen → show the notification → come back and stop. This is a second clip, separate from the accessibility one. The background sound adds
    a third (`mediaPlayback`): answers and shots in [`play-declarations-phase4.md` §3](play-declarations-phase4.md).
-   ⚠️ **Missing in the code (seen 2026-12-29):** the `<service>` has no `PROPERTY_SPECIAL_USE_FGS_SUBTYPE` property, which
-   Android [asks for](https://developer.android.com/about/versions/14/changes/fgs-types-required) with `specialUse`.
-   Add it to `AndroidManifest.xml` before the first upload.
+   The `PROPERTY_SPECIAL_USE_FGS_SUBTYPE` text that Android
+   [asks for](https://developer.android.com/about/versions/14/changes/fgs-types-required) with `specialUse` is in
+   `AndroidManifest.xml` since 2026-12-29: keep the form's answer consistent with it.
 
 8. **Store listing** → texts in [`docs/play/ficha-play.md`](../play/ficha-play.md); put the final app name in them first.
    Graphics, none of them made yet:

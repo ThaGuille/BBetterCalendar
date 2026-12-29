@@ -125,7 +125,12 @@
 
         <service
             android:name=".ui.home.HomeForegroundService"
-            android:foregroundServiceType="specialUse|mediaPlayback" />
+            android:foregroundServiceType="specialUse|mediaPlayback">
+            <!-- La pide Android 14 con specialUse; Play la lee en la revisión (docs/legal/play-release-guide.md). -->
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Pomodoro focus timer started by the user: keeps the running session and its countdown alive, with an ongoing notification, until the user stops it or it ends" />
+        </service>
 
         <!-- Plan sistema-notificaciones (B.1): alarma exacta de fin de fase del pomodoro. -->
         <receiver

@@ -42,6 +42,9 @@ public class FocusPhaseEndReceiver extends BroadcastReceiver {
             FocusPhaseEndNotifier.cancel(context);
             if (live != null) {
                 live.onEndCycleRequested();
+            } else {
+                FocusAwayLedger.from(context).endCycle();
+                FocusPhaseAlarm.sync(context, FocusPhaseAlarm.Plan.NONE);
             }
             return;
         }

@@ -106,6 +106,14 @@ public final class FocusTimerStateMachine {
         public final boolean limitedPauseActive;
 
         /** As {@link FocusTimerStateMachine#fail()} leaves it: stopped, with its cycles and its plan. */
+        /**
+         * There is a session: something running or paused, a task plan between two blocks, or a cycle
+         * between two rounds (also after a failed one, which can be repeated).
+         */
+        public boolean isLive() {
+            return state != State.STOPPED || planBlocksMillis != null || cyclesCompleted > 0;
+        }
+
         public Snapshot asFailed() {
             return new Snapshot(State.STOPPED, remainingMillis, endsAtMillis, countdownMillis,
                     sessionMillis, cyclesCompleted, focusPauseCount, planBlocksMillis, planBlockIndex,
@@ -157,6 +165,7 @@ public final class FocusTimerStateMachine {
     private State state = State.STOPPED;
     private long remainingMillis;
     private long endsAtMillis;
+    private long lastFocusEndedAtMillis;
     private long countdownMillis;
     private long sessionMillis;
     private int cyclesCompleted;
@@ -258,6 +267,14 @@ public final class FocusTimerStateMachine {
      */
     public long getLastFocusElapsedMillis() {
         return lastFocusElapsedMillis;
+    }
+
+    /**
+     * When the last concentration reached its end, on this machine's clock. Not always «now»: after a process death it is
+     * completed on restore, maybe hours later. Valid inside {@link Listener#onFocusCompleted}.
+     */
+    public long getLastFocusEndedAtMillis() {
+        return lastFocusEndedAtMillis;
     }
 
     /** 1-based cycle in progress ("Cycle x of N"); a rest belongs to the cycle it follows. */
@@ -579,6 +596,7 @@ public final class FocusTimerStateMachine {
     /** Old {@code completeTimer}. */
     private void completeFocus() {
         lastFocusElapsedMillis = countdownMillis;
+        lastFocusEndedAtMillis = endsAtMillis;
         state = State.STOPPED;
         listener.onFocusCompleted(sessionMillis);
         Settings s = settings.get();

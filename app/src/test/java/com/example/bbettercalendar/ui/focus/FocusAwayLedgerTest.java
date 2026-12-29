@@ -159,4 +159,24 @@ public class FocusAwayLedgerTest {
                     }
                 });
     }
+
+    @Test
+    public void endingTheCycleWithTheProcessDead_leavesTheTimerIdleAndNoFail() {
+        ledger.saveLatest("mine", new Snapshot(State.RUNNING, 1L, 2L, 3L, 4L, 1, 0,
+                new long[]{1_500_000L, 600_000L}, 1, 0L, false), 8L, false, null);
+        ledger.onGraceStarted(DEADLINE, 7, 0, 0);
+
+        new FocusAwayLedger(prefs).endCycle();
+
+        FocusAwayLedger afterDeath = new FocusAwayLedger(prefs);
+        assertNull(afterDeath.takeAbandoned(DEADLINE + 1));
+        assertFalse(afterDeath.takeUnseenFail());
+        FocusAwayLedger.Latest latest = afterDeath.latest("mine");
+        assertNotNull(latest);
+        assertEquals(State.STOPPED, latest.timer.state);
+        assertEquals(0, latest.timer.cyclesCompleted);
+        assertNull(latest.timer.planBlocksMillis);
+        assertEquals("la cuenta entera, no lo que quedaba", 3L, latest.timer.remainingMillis);
+        assertFalse(latest.timer.isLive());
+    }
 }

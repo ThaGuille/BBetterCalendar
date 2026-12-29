@@ -1114,4 +1114,32 @@ public class FocusTimerStateMachineTest {
         assertEquals(State.PAUSED, machine.getState());
         assertTrue(machine.isLimitedPauseUsed());
     }
+
+    @Test
+    public void aFocusCompletedOnRestore_endedWhenItsCountdownDid() {
+        machine.toggle();
+        long end = machine.getEndsAtMillis();
+        FocusTimerStateMachine.Snapshot saved = machine.snapshot();
+
+        now = end + 3 * 60 * 60_000L;
+        machine = newMachine();
+        machine.restore(saved);
+        assertTrue(machine.advance());
+
+        assertEquals(end, machine.getLastFocusEndedAtMillis());
+    }
+
+    @Test
+    public void aCycleBetweenRounds_isALiveSession_alsoAfterAFail() {
+        settings = new Settings(FOCUS, REST, true, 4, false, true);
+        assertFalse(machine.snapshot().isLive());
+        machine.toggle();
+        elapse(FOCUS);
+        elapse(REST); // la ronda 2 empieza sola
+        assertTrue(machine.snapshot().asFailed().isLive());
+        machine.fail();
+        assertTrue(machine.snapshot().isLive());
+        machine.cancel();
+        assertFalse(machine.snapshot().isLive());
+    }
 }

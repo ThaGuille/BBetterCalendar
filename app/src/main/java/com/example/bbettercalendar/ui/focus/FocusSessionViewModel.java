@@ -686,7 +686,9 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
                 FormatHelper.millisToMinutes((int) machine.getLastFocusElapsedMillis()),
                 machine.getFocusPauseCount());
         focused.add(sessionMillis);
-        offer.onFocusCompleted(System.currentTimeMillis(), sessionMillis);
+        // La máquina cuenta desde el arranque del móvil; si el proceso murió, acabó hace rato, no ahora.
+        long ago = Math.max(0L, SystemClock.elapsedRealtime() - machine.getLastFocusEndedAtMillis());
+        offer.onFocusCompleted(System.currentTimeMillis() - ago, sessionMillis);
         welcome.focusCompleted();
         focusCompleted.setValue(new SingleEvent<>(sessionMillis));
         if (FocusPhaseAlarm.isAppInForeground()) { // fuera de la app ya suena el aviso
@@ -1022,7 +1024,7 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
         savedState.set(KEY_ARMED_BEFORE_TASK, starter.getArmedBeforeTask());
         savedState.set(KEY_PLAN_BLOCKS, s.planBlocksMillis);
         savedState.set(KEY_PLAN_INDEX, s.planBlockIndex);
-        savedState.set(KEY_TARGET, isLive(s) ? targetBundle(FocusTarget.toRequest()) : null);
+        savedState.set(KEY_TARGET, s.isLive() ? targetBundle(FocusTarget.toRequest()) : null);
         String owner = savedState.get(KEY_OWNER);
         if (owner == null) {
             owner = UUID.randomUUID().toString();
@@ -1092,7 +1094,7 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
             focused.restore(latest != null ? latest.focusedMillis : longOr(KEY_FOCUSED, 0L));
             // Antes del advance() de abajo: un bloque que acabó con el proceso muerto se
             // atribuye a su tarea.
-            if (isLive(timer)) {
+            if (timer.isLive()) {
                 restoreTarget();
             }
         }
@@ -1102,11 +1104,6 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
             Log.i(TAG, "Restored countdown had already expired: finished on restore");
         }
         onTransition();
-    }
-
-    /** Hay sesión: algo en marcha o en pausa, o el plan de una tarea entre dos bloques. */
-    private static boolean isLive(Snapshot s) {
-        return s.state != State.STOPPED || s.planBlocksMillis != null;
     }
 
     /** El temporizador como quedó en el SavedStateHandle; null si no hay (sesión nueva). */

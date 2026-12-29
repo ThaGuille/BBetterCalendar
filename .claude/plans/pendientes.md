@@ -24,7 +24,7 @@ tema; el detalle vive en el plan enlazado.
 | # | Tema | Estado | Lo siguiente |
 |---|---|---|---|
 | 1 | Bienvenida y primeros días | Hecha, a falta de verla con personas | Probarla con cinco personas nuevas |
-| 2 | Amigos y parte social | Construido, apagado en release | Pulido final |
+| 2 | Amigos y parte social | Construido, apagado en release; fallos graves arreglados | Decisiones D1 a D10 |
 | 3 | Icono de la app | Dos rondas de propuestas, sin elegir | Esperar al nombre y al estilo (11 y 13) |
 | 4 | Pulido visual: botones e iconos | Iconos hechos, botones no | Esperar al rediseño (13) |
 | 5 | Progreso, social y recompensas | En pausa | Rehacer la pantalla con el estilo nuevo (13) |
@@ -32,7 +32,7 @@ tema; el detalle vive en el plan enlazado.
 | 9 | Google Play y parte legal | Textos de la ficha aprobados y guía al día | Crear la cuenta de desarrollador |
 | 10 | Marketing y cuenta de Instagram | Pendiente, sin cuenta creada | Esperar al nombre (11) |
 | 11 | Nombre de la app | Candidato casi decidido | Comprobar marcas y confirmarlo |
-| 12 | Datos de uso para mejorar la app | Idea | Comparar herramientas y plan de medición |
+| 12 | Datos de uso para mejorar la app | Plan escrito, sin programar | Cinco decisiones del usuario |
 | 13 | Rediseño con estilo propio | Se está decidiendo el estilo | Que el usuario elija |
 | 14 | Imágenes y vídeos para Google Play | Pendiente | Esperar al rediseño (13) |
 
@@ -57,8 +57,8 @@ tema; el detalle vive en el plan enlazado.
 - **Estado:** cuenta, perfil, solicitudes e invitaciones, ranking semanal, «Estudiando ahora», ánimos y avisos están
   construidos y probados contra el emulador de Firebase. No hay nada desplegado y `FEATURE_SOCIAL` es `false` en
   release. Tablero: [`sistema-social.md`](sistema-social.md).
-- **Sin el usuario:** el pulido de [`social-pulido-final.md`](social-pulido-final.md): 14 unidades, tres de ellas con
-  fallos que bloquean la prueba con usuarios o el despliegue.
+- **Sin el usuario:** el pulido de [`social-pulido-final.md`](social-pulido-final.md). El 2026-12-29 se arreglaron los
+  fallos que bloqueaban la prueba con usuarios y el despliegue, y buena parte de los medios; el plan dice qué queda.
 - **Necesita al usuario:** revisar las decisiones D1 a D10 de ese plan, y los pasos L.1 a L.7 de
   [`social-l-lanzamiento.md`](social-l-lanzamiento.md): App Check, despliegue, moderación y una semana de prueba con al
   menos 3 personas.
@@ -122,8 +122,8 @@ tema; el detalle vive en el plan enlazado.
   [`ficha-play.md`](../../docs/play/ficha-play.md); falta ponerles el nombre nuevo (11). Hay política de
   privacidad publicada y borradores de la v2, los términos, el borrado de cuenta y las respuestas de Play, en
   `docs/legal/`.
-- **Sin el usuario:** añadir al manifest `PROPERTY_SPECIAL_USE_FGS_SUBTYPE` para el servicio del temporizador; Android la
-  pide y hace falta antes de la primera subida. Y volver a comprobar los requisitos de Play poco antes de publicar.
+- **Sin el usuario:** volver a comprobar los requisitos de Play poco antes de publicar. La propiedad
+  `PROPERTY_SPECIAL_USE_FGS_SUBTYPE` del servicio del temporizador ya está en el manifest (2026-12-29).
 - **Necesita al usuario:** cuenta de desarrollador (25 $ y verificación de identidad), clave de firma y su copia,
   formularios y testers. Las imágenes y los vídeos son el punto 14.
 - **Ojo:** según la guía, una cuenta personal nueva exige una prueba cerrada con 12 personas durante 14 días seguidos.
@@ -158,28 +158,14 @@ tema; el detalle vive en el plan enlazado.
 
 - **Objetivo:** saber con detalle cómo se usa la app (qué se usa y qué no, dónde se abandona, quién vuelve y por qué) y
   que la IA lo analice para proponer mejoras. El usuario quiere recoger todo lo que sea legal y útil (2026-12-29).
-- **Estado:** idea. La app no envía hoy ningún dato de uso. Candidata: PostHog, con servidores en la UE y un plan gratis de
-  un millón de eventos al mes y un año de historial. Notas previas en [`docs/defered.md`](../../docs/defered.md).
-- **Qué se recogería:** pantallas y duración de las visitas, funciones usadas, embudos (bienvenida, permisos, primera
-  sesión, primera regla de bloqueo), retención, sesiones de Focus empezadas, acabadas y abandonadas, ajustes elegidos,
-  errores y encuestas cortas dentro de la app.
-- **Qué no sale del móvil:** qué apps usa o bloquea la persona, lo leído por accesibilidad o acceso al uso, el calendario,
-  los títulos de tareas y proyectos y los datos de amigos. Lo prometen la política y los avisos de permisos. Sin
-  grabaciones de pantalla al principio, porque enseñarían justo eso.
-- **Sin el usuario:** comparar PostHog con Firebase Analytics y con un sistema propio; escribir el plan de medición (cada
-  evento con la pregunta que responde); proponer cómo lo consulta la IA; preparar los textos legales y la pantalla de
-  consentimiento; programarlo apagado, sin enviar nada.
-- **Necesita al usuario:** elegir herramienta, crear la cuenta y aceptar su contrato de tratamiento de datos, aprobar la
-  lista de eventos y los textos, y decidir qué se hace con los menores de 18.
-- **Ojo:**
-  - Propuesta prudente: pedir permiso antes de enviar nada, con un «no» igual de fácil y un interruptor en Ajustes. Parte
-    de la gente dirá que no, así que los datos serán una muestra. Falta confirmar los requisitos legales con fuentes.
-  - «Todo lo posible» tiene límite: el RGPD solo deja recoger lo necesario para un fin concreto. Por eso cada evento
-    lleva su pregunta.
-  - Hay que cambiar la política de privacidad (v1 y borrador v2) y Data safety antes de activarlo.
-  - PostHog no debe arrancar hasta tener el permiso: con `optOut` activado sigue pidiendo sus «feature flags» al servidor.
-    Además, solo detecta solas las Activities; los fragments hay que registrarlos a mano.
-  - Choca con la propuesta de Q-02 en [`sistema-social.md`](sistema-social.md) («solo contadores»), aún abierta.
+- **Estado:** plan escrito el 2026-12-29, sin programar: [`datos-de-uso.md`](datos-de-uso.md). Compara PostHog, Firebase
+  Analytics y un sistema propio, reúne los requisitos legales con sus fuentes y lista 22 eventos con su pregunta.
+  Recomienda PostHog en la UE, apagado hasta que la persona acepte. La app no envía hoy ningún dato de uso.
+- **Necesita al usuario:** las cinco decisiones de ese plan (herramienta, lista de eventos, menores de 14, cuándo se pide
+  y cuánto se guarda), crear la cuenta y firmar su contrato de tratamiento de datos.
+- **Sin el usuario, cuando decida:** textos legales, pantalla del permiso y el código, apagado.
+- **Ojo:** hay que cambiar la política de privacidad (v1 y borrador v2) y Data safety antes de activarlo. Choca con la
+  propuesta de Q-02 en [`sistema-social.md`](sistema-social.md) («solo contadores»), aún abierta.
 
 ### 13. Rediseño con estilo propio
 
@@ -208,7 +194,7 @@ Propuesta de Claude, sin confirmar por el usuario.
 
 1. Crear ya la cuenta de Play, porque la verificación tarda y no depende del diseño.
 2. Confirmar el nombre (11) y elegir el estilo (13), que desbloquean casi todo lo demás. Mientras tanto se puede avanzar en
-   lo que no es visual: los fallos del pulido social (2) y los datos de uso (12).
+   lo que no es visual: el resto del pulido social (2) y, cuando se decida, los datos de uso (12).
 3. Rediseño (13), con los botones (4), Progreso (5) y el icono (3) dentro.
 4. Prueba de la bienvenida con personas (1), ya con el aspecto nuevo.
 5. Imágenes y vídeos de Play (14) y cuenta de Instagram (10).

@@ -2,6 +2,7 @@ package com.example.bbettercalendar.notifications.focus;
 
 import com.example.bbettercalendar.ui.focus.FocusAwayLedger;
 import com.example.bbettercalendar.notifications.BBetterNotifier;
+import com.example.bbettercalendar.notifications.FocusRunningFlag;
 import com.example.bbettercalendar.notifications.NotificationIds;
 
 import android.app.PendingIntent;
@@ -45,6 +46,7 @@ public class FocusPhaseEndReceiver extends BroadcastReceiver {
             } else {
                 FocusAwayLedger.from(context).endCycle();
                 FocusPhaseAlarm.sync(context, FocusPhaseAlarm.Plan.NONE);
+                FocusRunningFlag.clear(context); // los avisos diarios y de amigos ya no se callan
             }
             return;
         }

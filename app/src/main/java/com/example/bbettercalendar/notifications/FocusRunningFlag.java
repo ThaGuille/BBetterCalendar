@@ -8,7 +8,8 @@ import androidx.annotation.NonNull;
 /**
  * «Hay una concentración en marcha» visto desde fuera de la sesión (receivers de avisos diarios y
  * de amigos), que no pueden leer el {@code FocusSessionViewModel}. El único escritor es
- * {@code FocusSessionViewModel}, en cada transición (como {@code FocusBlockState}).
+ * {@code FocusSessionViewModel}, en cada transición (como {@code FocusBlockState}); con el
+ * proceso muerto, «Terminar el ciclo» lo borra desde {@code FocusPhaseEndReceiver}.
  *
  * Guarda el instante de reloj (wall clock) en que acaba la concentración, no un booleano: si el
  * proceso muere con la sesión viva nadie lo pondría a false, y un instante caduca solo. Un aviso

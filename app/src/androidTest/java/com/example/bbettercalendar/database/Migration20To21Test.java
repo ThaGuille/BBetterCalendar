@@ -75,7 +75,7 @@ public class Migration20To21Test {
         db.close();
         room = Room.databaseBuilder(context, AppDatabase.class, DB_NAME)
                 .addMigrations(DBMigration.MIGRATION_20_21,
-                        DBMigration.MIGRATION_21_22)
+                        DBMigration.MIGRATION_21_22, DBMigration.MIGRATION_22_23)
                 .allowMainThreadQueries()
                 .build();
     }
@@ -88,7 +88,7 @@ public class Migration20To21Test {
 
     @Test
     public void lasTareasSiguenYSeCompletanComoAntes() {
-        assertEquals(22, room.getOpenHelper().getWritableDatabase().getVersion());
+        assertEquals(23, room.getOpenHelper().getWritableDatabase().getVersion());
         CalendarEntry old = room.eventDao().getEventById(2);
         assertNotNull(old);
         assertEquals("Tarea vieja", old.getTitle());

@@ -51,6 +51,8 @@
     <color name="sage_300_a12">#1F7FB69A</color> <!-- 12 %: FOCUS bands -->
     <color name="sage_300_a00">#007FB69A</color> <!-- 0 %: gradient end (same hue, no grey fringe) -->
     <color name="dusk_300_a35">#598FA8D8</color> <!-- 35 %: usage line area top -->
+    <color name="dusk_300_a10">#1A8FA8D8</color> <!-- 10 %: cycle mode chip -->
+    <color name="dusk_300_a30">#4D8FA8D8</color> <!-- 30 %: its rim -->
     <color name="dusk_300_a00">#008FA8D8</color> <!-- 0 %: gradient end -->
     <color name="honey_300_a25">#40FABC4A</color> <!-- 25 %: halo of the latest point -->
 

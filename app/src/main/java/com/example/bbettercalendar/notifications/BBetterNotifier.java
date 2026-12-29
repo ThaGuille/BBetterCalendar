@@ -58,6 +58,11 @@ public class BBetterNotifier {
             builder.setTimeoutAfter(spec.timeoutMillis);
         }
 
+        if (spec.countdownToMillis > 0L) {
+            builder.setShowWhen(true).setWhen(spec.countdownToMillis)
+                    .setUsesChronometer(true).setChronometerCountDown(true);
+        }
+
         if (spec.contentIntent != null) {
             builder.setContentIntent(spec.contentIntent);
         }

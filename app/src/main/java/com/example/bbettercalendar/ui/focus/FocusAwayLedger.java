@@ -164,6 +164,17 @@ public final class FocusAwayLedger {
         return out;
     }
 
+    /** «Terminar el ciclo» with the process dead: the next open finds the timer idle, and no fail. */
+    public void endCycle() {
+        prefs.edit().putString(KEY_STATE, State.STOPPED.name())
+                .putLong(KEY_REMAINING, prefs.getLong(KEY_COUNTDOWN, 0L))
+                .putInt(KEY_CYCLES, 0)
+                .putLong(KEY_FOCUSED, 0L)
+                .remove(KEY_PLAN_BLOCKS)
+                .remove(KEY_PLAN_INDEX)
+                .remove(KEY_DEADLINE).apply();
+    }
+
     // ------------------------------------------------------------------------- leaving the app
 
     /** The user left a running round: unless they come back before the deadline, it is a fail. */

@@ -51,6 +51,8 @@ public final class NotificationIds {
     // ---- Request codes fijos ----
     public static final int REQ_FOCUS_PHASE_END = 900_001;
     public static final int REQ_FOCUS_PHASE_ACTION = 900_002;
+    public static final int REQ_FOCUS_BREAK_ENDING = 900_003;
+    public static final int REQ_FOCUS_END_CYCLE = 900_004;
     public static final int REQ_NUDGE_MORNING = 900_011;
     public static final int REQ_NUDGE_STREAK = 900_012;
     public static final int REQ_NUDGE_EVENING_PLAN = 900_013;

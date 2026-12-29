@@ -45,6 +45,15 @@
     <dimen name="focus_project_chip_icon">24dp</dimen>
     <dimen name="focus_project_chip_icon_padding">5dp</dimen>
     <dimen name="focus_project_chip_max_width">220dp</dimen>
+    <!-- Cycle mode: the moon (84dp) is centred on the ring line at 6 o'clock: 135 + 118 - 42 - 270 = -59. -->
+    <dimen name="focus_moon_size">84dp</dimen>
+    <dimen name="focus_moon_overlap">-59dp</dimen>
+    <dimen name="focus_cycle_chip_icon">14dp</dimen>
+    <dimen name="focus_cycle_chip_padding_start">10dp</dimen>
+    <dimen name="timer_cycles_icon">20dp</dimen>
+    <dimen name="cycle_offer_icon">28dp</dimen>
+    <dimen name="focus_stay_icon">24dp</dimen>
+    <dimen name="focus_stay_padding_v">12dp</dimen>
     <!-- FocusPausePopup countdown: fits the card on a 360dp screen at font scale 1.3. -->
     <dimen name="focus_pause_popup_time">60sp</dimen>
 </resources>

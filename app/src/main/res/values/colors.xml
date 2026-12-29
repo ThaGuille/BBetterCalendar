@@ -150,6 +150,10 @@
     <color name="bb_sanct_ghost_rim">@color/sage_300_a30</color>
     <color name="bb_sanct_chip_rim">@color/sage_300_a20</color>
     <color name="bb_sanct_chip_fill">@color/sage_300_a10</color>
+    <!-- Cycle mode: the moon, its chip and the «Stay around» card. Blue so it is neither focus nor rest. -->
+    <color name="bb_sanct_cycle">@color/dusk_300</color>
+    <color name="bb_sanct_cycle_fill">@color/dusk_300_a10</color>
+    <color name="bb_sanct_cycle_rim">@color/dusk_300_a30</color>
     <color name="bb_sanct_divider">@color/sage_300_a15</color>
     <!-- Cadenas de Focus con el bloqueo activo (FocusChains): abedul; la opacidad (70 %) la pone el código. -->
     <color name="bb_sanct_chain">@color/birch_50</color>

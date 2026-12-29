@@ -51,6 +51,7 @@ public final class FocusTimerStateMachine {
         public final boolean restEnabled;
         public final int cycles;
         public final boolean infiniteCycles;
+        /** Modo ciclos: rounds and rests chain by themselves. Off, a session is one round and its rest. */
         public final boolean autoCycle;
 
         public Settings(long focusMillis, long restMillis, boolean restEnabled, int cycles,
@@ -105,6 +106,14 @@ public final class FocusTimerStateMachine {
         public final boolean limitedPauseActive;
 
         /** As {@link FocusTimerStateMachine#fail()} leaves it: stopped, with its cycles and its plan. */
+        /**
+         * There is a session: something running or paused, a task plan between two blocks, or a cycle
+         * between two rounds (also after a failed one, which can be repeated).
+         */
+        public boolean isLive() {
+            return state != State.STOPPED || planBlocksMillis != null || cyclesCompleted > 0;
+        }
+
         public Snapshot asFailed() {
             return new Snapshot(State.STOPPED, remainingMillis, endsAtMillis, countdownMillis,
                     sessionMillis, cyclesCompleted, focusPauseCount, planBlocksMillis, planBlockIndex,
@@ -156,6 +165,7 @@ public final class FocusTimerStateMachine {
     private State state = State.STOPPED;
     private long remainingMillis;
     private long endsAtMillis;
+    private long lastFocusEndedAtMillis;
     private long countdownMillis;
     private long sessionMillis;
     private int cyclesCompleted;
@@ -257,6 +267,14 @@ public final class FocusTimerStateMachine {
      */
     public long getLastFocusElapsedMillis() {
         return lastFocusElapsedMillis;
+    }
+
+    /**
+     * When the last concentration reached its end, on this machine's clock. Not always «now»: after a process death it is
+     * completed on restore, maybe hours later. Valid inside {@link Listener#onFocusCompleted}.
+     */
+    public long getLastFocusEndedAtMillis() {
+        return lastFocusEndedAtMillis;
     }
 
     /** 1-based cycle in progress ("Cycle x of N"); a rest belongs to the cycle it follows. */
@@ -414,11 +432,11 @@ public final class FocusTimerStateMachine {
      * Old {@code cancelSession}: drops the whole cycle and goes idle. Does NOT count as a failure
      * (a fail means "left the app mid-session", this is an explicit user decision).
      *
-     * @return false if it was already STOPPED (the old method returned early, no sound) and no task
-     *     plan was waiting for its next block (cancelling drops that plan).
+     * @return false if it was already STOPPED (the old method returned early, no sound) and neither a
+     *     task plan nor a cycle was waiting for its next round (cancelling drops them).
      */
     public boolean cancel() {
-        if (state == State.STOPPED && planBlocks == null) {
+        if (state == State.STOPPED && planBlocks == null && cyclesCompleted == 0) {
             return false;
         }
         state = State.STOPPED;
@@ -431,17 +449,30 @@ public final class FocusTimerStateMachine {
     /**
      * Old {@code cancelRest} ("skip rest"): ends a rest (running, paused or pending) and returns
      * to an idle concentration. The cycle that triggered the rest still counts; auto-cycle does
-     * NOT start the next concentration here.
+     * NOT start the next concentration here. Skipping the rest of the last round ends the cycle.
      */
     public boolean skipRest() {
         if (!state.isRest()) {
             return false;
         }
-        cyclesCompleted++;
+        countRound();
         state = State.STOPPED;
         advancePlanBlock();
         resetIdle();
+        if (planBlocks == null && isCycleOver(settings.get())) {
+            finishCycle(); // era el descanso de la última ronda: no queda ninguna que empezar
+        }
         return true;
+    }
+
+    /**
+     * Cycle mode was turned on in the middle of a session (its proposal): the rounds already done count.
+     * No-op with a task plan, which counts its own blocks.
+     */
+    public void joinCycle(int roundsDone) {
+        if (planBlocks == null) {
+            cyclesCompleted = Math.max(0, roundsDone);
+        }
     }
 
     /**
@@ -565,6 +596,7 @@ public final class FocusTimerStateMachine {
     /** Old {@code completeTimer}. */
     private void completeFocus() {
         lastFocusElapsedMillis = countdownMillis;
+        lastFocusEndedAtMillis = endsAtMillis;
         state = State.STOPPED;
         listener.onFocusCompleted(sessionMillis);
         Settings s = settings.get();
@@ -573,13 +605,12 @@ public final class FocusTimerStateMachine {
             return;
         }
         if (s.restEnabled) {
-            if (cyclesCompleted < s.cycles || s.infiniteCycles) {
+            if (!s.autoCycle || !isCycleOver(s)) {
                 // Old setRestTimer(): STOPPED_REST and immediately start the rest countdown.
                 state = State.STOPPED_REST;
                 begin(s.restMillis);
             } else {
-                listener.onAllCyclesCompleted(cyclesCompleted);
-                cyclesCompleted = 0;
+                finishCycle();
                 resetIdle();
             }
         } else {
@@ -614,7 +645,7 @@ public final class FocusTimerStateMachine {
     /** Old {@code completeRest}. */
     private void completeRest() {
         state = State.STOPPED;
-        cyclesCompleted++;
+        countRound();
         if (planBlocks != null) {
             // Plan de tarea: el descanso siempre va seguido de otro bloque (nunca hay uno tras el
             // último); el auto-ciclo decide si arranca solo, como en una sesión normal.
@@ -628,16 +659,29 @@ public final class FocusTimerStateMachine {
         resetIdle();
         Settings s = settings.get();
         if (s.autoCycle) {
-            if (cyclesCompleted < s.cycles || s.infiniteCycles) {
+            if (!isCycleOver(s)) {
                 // Igual que el original: la siguiente concentración usa la duración configurada
                 // pero NO actualiza sessionMillis (el antiguo lastTimerTime) -- ver
                 // migracion-visual-stitch-questions.md (u2).
                 begin(s.focusMillis);
             } else {
-                listener.onAllCyclesCompleted(cyclesCompleted);
-                cyclesCompleted = 0;
+                finishCycle();
             }
         }
+    }
+
+    /** Un descanso acabó o se saltó. Sin modo ciclos ni plan no se cuentan rondas: cada una va suelta. */
+    private void countRound() {
+        cyclesCompleted = planBlocks != null || settings.get().autoCycle ? cyclesCompleted + 1 : 0;
+    }
+
+    private boolean isCycleOver(Settings s) {
+        return s.autoCycle && !s.infiniteCycles && cyclesCompleted >= s.cycles;
+    }
+
+    private void finishCycle() {
+        listener.onAllCyclesCompleted(cyclesCompleted);
+        cyclesCompleted = 0;
     }
 
     private void resetIdle() {

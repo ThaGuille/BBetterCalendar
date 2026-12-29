@@ -405,4 +405,65 @@ public class BackgroundGraceTest {
 
         assertEquals(0, expired);
     }
+
+    // ------------------------------------------------------------------ ronda que empieza sola
+
+    private static final long ROUND = 60_000L;
+
+    @Test
+    public void roundStartedAway_givesItsOwnTime_onceOnly() {
+        assertTrue(grace.onRoundStartedAway(true, ROUND));
+        assertTrue(grace.isRoundStartedAway());
+        scheduler.advance(ROUND - 1);
+        assertEquals(0, expired);
+        scheduler.advance(1);
+        assertEquals(1, expired);
+        assertFalse(grace.isRoundStartedAway());
+    }
+
+    @Test
+    public void roundStartedAway_afterComingBack_leavingAgainHasTheShortGrace() {
+        grace.onRoundStartedAway(true, ROUND);
+        grace.onForegrounded();
+        assertFalse(grace.isRoundStartedAway());
+
+        grace.onBackgrounded(true);
+        scheduler.advance(GRACE);
+        assertEquals(1, expired);
+    }
+
+    @Test
+    public void roundStartedAway_locked_waitsForTheUnlock_andKeepsItsTime() {
+        deviceInUse = false;
+        assertFalse(grace.onRoundStartedAway(true, ROUND));
+        assertTrue(grace.isRoundStartedAway());
+        scheduler.advance(ROUND * 20);
+        assertEquals(0, expired);
+
+        deviceInUse = true;
+        grace.onUnlocked(true);
+        scheduler.advance(ROUND - 1);
+        assertEquals(0, expired);
+        scheduler.advance(1);
+        assertEquals(1, expired);
+    }
+
+    @Test
+    public void roundStartedAway_withBlockMode_neverFails() {
+        assertFalse(grace.onRoundStartedAway(false, ROUND));
+        assertFalse(grace.isRoundStartedAway());
+        scheduler.advance(ROUND * 2);
+        assertEquals(0, expired);
+    }
+
+    /** La ronda anterior acabó bloqueada: su espera no puede quedarse para la nueva. */
+    @Test
+    public void roundStartedAway_replacesTheHeldGraceOfThePreviousRound() {
+        deviceInUse = false;
+        grace.onBackgrounded(true);
+        grace.onRoundStartedAway(false, ROUND);
+        deviceInUse = true;
+        grace.onUnlocked(true);
+        assertFalse(grace.isArmed());
+    }
 }

@@ -83,6 +83,8 @@ public class FocusRingView extends View {
     private final FocusLight light = new FocusLight();
 
     private final Runnable frame = this::onFrame;
+    /** The moon of cycle mode: it borrows this flame and has to redraw with it. */
+    @Nullable private View flameFollower;
 
     public FocusRingView(@NonNull Context context) {
         this(context, null);
@@ -101,6 +103,28 @@ public class FocusRingView extends View {
         ring.setVivid(true);
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         renderFlame();
+    }
+
+    void setFlameFollower(@Nullable View view) {
+        flameFollower = view;
+    }
+
+    @Override
+    public void invalidate() {
+        super.invalidate();
+        if (flameFollower != null) { // null too while the super constructor runs
+            flameFollower.invalidate();
+        }
+    }
+
+    /** Paints the same flame, at the same moment and brightness, somewhere else and in another colour. */
+    void drawFlame(@NonNull Canvas canvas, @NonNull RectF bounds, @NonNull Paint tinted, float share) {
+        tinted.setAlpha(Math.round(255 * brightness() * light.centreAlpha() * share));
+        canvas.drawBitmap(flameMap, null, bounds, tinted);
+    }
+
+    private float brightness() {
+        return light.level() * (BREATH_MIN + (1f - BREATH_MIN) * FocusFlame.breath(flameTime));
     }
 
     /** Fraction of the ring drawn, 0..1 (elapsed progress; 1 = full ring). */
@@ -255,12 +279,9 @@ public class FocusRingView extends View {
     @Override
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
-        float brightness =
-                light.level() * (BREATH_MIN + (1f - BREATH_MIN) * FocusFlame.breath(flameTime));
         flamePaint.setColor(ColorUtils.blendARGB(amber, sage, light.sageMix()));
-        flamePaint.setAlpha(Math.round(255 * brightness * light.centreAlpha()));
-        canvas.drawBitmap(flameMap, null, flameBounds, flamePaint);
-        sageGlowPaint.setAlpha(Math.round(255 * brightness));
+        drawFlame(canvas, flameBounds, flamePaint, 1f);
+        sageGlowPaint.setAlpha(Math.round(255 * brightness()));
         canvas.drawCircle(flameBounds.centerX(), flameBounds.centerY(), flameBounds.width() * 0.4f,
                 sageGlowPaint);
         ring.draw(canvas, progress);

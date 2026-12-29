@@ -135,8 +135,6 @@
 <!-- w-72 box, r=126/140 + 7dp stroke -->
 <!-- w-14 stop / skip -->
 <!-- gap-6 -->
-    <dimen name="focus_cycle_dot_box">14dp</dimen>       <!-- w-2.5 dot + 2dp ring each side -->
-    <dimen name="focus_cycle_dot_gap">4dp</dimen>        <!-- gap-2 minus the ring boxes -->
 <!-- w-11 -->
 
     <!-- Fixed positions formerly hardcoded -->

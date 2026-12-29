@@ -385,6 +385,14 @@ public class DBMigration extends Application {
                 + "AND l.minutes <= limit_pause.minutes)", new Object[]{nowMillis, nowMillis});
     }
 
+    // El modo ciclos pasa a ser opcional y antes venia encendido: se apaga una vez al actualizar. Solo datos.
+    static final Migration MIGRATION_22_23 = new Migration(22, 23) {
+        @Override
+        public void migrate(SupportSQLiteDatabase database) {
+            database.execSQL("UPDATE configuration SET homeIsAutoCycle = 0");
+        }
+    };
+
     // La regla de todo el movil (D-B13): apagada, 30 minutos cada hora. Migracion 16 -> 17 y base nueva.
     static void insertPhoneRule(SupportSQLiteDatabase database, long nowMillis) {
         database.execSQL("INSERT OR IGNORE INTO limit_rule (target, enabled, warnBeforeMinutes, daysMask, "

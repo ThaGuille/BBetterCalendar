@@ -6,6 +6,9 @@ import androidx.room.PrimaryKey;
 @Entity(tableName = "configuration")
 public class Configuration {
 
+    /** Rondas de un ciclo mientras el usuario no elija otras. */
+    public static final int DEFAULT_ROUNDS = 4;
+
     @PrimaryKey(autoGenerate = true)
     private int id;
 
@@ -41,10 +44,10 @@ public class Configuration {
     public Configuration(){
         this.homeTimerTime = 20 * 60000;
         this.homeRestTime = 5 * 60000;
-        this.homeNumberOfCycles = 3;
+        this.homeNumberOfCycles = DEFAULT_ROUNDS;
         this.homeIsInfiniteCycleEnabled = false;
         this.homeIsRestEnabled = true;
-        this.homeIsAutoCycle = true;
+        this.homeIsAutoCycle = false; // modo ciclos: se propone, no viene encendido
         this.homeIsPauseEnabled = true;
         this.homeIsAlarmEnabled = true;
         this.homeIsVibrationEnabled = true;

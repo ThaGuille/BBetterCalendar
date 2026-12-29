@@ -91,7 +91,6 @@ public class FocusFragment extends Fragment
     private static final String TAG = "FocusFragment";
     private static final String DISCLOSURE_TAG = "accessibility_disclosure";
     private static final int FRIEND_COLUMNS = 4;
-    private static final int MAX_CYCLE_DOTS = 12;
     private static final float DISABLED_ALPHA = 0.4f;
     private static final float PAUSED_DOT_ALPHA = 0.5f;
     // «Vuelves en 4:32» se lee de un vistazo: es lo que queda al cerrar FocusPausePopup.
@@ -122,7 +121,11 @@ public class FocusFragment extends Fragment
     @Nullable private MaterialToolbar toolbar;
     private View modeDot;
     private TextView modeChip;
-    private LinearLayout cycleDots;
+    private View cycleChip;
+    private CycleMoonView moon;
+    private View statsCard;
+    private View stayCard;
+    private TextView stayText;
     private FocusRingView ring;
     private TextView timerText;
     private ImageView endsAtIcon;
@@ -214,10 +217,7 @@ public class FocusFragment extends Fragment
         // D-P12 / d3: una tarea con bloqueo empezo sin el permiso de accesibilidad: la sesion va sin
         // bloqueo y se ensena una vez la explicacion de siempre, con la forma de activarlo.
         session.getBlockUnavailableEvents().observe(getViewLifecycleOwner(), this::onBlockUnavailable);
-        accessibilityConsent.focusAccepted().observe(getViewLifecycleOwner(), accepted -> {
-            renderBlockMode();
-            renderChains();
-        });
+        accessibilityConsent.focusAccepted().observe(getViewLifecycleOwner(), accepted -> renderBlockAccess());
 
         // Maqueta social tras FEATURE_SOCIAL_MOCK: con el flag apagado, bloque e invitación GONE.
         View socialBlock = view.findViewById(R.id.focusSocialBlock);
@@ -234,8 +234,13 @@ public class FocusFragment extends Fragment
     private void bindViews(@NonNull View view) {
         modeDot = view.findViewById(R.id.focusModeDot);
         modeChip = view.findViewById(R.id.focusModeChip);
-        cycleDots = view.findViewById(R.id.focusCycleDots);
+        cycleChip = view.findViewById(R.id.focusCycleChip);
         ring = view.findViewById(R.id.focusRing);
+        moon = view.findViewById(R.id.focusMoon);
+        moon.follow(ring);
+        statsCard = view.findViewById(R.id.focusStatsCard);
+        stayCard = view.findViewById(R.id.focusStayCard);
+        stayText = view.findViewById(R.id.focusStayText);
         // La pantalla entera es donde se expande la tarjeta del temporizador de Home.
         ViewCompat.setTransitionName(view, ScreenTransitions.FOCUS_SCREEN);
         timerText = view.findViewById(R.id.focusTimerText);
@@ -405,6 +410,7 @@ public class FocusFragment extends Fragment
         }
         timerText.setText(FormatHelper.formatTime((int) state.getRemainingMillis(), "mm:ss"));
         renderRings(state);
+        renderMoon(state);
         timerText.setTextColor(ContextCompat.getColor(requireContext(), state.isPaused()
                 ? R.color.bb_sanct_on_surface_muted : R.color.bb_sanct_on_surface));
         renderEndsAt(state);
@@ -416,7 +422,7 @@ public class FocusFragment extends Fragment
         lastRendered = state;
         renderTaskBinding();
         renderChip(state);
-        renderCycleDots(state);
+        renderStayCard(state);
         renderControls(state);
         renderBlockMode();
         renderChains();
@@ -495,21 +501,55 @@ public class FocusFragment extends Fragment
         lastRingState = r.state;
     }
 
-    /** "CONCENTRATION · 2 OF 4" / "REST · …" / "PAUSED · …" (textAllCaps del appearance Chip). */
+    /**
+     * "CONCENTRATION" / "REST" / "PAUSED" (textAllCaps del appearance Chip), y al lado el chip azul del
+     * modo ciclos. Las rondas las cuenta la luna; solo los bloques de una tarea sin el modo van en el texto.
+     */
     private void renderChip(@NonNull FocusUiState state) {
         String mode = getString(state.isPaused() ? R.string.home_mode_paused
                 : state.isRest() ? R.string.home_mode_rest : R.string.home_mode_concentration);
         // html 01d: en pausa el punto se apaga.
         modeDot.setAlpha(state.isPaused() ? PAUSED_DOT_ALPHA : 1f);
-        // Sin auto-ciclo, tras el descanso N la máquina queda en reposo con cyclesCompleted == N
-        // (el aviso "ciclos completados" llega al acabar la concentración siguiente, quirk u2):
-        // el chip no pasa de "N OF N".
-        int cycle = state.isInfiniteCycles()
-                ? state.getCurrentCycle()
-                : Math.min(state.getCurrentCycle(), Math.max(1, state.getTotalCycles()));
-        modeChip.setText(state.isInfiniteCycles()
-                ? getString(R.string.focus_mode_chip_infinite_format, mode, cycle)
-                : getString(R.string.focus_mode_chip_format, mode, cycle, state.getTotalCycles()));
+        cycleChip.setVisibility(state.isCycleMode() ? View.VISIBLE : View.GONE);
+        modeChip.setText(state.countsRounds() && !state.isCycleMode()
+                ? getString(R.string.focus_mode_chip_format, mode,
+                        Math.min(state.getCurrentCycle(), state.getTotalCycles()), state.getTotalCycles())
+                : mode);
+    }
+
+    private void renderMoon(@NonNull FocusUiState state) {
+        boolean cycles = state.isCycleMode();
+        moon.setVisibility(cycles ? View.VISIBLE : View.GONE);
+        if (cycles) {
+            moon.show(CycleProgress.of(state), state.isPaused());
+        }
+    }
+
+    /** Lo que depende del permiso de accesibilidad, que cambia sin que cambie la sesión. */
+    private void renderBlockAccess() {
+        renderBlockMode();
+        renderChains();
+        if (lastRendered != null) {
+            renderStayCard(lastRendered);
+        }
+    }
+
+    /** Descanso de un ciclo: la siguiente ronda empieza sola, así que mejor no irse. Hoy/Racha le deja el sitio. */
+    private void renderStayCard(@NonNull FocusUiState state) {
+        boolean stay = state.isNextRoundAutomatic();
+        stayCard.setVisibility(stay ? View.VISIBLE : View.GONE);
+        statsCard.setVisibility(stay ? View.GONE : View.VISIBLE);
+        if (!stay) {
+            return;
+        }
+        int next = state.getCurrentCycle() + 1;
+        String starts = state.getEndsAtMillis() > 0
+                ? getString(R.string.focus_stay_starts_at, next, DateFormat.getTimeFormat(requireContext())
+                        .format(new Date(state.getEndsAtMillis())))
+                : getString(R.string.focus_stay_starts, next);
+        boolean blocks = state.isBlockModeArmed() && accessibilityConsent.canFocusBlock(requireContext());
+        stayText.setText(getString(R.string.focus_stay_text, starts, getString(blocks
+                ? R.string.focus_stay_blocked : R.string.focus_stay_minute)));
     }
 
     /**
@@ -522,7 +562,9 @@ public class FocusFragment extends Fragment
         if (state.isRunning() && state.getEndsAtMillis() > 0) {
             String at = DateFormat.getTimeFormat(requireContext())
                     .format(new Date(state.getEndsAtMillis()));
-            line = getString(state.isRest() ? R.string.focus_back_at : R.string.focus_ends_at, at);
+            // «Vuelves a concentrarte» solo si la ronda empieza sola; si no, el descanso acaba y espera.
+            line = getString(state.isNextRoundAutomatic() ? R.string.focus_back_at : R.string.focus_ends_at,
+                    at);
             icon = true;
         } else if (state.isPauseLimited()) {
             // Pausa del modo bloqueo: cuenta atrás hasta que el temporizador sigue solo.
@@ -569,41 +611,6 @@ public class FocusFragment extends Fragment
                 ? R.drawable.ic_pause_v2_filled_24 : R.drawable.ic_clock_v2_24);
     }
 
-    /**
-     * html 01b: one dot per configured cycle — done (sage), current (light sage + halo), pending
-     * (dark disc + sage rim). Infinite cycles have no N: no dots.
-     */
-    private void renderCycleDots(@NonNull FocusUiState state) {
-        cycleDots.removeAllViews();
-        if (state.isInfiniteCycles() || state.getTotalCycles() <= 0) {
-            cycleDots.setVisibility(View.GONE);
-            return;
-        }
-        cycleDots.setVisibility(View.VISIBLE);
-        int total = Math.min(state.getTotalCycles(), MAX_CYCLE_DOTS);
-        int done = state.getCyclesCompleted();
-        int current = state.isSessionActive() ? state.getCurrentCycle() : 0;
-        int box = getResources().getDimensionPixelSize(R.dimen.focus_cycle_dot_box);
-        int gap = getResources().getDimensionPixelSize(R.dimen.focus_cycle_dot_gap);
-        for (int i = 1; i <= total; i++) {
-            View dot = new View(requireContext());
-            @DrawableRes int bg;
-            if (i == current) {
-                bg = R.drawable.bg_sanct_cycle_current;
-            } else if (i <= done) {
-                bg = R.drawable.bg_sanct_cycle_done;
-            } else {
-                bg = R.drawable.bg_sanct_cycle_pending;
-            }
-            dot.setBackgroundResource(bg);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(box, box);
-            lp.setMarginStart(i == 1 ? 0 : gap);
-            cycleDots.addView(dot, lp);
-        }
-        cycleDots.setContentDescription(getString(R.string.focus_cycles_desc,
-                Math.min(Math.max(current, done), state.getTotalCycles()), state.getTotalCycles()));
-    }
-
     private void renderControls(@NonNull FocusUiState state) {
         // Centro: play (parado o en pausa) / pausa (corriendo). El icono, el disco y el anillo los pinta
         // RingButtonView desde RingStateMapper (renderRings); aquí solo la descripción.
@@ -624,12 +631,13 @@ public class FocusFragment extends Fragment
         boolean rest = state.isRest();
         skipButton.setBackgroundResource(rest ? R.drawable.bg_sanct_ghost_strong : R.drawable.bg_sanct_ghost);
         skipButton.setAlpha(state.isPaused() ? DISABLED_ALPHA : 1f);
-        restHint.setVisibility(rest && state.isSessionActive() ? View.VISIBLE : View.GONE);
+        // La tarjeta «Quédate por aquí» ya dice qué hacer en ese descanso.
+        restHint.setVisibility(rest && !state.isNextRoundAutomatic() ? View.VISIBLE : View.GONE);
 
         endsAtText.setClickable(state.isPauseLimited());
 
-        // Stop: sólo hay algo que parar con una sesión viva.
-        boolean active = state.isSessionActive();
+        // Stop: sólo hay algo que parar con una sesión viva o un ciclo a medias.
+        boolean active = state.isSessionActive() || state.isCycleWaiting();
         stopButton.setEnabled(active);
         stopButton.setAlpha(active ? 1f : DISABLED_ALPHA);
 
@@ -993,9 +1001,8 @@ public class FocusFragment extends Fragment
         // The accessibility service clears the live block flag when it reconnects, and there is no
         // callback from Settings: re-assert the flag and re-render the 🚫 state.
         session.syncBlockState();
-        renderBlockMode();
         // También al volver de Ajustes con el permiso de accesibilidad recién concedido.
-        renderChains();
+        renderBlockAccess();
         // Red de seguridad: un resultado que llegó con el estado guardado sigue pendiente.
         sessionEvents.recheck();
         onBlockUnavailable(session.getBlockUnavailableEvents().getValue());
@@ -1034,7 +1041,14 @@ public class FocusFragment extends Fragment
         toolbar = null;
         modeDot = null;
         modeChip = null;
-        cycleDots = null;
+        cycleChip = null;
+        if (moon != null) {
+            moon.follow(null);
+        }
+        moon = null;
+        statsCard = null;
+        stayCard = null;
+        stayText = null;
         ring = null;
         timerText = null;
         endsAtIcon = null;

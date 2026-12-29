@@ -22,6 +22,7 @@ public final class FocusUiState {
     private final boolean taskPlan;
     private final long limitedPauseMillis;
     private final boolean pauseSpent;
+    private final boolean chained;
 
     public FocusUiState(State state, long remainingMillis, long countdownMillis,
                         long endsAtWallMillis, int currentCycle, int totalCycles,
@@ -50,6 +51,17 @@ public final class FocusUiState {
                         long endsAtWallMillis, int currentCycle, int totalCycles,
                         boolean infiniteCycles, int cyclesCompleted, boolean blockModeArmed,
                         boolean taskPlan, long limitedPauseMillis, boolean pauseSpent) {
+        this(state, remainingMillis, countdownMillis, endsAtWallMillis, currentCycle, totalCycles,
+                infiniteCycles, cyclesCompleted, blockModeArmed, taskPlan, limitedPauseMillis, pauseSpent,
+                false);
+    }
+
+    /** @param chained cycle mode is on: rounds and rests start by themselves (see {@link #isCycleMode()}) */
+    public FocusUiState(State state, long remainingMillis, long countdownMillis,
+                        long endsAtWallMillis, int currentCycle, int totalCycles,
+                        boolean infiniteCycles, int cyclesCompleted, boolean blockModeArmed,
+                        boolean taskPlan, long limitedPauseMillis, boolean pauseSpent, boolean chained) {
+        this.chained = chained;
         this.limitedPauseMillis = limitedPauseMillis;
         this.pauseSpent = pauseSpent;
         this.taskPlan = taskPlan;
@@ -147,6 +159,31 @@ public final class FocusUiState {
         return cyclesCompleted;
     }
 
+    /** Cycle mode with more than one round: what the small ring and the «Modo ciclos» chip show. */
+    public boolean isCycleMode() {
+        return chained && (infiniteCycles || totalCycles > 1);
+    }
+
+    /** «x of N» means something: cycle mode, or the blocks of a task started one by one. */
+    public boolean countsRounds() {
+        return isCycleMode() || (taskPlan && totalCycles > 1);
+    }
+
+    /** Resting in cycle mode, and another round starts by itself when the rest ends. */
+    public boolean isNextRoundAutomatic() {
+        return isRest() && isCycleMode() && (infiniteCycles || currentCycle < totalCycles);
+    }
+
+    /** The rest after the last round: the cycle ends with it. */
+    public boolean isLastRestOfCycle() {
+        return isRest() && isCycleMode() && !isNextRoundAutomatic();
+    }
+
+    /** Stopped between two rounds of a cycle (skipped rest, failed round): it can go on or be ended. */
+    public boolean isCycleWaiting() {
+        return isIdle() && isCycleMode() && cyclesCompleted > 0;
+    }
+
     /** The user armed the 🚫 total-block toggle (stays armed across sessions). */
     public boolean isBlockModeArmed() {
         return blockModeArmed;
@@ -189,6 +226,8 @@ public final class FocusUiState {
                 || other.totalCycles != totalCycles
                 || other.infiniteCycles != infiniteCycles
                 || other.taskPlan != taskPlan
+                || other.chained != chained
+                || other.cyclesCompleted != cyclesCompleted
                 || other.isPauseLimited() != isPauseLimited()
                 || other.pauseSpent != pauseSpent;
     }

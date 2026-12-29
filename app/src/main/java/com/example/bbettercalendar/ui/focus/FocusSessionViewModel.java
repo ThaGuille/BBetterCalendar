@@ -50,6 +50,8 @@ import com.example.bbettercalendar.feedback.SoundFeedback;
 import com.example.bbettercalendar.ui.home.HomeForegroundService;
 import com.example.bbettercalendar.welcome.WelcomePrefs;
 
+import java.time.LocalDate;
+import java.util.Objects;
 import java.util.UUID;
 
 import javax.inject.Inject;
@@ -109,6 +111,12 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
     private static final long MINUTE_MILLIS = 60_000L;
     /** Aviso previo al fin de la pausa del modo bloqueo. */
     private static final long PAUSE_WARNING_MILLIS = MINUTE_MILLIS;
+    /** «Queda 1 minuto de descanso» no sale si, por llegar tarde, ya queda menos de esto. */
+    private static final long BREAK_WARNING_TOO_LATE_MILLIS = 30_000L;
+    /** Salir justo cuando la ronda arranca sola: el proceso tarda ~700 ms en contar como en segundo plano. */
+    private static final long ROUND_START_RACE_MILLIS = 2_000L;
+    /** Al desbloquear, lo que tarda en saberse si BBetter era la app que estaba delante. */
+    private static final long UNLOCK_SETTLE_MILLIS = 1_500L;
 
     private final SavedStateHandle savedState;
     private final ConfigurationManager configurationManager;
@@ -136,6 +144,11 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
     // Rediseño de Proyectos (D-P12, decisión d3): una tarea con «Bloqueo al enfocar» empezó sin el
     // permiso de accesibilidad; la pantalla Focus enseña una vez la explicación existente.
     private final MutableLiveData<SingleEvent<Boolean>> blockUnavailable = new MutableLiveData<>();
+    /** Pomodoros seguidos por los que proponer el modo ciclos; null = nada que proponer ahora. */
+    private final MutableLiveData<Integer> cycleOffer = new MutableLiveData<>();
+    private final CycleOffer offer;
+    /** Estado tras la última transición, para saber cuándo empieza una concentración. */
+    private State lastState = State.STOPPED;
 
     // Rediseño de Proyectos (§3.5, D-P12): arranca las sesiones de tarea y es el dueño del 🚫 (el que
     // armó una tarea vuelve a como estaba al acabar su sesión). Java puro, con tests JVM.
@@ -158,16 +171,33 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
 
     private final Runnable tick = this::onTick;
 
+    // Modo ciclos: la última ronda que empezó sola (para los textos de sus avisos) y cuándo.
+    private FocusPhaseAlarm.Plan startedRound = FocusPhaseAlarm.Plan.NONE;
+    private long roundStartedAt = -ROUND_START_RACE_MILLIS;
+    /** Hora de reloj a la que falla la ronda si el usuario no vuelve. */
+    private long graceDeadlineWall;
+    // El aviso de «queda un minuto de descanso» ya salió (o no hizo falta) en este descanso.
+    private boolean breakWarned;
+    private final Runnable comeBackNotice = () -> postRoundNotice(FocusPhaseAlarm.Notice.ROUND_COME_BACK);
+    private final Runnable lastCallNotice = () -> postRoundNotice(FocusPhaseAlarm.Notice.ROUND_LAST_CALL);
+
     // Apagar la pantalla nunca es fallo: la gracia espera a que el móvil se desbloquee.
     private final BroadcastReceiver screenReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
             String action = intent.getAction();
+            boolean wasArmed = grace.isArmed();
             if (Intent.ACTION_SCREEN_OFF.equals(action)) {
                 grace.onScreenOff();
+                if (wasArmed && grace.isRoundStartedAway()) {
+                    FocusPhaseEndNotifier.holdRound(appContext, startedRound);
+                }
             } else if (Intent.ACTION_USER_PRESENT.equals(action) || isDeviceInUse()) {
                 // SCREEN_ON sólo cuenta si no hay pantalla de bloqueo que pasar.
                 grace.onUnlocked(shouldArmGrace());
+                if (!wasArmed && grace.isArmed() && grace.isRoundStartedAway()) {
+                    handler.postDelayed(comeBackNotice, UNLOCK_SETTLE_MILLIS);
+                }
             }
         }
     };
@@ -211,11 +241,17 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
                     }
                 });
         this.awayLedger = FocusAwayLedger.from(appContext);
+        this.offer = CycleOffer.from(appContext);
         this.grace = new BackgroundGrace(new BackgroundGrace.Scheduler() {
             @Override
             public void postDelayed(@NonNull Runnable task, long delayMillis) {
                 handler.postDelayed(task, delayMillis);
-                awayLedger.onGraceStarted(System.currentTimeMillis() + delayMillis,
+                graceDeadlineWall = System.currentTimeMillis() + delayMillis;
+                if (delayMillis > FocusSessionConstants.ROUND_LAST_CALL_MILLIS) {
+                    handler.postDelayed(lastCallNotice,
+                            delayMillis - FocusSessionConstants.ROUND_LAST_CALL_MILLIS);
+                }
+                awayLedger.onGraceStarted(graceDeadlineWall,
                         FocusTarget.getEntryId(),
                         FormatHelper.millisToMinutes((int) machine.getCurrentFocusElapsedMillis()),
                         machine.getFocusPauseCount());
@@ -224,6 +260,8 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
             @Override
             public void cancel(@NonNull Runnable task) {
                 handler.removeCallbacks(task);
+                handler.removeCallbacks(comeBackNotice);
+                handler.removeCallbacks(lastCallNotice);
                 awayLedger.onGraceStopped();
             }
         }, FocusSessionConstants.FAIL_GRACE_MILLIS, this::isDeviceInUse, this::onGraceExpired);
@@ -303,6 +341,36 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
      */
     public LiveData<SingleEvent<Boolean>> getBlockUnavailableEvents() {
         return blockUnavailable;
+    }
+
+    /** Pomodoros seguidos por los que se propone el modo ciclos, durante el descanso; null = no proponer. */
+    public LiveData<Integer> getCycleOffer() {
+        return cycleOffer;
+    }
+
+    /**
+     * Turns cycle mode on in the middle of the rest: the pomodoros already done in a row are its first
+     * rounds. With a task in progress its own blocks are the rounds, so {@code moreRounds} is not used.
+     */
+    public void acceptCycleOffer(int moreRounds) {
+        Configuration config = configurationManager.getConfiguration();
+        config.setHomeIsAutoCycle(true);
+        if (!machine.hasPlan()) {
+            int done = Math.max(1, offer.inARow());
+            config.setHomeIsInfiniteCycleEnabled(false);
+            config.setHomeNumberOfCycles(done + Math.max(1, moreRounds));
+            // El descanso en curso cierra la última hecha.
+            machine.joinCycle(done - 1);
+            focused.restore(offer.focusedMillis());
+        }
+        configurationManager.updateConfiguration(config);
+        onTransition();
+    }
+
+    /** @param refused «Ahora no»; false si solo cerró la hoja */
+    public void declineCycleOffer(boolean refused) {
+        offer.mute(LocalDate.now().toString(), refused);
+        cycleOffer.setValue(null);
     }
 
     /**
@@ -424,6 +492,20 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
         return true;
     }
 
+    /** After a failed round: the same round again, from its beginning. */
+    public void repeatRound() {
+        if (machine.getState() == State.STOPPED) {
+            toggle();
+        }
+    }
+
+    /** After a failed round, or stopped between two: drops the cycle. The rounds done stay recorded. */
+    public void endCycle() {
+        if (!cancelSession()) {
+            resetIdleDisplay();
+        }
+    }
+
     /** Skip rest: only in rest states; the cycle still counts. */
     public boolean skipRest() {
         boolean skipped = machine.skipRest();
@@ -478,6 +560,10 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
      * {@code checkConfigChanges}). Persisting it is still the caller's job.
      */
     public void onConfigurationChanged(Configuration config) {
+        FocusUiState shown = uiState.getValue();
+        if (shown != null && shown.isCycleMode() && !config.isHomeIsAutoCycle()) {
+            offer.mute(LocalDate.now().toString(), false); // lo acaba de quitar: hoy no se le propone
+        }
         machine.onSettingsChanged(toSettings(config));
         onTransition();
     }
@@ -505,6 +591,11 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
      */
     @Override
     public void onAppBackgrounded() {
+        if (SystemClock.elapsedRealtime() - roundStartedAt < ROUND_START_RACE_MILLIS
+                && machine.getState() == State.RUNNING) {
+            giveMinuteToComeBack();
+            return;
+        }
         if (grace.onBackgrounded(shouldArmGrace())) {
             Log.i(TAG, "App enters background: grace period armed");
         }
@@ -543,6 +634,17 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
         }
     }
 
+    @Override
+    public void onBreakEndingAlarm() {
+        warnBreakEnding();
+    }
+
+    @Override
+    public void onEndCycleRequested() {
+        endCycle();
+        grace.cancel();
+    }
+
     private void registerScreenReceiver() {
         IntentFilter filter = new IntentFilter();
         filter.addAction(Intent.ACTION_SCREEN_OFF);
@@ -566,6 +668,7 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
     private void onGraceExpired() {
         if (machine.fail()) {
             awayLedger.onFailRecorded();
+            FocusPhaseEndNotifier.cancel(appContext); // el de volver ya no vale: habla el de fallo
             onTransition();
         } else {
             awayLedger.onGraceStopped(); // la concentración acabó dentro de la gracia
@@ -583,6 +686,9 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
                 FormatHelper.millisToMinutes((int) machine.getLastFocusElapsedMillis()),
                 machine.getFocusPauseCount());
         focused.add(sessionMillis);
+        // La máquina cuenta desde el arranque del móvil; si el proceso murió, acabó hace rato, no ahora.
+        long ago = Math.max(0L, SystemClock.elapsedRealtime() - machine.getLastFocusEndedAtMillis());
+        offer.onFocusCompleted(System.currentTimeMillis() - ago, sessionMillis);
         welcome.focusCompleted();
         focusCompleted.setValue(new SingleEvent<>(sessionMillis));
         if (FocusPhaseAlarm.isAppInForeground()) { // fuera de la app ya suena el aviso
@@ -603,7 +709,13 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
         repository.recordFail(FocusTarget.getEntryId(),
                 FormatHelper.millisToMinutes((int) machine.getLastFocusElapsedMillis()),
                 machine.getFocusPauseCount());
-        focusFailNotifier.fire();
+        offer.reset();
+        FocusUiState failed = buildUiState();
+        if (failed.isCycleMode()) {
+            focusFailNotifier.fireRound(failed.getCurrentCycle());
+        } else {
+            focusFailNotifier.fire();
+        }
         sessionFailed.setValue(new SingleEvent<>(Boolean.TRUE));
     }
 
@@ -617,6 +729,7 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
             return;
         }
         warnPauseEnding();
+        warnBreakEnding();
         publish();
         scheduleTick();
     }
@@ -630,15 +743,62 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
      */
     private boolean advanceAndNotify() {
         FocusPhaseAlarm.Plan ending = currentPhasePlan();
+        boolean resting = machine.getState().isRest();
         if (!machine.advance()) {
             return false;
         }
+        boolean roundStarted = resting && machine.getState() == State.RUNNING;
         awayLedger.onGraceStopped(); // la fase acabó a tiempo: haberse ido ya no la hace fallar
         onTransition();
-        if (!FocusPhaseAlarm.isAppInForeground()) {
+        if (roundStarted) {
+            startedRound = ending;
+            roundStartedAt = SystemClock.elapsedRealtime();
+        }
+        if (FocusPhaseAlarm.isAppInForeground()) {
+            if (roundStarted) {
+                SoundFeedback.get(appContext).playStart(); // nadie ha pulsado play: que se oiga
+            }
+        } else if (!roundStarted || !giveMinuteToComeBack()) {
             FocusPhaseEndNotifier.post(appContext, ending);
         }
         return true;
+    }
+
+    /**
+     * La ronda ha empezado sola con el usuario en otra app: tiene un minuto para volver, y se le avisa. Con
+     * el móvil bloqueado el minuto espera al desbloqueo; con las apps bloqueadas no hace falta.
+     *
+     * @return true si el minuto ya corre (y el aviso ha salido)
+     */
+    private boolean giveMinuteToComeBack() {
+        if (!grace.onRoundStartedAway(shouldArmGrace(), FocusSessionConstants.ROUND_START_GRACE_MILLIS)) {
+            return false;
+        }
+        comeBackNotice.run();
+        return true;
+    }
+
+    private void postRoundNotice(FocusPhaseAlarm.Notice notice) {
+        if (grace.isArmed() && !FocusPhaseAlarm.isAppInForeground()) {
+            FocusPhaseEndNotifier.postRound(appContext, notice, startedRound, graceDeadlineWall);
+        }
+    }
+
+    /** Modo ciclos, con la app fuera: avisa una vez cuando al descanso le queda un minuto. */
+    private void warnBreakEnding() {
+        long left = machine.getRemainingMillis();
+        FocusPhaseAlarm.Plan ending = currentPhasePlan();
+        if (ending.notice != FocusPhaseAlarm.Notice.ROUND_STARTED
+                || machine.getCountdownMillis() <= FocusPhaseAlarm.BREAK_WARNING_MILLIS
+                || left > FocusPhaseAlarm.BREAK_WARNING_MILLIS + TICK_MILLIS) {
+            breakWarned = false;
+        } else if (!breakWarned) {
+            breakWarned = true;
+            if (!FocusPhaseAlarm.isAppInForeground() && left >= BREAK_WARNING_TOO_LATE_MILLIS) {
+                FocusPhaseEndNotifier.postRound(appContext, FocusPhaseAlarm.Notice.BREAK_ENDING, ending,
+                        ending.triggerAtWallMillis);
+            }
+        }
     }
 
     /** Con la app fuera, avisa una vez cuando a la pausa del modo bloqueo le queda un minuto. */
@@ -667,6 +827,7 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
 
     /** After any transition: persist, push the block flag, publish and (re)arm the ticker. */
     private void onTransition() {
+        trackPomodorosInARow();
         focused.settle(machine.getState() == State.STOPPED, machine.getCyclesCompleted(), machine.hasPlan());
         saveState();
         syncBlockState();
@@ -678,6 +839,23 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
         publish();
         publishPresence();
         scheduleTick();
+    }
+
+    /** Racha de pomodoros seguidos, y si en este descanso toca proponer el modo ciclos. */
+    private void trackPomodorosInARow() {
+        State state = machine.getState();
+        Settings settings = currentSettings();
+        if (state == State.RUNNING && lastState != State.RUNNING && lastState != State.PAUSED) {
+            offer.onFocusStarted(System.currentTimeMillis(), settings.restEnabled ? settings.restMillis : 0L);
+        }
+        lastState = state;
+        boolean propose = state.isRest() && !settings.autoCycle
+                && (!machine.hasPlan() || machine.planHasNextBlock())
+                && offer.shouldOffer(LocalDate.now().toString());
+        Integer value = propose ? (Integer) offer.inARow() : null;
+        if (!Objects.equals(value, cycleOffer.getValue())) {
+            cycleOffer.setValue(value);
+        }
     }
 
     /**
@@ -735,7 +913,8 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
                     settings.restEnabled && next, 1, machine.getState().isRest() || next,
                     settings.autoCycle);
             return FocusPhaseAlarm.plan(machine.getState(), machine.getRemainingMillis(),
-                    System.currentTimeMillis(), planSettings, 0);
+                    System.currentTimeMillis(), planSettings, 0)
+                    .withRound(machine.getPlanBlockIndex() + 2, machine.getPlanBlockCount());
         }
         return FocusPhaseAlarm.plan(machine.getState(), machine.getRemainingMillis(),
                 System.currentTimeMillis(), settings, machine.getCyclesCompleted());
@@ -759,11 +938,15 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
         // B.2: fase + cuenta atrás en la notificación del servicio. Con el servicio ya en marcha se
         // vuelve a publicar el mismo id (nada de startForegroundService desde segundo plano).
         long nowWall = System.currentTimeMillis();
-        FocusOngoingNotification.setLatest(!active ? null : machine.isPauseLimited()
+        FocusOngoingNotification.Content content = !active ? null : machine.isPauseLimited()
                 ? FocusOngoingNotification.Content.limitedPause(
                         machine.getLimitedPauseRemainingMillis(), nowWall)
                 : FocusOngoingNotification.Content.forState(
-                        machine.getState(), machine.getRemainingMillis(), nowWall));
+                        machine.getState(), machine.getRemainingMillis(), nowWall);
+        FocusPhaseAlarm.Plan ending = currentPhasePlan();
+        FocusOngoingNotification.setLatest(content != null
+                && ending.notice == FocusPhaseAlarm.Notice.ROUND_STARTED
+                ? content.beforeRound(ending.round, ending.rounds) : content);
         if (active == foregroundServiceOn) {
             if (active) {
                 FocusOngoingNotification.repost(appContext);
@@ -799,12 +982,16 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
     }
 
     private void publish() {
+        uiState.setValue(buildUiState());
+    }
+
+    private FocusUiState buildUiState() {
         Settings settings = currentSettings();
         long remaining = machine.getRemainingMillis();
         long endsAtWall = machine.getState().isRunning()
                 ? System.currentTimeMillis() + remaining : 0L;
         boolean plan = machine.hasPlan();
-        uiState.setValue(new FocusUiState(
+        return new FocusUiState(
                 machine.getState(),
                 remaining,
                 machine.getCountdownMillis(),
@@ -817,7 +1004,8 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
                 starter.isBlockModeArmed(),
                 plan,
                 machine.isPauseLimited() ? machine.getLimitedPauseRemainingMillis() : -1L,
-                starter.isPauseSpent()));
+                starter.isPauseSpent(),
+                settings.autoCycle && settings.restEnabled);
     }
 
     private void saveState() {
@@ -836,7 +1024,7 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
         savedState.set(KEY_ARMED_BEFORE_TASK, starter.getArmedBeforeTask());
         savedState.set(KEY_PLAN_BLOCKS, s.planBlocksMillis);
         savedState.set(KEY_PLAN_INDEX, s.planBlockIndex);
-        savedState.set(KEY_TARGET, isLive(s) ? targetBundle(FocusTarget.toRequest()) : null);
+        savedState.set(KEY_TARGET, s.isLive() ? targetBundle(FocusTarget.toRequest()) : null);
         String owner = savedState.get(KEY_OWNER);
         if (owner == null) {
             owner = UUID.randomUUID().toString();
@@ -894,6 +1082,7 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
         if (abandoned != null) {
             Log.i(TAG, "The round was abandoned and the process died: recorded as failed");
             repository.recordFail(abandoned.entryId, abandoned.elapsedMinutes, abandoned.pauseCount);
+            offer.reset();
             timer = timer == null ? null : timer.asFailed();
         }
         if (abandoned != null || unseenFail) {
@@ -901,10 +1090,11 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
         }
         if (timer != null) {
             machine.restore(timer);
+            lastState = timer.state;
             focused.restore(latest != null ? latest.focusedMillis : longOr(KEY_FOCUSED, 0L));
             // Antes del advance() de abajo: un bloque que acabó con el proceso muerto se
             // atribuye a su tarea.
-            if (isLive(timer)) {
+            if (timer.isLive()) {
                 restoreTarget();
             }
         }
@@ -914,11 +1104,6 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
             Log.i(TAG, "Restored countdown had already expired: finished on restore");
         }
         onTransition();
-    }
-
-    /** Hay sesión: algo en marcha o en pausa, o el plan de una tarea entre dos bloques. */
-    private static boolean isLive(Snapshot s) {
-        return s.state != State.STOPPED || s.planBlocksMillis != null;
     }
 
     /** El temporizador como quedó en el SavedStateHandle; null si no hay (sesión nueva). */

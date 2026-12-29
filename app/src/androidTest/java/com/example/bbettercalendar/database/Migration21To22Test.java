@@ -74,7 +74,7 @@ public class Migration21To22Test {
         db.setVersion(21);
         db.close();
         room = Room.databaseBuilder(context, AppDatabase.class, DB_NAME)
-                .addMigrations(DBMigration.MIGRATION_21_22)
+                .addMigrations(DBMigration.MIGRATION_21_22, DBMigration.MIGRATION_22_23)
                 .allowMainThreadQueries()
                 .build();
     }

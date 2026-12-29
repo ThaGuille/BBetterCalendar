@@ -145,15 +145,15 @@ public class FocusTimerStateMachineTest {
     }
 
     @Test
-    public void restCompletion_withoutAutoCycle_goesIdleAndCountsTheCycle() {
+    public void restCompletion_withoutCycleMode_goesIdleAndCountsNothing() {
         machine.toggle();
         elapse(FOCUS);
         assertTrue(elapse(REST));
 
         assertEquals(State.STOPPED, machine.getState());
-        assertEquals(1, machine.getCyclesCompleted());
-        assertEquals(2, machine.getCurrentCycle());
+        assertEquals(0, machine.getCyclesCompleted());
         assertEquals(FOCUS, machine.getRemainingMillis());
+        assertFalse("no hay ciclo que cancelar", machine.cancel());
     }
 
     @Test
@@ -174,20 +174,71 @@ public class FocusTimerStateMachineTest {
     }
 
     @Test
-    public void manualCycles_focusAfterLastRest_signalsCompletionWithoutRest() {
-        for (int i = 0; i < 2; i++) {
+    public void withoutCycleMode_everyFocusHasItsRest_andNoCycleEnds() {
+        for (int i = 0; i < 4; i++) {      // más que los 2 ciclos configurados
             machine.toggle();
             elapse(FOCUS);
+            assertEquals(State.RUNNING_REST, machine.getState());
             elapse(REST);
+            assertEquals(State.STOPPED, machine.getState());
         }
-        assertEquals(2, machine.getCyclesCompleted());
+        assertFalse(calls.toString().contains("allCycles"));
+    }
 
+    @Test
+    public void skippingTheLastRest_endsTheCycle() {
+        settings = new Settings(FOCUS, REST, true, 2, false, true);
         machine.toggle();
         elapse(FOCUS);
+        elapse(REST);
+        elapse(FOCUS);
 
-        assertEquals(State.STOPPED, machine.getState());
-        assertEquals(0, machine.getCyclesCompleted());
+        assertTrue(machine.skipRest());
+
         assertTrue(calls.contains("allCycles:2"));
+        assertEquals(0, machine.getCyclesCompleted());
+        assertFalse(machine.cancel());
+    }
+
+    /** Propuesta aceptada en el descanso del segundo pomodoro, con dos rondas más: 2 de 4 -> 3 de 4. */
+    @Test
+    public void joinCycle_duringTheRest_countsTheRoundsAlreadyDone() {
+        machine.toggle();
+        elapse(FOCUS);
+        elapse(REST);
+        machine.toggle();
+        elapse(FOCUS);
+        settings = new Settings(FOCUS, REST, true, 4, false, true);
+
+        machine.joinCycle(1);
+
+        assertEquals("el descanso es de la ronda 2", 2, machine.getCurrentCycle());
+        elapse(REST);
+        assertEquals(State.RUNNING, machine.getState());
+        assertEquals(3, machine.getCurrentCycle());
+        elapse(FOCUS);
+        elapse(REST);
+        elapse(FOCUS);
+        elapse(REST);
+        assertEquals(State.STOPPED, machine.getState());
+        assertTrue(calls.contains("allCycles:4"));
+    }
+
+    @Test
+    public void failedRound_canBeRepeatedOrTheCycleEnded() {
+        settings = new Settings(FOCUS, REST, true, 4, false, true);
+        machine.toggle();
+        elapse(FOCUS);
+        elapse(REST);
+        assertTrue(machine.fail());
+
+        assertTrue("repetir", machine.toggle());
+        assertEquals(2, machine.getCurrentCycle());
+        assertEquals(FOCUS, machine.getRemainingMillis());
+
+        assertTrue(machine.fail());
+        assertTrue("terminar el ciclo, ya parado", machine.cancel());
+        assertEquals(0, machine.getCyclesCompleted());
     }
 
     @Test
@@ -255,10 +306,10 @@ public class FocusTimerStateMachineTest {
 
     @Test
     public void cancel_dropsTheWholeSessionWithoutFailing() {
+        settings = new Settings(FOCUS, REST, true, 2, false, true);
         machine.toggle();
         elapse(FOCUS);
-        elapse(REST);                      // 1 cycle done
-        machine.toggle();
+        elapse(REST);                      // 1 cycle done, the second one starts by itself
         elapse(60_000);
 
         assertTrue(machine.cancel());
@@ -307,10 +358,10 @@ public class FocusTimerStateMachineTest {
 
     @Test
     public void fail_stopsConcentrationKeepsCyclesAndFreezesDisplay() {
+        settings = new Settings(FOCUS, REST, true, 2, false, true);
         machine.toggle();
         elapse(FOCUS);
-        elapse(REST);                      // 1 cycle done
-        machine.toggle();
+        elapse(REST);                      // 1 cycle done, the second one starts by itself
         elapse(90_000);
 
         assertTrue(machine.fail());
@@ -357,9 +408,10 @@ public class FocusTimerStateMachineTest {
 
     @Test
     public void disablingAutoCycle_resetsCycles_andIdleDisplayFollowsNewLength() {
+        settings = new Settings(FOCUS, REST, true, 4, false, true);
         machine.toggle();
         elapse(FOCUS);
-        elapse(REST);
+        machine.skipRest();
         assertEquals(1, machine.getCyclesCompleted());
 
         long newFocus = 40 * 60_000L;
@@ -1061,5 +1113,33 @@ public class FocusTimerStateMachineTest {
         assertFalse(elapse(10 * PAUSE));
         assertEquals(State.PAUSED, machine.getState());
         assertTrue(machine.isLimitedPauseUsed());
+    }
+
+    @Test
+    public void aFocusCompletedOnRestore_endedWhenItsCountdownDid() {
+        machine.toggle();
+        long end = machine.getEndsAtMillis();
+        FocusTimerStateMachine.Snapshot saved = machine.snapshot();
+
+        now = end + 3 * 60 * 60_000L;
+        machine = newMachine();
+        machine.restore(saved);
+        assertTrue(machine.advance());
+
+        assertEquals(end, machine.getLastFocusEndedAtMillis());
+    }
+
+    @Test
+    public void aCycleBetweenRounds_isALiveSession_alsoAfterAFail() {
+        settings = new Settings(FOCUS, REST, true, 4, false, true);
+        assertFalse(machine.snapshot().isLive());
+        machine.toggle();
+        elapse(FOCUS);
+        elapse(REST); // la ronda 2 empieza sola
+        assertTrue(machine.snapshot().asFailed().isLive());
+        machine.fail();
+        assertTrue(machine.snapshot().isLive());
+        machine.cancel();
+        assertFalse(machine.snapshot().isLive());
     }
 }

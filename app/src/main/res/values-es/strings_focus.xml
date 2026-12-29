@@ -2,7 +2,7 @@
 <!-- u14 · Focus (ES). -->
 <resources>
     <string name="focus_paused_line">En pausa\nTiempo en espera</string>
-    <string name="focus_back_at">Vuelves a concentrarte a las %1$s</string>
+    <string name="focus_back_at">Vuelves a las %1$s</string>
     <string name="focus_rest_hint">Estírate y bebe un poco de agua.</string>
     <string name="focus_block_mode_desc_off">Activar el modo bloqueo</string>
     <string name="focus_block_mode_desc_on">Desactivar el modo bloqueo</string>
@@ -20,4 +20,31 @@
     <string name="focus_pause_popup_body">Puedes usar tus otras apps. Al acabar, el tiempo sigue solo y se vuelven a bloquear.</string>
     <string name="focus_pause_popup_resume">Reanudar ahora</string>
     <string name="focus_pause_popup_close">Cerrar y seguir en pausa</string>
+    <!-- Modo ciclos: rondas y descansos se encadenan solos. -->
+    <string name="focus_cycle_mode">Modo ciclos</string>
+    <string name="focus_moon_desc">Ciclo: ronda %1$d de %2$d</string>
+    <string name="focus_moon_desc_endless">Ciclo sin límite: ronda %1$d</string>
+    <string name="focus_stay_title">Quédate por aquí</string>
+    <string name="focus_stay_starts_at">La ronda %1$d empieza sola a las %2$s.</string>
+    <string name="focus_stay_starts">La ronda %1$d empieza sola cuando acabe el descanso.</string>
+    <string name="focus_stay_minute">Si estás en otra app, tendrás 1 minuto para volver.</string>
+    <string name="focus_stay_blocked">Entonces se volverán a bloquear tus apps.</string>
+    <string name="timer_cycle_mode_hint">Las rondas y los descansos se encadenan solos. Si empieza una ronda y no vuelves en 1 minuto, cuenta como fallo.</string>
+    <string name="timer_rounds_label">Rondas</string>
+    <string name="timer_rounds_endless">∞ Sin límite</string>
+    <string name="timer_cycles_summary">%1$d rondas de %2$d min con descansos de %3$d min: %4$s en total</string>
+    <string name="timer_cycles_summary_endless">Rondas de %1$d min con descansos de %2$d min, hasta que las pares</string>
+    <string name="cycle_offer_title">Llevas %1$d pomodoros seguidos</string>
+    <string name="cycle_offer_body">Con el modo ciclos, las siguientes rondas empiezan solas tras cada descanso. Te avisamos cuando se acabe, y tienes 1 minuto para volver antes de que la ronda falle.</string>
+    <string name="cycle_offer_more_rounds">Rondas más</string>
+    <string name="cycle_offer_accept">Activar modo ciclos</string>
+    <string name="cycle_offer_refuse">Ahora no</string>
+    <string name="focus_round_failed_title">La ronda %1$d no ha salido</string>
+    <string name="focus_round_failed_body_first">Has estado demasiado rato fuera de la app. Puedes repetirla.</string>
+    <plurals name="focus_round_failed_body">
+        <item quantity="one">Has estado demasiado rato fuera de la app. La ronda anterior cuenta, y esta la puedes repetir.</item>
+        <item quantity="other">Has estado demasiado rato fuera de la app. Las %1$d rondas anteriores cuentan, y esta la puedes repetir.</item>
+    </plurals>
+    <string name="focus_round_failed_repeat">Repetir la ronda</string>
+    <string name="focus_round_failed_end">Terminar el ciclo</string>
 </resources>

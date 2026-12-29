@@ -39,6 +39,8 @@ public final class NotificationSpec {
     public final String category;
     /** Se retira sola pasado este tiempo; 0 = se queda hasta que el usuario la quite. */
     public final long timeoutMillis;
+    /** Cuenta atrás en la cabecera hasta esta hora de reloj; 0 = la hora normal. */
+    public final long countdownToMillis;
 
     private NotificationSpec(Builder b) {
         this.channelId = b.channelId;
@@ -55,6 +57,7 @@ public final class NotificationSpec {
         this.vibrate = b.vibrate;
         this.category = b.category;
         this.timeoutMillis = b.timeoutMillis;
+        this.countdownToMillis = b.countdownToMillis;
     }
 
     public static final class Builder {
@@ -72,6 +75,7 @@ public final class NotificationSpec {
         private long[] vibrate;
         private String category;
         private long timeoutMillis;
+        private long countdownToMillis;
 
         public Builder(@NonNull String channelId, int notificationId) {
             this.channelId = channelId;
@@ -89,6 +93,8 @@ public final class NotificationSpec {
 
         /** Para un aviso que deja de ser verdad a una hora. Cero o menos: no caduca. */
         public Builder timeoutAfter(long millis) { this.timeoutMillis = Math.max(0L, millis); return this; }
+
+        public Builder countdownTo(long wallMillis) { this.countdownToMillis = wallMillis; return this; }
 
         /** F5-u6 (d7): lo que se ve con el móvil bloqueado en vez de título y cuerpo (sin datos personales). */
         public Builder publicVersion(String title, String body) {

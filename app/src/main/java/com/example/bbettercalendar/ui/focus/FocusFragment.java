@@ -55,6 +55,7 @@ import com.example.bbettercalendar.ui.common.motion.ScreenTransitions;
 import com.example.bbettercalendar.ui.common.widget.RingButtonView;
 import com.example.bbettercalendar.ui.common.widget.RingState;
 import com.example.bbettercalendar.social.account.SocialEntryRouter;
+import com.example.bbettercalendar.ui.common.NavOnce;
 import com.example.bbettercalendar.ui.social.AvatarPalette;
 import com.example.bbettercalendar.ui.social.EntryTarget;
 import com.example.bbettercalendar.ui.social.InviteSheet;
@@ -270,6 +271,7 @@ public class FocusFragment extends Fragment
         TextView inviteLabel = view.findViewById(R.id.focusInviteLabel);
         SocialEntryViewModel entry = new ViewModelProvider(this).get(SocialEntryViewModel.class);
         socialEntry = entry;
+        SocialEntryNavigator.toastFailures(this, entry);
         entry.getEntryStep().observe(getViewLifecycleOwner(), step -> {
             if (step == null) {
                 return;
@@ -929,9 +931,10 @@ public class FocusFragment extends Fragment
     private void openFriendProfile(@NonNull FocusFriendsUi.Cell c) {
         Bundle args = new Bundle();
         args.putString("uid", c.uid);
+        args.putString("handle", c.handle);
         args.putString("name", c.name);
         args.putInt("color", c.avatarColor);
-        NavHostFragment.findNavController(this).navigate(R.id.navigation_friend_profile, args);
+        NavOnce.to(NavHostFragment.findNavController(this), R.id.navigation_friend_profile, args);
     }
 
     @NonNull

@@ -85,7 +85,8 @@ public class ReportRepositoryTest {
     }
 
     @Test
-    public void permissionDeniedOnCreate_countsAsAlreadyReported() {
+    public void permissionDeniedOnCreate_countsAsAlreadyReportedIfMyReportExists() {
+        existingReport(true);
         outcomes.add(denied());
         repo.report("uidB", "bob", ReportReason.OTHER, ReportReason.Context.FRIEND, callback);
         verify(batch, never()).delete(anyString());
@@ -93,8 +94,28 @@ public class ReportRepositoryTest {
         assertNull(error);
     }
 
+    /** U6.3: denegado y sin un reporte mío anterior no es «ya reportado»: no llegó nada. */
+    @Test
+    public void permissionDeniedWithoutAPreviousReport_isAnErrorAndNotAThankYou() {
+        existingReport(false);
+        outcomes.add(denied());
+        repo.report("uidB", "bob", ReportReason.OTHER, ReportReason.Context.FRIEND, callback);
+        assertNull(already);
+        assertEquals(FriendsException.Code.REPORT_DENIED, ((FriendsException) error).code);
+    }
+
+    private void existingReport(boolean exists) {
+        doAnswer(inv -> {
+            FriendsBackend.Result<FriendsBackend.Doc> r = inv.getArgument(2);
+            r.onSuccess(new FriendsBackend.Doc("me_uidB",
+                    exists ? java.util.Collections.singletonMap("reporter", (Object) "me") : null, false));
+            return null;
+        }).when(backend).getFromServer(eq("reports/me_uidB"), any(Executor.class), any(FriendsBackend.Result.class));
+    }
+
     @Test
     public void repeatedReportFromRequest_stillDeclines() {
+        existingReport(true);
         outcomes.add(denied()); // lote reporte + rechazo
         outcomes.add(denied()); // reporte solo: ya existía
         outcomes.add(null);     // rechazo solo

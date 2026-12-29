@@ -44,7 +44,7 @@ public class InviteLinkActivity extends ComponentActivity {
         if (code != null) {
             // En el serial de SocialPrefs: la lectura de MainActivity, pedida después, ya lo ve.
             socialPrefs.savePendingInvite(code);
-            Log.i(TAG, "Pending invite saved: " + code);
+            Log.i(TAG, "Pending invite saved");
         } else {
             Log.i(TAG, "Invite link ignored (social off or no valid code)");
         }

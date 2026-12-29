@@ -525,6 +525,6 @@ public class RankingRepository {
         }
         FriendStats s = RankingCalculator.applySemantics(e.stats, keys);
         return s == null ? RankingState.FriendStatsState.noStats(uid, card)
-                : RankingState.FriendStatsState.ready(uid, s, card);
+                : RankingState.FriendStatsState.ready(uid, s, e.stats, card);
     }
 }

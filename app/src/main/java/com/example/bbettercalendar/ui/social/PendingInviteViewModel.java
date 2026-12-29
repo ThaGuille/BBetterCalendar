@@ -85,6 +85,8 @@ public class PendingInviteViewModel extends ViewModel {
     private final LiveData<Boolean> inviteWaiting = Transformations.map(pendingCode, c -> c != null);
     /** El código que se está resolviendo (hilo principal para escribir; null cuando no hay ninguno). */
     @Nullable private volatile String resolving;
+    /** U6.10: código del que ya se avisó que no se pudo comprobar; se sigue reintentando, en silencio. */
+    @Nullable private volatile String warnedCode;
     /** Lo que muestra la hoja ahora; sobrevive a una rotación (el ViewModel también). */
     @Nullable private volatile Ui current;
 
@@ -231,12 +233,17 @@ public class PendingInviteViewModel extends ViewModel {
 
     /** Sin poder comprobar: el código se queda guardado y se reintenta en el próximo onResume. */
     private void failed(@NonNull Throwable error) {
+        String code = resolving;
         resolving = null;
         if (error instanceof InviteRepository.InviteException
                 && ((InviteRepository.InviteException) error).code
                 == InviteRepository.InviteException.Code.NOT_SIGNED_IN) {
             return; // se cerró la sesión entre medias: «Únete» lo recogerá
         }
+        if (code != null && code.equals(warnedCode)) {
+            return; // un aviso por código, no uno en cada onResume
+        }
+        warnedCode = code;
         ui.postValue(new Ui(Ui.Kind.ERROR, null));
     }
 

@@ -92,6 +92,7 @@ public class EmailSignInFragment extends Fragment {
             viewModel.consumeEntryStep();
             SocialEntryNavigator.goReplacing(this, step, R.id.navigation_email_sign_in);
         });
+        SocialEntryNavigator.toastFailures(this, viewModel);
         viewModel.getOutcome().observe(getViewLifecycleOwner(), outcome -> {
             if (outcome == null) {
                 return;

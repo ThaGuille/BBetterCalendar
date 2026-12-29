@@ -20,6 +20,7 @@ import com.google.firebase.firestore.WriteBatch;
 import com.google.firebase.functions.FirebaseFunctions;
 import com.google.firebase.functions.FirebaseFunctionsException;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -40,6 +41,7 @@ public class FirestoreFriendsBackend implements FriendsBackend {
 
     static final String FRIENDS = "friends";
     static final String REMOVE_FRIEND = "removeFriend";
+    private static final String UNAVAILABLE = "UNAVAILABLE";
 
     private final FirebaseAuth auth;
     private final FirebaseFirestore db;
@@ -149,8 +151,22 @@ public class FirestoreFriendsBackend implements FriendsBackend {
     @Override
     public void callRemoveFriend(@NonNull String friendUid, @NonNull Executor executor,
                                  @NonNull Result<Void> result) {
+        removeFriend(friendUid, false, executor, result);
+    }
+
+    @Override
+    public void callCleanGhostFriend(@NonNull String friendUid, @NonNull Executor executor,
+                                     @NonNull Result<Void> result) {
+        removeFriend(friendUid, true, executor, result);
+    }
+
+    private void removeFriend(@NonNull String friendUid, boolean ghostOnly, @NonNull Executor executor,
+                              @NonNull Result<Void> result) {
         Map<String, Object> data = new HashMap<>();
         data.put("friendUid", friendUid);
+        if (ghostOnly) {
+            data.put("ghostOnly", true);
+        }
         functions.getHttpsCallable(REMOVE_FRIEND).call(data)
                 .addOnSuccessListener(executor, r -> result.onSuccess(null))
                 .addOnFailureListener(executor, e -> result.onError(wrap(e)));
@@ -201,9 +217,16 @@ public class FirestoreFriendsBackend implements FriendsBackend {
             return new ListenerException(((FirebaseFirestoreException) e).getCode().name(), e);
         }
         if (e instanceof FirebaseFunctionsException) {
-            return new ListenerException(((FirebaseFunctionsException) e).getCode().name(), e);
+            FirebaseFunctionsException.Code code = ((FirebaseFunctionsException) e).getCode();
+            return new ListenerException(isOffline(code, e.getCause()) ? UNAVAILABLE : code.name(), e);
         }
         return e;
+    }
+
+    /** U6.8: sin red, una callable no da UNAVAILABLE sino INTERNAL con una IOException, o agota su plazo. */
+    static boolean isOffline(@NonNull FirebaseFunctionsException.Code code, @Nullable Throwable cause) {
+        return code == FirebaseFunctionsException.Code.DEADLINE_EXCEEDED
+                || (code == FirebaseFunctionsException.Code.INTERNAL && cause instanceof IOException);
     }
 
     @NonNull

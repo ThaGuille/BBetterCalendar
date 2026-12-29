@@ -16,7 +16,7 @@ import java.util.List;
  */
 final class BlockedRows {
 
-    enum Status { LOADING, ERROR, EMPTY, READY, GONE }
+    enum Status { LOADING, OFFLINE, ERROR, EMPTY, READY, GONE }
 
     static final class Row {
         @NonNull final String uid;
@@ -60,7 +60,7 @@ final class BlockedRows {
                 return new BlockedRows(rows.isEmpty() ? Status.EMPTY : Status.READY, rows);
             case LOADING:
             default:
-                return new BlockedRows(Status.LOADING, Collections.<Row>emptyList());
+                return new BlockedRows(state.offline ? Status.OFFLINE : Status.LOADING, Collections.<Row>emptyList());
         }
     }
 }

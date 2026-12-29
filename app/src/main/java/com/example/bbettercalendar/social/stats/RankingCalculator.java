@@ -50,8 +50,8 @@ public final class RankingCalculator {
 
     /**
      * Las stats de alguien vistas desde mis claves: lo que no es de esta semana o de hoy pasa a 0 y la racha
-     * semanal solo se muestra si es de esta semana o de la anterior (las semanas intermedias no se
-     * cumplieron). {@code bestWeekStreak} y {@code totalMinutes} tal como se publicaron. Null si no hay stats.
+     * semanal solo se muestra si es de esta semana, o de la anterior y esa semana se cumplió.
+     * {@code bestWeekStreak} y {@code totalMinutes} tal como se publicaron. Null si no hay stats.
      */
     @Nullable
     public static FriendStats applySemantics(@Nullable FriendStats s, @NonNull WeekKey.Keys keys) {
@@ -60,7 +60,10 @@ public final class RankingCalculator {
         }
         boolean sameWeek = s.weekKey.equals(keys.week);
         boolean sameDay = s.dayKey.equals(keys.day);
-        boolean streakAlive = sameWeek || s.weekKey.equals(keys.previousWeek);
+        // U5.1: publicado la semana pasada, la racha solo sigue viva si esa semana llegó a cumplirse. Si no, el
+        // documento lleva la racha que acababa la semana de antes, que ya está rota.
+        boolean streakAlive = sameWeek
+                || (s.weekKey.equals(keys.previousWeek) && s.daysThisWeek >= s.weeklyGoal);
         return new FriendStats(s.dayKey, s.weekKey, sameDay ? s.minutesToday : 0,
                 sameWeek ? s.minutesWeekCapped : 0, sameWeek ? s.daysThisWeek : 0, s.weeklyGoal,
                 streakAlive ? s.weekStreak : 0, s.bestWeekStreak, s.totalMinutes, s.updatedAtMillis);

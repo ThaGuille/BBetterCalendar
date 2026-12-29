@@ -50,6 +50,7 @@ public class AccountOfferFragment extends Fragment {
         view.findViewById(R.id.accountOfferEmail).setOnClickListener(v -> join(entry, JoinMethod.EMAIL));
         view.findViewById(R.id.accountOfferNo).setOnClickListener(v -> leave());
         view.findViewById(R.id.accountOfferBack).setOnClickListener(v -> leave());
+        SocialEntryNavigator.toastFailures(this, entry);
         entry.getEntryStep().observe(getViewLifecycleOwner(), step -> {
             if (step == null) return;
             entry.consumeEntryStep();

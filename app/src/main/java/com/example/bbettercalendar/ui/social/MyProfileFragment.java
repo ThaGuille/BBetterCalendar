@@ -21,6 +21,7 @@ import com.example.bbettercalendar.social.profile.HandleValidator;
 import com.example.bbettercalendar.social.profile.Profile;
 import com.example.bbettercalendar.social.profile.ProfileState;
 import com.example.bbettercalendar.ui.common.InsetsHelper;
+import com.example.bbettercalendar.ui.common.NavOnce;
 import com.example.bbettercalendar.ui.common.TopBarHelper;
 import com.example.bbettercalendar.ui.common.widget.AvatarView;
 import com.google.android.material.button.MaterialButton;
@@ -133,13 +134,13 @@ public class MyProfileFragment extends Fragment {
         // F2-u7: fila «Amigos (N)»; el número sale del mismo FriendsRepository que la pantalla Amigos.
         MaterialButton friendsRow = view.findViewById(R.id.mpFriendsRow);
         friendsRow.setText(getString(R.string.my_profile_friends_row, 0));
-        friendsRow.setOnClickListener(v -> NavHostFragment.findNavController(this)
-                .navigate(R.id.navigation_friends));
+        friendsRow.setOnClickListener(v -> NavOnce.to(NavHostFragment.findNavController(this),
+                R.id.navigation_friends, null));
         new ViewModelProvider(this).get(FriendsViewModel.class).getFriendCount()
                 .observe(getViewLifecycleOwner(), count -> friendsRow.setText(
                         getString(R.string.my_profile_friends_row, count == null ? 0 : count)));
-        view.findViewById(R.id.mpBlockedRow).setOnClickListener(v -> NavHostFragment.findNavController(this)
-                .navigate(R.id.navigation_blocked_users));
+        view.findViewById(R.id.mpBlockedRow).setOnClickListener(v -> NavOnce.to(
+                NavHostFragment.findNavController(this), R.id.navigation_blocked_users, null));
         // F4-u8: «Compartir mi estado en directo»; el valor sale de PresenceSharing (lo elegido o el d4).
         sharePresence.setOnCheckedChangeListener((button, checked) -> {
             if (!bindingShare && current != null) {

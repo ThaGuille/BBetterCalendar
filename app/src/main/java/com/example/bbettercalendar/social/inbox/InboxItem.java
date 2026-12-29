@@ -36,6 +36,12 @@ public final class InboxItem {
         }
     }
 
+    /** Id del aviso de la solicitud de {@code fromUid}: uno por persona (lo fija onFriendRequestCreated). */
+    @NonNull
+    public static String requestId(@NonNull String fromUid) {
+        return "request_" + fromUid;
+    }
+
     @NonNull
     public final String id;
     @NonNull

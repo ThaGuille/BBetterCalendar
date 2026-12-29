@@ -128,7 +128,7 @@ public final class InboxRows {
         }
         List<InboxItem> out = new ArrayList<>(items);
         for (FriendRequest r : incoming) {
-            String id = "request_" + r.from.uid;
+            String id = InboxItem.requestId(r.from.uid);
             if (r.status == FriendRequest.Status.PENDING && ids.add(id)) {
                 out.add(new InboxItem(id, InboxItem.Type.REQUEST, r.from.uid, r.from.handle, r.from.displayName,
                         r.from.avatarColor, r.createdAt, true));

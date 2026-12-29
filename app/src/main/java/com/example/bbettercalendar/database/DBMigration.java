@@ -17,6 +17,7 @@ import com.example.bbettercalendar.projects.TagSeeds;
 import com.example.bbettercalendar.social.SocialFeature;
 import com.example.bbettercalendar.social.firebase.AppCheckInstaller;
 import com.example.bbettercalendar.social.invite.InstallReferrerReader;
+import com.example.bbettercalendar.social.common.ProcessForeground;
 import com.example.bbettercalendar.social.push.FriendsNotificationsCleaner;
 import com.example.bbettercalendar.social.push.PushTokenRegistrar;
 import com.example.bbettercalendar.social.stats.StatsPublisher;
@@ -66,8 +67,12 @@ public class DBMigration extends Application {
         usageSnapshotter.snapshotAsync();
         installReferrerReader.readOnce();
         if (SocialFeature.isAccountEnabled()) {
-            statsPublisher.get().start();
-            pushTokenRegistrar.get().start();
+            // U10.1: en el primer paso a primer plano, no en cada arranque del proceso: las alarmas de límites, un push o
+            // el encendido del móvil también lo arrancan, y ahí no hay nada que publicar. start() repetido no hace nada.
+            ProcessForeground.observe(() -> {
+                statsPublisher.get().start();
+                pushTokenRegistrar.get().start();
+            });
             friendsNotificationsCleaner.get().start();
         }
     }

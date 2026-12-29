@@ -28,14 +28,18 @@ import javax.inject.Singleton;
  *
  * <p><b>Cuándo escribe.</b> Solo con {@code FEATURE_SOCIAL} ({@link SocialFeature#isAccountEnabled()}), una
  * sesión, conexión con el servidor y sin un cierre de sesión o un borrado de cuenta en marcha. Con el
- * interruptor ({@link PresenceSharing}) apagado, o mientras aún no se sabe su valor, publica {@code idle} y nunca
- * {@code focus}, {@code break} ni {@code paused}.
+ * interruptor ({@link PresenceSharing}) apagado, o mientras aún no se sabe su valor, cuenta como en reposo: nunca
+ * publica {@code focus}, {@code break} ni {@code paused}.
  * <ul>
- *   <li>En cada (re)conexión ({@code .info/connected}) <b>primero</b> registra
+ *   <li><b>Un dispositivo en reposo calla</b> (U4): {@code idle} solo se escribe para retirar un {@code focus},
+ *       {@code break} o {@code paused} que publicó este mismo dispositivo ({@link #mayShowActive}), y después cancela
+ *       el {@code onDisconnect}. Escribirlo en cada conexión contaba a los amigos cuándo se abre la app (también con
+ *       el interruptor apagado), pisaba el {@code focus} de otro móvil de la misma cuenta y tenía el socket abierto
+ *       todo el día.</li>
+ *   <li>Mientras hay algo que publicar, en cada (re)conexión ({@code .info/connected}) <b>primero</b> registra
  *       {@code onDisconnect().setValue(idle)} y <b>después</b> escribe el estado: si la app muere o pierde la red,
- *       el servidor pone {@code idle} solo. Al perder la conexión (o con sesión y aún sin ella) lo pide ya, sin
- *       esperar: el SDK lo encola, y una operación pendiente es lo único que le impide cortar el socket por
- *       inactividad a los 60 s y dejar de reconectar.</li>
+ *       el servidor pone {@code idle} solo. Sin conexión lo pide ya, sin esperar: el SDK lo encola, y una operación
+ *       pendiente es lo único que le impide cortar el socket por inactividad a los 60 s, y lo que lo reanuda.</li>
  *   <li>Escribe solo cuando cambia lo publicado (nada por segundo), con una excepción: mientras corre
  *       {@code focus} o {@code break} reescribe lo mismo (el mismo {@code sessionStart}) cada
  *       {@link #REFRESH_MS} para refrescar {@code since} (regla de 4 h del lector). Una pausa no se refresca.</li>
@@ -92,6 +96,11 @@ public class PresencePublisher {
     /** Lo último escrito para {@link #uid} en esta conexión; null = nada (la próxima vez se escribe). */
     @Nullable
     private OwnPresence written;
+    /**
+     * Este dispositivo ha publicado un estado activo para {@link #uid} y el servidor aún no ha confirmado el
+     * {@code idle} que lo retira. Sobrevive a una pérdida de conexión.
+     */
+    private boolean mayShowActive;
     /** Cierre de sesión o borrado de cuenta en marcha: no se escribe nada hasta que cambie la sesión. */
     private boolean suspended;
     @Nullable
@@ -170,6 +179,11 @@ public class PresencePublisher {
                 done.run();
                 return;
             }
+            if (!mayShowActive && !onDisconnectArmed) {
+                done.run(); // en reposo no hay nada publicado que retirar
+                return;
+            }
+            mayShowActive = false;
             Runnable finish = once(done);
             PresenceBackend.Callback ack = countDown(2, finish, "sign-out " + PresenceWrites.STATUS + "/" + u);
             written = OwnPresence.IDLE;
@@ -254,12 +268,13 @@ public class PresencePublisher {
         sharingOn = null;
         onDisconnectArmed = false;
         written = null;
+        mayShowActive = false;
         suspended = false;
         cancelRefresh();
         if (newUid != null) {
             sharing.readSharing(newUid, on -> serial.execute(() -> onSharingKnown(newUid, on)));
         }
-        publish(); // hasta saber el interruptor, idle
+        publish(); // hasta saber el interruptor, en reposo
     }
 
     private void onConnectedChanged(boolean isConnected) {
@@ -288,11 +303,15 @@ public class PresencePublisher {
         if (!enabled.getAsBoolean() || u == null || suspended) {
             return;
         }
+        OwnPresence target = Boolean.TRUE.equals(sharingOn) ? run : OwnPresence.IDLE;
+        if (target.equals(OwnPresence.IDLE) && !mayShowActive) {
+            disarmOnDisconnect(u);
+            return;
+        }
         armOnDisconnect(u);
         if (!connected) {
             return; // se escribe al (re)conectar; el onDisconnect ya está pedido
         }
-        OwnPresence target = Boolean.TRUE.equals(sharingOn) ? run : OwnPresence.IDLE;
         if (target.equals(written)) {
             return;
         }
@@ -327,12 +346,38 @@ public class PresencePublisher {
                 });
     }
 
+    /** En reposo no hace falta el {@code onDisconnect}: sin operaciones pendientes el SDK cierra el socket. */
+    private void disarmOnDisconnect(@NonNull String u) {
+        if (!onDisconnectArmed) {
+            return;
+        }
+        onDisconnectArmed = false;
+        backend.cancelOnDisconnect(u, serial, new PresenceBackend.Callback() {
+            @Override
+            public void onSuccess() { }
+
+            @Override
+            public void onError(@NonNull Throwable error) {
+                errorLog.log("cancel onDisconnect " + PresenceWrites.STATUS + "/" + u + " failed", error);
+            }
+        });
+    }
+
     private void write(@NonNull String u, @NonNull OwnPresence target) {
         written = target;
+        boolean idle = target.equals(OwnPresence.IDLE);
+        if (!idle) {
+            mayShowActive = true;
+        }
         backend.setStatus(u, PresenceWrites.toMap(target, serverOffsetMs, backend.serverTimestamp()), serial,
                 new PresenceBackend.Callback() {
                     @Override
-                    public void onSuccess() { }
+                    public void onSuccess() {
+                        if (idle && u.equals(uid) && !suspended && target.equals(written)) {
+                            mayShowActive = false;
+                            disarmOnDisconnect(u);
+                        }
+                    }
 
                     @Override
                     public void onError(@NonNull Throwable error) {
@@ -367,7 +412,7 @@ public class PresencePublisher {
             return; // otra escritura lo reprogramó
         }
         refresh = null;
-        if (written != null && written.isRunning()) {
+        if (run.isRunning()) { // también si la última escritura falló (written == null): se reintenta aquí
             written = null; // fuerza la reescritura del mismo estado: since se refresca
             publish();
         }

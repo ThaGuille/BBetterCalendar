@@ -119,6 +119,7 @@
     <string name="friends_add">Añadir</string>
     <string name="friends_invite">Invitar</string>
     <string name="friends_loading">Cargando tus amigos…</string>
+    <string name="friends_offline">Sin conexión. Tus amigos aparecerán cuando vuelva internet.</string>
     <string name="friends_error">No pudimos cargar tus amigos. Revisa tu conexión y vuelve.</string>
     <string name="friends_empty_title">Aún no tienes amigos</string>
     <string name="friends_empty_body">Añade a alguien por su usuario para estudiar a la vez.</string>
@@ -151,6 +152,7 @@
     <string name="friends_error_network">Sin conexión. Revisa tu internet e inténtalo de nuevo.</string>
     <string name="friends_error_own_cap">Ya tienes 50 amigos, el máximo.</string>
     <string name="friends_error_daily_limit">Hoy ya enviaste 20 solicitudes. Inténtalo mañana.</string>
+    <string name="friends_error_report_denied">No pudimos enviar el reporte: ya no tienes relación con esta persona.</string>
     <string name="friends_error_no_profile">Crea primero tu perfil.</string>
 
     <!-- F2-u7 · Añadir un amigo -->

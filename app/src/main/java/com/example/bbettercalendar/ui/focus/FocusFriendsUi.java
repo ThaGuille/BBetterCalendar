@@ -29,6 +29,8 @@ final class FocusFriendsUi {
 
     static final class Cell {
         @NonNull final String uid;
+        /** Lo necesitan la cabecera del perfil y Reportar / Bloquear (U8.5). */
+        @NonNull final String handle;
         @NonNull final String name;
         @NonNull final String initials;
         final int avatarColor;
@@ -38,9 +40,10 @@ final class FocusFriendsUi {
         final boolean crown;
         final float alpha;
 
-        Cell(@NonNull String uid, @NonNull String name, @NonNull String initials, int avatarColor,
+        Cell(@NonNull String uid, @NonNull String handle, @NonNull String name, @NonNull String initials, int avatarColor,
              @NonNull Line line, @NonNull String timeText, boolean crown, float alpha) {
             this.uid = uid;
+            this.handle = handle;
             this.name = name;
             this.initials = initials;
             this.avatarColor = avatarColor;
@@ -82,10 +85,10 @@ final class FocusFriendsUi {
             boolean crown = crownUid != null && crownUid.equals(f.getUid());
             String first = firstName(f.getName());
             if (!f.isStudying()) {
-                cells.add(new Cell(f.getUid(), first, f.getInitials(), f.getAvatarColor(),
+                cells.add(new Cell(f.getUid(), f.getHandle(), first, f.getInitials(), f.getAvatarColor(),
                         Line.AWAY, "", crown, AWAY_ALPHA));
             } else {
-                cells.add(new Cell(f.getUid(), first, f.getInitials(), f.getAvatarColor(),
+                cells.add(new Cell(f.getUid(), f.getHandle(), first, f.getInitials(), f.getAvatarColor(),
                         f.isPaused() ? Line.PAUSED : Line.TIME, formatTime(f.getElapsedMs(nowMs)),
                         crown, 1f));
             }

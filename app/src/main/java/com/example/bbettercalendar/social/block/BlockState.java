@@ -27,8 +27,19 @@ public final class BlockState {
     public final List<BlockedCard> blocked;
     @Nullable
     public final Throwable error;
+    /**
+     * U6.1: solo en {@code LOADING}: el servidor no contesta y la caché no tiene nada. La pantalla deja de decir
+     * «cargando», pero no puede decir «no hay nadie»: no se sabe.
+     */
+    public final boolean offline;
 
     private BlockState(@NonNull Status status, @NonNull List<BlockedCard> blocked, @Nullable Throwable error) {
+        this(status, blocked, error, false);
+    }
+
+    private BlockState(@NonNull Status status, @NonNull List<BlockedCard> blocked, @Nullable Throwable error,
+            boolean offline) {
+        this.offline = offline;
         this.status = status;
         this.blocked = blocked;
         this.error = error;
@@ -42,6 +53,12 @@ public final class BlockState {
     @NonNull
     public static BlockState loading() {
         return new BlockState(Status.LOADING, Collections.<BlockedCard>emptyList(), null);
+    }
+
+    /** Sigue sin respuesta pasada la gracia de {@code EmptyCacheGrace}: {@link #offline}. */
+    @NonNull
+    public static BlockState offline() {
+        return new BlockState(Status.LOADING, Collections.<BlockedCard>emptyList(), null, true);
     }
 
     @NonNull

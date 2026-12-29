@@ -12,9 +12,12 @@ import com.example.bbettercalendar.social.block.BlockRepository;
 import com.example.bbettercalendar.social.block.BlockResult;
 import com.example.bbettercalendar.social.block.BlockState;
 import com.example.bbettercalendar.social.friends.FriendCard;
+import com.example.bbettercalendar.social.friends.FriendsException;
 import com.example.bbettercalendar.social.friends.ReportReason;
 import com.example.bbettercalendar.social.friends.ReportRepository;
 
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
@@ -56,6 +59,8 @@ public class BlockViewModel extends ViewModel {
     private final MutableLiveData<Boolean> busy = new MutableLiveData<>(false);
     /** L-review F2: true mientras un bloqueo (con su reporte) está en curso. */
     private final AtomicBoolean inFlight = new AtomicBoolean(false);
+    /** Desbloqueos en curso: tocar dos veces no lanza dos (U8.4). */
+    private final Set<String> unblocking = ConcurrentHashMap.newKeySet();
 
     @Inject
     public BlockViewModel(BlockRepository blocks, ReportRepository reports) {
@@ -103,7 +108,9 @@ public class BlockViewModel extends ViewModel {
     /**
      * L-review F5: bloquear y, si {@code reason != null}, reportar a la vez. Reportar a alguien ya bloqueado
      * lo deniegan las reglas, así que el reporte va PRIMERO y {@code blockUser} solo corre cuando se guardó
-     * (o ya existía). Si el reporte falla no se bloquea y el fallo se ve ({@code block_report_failed}).
+     * (o ya existía). Si el reporte falla no se bloquea y el fallo se ve ({@code block_report_failed}), salvo que las
+     * reglas digan que ya no se puede reportar ({@code REPORT_DENIED}): repetirlo no sirve, así que se bloquea y se
+     * dice que el reporte no se envió.
      */
     public void block(@NonNull FriendCard person, @Nullable ReportReason reason,
                       @NonNull ReportReason.Context context) {
@@ -112,7 +119,7 @@ public class BlockViewModel extends ViewModel {
         }
         busy.postValue(true);
         if (reason == null) {
-            blockNow(person.uid, person.displayName);
+            blockNow(person.uid, person.displayName, R.string.block_toast_blocked);
             return;
         }
         // L-review F1: offline el commit del reporte solo resuelve con el ack del servidor; se acota la espera
@@ -128,7 +135,7 @@ public class BlockViewModel extends ViewModel {
             public void onReported(boolean alreadyReported) {
                 if (settled.compareAndSet(false, true)) {
                     timeout.cancel(false);
-                    blockNow(person.uid, person.displayName);
+                    blockNow(person.uid, person.displayName, R.string.block_toast_blocked);
                 }
             }
 
@@ -136,7 +143,12 @@ public class BlockViewModel extends ViewModel {
             public void onError(@NonNull Throwable error) {
                 if (settled.compareAndSet(false, true)) {
                     timeout.cancel(false);
-                    failReport();
+                    if (error instanceof FriendsException
+                            && ((FriendsException) error).code == FriendsException.Code.REPORT_DENIED) {
+                        blockNow(person.uid, person.displayName, R.string.block_toast_blocked_not_reported);
+                    } else {
+                        failReport();
+                    }
                 }
             }
         });
@@ -153,22 +165,28 @@ public class BlockViewModel extends ViewModel {
             return;
         }
         busy.postValue(true);
-        blockNow(uid, displayName);
+        blockNow(uid, displayName, R.string.block_toast_blocked);
     }
 
-    private void blockNow(String uid, String displayName) {
+    private void blockNow(String uid, String displayName, @StringRes int doneText) {
         blocks.block(uid, result -> {
             inFlight.set(false);
             busy.postValue(false);
             event.postValue(result == BlockResult.BLOCKED
-                    ? new Event(R.string.block_toast_blocked, displayName, true)
+                    ? new Event(doneText, displayName, true)
                     : new Event(R.string.block_error, null, false));
         });
     }
 
     public void unblock(@NonNull String uid, @NonNull String displayName) {
-        blocks.unblock(uid, ok -> event.postValue(ok
-                ? new Event(R.string.block_toast_unblocked, displayName, false)
-                : new Event(R.string.block_unblock_error, null, false)));
+        if (!unblocking.add(uid)) {
+            return;
+        }
+        blocks.unblock(uid, ok -> {
+            unblocking.remove(uid);
+            event.postValue(ok
+                    ? new Event(R.string.block_toast_unblocked, displayName, false)
+                    : new Event(R.string.block_unblock_error, null, false));
+        });
     }
 }

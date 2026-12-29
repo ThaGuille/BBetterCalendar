@@ -20,8 +20,11 @@ import com.example.bbettercalendar.social.friends.FriendsRepository;
 import com.example.bbettercalendar.social.friends.FriendsState;
 import com.example.bbettercalendar.social.friends.ReportReason;
 import com.example.bbettercalendar.social.friends.ReportRepository;
+import com.example.bbettercalendar.social.inbox.InboxItem;
+import com.example.bbettercalendar.social.inbox.InboxRepository;
 import com.example.bbettercalendar.social.profile.ProfileRepository;
 import com.example.bbettercalendar.social.profile.ProfileState;
+import com.example.bbettercalendar.social.push.FriendsNotificationsCleaner;
 import com.example.bbettercalendar.social.stats.RankingRepository;
 import com.example.bbettercalendar.social.stats.RankingState;
 import com.google.firebase.FirebaseNetworkException;
@@ -29,6 +32,8 @@ import com.google.firebase.firestore.FirebaseFirestoreException;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 import javax.inject.Inject;
 
@@ -87,7 +92,8 @@ public class FriendsViewModel extends ViewModel {
 
     /** Todo lo que pinta la pantalla. */
     public static final class Screen {
-        public enum Status { LOADING, READY, ERROR }
+        /** OFFLINE: sin red y sin nada guardado que enseñar; no se sabe si hay amigos (U6.1). */
+        public enum Status { LOADING, READY, OFFLINE, ERROR }
 
         @NonNull public final Status status;
         @NonNull public final List<Row> rows;
@@ -146,6 +152,10 @@ public class FriendsViewModel extends ViewModel {
 
     private final FriendsRepository friends;
     private final ReportRepository reports;
+    private final InboxRepository inbox;
+    private final FriendsNotificationsCleaner notifications;
+    /** Solicitudes (id) y amigos (uid) con una acción en curso. */
+    private final Set<String> inFlight = ConcurrentHashMap.newKeySet();
 
     private final MediatorLiveData<Screen> screen = new MediatorLiveData<>();
     private final LiveData<FriendsState<FriendCard>> friendsState;
@@ -170,7 +180,10 @@ public class FriendsViewModel extends ViewModel {
 
     @Inject
     public FriendsViewModel(FriendsRepository friends, ReportRepository reports, RankingRepository ranking,
-                            ProfileRepository profiles, SocialRepository social) {
+                            ProfileRepository profiles, SocialRepository social, InboxRepository inbox,
+                            FriendsNotificationsCleaner notifications) {
+        this.inbox = inbox;
+        this.notifications = notifications;
         this.friends = friends;
         this.reports = reports;
         this.ranking = ranking;
@@ -287,8 +300,8 @@ public class FriendsViewModel extends ViewModel {
             screen.setValue(new Screen(Screen.Status.ERROR, new ArrayList<Row>(), 0, false));
             return;
         }
-        if (f.status != FriendsState.Status.READY || in.status != FriendsState.Status.READY
-                || out.status != FriendsState.Status.READY) {
+        // Una lista sin conexión cuenta como respondida: lo que sí se conoce se pinta sin esperarla.
+        if (pending(f) || pending(in) || pending(out)) {
             screen.setValue(new Screen(Screen.Status.LOADING, new ArrayList<Row>(), 0, false));
             return;
         }
@@ -311,37 +324,80 @@ public class FriendsViewModel extends ViewModel {
                 rows.add(Row.sent(r));
             }
         }
+        if (rows.isEmpty() && (f.offline || in.offline || out.offline)) {
+            screen.setValue(new Screen(Screen.Status.OFFLINE, rows, 0, false));
+            return;
+        }
         screen.setValue(new Screen(Screen.Status.READY, rows, f.items.size(), rows.isEmpty()));
+    }
+
+    private static boolean pending(@NonNull FriendsState<?> state) {
+        return state.status != FriendsState.Status.READY && !state.offline;
     }
 
     // ---- acciones de la lista ------------------------------------------------------------------------
 
     public void accept(@NonNull FriendRequest request) {
-        friends.accept(request, done(R.string.friends_toast_accepted, request.from.displayName));
+        if (begin(request.id)) {
+            friends.accept(request, answered(request,
+                    done(request.id, R.string.friends_toast_accepted, request.from.displayName)));
+        }
     }
 
     /** Rechazar una recibida o descartar una fallida. */
     public void decline(@NonNull FriendRequest request) {
-        friends.decline(request, done(R.string.friends_toast_declined, null));
+        if (begin(request.id)) {
+            friends.decline(request, answered(request, done(request.id, R.string.friends_toast_declined, null)));
+        }
     }
 
-    public void cancel(@NonNull FriendRequest request) {
-        friends.cancel(request, done(R.string.friends_toast_cancelled, null));
-    }
-
-    public void remove(@NonNull FriendCard friend) {
-        friends.remove(friend.uid, done(R.string.friends_toast_removed, friend.displayName));
-    }
-
-    private FriendsRepository.Callback done(@StringRes int message, @Nullable String arg) {
+    /** U5.4: una solicitud atendida aquí deja de contar en la campana y pierde su notificación. */
+    private FriendsRepository.Callback answered(@NonNull FriendRequest request,
+                                                @NonNull FriendsRepository.Callback next) {
         return new FriendsRepository.Callback() {
             @Override
             public void onSuccess() {
+                String inboxId = InboxItem.requestId(request.from.uid);
+                inbox.markRead(inboxId);
+                notifications.cancel(inboxId);
+                next.onSuccess();
+            }
+
+            @Override
+            public void onError(@NonNull Throwable error) {
+                next.onError(error);
+            }
+        };
+    }
+
+    public void cancel(@NonNull FriendRequest request) {
+        if (begin(request.id)) {
+            friends.cancel(request, done(request.id, R.string.friends_toast_cancelled, null));
+        }
+    }
+
+    public void remove(@NonNull FriendCard friend) {
+        if (begin(friend.uid)) {
+            friends.remove(friend.uid, done(friend.uid, R.string.friends_toast_removed, friend.displayName));
+        }
+    }
+
+    /** U8.4: false si ya hay una acción en curso sobre esa solicitud o ese amigo (un segundo toque). */
+    private boolean begin(@NonNull String key) {
+        return inFlight.add(key);
+    }
+
+    private FriendsRepository.Callback done(@NonNull String key, @StringRes int message, @Nullable String arg) {
+        return new FriendsRepository.Callback() {
+            @Override
+            public void onSuccess() {
+                inFlight.remove(key);
                 event.postValue(new Event(message, arg, null));
             }
 
             @Override
             public void onError(@NonNull Throwable error) {
+                inFlight.remove(key);
                 event.postValue(new Event(errorText(error), null, null));
             }
         };
@@ -447,6 +503,8 @@ public class FriendsViewModel extends ViewModel {
                     return R.string.friends_error_own_cap;
                 case NO_PROFILE:
                     return R.string.friends_error_no_profile;
+                case REPORT_DENIED:
+                    return R.string.friends_error_report_denied;
                 default:
                     return R.string.friends_error_generic;
             }

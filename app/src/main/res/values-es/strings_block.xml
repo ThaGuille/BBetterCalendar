@@ -14,10 +14,12 @@
     <string name="block_unblock_error">No pudimos desbloquearlo. Inténtalo de nuevo.</string>
     <string name="my_profile_blocked_row">Usuarios bloqueados</string>
     <string name="blocked_top_title">Usuarios bloqueados</string>
+    <string name="blocked_offline">Sin conexión. Ahora no podemos cargar tus usuarios bloqueados.</string>
     <string name="blocked_loading">Cargando usuarios bloqueados…</string>
     <string name="blocked_error">No pudimos cargar tus usuarios bloqueados. Revisa tu conexión y vuelve.</string>
     <string name="blocked_empty_title">No tienes usuarios bloqueados</string>
     <string name="blocked_empty_body">Las personas que bloquees aparecerán aquí para que puedas desbloquearlas.</string>
     <string name="block_also_report">Reportar también a esta persona</string>
+    <string name="block_toast_blocked_not_reported">%1$s bloqueado. El reporte no se envió: ya no teníais relación.</string>
     <string name="block_report_failed">No se pudo enviar el reporte, así que no la hemos bloqueado. Revisa tu conexión y vuelve a intentarlo.</string>
 </resources>

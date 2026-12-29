@@ -113,4 +113,10 @@ public interface FriendsBackend {
 
     /** La callable {@code removeFriend} (F2-u4): borra los dos lados y el espejo; idempotente. */
     void callRemoveFriend(@NonNull String friendUid, @NonNull Executor executor, @NonNull Result<Void> result);
+
+    /**
+     * La misma callable con {@code ghostOnly} (U6.2): solo borra si el servidor comprueba que falta el otro lado o su
+     * perfil. Si la amistad es de verdad no toca nada y también responde con éxito.
+     */
+    void callCleanGhostFriend(@NonNull String friendUid, @NonNull Executor executor, @NonNull Result<Void> result);
 }

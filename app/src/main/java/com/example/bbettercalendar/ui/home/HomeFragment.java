@@ -43,6 +43,7 @@ import com.example.bbettercalendar.social.SocialFeature;
 import com.example.bbettercalendar.social.SocialSnapshot;
 import com.example.bbettercalendar.social.account.AccountState;
 import com.example.bbettercalendar.stats.StreakCalculator;
+import com.example.bbettercalendar.ui.common.NavOnce;
 import com.example.bbettercalendar.ui.common.motion.Motion;
 import com.example.bbettercalendar.ui.common.motion.ScreenTransitions;
 import com.example.bbettercalendar.ui.common.widget.AvatarView;
@@ -528,6 +529,7 @@ public class HomeFragment extends Fragment implements View.OnClickListener, OnPo
         }
         SocialEntryViewModel entry = new ViewModelProvider(this).get(SocialEntryViewModel.class);
         socialEntry = entry;
+        SocialEntryNavigator.toastFailures(this, entry);
         entry.getEntryStep().observe(getViewLifecycleOwner(), step -> {
             if (step == null) {
                 return;
@@ -584,7 +586,7 @@ public class HomeFragment extends Fragment implements View.OnClickListener, OnPo
         if (SocialFeature.isAccountEnabled()) {
             GreetingResolver.Greeting greeting = homeViewModel.getGreeting().getValue();
             if (greeting != null && greeting.kind == GreetingResolver.Kind.PROFILE) {
-                NavHostFragment.findNavController(this).navigate(R.id.navigation_my_profile);
+                NavOnce.to(NavHostFragment.findNavController(this), R.id.navigation_my_profile, null);
                 return;
             }
             if (socialEntry != null
@@ -698,10 +700,10 @@ public class HomeFragment extends Fragment implements View.OnClickListener, OnPo
             Integer requests = homeViewModel.getBellRequests().getValue();
             if (requests != null && requests != HomeViewModel.BELL_LEGACY) {
                 // F5-u7: con perfil, la campana abre la bandeja (ánimos, empujones y solicitudes).
-                NavHostFragment.findNavController(this).navigate(R.id.navigation_inbox);
+                NavOnce.to(NavHostFragment.findNavController(this), R.id.navigation_inbox, null);
             } else {
                 // Sin cuenta o en release: la campana abre los ajustes de notificaciones.
-                NavHostFragment.findNavController(this).navigate(R.id.navigation_notification_settings);
+                NavOnce.to(NavHostFragment.findNavController(this), R.id.navigation_notification_settings, null);
             }
         } else if (id == R.id.homeNextUpCard) {
             openCalendarTab();

@@ -116,9 +116,12 @@ public class InboxRepository {
             if (sessionUid == null) {
                 return;
             }
-            for (InboxItem item : lastItems) {
-                if (item.id.equals(id) && item.read) {
-                    return;
+            // Sin listener la lista puede ser vieja: una solicitud reenviada vuelve a estar sin leer con el mismo id.
+            if (active && answered) {
+                for (InboxItem item : lastItems) {
+                    if (item.id.equals(id) && item.read) {
+                        return;
+                    }
                 }
             }
             write(sessionUid, Collections.singletonList(id));

@@ -169,7 +169,7 @@ public class AccountRepository {
             return;
         }
         user.getIdToken(true)
-                .continueWithTask(token -> functions.getHttpsCallable("deleteAccount").call())
+                .onSuccessTask(token -> functions.getHttpsCallable("deleteAccount").call())
                 .addOnSuccessListener(result -> {
                     signOut();
                     callback.onSuccess();

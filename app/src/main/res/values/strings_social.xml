@@ -119,6 +119,7 @@
     <string name="friends_add">Add</string>
     <string name="friends_invite">Invite</string>
     <string name="friends_loading">Loading your friends…</string>
+    <string name="friends_offline">No connection. Your friends will show up when you are back online.</string>
     <string name="friends_error">We could not load your friends. Check your connection and come back.</string>
     <string name="friends_empty_title">No friends yet</string>
     <string name="friends_empty_body">Add someone by their username to study side by side.</string>
@@ -151,6 +152,7 @@
     <string name="friends_error_network">No connection. Check your internet and try again.</string>
     <string name="friends_error_own_cap">You already have 50 friends, the maximum.</string>
     <string name="friends_error_daily_limit">You have sent 20 requests today. Try again tomorrow.</string>
+    <string name="friends_error_report_denied">We could not send the report: you are no longer connected with this person.</string>
     <string name="friends_error_no_profile">Create your profile first.</string>
 
     <!-- F2-u7 · Add a friend -->

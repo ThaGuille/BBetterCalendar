@@ -6,6 +6,7 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
 import com.example.bbettercalendar.database.IoExecutor;
+import com.example.bbettercalendar.social.common.EmptyCacheGrace;
 import com.example.bbettercalendar.social.common.ListenerException;
 import com.example.bbettercalendar.social.common.MainLooperScheduler;
 import com.example.bbettercalendar.social.common.ProcessForeground;
@@ -60,6 +61,8 @@ public class BlockRepository {
     private String sessionUid;
     /** La caché vacía de antes de la primera respuesta no sabe nada; hasta que llegue algo no se publica. */
     private boolean answered;
+    /** Sin red la respuesta del servidor no llega: pasada la gracia se publica «sin conexión» (U6.1). */
+    private final EmptyCacheGrace grace;
 
     @Inject
     public BlockRepository(FirebaseBlockBackend backend, @IoExecutor ExecutorService ioExecutor) {
@@ -72,6 +75,7 @@ public class BlockRepository {
     BlockRepository(@NonNull BlockBackend backend, @NonNull Executor serial, @NonNull Scheduler scheduler) {
         this.backend = backend;
         this.serial = serial;
+        this.grace = new EmptyCacheGrace(serial, scheduler);
         this.sessionUid = backend.currentUid();
         this.blocked = new Tracked(sessionUid != null ? BlockState.loading() : BlockState.signedOut());
         this.watcher = new WatchedListener<>(serial, scheduler, backend.blocked(), new BlockSink());
@@ -189,11 +193,13 @@ public class BlockRepository {
 
         @Override
         public void onLoading() {
+            grace.cancel();
             blocked.postValue(BlockState.loading());
         }
 
         @Override
         public void onDetached() {
+            grace.cancel();
             if (sessionUid == null) {
                 blocked.postValue(BlockState.signedOut());
             }
@@ -201,6 +207,7 @@ public class BlockRepository {
 
         @Override
         public void onError(@NonNull ListenerException error) {
+            grace.cancel();
             blocked.postValue(BlockState.error(error.original()));
         }
 
@@ -210,8 +217,10 @@ public class BlockRepository {
                 return;
             }
             if (list.fromCache && list.docs.isEmpty() && !answered) {
+                grace.start(() -> blocked.postValue(BlockState.offline()));
                 return;
             }
+            grace.cancel();
             answered = true;
             blocked.postValue(BlockState.ready(BlockMapping.cards(list.docs)));
         }

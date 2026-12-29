@@ -16,6 +16,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.bbettercalendar.R;
 import com.example.bbettercalendar.social.inbox.InboxState;
 import com.example.bbettercalendar.ui.common.InsetsHelper;
+import com.example.bbettercalendar.ui.common.NavOnce;
 import com.example.bbettercalendar.ui.common.TopBarHelper;
 
 import dagger.hilt.android.AndroidEntryPoint;
@@ -49,8 +50,8 @@ public class InboxFragment extends Fragment implements InboxAdapter.Listener {
             toolbar.inflateMenu(R.menu.menu_inbox);
             toolbar.setOnMenuItemClickListener(item -> {
                 if (item.getItemId() == R.id.inboxSettingsAction) {
-                    NavHostFragment.findNavController(this)
-                            .navigate(R.id.navigation_notification_settings);
+                    NavOnce.to(NavHostFragment.findNavController(this),
+                            R.id.navigation_notification_settings, null);
                     return true;
                 }
                 return false;
@@ -114,13 +115,13 @@ public class InboxFragment extends Fragment implements InboxAdapter.Listener {
                 args.putString(FriendProfileFragment.ARG_HANDLE, row.fromHandle);
                 args.putString(FriendProfileFragment.ARG_NAME, row.fromName);
                 args.putInt(FriendProfileFragment.ARG_COLOR, row.fromColor);
-                nav.navigate(R.id.navigation_friend_profile, args);
+                NavOnce.to(nav, R.id.navigation_friend_profile, args);
                 break;
             }
             case FRIEND_REQUESTS: {
                 Bundle args = new Bundle();
                 args.putString(FriendsFragment.ARG_SECTION, FriendsFragment.SECTION_REQUESTS);
-                nav.navigate(R.id.navigation_friends, args);
+                NavOnce.to(nav, R.id.navigation_friends, args);
                 break;
             }
             case NONE:

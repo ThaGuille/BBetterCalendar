@@ -19,7 +19,8 @@ import androidx.arch.core.executor.TaskExecutor;
 
 import com.example.bbettercalendar.social.common.ListenerException;
 import com.example.bbettercalendar.social.common.ListenerSource;
-import com.example.bbettercalendar.social.common.Scheduler;
+import com.example.bbettercalendar.social.common.EmptyCacheGrace;
+import com.example.bbettercalendar.social.common.FakeScheduler;
 import com.example.bbettercalendar.social.common.SerialExecutor;
 
 import org.junit.After;
@@ -63,6 +64,7 @@ public class FriendsRepositoryTest {
     private FriendsBackend.Batch batch;
     private FriendsBackend.AuthListener auth;
     private FriendsRepository repo;
+    private final FakeScheduler scheduler = new FakeScheduler();
 
     @Before
     public void setUp() {
@@ -117,7 +119,7 @@ public class FriendsRepositoryTest {
             return null;
         }).when(batch).commit(any(Executor.class), any(FriendsBackend.Result.class));
 
-        repo = new FriendsRepository(backend, new SerialExecutor(Runnable::run), mock(Scheduler.class), () -> NOW);
+        repo = new FriendsRepository(backend, new SerialExecutor(Runnable::run), scheduler, () -> NOW);
         ArgumentCaptor<FriendsBackend.AuthListener> captor = ArgumentCaptor.forClass(FriendsBackend.AuthListener.class);
         verify(backend).addAuthListener(captor.capture());
         auth = captor.getValue();
@@ -258,22 +260,79 @@ public class FriendsRepositoryTest {
     }
 
     @Test
-    public void permissionDeniedOrMissingProfile_hidesTheFriendAndCallsRemoveFriendOnce() {
+    public void permissionDeniedOrMissingProfile_hidesTheFriendAndAsksForAGhostCleanupOnce() {
         emitFriends("b", "c", "d");
         emitProfile("b", "Bob");
         profileEvents.get("c").onEvent(null, false, new ListenerException("PERMISSION_DENIED", null));
         // Un «no existe» de la caché no prueba nada: ni se oculta ni se limpia.
         profileEvents.get("d").onEvent(new FriendsBackend.Doc("d", null, true), true, null);
-        verify(backend, never()).callRemoveFriend(eq("d"), any(Executor.class), any(FriendsBackend.Result.class));
+        verify(backend, never()).callCleanGhostFriend(eq("d"), any(Executor.class), any(FriendsBackend.Result.class));
         assertEquals(FriendsState.Status.LOADING, repo.observeFriends().getValue().status);
         // El servidor confirma que no existe: oculto y limpiado; no es un error.
         profileEvents.get("d").onEvent(new FriendsBackend.Doc("d", null, false), false, null);
         assertEquals(FriendsState.Status.READY, repo.observeFriends().getValue().status);
         assertNull(repo.observeFriends().getValue().error);
         assertEquals(java.util.Arrays.asList("Bob"), friendNames());
-        verify(backend, times(1)).callRemoveFriend(eq("c"), any(Executor.class), any(FriendsBackend.Result.class));
-        verify(backend, times(1)).callRemoveFriend(eq("d"), any(Executor.class), any(FriendsBackend.Result.class));
-        verify(backend, never()).callRemoveFriend(eq("b"), any(Executor.class), any(FriendsBackend.Result.class));
+        verify(backend, times(1)).callCleanGhostFriend(eq("c"), any(Executor.class), any(FriendsBackend.Result.class));
+        verify(backend, times(1)).callCleanGhostFriend(eq("d"), any(Executor.class), any(FriendsBackend.Result.class));
+        verify(backend, never()).callCleanGhostFriend(eq("b"), any(Executor.class), any(FriendsBackend.Result.class));
+        // Nunca el borrado sin comprobar: un rechazo por reglas o App Check no puede borrar amistades (U6.2).
+        verify(backend, never()).callRemoveFriend(anyString(), any(Executor.class), any(FriendsBackend.Result.class));
+    }
+
+    // ---- sin red (U6.1) --------------------------------------------------------------------------------
+
+    private void emitEmptyCache(String which) {
+        listEvents.get(which).onEvent(
+                new FriendsBackend.DocList(Collections.<FriendsBackend.Doc>emptyList(), true), true, null);
+    }
+
+    @Test
+    public void anEmptyCacheWithoutServer_stopsLoadingAfterTheGraceAndRecovers() {
+        emitEmptyCache("friends");
+        emitEmptyCache("to");
+        emitEmptyCache("from");
+        scheduler.advance(EmptyCacheGrace.GRACE_MS - 1);
+        assertEquals(false, repo.observeFriends().getValue().offline);
+        scheduler.advance(1);
+        assertTrue(repo.observeFriends().getValue().offline);
+        assertTrue(repo.observeIncoming().getValue().offline);
+        assertTrue(repo.observeOutgoing().getValue().offline);
+        // No se sabe si hay amigos: nunca READY con lista vacía.
+        assertEquals(FriendsState.Status.LOADING, repo.observeFriends().getValue().status);
+
+        emitFriends("b");
+        emitProfile("b", "Bob");
+        assertEquals(FriendsState.Status.READY, repo.observeFriends().getValue().status);
+        assertEquals(java.util.Arrays.asList("Bob"), friendNames());
+    }
+
+    @Test
+    public void theServerAnsweringInTime_neverShowsOffline() {
+        emitEmptyCache("to");
+        emitRequests("to");
+        scheduler.advance(EmptyCacheGrace.GRACE_MS * 2);
+        assertEquals(FriendsState.Status.READY, repo.observeIncoming().getValue().status);
+        assertEquals(false, repo.observeIncoming().getValue().offline);
+    }
+
+    @Test
+    public void aSignOutDuringTheGrace_staysSignedOut() {
+        emitEmptyCache("friends");
+        auth.onAuth(null);
+        scheduler.advance(EmptyCacheGrace.GRACE_MS * 2);
+        assertEquals(FriendsState.Status.SIGNED_OUT, repo.observeFriends().getValue().status);
+    }
+
+    @Test
+    public void cachedFriends_areShownEvenIfOneProfileIsNotInTheCache() {
+        emitFriends("b", "c");
+        emitProfile("b", "Bob");
+        profileEvents.get("c").onEvent(new FriendsBackend.Doc("c", null, true), true, null);
+        assertEquals(FriendsState.Status.LOADING, repo.observeFriends().getValue().status);
+        scheduler.advance(EmptyCacheGrace.GRACE_MS);
+        assertEquals(FriendsState.Status.READY, repo.observeFriends().getValue().status);
+        assertEquals(java.util.Arrays.asList("Bob"), friendNames());
     }
 
     @Test

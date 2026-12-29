@@ -48,6 +48,14 @@ public class FriendInteractionUiTest {
         assertFalse(ui.nudgeVisible());
     }
 
+    /** U5.2: su día ya es mi mañana; con la semántica del ranking sus minutos valen 0, pero sí ha estudiado. */
+    @Test
+    public void studiedInMyTomorrow_hidesNudge() {
+        FriendStats raw = new FriendStats("2026-11-03", "2026-W45", 25, 100, 3, 4, 5, 9, 1500, null);
+        FriendStats seen = new FriendStats("2026-11-03", "2026-W45", 0, 100, 3, 4, 5, 9, 1500, null);
+        assertFalse(ui(FriendStatsState.ready("u1", seen, raw, CARD), false, false, null, null).nudgeVisible());
+    }
+
     @Test
     public void staleStats_offerNudge() {
         FriendInteractionUi ui = ui(ready("2026-11-01", 40), false, false, null, null);

@@ -295,6 +295,7 @@ public class WelcomeFragment extends Fragment implements InsetsHelper.LiftsWithI
     private void setUpAccount() {
         if (!SocialFeature.isAccountEnabled()) return;
         account = new ViewModelProvider(this).get(SocialEntryViewModel.class);
+        SocialEntryNavigator.toastFailures(this, account);
         account.getEntryStep().observe(getViewLifecycleOwner(), step -> {
             if (step == null) return;
             account.consumeEntryStep();

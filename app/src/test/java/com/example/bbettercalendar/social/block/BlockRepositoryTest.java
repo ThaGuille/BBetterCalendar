@@ -18,7 +18,8 @@ import androidx.arch.core.executor.TaskExecutor;
 import androidx.lifecycle.Observer;
 
 import com.example.bbettercalendar.social.common.ListenerSource;
-import com.example.bbettercalendar.social.common.Scheduler;
+import com.example.bbettercalendar.social.common.EmptyCacheGrace;
+import com.example.bbettercalendar.social.common.FakeScheduler;
 import com.example.bbettercalendar.social.common.SerialExecutor;
 import com.google.firebase.Timestamp;
 
@@ -55,6 +56,7 @@ public class BlockRepositoryTest {
     private final List<BlockState> states = new ArrayList<>();
     private final Observer<BlockState> observer = states::add;
     private BlockRepository repo;
+    private final FakeScheduler scheduler = new FakeScheduler();
 
     @Before
     public void setUp() {
@@ -89,7 +91,7 @@ public class BlockRepositoryTest {
         });
         when(backend.blocked()).thenReturn(source);
         when(backend.currentUid()).thenAnswer(inv -> uid);
-        repo = new BlockRepository(backend, new SerialExecutor(Runnable::run), mock(Scheduler.class));
+        repo = new BlockRepository(backend, new SerialExecutor(Runnable::run), scheduler);
         ArgumentCaptor<BlockBackend.AuthListener> captor = ArgumentCaptor.forClass(BlockBackend.AuthListener.class);
         verify(backend).addAuthListener(captor.capture());
         auth = captor.getValue();
@@ -140,6 +142,18 @@ public class BlockRepositoryTest {
 
         repo.observeBlocked().removeObserver(observer);
         verify(registration, times(1)).remove();
+    }
+
+    @Test
+    public void anEmptyCacheWithoutServerSaysOfflineAndNeverNobodyBlocked() {
+        repo.observeBlocked().observeForever(observer);
+        events.onEvent(new BlockBackend.DocList(new ArrayList<>(), true), true, null);
+        scheduler.advance(EmptyCacheGrace.GRACE_MS);
+        assertEquals(BlockState.Status.LOADING, last().status);
+        assertEquals(true, last().offline);
+        emit(doc("a", 1_000L));
+        assertEquals(BlockState.Status.READY, last().status);
+        assertEquals(false, last().offline);
     }
 
     @Test

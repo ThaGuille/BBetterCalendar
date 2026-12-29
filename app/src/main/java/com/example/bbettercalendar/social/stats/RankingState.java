@@ -113,6 +113,12 @@ public final class RankingState {
         /** Solo en {@code READY}, con la semántica aplicada. */
         @Nullable
         public final FriendStats stats;
+        /**
+         * Solo en {@code READY}: tal como se publicaron. El empujón las necesita así (U5.2): un amigo que ya está en mi
+         * mañana tiene otro {@code dayKey}, y {@link #stats} le pone 0 minutos aunque haya estudiado.
+         */
+        @Nullable
+        public final FriendStats published;
         /** Su tarjeta si se conoce (en {@code READY} y {@code NO_STATS}). */
         @Nullable
         public final FriendCard card;
@@ -121,9 +127,16 @@ public final class RankingState {
 
         private FriendStatsState(@NonNull String uid, @NonNull Status status, @Nullable FriendStats stats,
                                  @Nullable FriendCard card, @Nullable Throwable error) {
+            this(uid, status, stats, stats, card, error);
+        }
+
+        private FriendStatsState(@NonNull String uid, @NonNull Status status, @Nullable FriendStats stats,
+                                 @Nullable FriendStats published,
+                                 @Nullable FriendCard card, @Nullable Throwable error) {
             this.uid = uid;
             this.status = status;
             this.stats = stats;
+            this.published = published;
             this.card = card;
             this.error = error;
         }
@@ -141,7 +154,13 @@ public final class RankingState {
         @NonNull
         public static FriendStatsState ready(@NonNull String uid, @NonNull FriendStats stats,
                                              @Nullable FriendCard card) {
-            return new FriendStatsState(uid, Status.READY, stats, card, null);
+            return ready(uid, stats, stats, card);
+        }
+
+        @NonNull
+        public static FriendStatsState ready(@NonNull String uid, @NonNull FriendStats stats,
+                                             @NonNull FriendStats published, @Nullable FriendCard card) {
+            return new FriendStatsState(uid, Status.READY, stats, published, card, null);
         }
 
         @NonNull

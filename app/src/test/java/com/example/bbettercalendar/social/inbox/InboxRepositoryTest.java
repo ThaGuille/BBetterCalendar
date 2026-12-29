@@ -261,6 +261,18 @@ public class InboxRepositoryTest {
                 any(Executor.class), any(InboxBackend.Result.class));
     }
 
+    /** Una solicitud reenviada reutiliza el id del aviso: lo que se leyó antes de dejar de observar ya no vale. */
+    @Test
+    public void markReadWritesAKnownReadIdOnceNobodyObserves() {
+        Observer<InboxState> observer = state -> { };
+        repo.observeInbox().observeForever(observer);
+        emit(doc("request_carol", "request", 1_000L, true));
+        repo.observeInbox().removeObserver(observer);
+        repo.markRead("request_carol");
+        verify(backend).markRead(eq("me"), eq("request_carol"),
+                any(Executor.class), any(InboxBackend.Result.class));
+    }
+
     @Test
     public void markReadWithoutASessionWritesNothing() {
         uid = null;

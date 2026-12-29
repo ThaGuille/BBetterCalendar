@@ -45,6 +45,14 @@ public class FriendsNotificationsCleaner {
         });
     }
 
+    /** U5.4: quita la notificación de un aviso concreto de la bandeja, si sigue ahí. */
+    public void cancel(@NonNull String inboxId) {
+        NotificationManager nm = (NotificationManager) appContext.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm != null) {
+            nm.cancel(FriendsPushPayload.notificationId(inboxId));
+        }
+    }
+
     void cancelFriendsNotifications() {
         NotificationManager nm = (NotificationManager) appContext.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) {

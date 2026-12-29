@@ -6,6 +6,7 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
 import com.example.bbettercalendar.database.IoExecutor;
+import com.example.bbettercalendar.social.common.EmptyCacheGrace;
 import com.example.bbettercalendar.social.common.ListenerException;
 import com.example.bbettercalendar.social.common.MainLooperScheduler;
 import com.example.bbettercalendar.social.common.ProcessForeground;
@@ -39,7 +40,11 @@ import javax.inject.Singleton;
  *       amigo (como mucho {@link #MAX_FRIENDS}), con altas y bajas al cambiar el conjunto. Un
  *       {@code PERMISSION_DENIED} o un perfil que el servidor dice que no existe es un amigo que ya no lo es
  *       (amistad «fantasma» de un solo lado, carrera con {@code deleteAccount}): se oculta, no es un error,
- *       y se llama a la callable {@code removeFriend} una vez para limpiarlo. Orden alfabético.</li>
+ *       y se pide una vez a {@code removeFriend} con {@code ghostOnly} que lo limpie: el servidor comprueba antes
+ *       que es fantasma, porque el mismo rechazo lo da un fallo de reglas o de App Check (U6.2). Orden
+ *       alfabético.</li>
+ *   <li>Sin red y sin nada en la caché, pasada la gracia de {@link EmptyCacheGrace}, cada lista publica
+ *       {@link FriendsState#offline()}; con amigos en la caché se publican los que se conocen (U6.1).</li>
  *   <li>{@link #observeIncoming()} ({@code to == me}: {@code pending} y {@code failed}),
  *       {@link #observeOutgoing()} ({@code from == me}: solo {@code pending}) y
  *       {@link #pendingIncomingCount()} (la campana). Se ordenan en el cliente: sin índices compuestos.</li>
@@ -150,6 +155,8 @@ public class FriendsRepository {
     /** Enviadas en cualquier estado (también {@code failed}): reenviar a esa persona se denegaría. */
     @NonNull
     private List<FriendRequest> lastOutgoingAll = Collections.emptyList();
+    /** Espera al servidor de la lista de amigos y sus perfiles. */
+    private final EmptyCacheGrace friendsGrace;
 
     @Inject
     public FriendsRepository(FirestoreFriendsBackend backend, @IoExecutor ExecutorService ioExecutor) {
@@ -165,6 +172,7 @@ public class FriendsRepository {
         this.serial = serial;
         this.scheduler = scheduler;
         this.clock = clock;
+        this.friendsGrace = new EmptyCacheGrace(serial, scheduler);
         boolean signedIn = backend.currentUid() != null;
         this.friends = new MutableLiveData<>(signedIn ? FriendsState.loading() : FriendsState.signedOut());
         this.incoming = new MutableLiveData<>(signedIn ? FriendsState.loading() : FriendsState.signedOut());
@@ -259,11 +267,13 @@ public class FriendsRepository {
 
         @Override
         public void onLoading() {
+            friendsGrace.cancel();
             friends.postValue(FriendsState.loading());
         }
 
         @Override
         public void onDetached() {
+            friendsGrace.cancel();
             clearFriendEntries();
             friendIds = null;
             friendsPublishedReady = false;
@@ -272,6 +282,7 @@ public class FriendsRepository {
 
         @Override
         public void onError(@NonNull ListenerException error) {
+            friendsGrace.cancel();
             // Los perfiles ya enganchados siguen; el listener de la lista se reengancha solo (F2-u1).
             friends.postValue(FriendsState.error(error.original()));
         }
@@ -282,7 +293,9 @@ public class FriendsRepository {
                 return;
             }
             if (list.fromCache && list.docs.isEmpty() && friendIds == null) {
-                return; // la caché vacía no sabe nada; esperamos al servidor
+                // La caché vacía no sabe nada: esperamos al servidor, pero no para siempre.
+                friendsGrace.start(() -> friends.postValue(FriendsState.offline()));
+                return;
             }
             List<String> ids = FriendsMapping.friendIds(list.docs);
             friendIds = ids;
@@ -365,10 +378,11 @@ public class FriendsRepository {
         entry.card = null;
         entry.answered = true;
         if (sessionUid != null && cleaned.add(entry.uid)) {
-            backend.callRemoveFriend(entry.uid, serial, new FriendsBackend.Result<Void>() {
+            backend.callCleanGhostFriend(entry.uid, serial, new FriendsBackend.Result<Void>() {
                 @Override
                 public void onSuccess(@Nullable Void value) {
-                    // El listener de users/me/friends quita la entrada.
+                    // Si era fantasma, el listener de users/me/friends quita la entrada. Si no lo era, la amistad
+                    // sigue intacta y el perfil se vuelve a leer al pasar a primer plano.
                 }
 
                 @Override
@@ -392,8 +406,15 @@ public class FriendsRepository {
             }
         }
         if (!allAnswered && !friendsPublishedReady) {
-            return; // el primer READY espera a que respondan todos los perfiles (sin parpadeo)
+            // El primer READY espera a que respondan todos los perfiles (sin parpadeo). Sin red, los que no están en
+            // la caché no responden: pasada la gracia salen los que se conocen.
+            friendsGrace.start(() -> {
+                friendsPublishedReady = true;
+                publishFriends();
+            });
+            return;
         }
+        friendsGrace.cancel();
         friendsPublishedReady = true;
         friends.postValue(FriendsState.ready(FriendsMapping.sortFriends(cards)));
     }
@@ -411,6 +432,7 @@ public class FriendsRepository {
 
         private final boolean isIncoming;
         private boolean known;
+        private final EmptyCacheGrace grace = new EmptyCacheGrace(serial, scheduler);
 
         RequestsSink(boolean isIncoming) {
             this.isIncoming = isIncoming;
@@ -423,12 +445,14 @@ public class FriendsRepository {
         @Override
         public void onLoading() {
             known = false;
+            grace.cancel();
             target().postValue(FriendsState.loading());
         }
 
         @Override
         public void onDetached() {
             known = false;
+            grace.cancel();
             target().postValue(FriendsState.signedOut());
             if (isIncoming) {
                 pendingCount.postValue(0);
@@ -437,15 +461,21 @@ public class FriendsRepository {
 
         @Override
         public void onError(@NonNull ListenerException error) {
+            grace.cancel();
             target().postValue(FriendsState.error(error.original()));
         }
 
         @Override
         public void onValue(@NonNull FriendsBackend.DocList list) {
             String me = sessionUid;
-            if (me == null || (list.fromCache && list.docs.isEmpty() && !known)) {
+            if (me == null) {
                 return;
             }
+            if (list.fromCache && list.docs.isEmpty() && !known) {
+                grace.start(() -> target().postValue(FriendsState.offline()));
+                return;
+            }
+            grace.cancel();
             known = true;
             if (isIncoming) {
                 lastIncoming = FriendsMapping.incoming(list.docs, me);

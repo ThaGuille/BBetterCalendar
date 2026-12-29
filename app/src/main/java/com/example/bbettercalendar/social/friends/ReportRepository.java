@@ -20,8 +20,10 @@ import javax.inject.Singleton;
  * <ul>
  *   <li>Con {@code context = REQUEST}, el reporte y el rechazo (borrar {@code friendRequests/{reported_me}})
  *       van en el mismo lote: las reglas ven la relación en el estado previo.</li>
- *   <li>Un {@code PERMISSION_DENIED} al crear es «ya reportado» (un segundo reporte sería un update, que
- *       las reglas deniegan): mismo agradecimiento. Si el lote con el rechazo se deniega, se prueba el
+ *   <li>Un {@code PERMISSION_DENIED} al crear puede ser «ya reportado» (un segundo reporte sería un update, que
+ *       las reglas deniegan) o que ya no hay relación con esa persona. Se comprueba leyendo el propio reporte
+ *       (U6.3): si existe, mismo agradecimiento; si no, {@code REPORT_DENIED}, para no dar por enviado algo que no
+ *       llegó. Si el lote con el rechazo se deniega, se prueba el
  *       reporte solo y después el rechazo solo, para que el rechazo no se pierda por un reporte repetido.</li>
  * </ul>
  * Regla #3: un {@link SerialExecutor} propio sobre el {@code @IoExecutor}; el {@link Callback} llega en ese
@@ -84,7 +86,7 @@ public class ReportRepository {
                     if (!isPermissionDenied(error)) {
                         callback.onError(error);
                     } else if (!withDecline) {
-                        callback.onReported(true);
+                        confirmAlreadyReported(reportPath, callback);
                     } else {
                         // ¿Reporte repetido o solicitud ya borrada? Reporte solo y luego rechazo solo.
                         reportAloneThenDecline(me, reportedUid, reportedHandle, reason, context, requestPath,
@@ -111,12 +113,41 @@ public class ReportRepository {
                     @Override
                     public void onError(@NonNull Throwable error) {
                         if (isPermissionDenied(error)) {
-                            declineThen(requestPath, true, callback);
+                            confirmAlreadyReported(ReportWrites.reportPath(me, reportedUid), new Callback() {
+                                @Override
+                                public void onReported(boolean alreadyReported) {
+                                    declineThen(requestPath, true, callback);
+                                }
+
+                                @Override
+                                public void onError(@NonNull Throwable e) {
+                                    callback.onError(e);
+                                }
+                            });
                         } else {
                             callback.onError(error);
                         }
                     }
                 });
+    }
+
+    /** Las reglas denegaron el reporte: ¿porque ya había uno mío, o porque no se puede? */
+    private void confirmAlreadyReported(@NonNull String reportPath, @NonNull Callback callback) {
+        backend.getFromServer(reportPath, serial, new FriendsBackend.Result<FriendsBackend.Doc>() {
+            @Override
+            public void onSuccess(@Nullable FriendsBackend.Doc doc) {
+                if (doc != null && doc.exists()) {
+                    callback.onReported(true);
+                } else {
+                    callback.onError(new FriendsException(FriendsException.Code.REPORT_DENIED));
+                }
+            }
+
+            @Override
+            public void onError(@NonNull Throwable error) {
+                callback.onError(error);
+            }
+        });
     }
 
     /** Rechazo solo; si ya no existe (denegado), da igual: el reporte es lo que cuenta. */

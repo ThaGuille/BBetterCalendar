@@ -213,18 +213,15 @@ public class PresencePublisherTest {
     }
 
     @Test
-    public void withTheSwitchOffOnlyIdleIsEverWritten() {
+    public void withTheSwitchOffNothingIsWrittenAndTheSocketIsLeftAlone() {
         storedSharing.put("alice", false);
         signedInAndConnected("alice");
         publisher.onTimerState(State.RUNNING, 0L);
         clock.advance(25 * MIN);
         publisher.onTimerState(State.RUNNING_REST, 0L);
         publisher.onTimerState(State.PAUSED_REST, 0L);
-        List<Write> list = writesFor("alice");
-        assertFalse(list.isEmpty());
-        for (Write w : list) {
-            assertEquals(idle(), w.value);
-        }
+        assertEquals(0, writesFor("alice").size());
+        verify(backend, never()).registerOnDisconnect(anyString(), anyMap(), any(), any());
     }
 
     @Test
@@ -240,22 +237,21 @@ public class PresencePublisherTest {
         birthYear = MINOR_YEAR;
         signedInAndConnected("teen");
         publisher.onTimerState(State.RUNNING, 0L);
-        assertEquals(idle(), seen("teen"));
+        assertEquals(0, writesFor("teen").size());
 
         birthYear = null;
         server.onUidChanged("unknown");
         publisher.onTimerState(State.RUNNING_REST, 0L);
-        assertEquals(idle(), seen("unknown"));
+        assertEquals(0, writesFor("unknown").size());
     }
 
     @Test
-    public void untilTheBirthYearIsReadTheFirstWriteAfterSignInIsIdle() {
+    public void untilTheBirthYearIsReadNothingIsWritten() {
         heldBirthYearReads = new ArrayList<>();
         publisher.onTimerState(State.RUNNING, 0L); // ya estudiaba sin sesión
         server.onUidChanged("alice");
         server.onConnectedChanged(true);
-        assertEquals(idle(), seen("alice"));
-        assertEquals(1, writesFor("alice").size());
+        assertEquals(0, writesFor("alice").size());
 
         heldBirthYearReads.get(0).accept(ADULT_YEAR); // llega el año: 18+
         assertEquals(running("focus", T0), seen("alice"));
@@ -303,6 +299,60 @@ public class PresencePublisherTest {
         verify(backend, times(2)).registerOnDisconnect(eq("alice"), eq(idle()), any(), any());
         assertEquals(before + 1, writesFor("alice").size());
         assertEquals(running("focus", T0), seen("alice"));
+    }
+
+    /** U4: con otro móvil de la misma cuenta estudiando, abrir y cerrar la app aquí no cambia lo que ven los amigos. */
+    @Test
+    public void anIdleDeviceNeverWritesNorKeepsTheSocketOpen() {
+        signedInAndConnected("alice");
+        for (int i = 0; i < 3; i++) {
+            server.onConnectedChanged(false);
+            server.onConnectedChanged(true);
+        }
+        AtomicInteger signedOut = new AtomicInteger();
+        publisher.goOfflineForSignOut(signedOut::incrementAndGet);
+        assertEquals(1, signedOut.get());
+        assertEquals("no operation at all", 0, ops);
+    }
+
+    @Test
+    public void afterStoppingIdleIsWrittenOnceAndOnDisconnectIsCancelled() {
+        signedInAndConnected("alice");
+        publisher.onTimerState(State.RUNNING, 0L);
+        publisher.onTimerState(State.STOPPED, 0L);
+        InOrder order = inOrder(backend);
+        order.verify(backend).setStatus(eq("alice"), eq(idle()), any(), any());
+        order.verify(backend).cancelOnDisconnect(eq("alice"), any(), any());
+        int after = ops;
+        server.onConnectedChanged(false);
+        server.onConnectedChanged(true);
+        assertEquals("idle again: silent", after, ops);
+    }
+
+    @Test
+    public void stoppingWhileOfflineRetiresTheFocusOnReconnection() {
+        signedInAndConnected("alice");
+        publisher.onTimerState(State.RUNNING, 0L);
+        server.onConnectedChanged(false);
+        publisher.onTimerState(State.STOPPED, 0L);
+        assertEquals(running("focus", T0), seen("alice"));
+        server.onConnectedChanged(true);
+        assertEquals(idle(), seen("alice"));
+        verify(backend).cancelOnDisconnect(eq("alice"), any(), any());
+    }
+
+    /** U4.4: si el refresco falló, el siguiente lo vuelve a intentar. */
+    @Test
+    public void aStateWhoseWriteFailedIsPublishedAgainAtTheNextRefresh() {
+        signedInAndConnected("alice");
+        autoAck = false;
+        publisher.onTimerState(State.RUNNING, 0L);
+        for (PresenceBackend.Callback cb : new ArrayList<>(pendingAcks)) {
+            cb.onError(new RuntimeException("net"));
+        }
+        int before = writesFor("alice").size();
+        clock.advance(2 * HOUR);
+        assertEquals(before + 1, writesFor("alice").size());
     }
 
     @Test

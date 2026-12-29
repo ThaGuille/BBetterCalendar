@@ -31,8 +31,19 @@ public final class FriendsState<T> {
     public final List<T> items;
     @Nullable
     public final Throwable error;
+    /**
+     * U6.1: solo en {@code LOADING}: el servidor no contesta y la caché no tiene nada. La pantalla deja de decir
+     * «cargando», pero no puede decir «no hay nadie»: no se sabe.
+     */
+    public final boolean offline;
 
     private FriendsState(@NonNull Status status, @NonNull List<T> items, @Nullable Throwable error) {
+        this(status, items, error, false);
+    }
+
+    private FriendsState(@NonNull Status status, @NonNull List<T> items, @Nullable Throwable error,
+            boolean offline) {
+        this.offline = offline;
         this.status = status;
         this.items = items;
         this.error = error;
@@ -46,6 +57,12 @@ public final class FriendsState<T> {
     @NonNull
     public static <T> FriendsState<T> loading() {
         return new FriendsState<>(Status.LOADING, Collections.<T>emptyList(), null);
+    }
+
+    /** Sigue sin respuesta pasada la gracia de {@code EmptyCacheGrace}: {@link #offline}. */
+    @NonNull
+    public static <T> FriendsState<T> offline() {
+        return new FriendsState<>(Status.LOADING, Collections.<T>emptyList(), null, true);
     }
 
     @NonNull

@@ -103,6 +103,10 @@ public final class FriendsPushPayload {
 
     /** Id de la notificación en [40_000, 49_999], estable para el mismo {@code inboxId}. */
     public int notificationId() {
+        return notificationId(inboxId);
+    }
+
+    static int notificationId(@NonNull String inboxId) {
         return NOTIFICATION_ID_BASE + Math.floorMod(inboxId.hashCode(), NOTIFICATION_ID_SPAN);
     }
 

@@ -1,6 +1,7 @@
 package com.example.bbettercalendar.ui.social;
 
 import android.os.Bundle;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.fragment.app.Fragment;
@@ -19,6 +20,17 @@ import com.example.bbettercalendar.social.account.SocialEntryRouter;
 public final class SocialEntryNavigator {
 
     private SocialEntryNavigator() { }
+
+    /** U6.9: avisa cuando un toque en un bloque social no pudo seguir. Llamar en {@code onViewCreated}. */
+    public static void toastFailures(@NonNull Fragment from, @NonNull SocialEntryViewModel entry) {
+        entry.getEntryFailed().observe(from.getViewLifecycleOwner(), failed -> {
+            if (Boolean.TRUE.equals(failed)) {
+                entry.consumeEntryFailed();
+                Toast.makeText(from.requireContext().getApplicationContext(), R.string.friends_error_network,
+                        Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
 
     /** Navega desde un bloque social (Focus / Home): el origen se queda en la pila. */
     public static void go(@NonNull Fragment from, @NonNull SocialEntryRouter.Step step) {
@@ -80,9 +92,12 @@ public final class SocialEntryNavigator {
                 }
                 break;
         }
-        NavOptions options = popUpToInclusive == 0 ? null
-                : new NavOptions.Builder().setPopUpTo(popUpToInclusive, true).build();
-        nav.navigate(destination, args, options);
+        // Un doble toque no apila dos veces el mismo paso.
+        NavOptions.Builder options = new NavOptions.Builder().setLaunchSingleTop(true);
+        if (popUpToInclusive != 0) {
+            options.setPopUpTo(popUpToInclusive, true);
+        }
+        nav.navigate(destination, args, options.build());
     }
 
     private static Bundle methodArgs(JoinMethod method) {

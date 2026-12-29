@@ -4,4 +4,9 @@
 <full-backup-content>
     <!-- Ids de calendario del movil (DeviceCalendarPrefs, PhoneLinks). -->
     <exclude domain="sharedpref" path="bb_device_calendar_prefs.xml" />
+    <!-- Social (U11.1): el año de nacimiento se queda en el dispositivo, como dice la política, y un registro de
+         invitación o de token restaurado valdría para otro móvil. -->
+    <exclude domain="sharedpref" path="bb_social_prefs.xml" />
+    <exclude domain="sharedpref" path="bb_interaction_sent.xml" />
+    <exclude domain="sharedpref" path="bb_push_prefs.xml" />
 </full-backup-content>

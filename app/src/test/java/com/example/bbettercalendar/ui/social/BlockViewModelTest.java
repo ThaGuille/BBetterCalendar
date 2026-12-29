@@ -23,6 +23,7 @@ import com.example.bbettercalendar.R;
 import com.example.bbettercalendar.social.block.BlockRepository;
 import com.example.bbettercalendar.social.block.BlockResult;
 import com.example.bbettercalendar.social.friends.FriendCard;
+import com.example.bbettercalendar.social.friends.FriendsException;
 import com.example.bbettercalendar.social.friends.ReportReason;
 import com.example.bbettercalendar.social.friends.ReportRepository;
 
@@ -84,6 +85,33 @@ public class BlockViewModelTest {
     @After
     public void tearDown() {
         ArchTaskExecutor.getInstance().setDelegate(null);
+    }
+
+    /** U6.3: si ya no se puede reportar a esa persona, se bloquea igual y se dice que el reporte no se envió. */
+    @Test
+    public void aReportTheRulesDenyStillBlocksAndSaysSo() {
+        doAnswer(inv -> {
+            ((ReportRepository.Callback) inv.getArgument(4)).onError(
+                    new FriendsException(FriendsException.Code.REPORT_DENIED));
+            return null;
+        }).when(reports).report(anyString(), anyString(), any(ReportReason.class),
+                any(ReportReason.Context.class), any(ReportRepository.Callback.class));
+        vm.block(bob, ReportReason.HARASSMENT, ReportReason.Context.FRIEND);
+        assertTrue(vm.getEvent().getValue().blocked);
+        assertEquals(R.string.block_toast_blocked_not_reported, vm.getEvent().getValue().message);
+    }
+
+    /** U8.4: tocar dos veces «Desbloquear» manda una sola petición; al responder se puede repetir. */
+    @Test
+    public void aSecondUnblockTapWaitsForTheFirst() {
+        vm.unblock("bob", "Bob");
+        vm.unblock("bob", "Bob");
+        ArgumentCaptor<BlockRepository.UnblockCallback> cb =
+                ArgumentCaptor.forClass(BlockRepository.UnblockCallback.class);
+        verify(blocks, times(1)).unblock(eq("bob"), cb.capture());
+        cb.getValue().onResult(false);
+        vm.unblock("bob", "Bob");
+        verify(blocks, times(2)).unblock(eq("bob"), any());
     }
 
     private void reportAnswers(boolean ok, boolean already) {

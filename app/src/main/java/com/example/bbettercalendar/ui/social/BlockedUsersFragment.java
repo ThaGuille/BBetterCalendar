@@ -79,9 +79,12 @@ public class BlockedUsersFragment extends Fragment {
             }
             return;
         }
-        boolean message = rows.status == BlockedRows.Status.LOADING || rows.status == BlockedRows.Status.ERROR;
+        boolean offline = rows.status == BlockedRows.Status.OFFLINE;
+        boolean message = rows.status == BlockedRows.Status.LOADING || rows.status == BlockedRows.Status.ERROR
+                || offline;
         status.setVisibility(message ? View.VISIBLE : View.GONE);
-        status.setText(rows.status == BlockedRows.Status.ERROR ? R.string.blocked_error : R.string.blocked_loading);
+        status.setText(rows.status == BlockedRows.Status.ERROR ? R.string.blocked_error
+                : offline ? R.string.blocked_offline : R.string.blocked_loading);
         empty.setVisibility(rows.status == BlockedRows.Status.EMPTY ? View.VISIBLE : View.GONE);
         boolean ready = rows.status == BlockedRows.Status.READY;
         list.setVisibility(ready ? View.VISIBLE : View.GONE);

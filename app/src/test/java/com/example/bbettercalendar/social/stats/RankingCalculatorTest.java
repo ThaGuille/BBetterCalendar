@@ -184,10 +184,13 @@ public class RankingCalculatorTest {
     @Test
     public void weekStreak_shownForThisWeekOrThePreviousOne_elseZero() {
         FriendStats mine = new FriendStats(DAY, WEEK, 0, 0, 0, 3, 4, 6, 100, null);
-        FriendStats prev = new FriendStats("2026-10-21", "2026-W43", 0, 0, 0, 3, 4, 6, 100, null);
+        FriendStats prev = new FriendStats("2026-10-21", "2026-W43", 0, 0, 3, 3, 4, 6, 100, null);
+        // U5.1: la semana pasada se quedó en 2 de 3: la racha publicada ya está rota.
+        FriendStats prevMissed = new FriendStats("2026-10-21", "2026-W43", 0, 0, 2, 3, 4, 6, 100, null);
         FriendStats older = new FriendStats("2026-10-14", "2026-W42", 0, 0, 0, 3, 4, 6, 100, null);
         assertEquals(4, RankingCalculator.applySemantics(mine, KEYS).weekStreak);
         assertEquals(4, RankingCalculator.applySemantics(prev, KEYS).weekStreak);
+        assertEquals(0, RankingCalculator.applySemantics(prevMissed, KEYS).weekStreak);
         FriendStats o = RankingCalculator.applySemantics(older, KEYS);
         assertEquals(0, o.weekStreak);
         // bestWeekStreak y totalMinutes tal como se publicaron

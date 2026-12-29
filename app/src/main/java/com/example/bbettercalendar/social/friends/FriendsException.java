@@ -16,7 +16,9 @@ public final class FriendsException extends Exception {
         /** Ya hay 20 solicitudes enviadas hoy (día UTC; {@link RequestQuota#DAILY_LIMIT}). */
         DAILY_LIMIT,
         /** Ya tienes 50 amigos (D-015; {@link FriendsRepository#MAX_FRIENDS}). */
-        FRIEND_CAP
+        FRIEND_CAP,
+        /** Las reglas no dejaron reportar y no hay un reporte tuyo anterior: ya no hay relación con esa persona. */
+        REPORT_DENIED
     }
 
     @NonNull

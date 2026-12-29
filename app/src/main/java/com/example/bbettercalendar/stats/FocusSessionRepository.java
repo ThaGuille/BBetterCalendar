@@ -153,8 +153,7 @@ public class FocusSessionRepository {
             statsDao.addFails();
             // El fallo registra la tarea vinculada pero con 0 minutos: no avanza el objetivo.
             logFocusEvent(FocusEvent.TYPE_FAIL, 0, boundEntryId, elapsedMin, pauseCount);
-            // Solo recalcula: del fallo no se publica nada (P5); el día o la semana sí pueden haber cambiado.
-            requestStatsPublish();
+            // No se publica nada (P5): en un día nuevo, el updatedAt de stats/ sería la hora del abandono (U5.3).
             todayFails.postValue(statsDao.getTodayFails());
         });
     }

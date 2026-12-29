@@ -71,7 +71,7 @@ final class FriendInteractionUi {
 
         Button cheerButton = cheerDone ? Button.SENT_TODAY : Button.ENABLED;
         Button nudgeButton;
-        if (studied || !NudgeEligibility.offered(state.stats, myToday)) {
+        if (studied || !NudgeEligibility.offered(state.published, myToday)) {
             nudgeButton = Button.HIDDEN;
         } else {
             nudgeButton = nudgeDone ? Button.SENT_TODAY : Button.ENABLED;

@@ -6,7 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** {@link Scheduler} con reloj falso: nada corre hasta {@link #advance(long)}. */
-final class FakeScheduler implements Scheduler {
+public final class FakeScheduler implements Scheduler {
 
     static final class Entry {
         final long at;
@@ -24,7 +24,7 @@ final class FakeScheduler implements Scheduler {
     private long now;
     final List<Entry> entries = new ArrayList<>();
 
-    long now() {
+    public long now() {
         return now;
     }
 
@@ -48,7 +48,7 @@ final class FakeScheduler implements Scheduler {
     }
 
     /** Avanza el reloj y corre, en orden de hora, lo que vence (también lo que se programe mientras). */
-    void advance(long ms) {
+    public void advance(long ms) {
         long target = now + ms;
         while (true) {
             Entry next = null;

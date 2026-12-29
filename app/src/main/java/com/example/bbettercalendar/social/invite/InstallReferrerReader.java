@@ -115,7 +115,7 @@ public class InstallReferrerReader {
     private void handleReferrer(@Nullable String referrer) {
         String code = InviteCodes.fromReferrer(referrer);
         if (code != null) {
-            Log.i(TAG, "Pending invite from Install Referrer: " + code);
+            Log.i(TAG, "Pending invite from Install Referrer");
             prefs.savePendingInvite(code);
         }
     }

@@ -14,10 +14,12 @@
     <string name="block_unblock_error">We could not unblock them. Try again.</string>
     <string name="my_profile_blocked_row">Blocked users</string>
     <string name="blocked_top_title">Blocked users</string>
+    <string name="blocked_offline">No connection. We cannot load your blocked users right now.</string>
     <string name="blocked_loading">Loading blocked users…</string>
     <string name="blocked_error">We could not load your blocked users. Check your connection and come back.</string>
     <string name="blocked_empty_title">No blocked users</string>
     <string name="blocked_empty_body">People you block will show up here so you can unblock them.</string>
     <string name="block_also_report">Also report this person</string>
+    <string name="block_toast_blocked_not_reported">%1$s blocked. The report was not sent: you were no longer connected.</string>
     <string name="block_report_failed">The report could not be sent, so we did not block them. Check your connection and try again.</string>
 </resources>

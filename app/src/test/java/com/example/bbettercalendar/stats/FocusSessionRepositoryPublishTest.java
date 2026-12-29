@@ -122,13 +122,11 @@ public class FocusSessionRepositoryPublishTest {
     }
 
     @Test
-    public void aFailRequestsOnePublishAfterTheInsert() {
+    public void aFailIsStoredButNeverPublishes() {
         repo(true).recordFail(0, 7, 1);
-        InOrder order = inOrder(focusEventDao, publisher);
         ArgumentCaptor<FocusEvent> ev = ArgumentCaptor.forClass(FocusEvent.class);
-        order.verify(focusEventDao).insert(ev.capture());
-        order.verify(publisher).requestPublish();
-        verify(publisher, times(1)).requestPublish();
+        verify(focusEventDao).insert(ev.capture());
+        verify(publisher, never()).requestPublish();
         assertEquals(FocusEvent.TYPE_FAIL, ev.getValue().type);
         assertEquals(0, ev.getValue().durationMin);
         assertEquals(7, ev.getValue().elapsedMin);

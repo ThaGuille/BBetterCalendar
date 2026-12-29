@@ -66,6 +66,8 @@ public class FriendProfileFragment extends Fragment {
     private TextView interactionMessage;
     private FriendInteractionViewModel interactionViewModel;
     private RankingState.FriendStatsState lastState;
+    /** U8.6: bloquear o eliminar en marcha. La amistad cae antes de la respuesta; salir ya perdería el aviso. */
+    private boolean awaitingResult;
     private FriendInteractionViewModel.State interactionState;
 
     public FriendProfileFragment() {
@@ -106,17 +108,20 @@ public class FriendProfileFragment extends Fragment {
         view.findViewById(R.id.fpReportButton).setOnClickListener(v -> showReportSheet());
         BlockViewModel blockViewModel = new ViewModelProvider(this).get(BlockViewModel.class);
         view.findViewById(R.id.fpBlockButton).setOnClickListener(v ->
-                BlockUi.confirm(requireContext(), card, reason ->
-                        blockViewModel.block(card, reason, ReportReason.Context.FRIEND)));
+                BlockUi.confirm(requireContext(), card, reason -> {
+                    awaitingResult = true;
+                    blockViewModel.block(card, reason, ReportReason.Context.FRIEND);
+                }));
         blockViewModel.getEvent().observe(getViewLifecycleOwner(), event -> {
             if (event == null) {
                 return;
             }
             blockViewModel.consumeEvent();
+            awaitingResult = false;
             Toast.makeText(requireContext().getApplicationContext(),
                     event.arg == null ? getString(event.message) : getString(event.message, event.arg),
                     Toast.LENGTH_SHORT).show();
-            if (event.blocked) {
+            if (event.blocked || isGone()) {
                 goBack();
             }
         });
@@ -139,13 +144,14 @@ public class FriendProfileFragment extends Fragment {
                 return;
             }
             friendsViewModel.consumeEvent();
+            awaitingResult = false;
             Toast.makeText(requireContext().getApplicationContext(),
                     event.arg == null ? getString(event.message) : getString(event.message, event.arg),
                     Toast.LENGTH_SHORT).show();
             if (event.offerRemove != null) {
                 offerRemoveAfterReport(event.offerRemove);
             }
-            if (event.message == R.string.friends_toast_removed) {
+            if (event.message == R.string.friends_toast_removed || isGone()) {
                 goBack();
             }
         });
@@ -172,7 +178,9 @@ public class FriendProfileFragment extends Fragment {
         }
         FriendProfileUi ui = FriendProfileUi.from(state);
         if (ui.isGone()) {
-            goBack();
+            if (!awaitingResult) {
+                goBack();
+            }
             return;
         }
         stats.setVisibility(ui.showStats() ? View.VISIBLE : View.GONE);
@@ -183,6 +191,10 @@ public class FriendProfileFragment extends Fragment {
         if (ui.showStats()) {
             bindStats(ui);
         }
+    }
+
+    private boolean isGone() {
+        return lastState != null && FriendProfileUi.from(lastState).isGone();
     }
 
     /** F5-u8: ánimo siempre, empujón solo si no ha estudiado hoy; «enviado hoy» deshabilitado. Sin contadores. */
@@ -257,7 +269,10 @@ public class FriendProfileFragment extends Fragment {
                 .setTitle(getString(R.string.friends_remove_title, friend.displayName))
                 .setMessage(R.string.friends_remove_message)
                 .setNegativeButton(R.string.friends_cancel, null)
-                .setPositiveButton(R.string.friends_remove_confirm, (d, which) -> friendsViewModel.remove(friend))
+                .setPositiveButton(R.string.friends_remove_confirm, (d, which) -> {
+                    awaitingResult = true;
+                    friendsViewModel.remove(friend);
+                })
                 .show();
     }
 
@@ -266,7 +281,10 @@ public class FriendProfileFragment extends Fragment {
                 .setTitle(getString(R.string.report_remove_title, friend.displayName))
                 .setMessage(R.string.report_remove_message)
                 .setNegativeButton(R.string.report_remove_no, null)
-                .setPositiveButton(R.string.report_remove_yes, (d, which) -> friendsViewModel.remove(friend))
+                .setPositiveButton(R.string.report_remove_yes, (d, which) -> {
+                    awaitingResult = true;
+                    friendsViewModel.remove(friend);
+                })
                 .show();
     }
 

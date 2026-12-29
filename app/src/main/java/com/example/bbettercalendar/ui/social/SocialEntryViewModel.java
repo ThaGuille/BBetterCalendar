@@ -64,6 +64,7 @@ public class SocialEntryViewModel extends ViewModel {
     private final MutableLiveData<SocialEntryRouter.Step> entryStep = new MutableLiveData<>();
     private final MutableLiveData<Boolean> busy = new MutableLiveData<>(false);
     private final MutableLiveData<Outcome> outcome = new MutableLiveData<>();
+    private final MutableLiveData<Boolean> entryFailed = new MutableLiveData<>(false);
     private volatile boolean entryPending;
     // F2-u7: destino final pedido; lo lee quien atiende el paso (SocialEntryNavigator).
     private volatile EntryTarget entryTarget = EntryTarget.MY_PROFILE;
@@ -82,6 +83,16 @@ public class SocialEntryViewModel extends ViewModel {
     /** Siguiente paso del router tras tocar un bloque social; de un solo uso. */
     public LiveData<SocialEntryRouter.Step> getEntryStep() {
         return entryStep;
+    }
+
+    /** U6.9: true cuando un toque no pudo seguir (normalmente, sin red); lo pinta SocialEntryNavigator. */
+    LiveData<Boolean> getEntryFailed() {
+        return entryFailed;
+    }
+
+    /** Llamar al avisar (hilo principal). */
+    void consumeEntryFailed() {
+        entryFailed.setValue(false);
     }
 
     public LiveData<Boolean> isBusy() {
@@ -124,8 +135,9 @@ public class SocialEntryViewModel extends ViewModel {
 
                 @Override
                 public void onError(@NonNull Throwable error) {
-                    // Sin saber si hay perfil no se manda a ninguna parte; otro toque lo reintenta.
+                    // Sin saber si hay perfil no se manda a ninguna parte: se avisa y otro toque lo reintenta.
                     entryPending = false;
+                    entryFailed.postValue(true);
                 }
             });
         });

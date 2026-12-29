@@ -22,6 +22,7 @@ import com.example.bbettercalendar.social.friends.FriendCard;
 import com.example.bbettercalendar.social.friends.FriendRequest;
 import com.example.bbettercalendar.social.friends.ReportReason;
 import com.example.bbettercalendar.ui.common.InsetsHelper;
+import com.example.bbettercalendar.ui.common.NavOnce;
 import com.example.bbettercalendar.ui.common.TopBarHelper;
 import com.google.android.material.progressindicator.CircularProgressIndicator;
 import com.google.android.material.tabs.TabLayout;
@@ -221,7 +222,7 @@ public class FriendsFragment extends Fragment implements FriendsAdapter.Listener
         args.putString("handle", item.handle);
         args.putString("name", item.name == null ? item.handle : item.name);
         args.putInt("color", item.avatarColor);
-        NavHostFragment.findNavController(this).navigate(R.id.navigation_friend_profile, args);
+        NavOnce.to(NavHostFragment.findNavController(this), R.id.navigation_friend_profile, args);
     }
 
     private void render(@Nullable FriendsViewModel.Screen screen) {
@@ -237,10 +238,12 @@ public class FriendsFragment extends Fragment implements FriendsAdapter.Listener
                 status.setVisibility(View.VISIBLE);
                 break;
             case LOADING:
+            case OFFLINE:
                 list.setVisibility(View.GONE);
                 empty.setVisibility(View.GONE);
                 actions.setVisibility(View.VISIBLE);
-                status.setText(R.string.friends_loading);
+                status.setText(screen.status == FriendsViewModel.Screen.Status.OFFLINE
+                        ? R.string.friends_offline : R.string.friends_loading);
                 status.setVisibility(View.VISIBLE);
                 break;
             default:
@@ -359,7 +362,7 @@ public class FriendsFragment extends Fragment implements FriendsAdapter.Listener
         args.putString("handle", card.handle);
         args.putString("name", card.displayName);
         args.putInt("color", card.avatarColor);
-        NavHostFragment.findNavController(this).navigate(R.id.navigation_friend_profile, args);
+        NavOnce.to(NavHostFragment.findNavController(this), R.id.navigation_friend_profile, args);
     }
 
     @Override

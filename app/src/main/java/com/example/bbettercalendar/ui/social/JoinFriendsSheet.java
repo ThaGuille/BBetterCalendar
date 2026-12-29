@@ -71,6 +71,7 @@ public class JoinFriendsSheet extends BottomSheetDialogFragment {
             viewModel.consumeEntryStep();
             SocialEntryNavigator.goReplacing(this, step, R.id.navigation_join_friends);
         });
+        SocialEntryNavigator.toastFailures(this, viewModel);
         viewModel.getOutcome().observe(getViewLifecycleOwner(), outcome -> {
             if (outcome == null) {
                 return;

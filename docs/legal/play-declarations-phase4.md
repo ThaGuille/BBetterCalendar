@@ -94,7 +94,7 @@ shots (the user records + uploads — Phase 4b):
 
 1. **Set a limit.** Blocking tab → **+ Add** → choose an app → set a short limit (e.g. 5 min every hour) → Save.
 2. **Turn on the service.** Tap **Turn on** in the "Accessibility is missing" card → the prominent
-   disclosure dialog appears → read it on camera → tap **Enable**.
+   disclosure dialog appears → read it on camera → tap **I agree, open Settings**.
 3. **Grant the permission.** The app deep-links to Settings → Accessibility → BBetter → toggle on →
    show the system's own accessibility warning being accepted → return to the app.
 4. **Trigger the pause.** Open the limited app and use it past the limit → the full-screen cover

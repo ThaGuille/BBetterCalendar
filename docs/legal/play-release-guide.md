@@ -2,7 +2,7 @@
 
 **Status:** the in-repo/build work is DONE (Phase 4b). The steps marked **[YOU]** are the manual,
 external tasks that only you can do (they need your Google account, your phone, and money).
-**Last updated:** 2026-07-05
+**Last updated:** 2026-12-29 (Blocking tab, exact alarms, foreground service, trader status, graphics on hold)
 
 This is the single document to follow when you publish BBetter to the Play Store. It gathers
 everything: what's already been set up in the code, where the privacy policy lives, and the exact
@@ -67,6 +67,10 @@ You don't have to touch any of this; it's here so you know it's handled.
 4. Complete **identity verification** (name, address, phone; sometimes a photo ID). **This can take a
    few hours to several days** — Google won't let you publish until it clears. Do this first so it's
    ticking in the background while you finish everything else.
+5. **Trader status.** Google asks whether you are a "trader"; new accounts answer when they are created. On a
+   personal account, a trader's address and phone number are shown on Google Play from 1 March 2027. Ads and in-app
+   purchases are listed as signs of being one, so decide how the app will make money first, and ask an adviser if in
+   doubt ([Play Console Help](https://support.google.com/googleplay/android-developer/answer/17594752)).
 
 ---
 
@@ -133,8 +137,10 @@ Then work through **Dashboard → "Set up your app"**. The ones that need our sp
 1. **Privacy policy** → paste the URL:
    `https://thaguille.github.io/BBetterCalendar/legal/privacy-policy/`
 
-2. **App access** → if any feature needs login, none here — it's all local. Say "All functionality is
-   available without special access".
+2. **App access** → with `FEATURE_SOCIAL = false` (today's release default) nothing needs a login: say "All
+   functionality is available without special access". With `FEATURE_SOCIAL = true`, use the reviewer instructions
+   and test accounts of [`play-declarations-social-draft.md` §4](play-declarations-social-draft.md) instead, and that
+   file's data-safety answers too.
 
 3. **Data safety** → answers are drafted in
    [`play-declarations-phase4.md` §2](play-declarations-phase4.md) and
@@ -151,13 +157,34 @@ Then work through **Dashboard → "Set up your app"**. The ones that need our sp
    [`play-declarations-phase4.md` §4](play-declarations-phase4.md) and upload/paste the link.
    **Record it only after Part 7 confirms the block actually works on your phone.**
 
-6. **Store listing** → short + full description, and graphic assets you'll need to create separately:
+6. **Exact alarms (`USE_EXACT_ALARM`)** → Play restricts it to alarm and timer apps and to calendar apps that notify
+   about events. Declare the use and say it plainly in the store description too
+   ([policy](https://support.google.com/googleplay/android-developer/answer/9888170)). Suggested answer: "BBetter is a
+   focus timer and a calendar. It uses exact alarms to end each focus or break on time with the screen off, and to show
+   the event and task reminders the user has set at the time they chose." The app-limit warning uses an exact alarm as
+   well: it is not one of the listed uses, so do not present it as the reason.
+
+7. **Foreground service (`specialUse`)** → the Focus timer keeps a foreground service (`HomeForegroundService`). The
+   form asks what it does, what happens if it is interrupted, and a **video** of the user starting it
+   ([requirements](https://support.google.com/googleplay/android-developer/answer/13392821)). Suggested answer: "The user
+   starts a focus session; a notification shows the time left. If the service is interrupted, the live
+   countdown disappears and the system may close the app in the middle of the session. The user can stop it at any
+   time." Video: open Focus → start → go to the home screen → show the notification → come back and stop. This is a second clip, separate from the accessibility one. The background sound adds
+   a third (`mediaPlayback`): answers and shots in [`play-declarations-phase4.md` §3](play-declarations-phase4.md).
+   ⚠️ **Missing in the code (seen 2026-12-29):** the `<service>` has no `PROPERTY_SPECIAL_USE_FGS_SUBTYPE` property, which
+   Android [asks for](https://developer.android.com/about/versions/14/changes/fgs-types-required) with `specialUse`.
+   Add it to `AndroidManifest.xml` before the first upload.
+
+8. **Store listing** → texts in [`docs/play/ficha-play.md`](../play/ficha-play.md); put the final app name in them first.
+   Graphics, none of them made yet:
    - App icon: **512×512** PNG
    - Feature graphic: **1024×500** PNG/JPG
    - Phone screenshots: **at least 2**, 16:9 or 9:16, min 320px on the short side
-   (Creating these images is out of scope for this guide — it lists the sizes so you can make them.)
 
-7. **Content rating** questionnaire, **Target audience**, **News/COVID** declarations → answer honestly
+   ⏸️ **Make the graphics and every video of this part after the redesign**, so that they show the final screens
+   ([`pendientes.md`](../../.claude/plans/pendientes.md), items 13 and 14).
+
+9. **Content rating** questionnaire, **Target audience**, **News/COVID** declarations → answer honestly
    (no ads, not directed at children).
 
 ---
@@ -182,18 +209,18 @@ Upload the `.aab` from Part 4 to a release track. Order:
 Phase 4a only verified the service **structurally** — nobody has watched the cover fire at a real
 limit. Confirm it end-to-end on your device before recording:
 
-1. Install the release build. Open BBetter → **Progress** tab.
-2. Tap a tracked app's row → set a **1-minute** daily limit → Save.
-3. Tap that row's 🚫 **enforce** toggle → the disclosure dialog appears → tap the **Privacy policy**
-   link (confirm it opens the hosted page) → back → **Enable** → grant BBetter in Settings →
-   Accessibility.
-4. Open the limited app and use it past 1 minute → **the full-screen cover should appear** with the app
-   name and "Xh Ym used today".
+1. Install the release build. Open BBetter → **Blocking** tab → **+ Add** → choose an app → set the shortest
+   limit the editor allows → Save.
+2. Tap **Turn on** in the "Accessibility is missing" card → the disclosure dialog appears.
+3. Tap the **Privacy policy** link (confirm it opens the hosted page) → back → **I agree, open Settings** → grant BBetter in
+   Settings → Accessibility.
+4. Open the limited app and use it past the limit → **the full-screen cover should appear** with the app
+   name, "Time is up" and when it comes back.
 5. Tap **Close** → it should bounce to the home screen.
 6. Reopen **BBetter itself** → confirm the cover does **not** stick over BBetter (this is the
    `isNoise()` fix from Phase 4b — if BBetter gets covered, something's wrong).
-7. Test the master **"Enforcing app limits · tap to pause"** off-switch, and the full revoke via
-   Settings → Accessibility.
+7. Remove the rule in the Blocking tab and check that the app opens again; then the full revoke via Settings →
+   Accessibility.
 
 If all seven pass, record the demo video (Part 5.5) showing the same flow.
 

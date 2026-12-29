@@ -186,6 +186,8 @@ Propuesta de Claude, sin confirmar por el usuario.
 
 ## Pendiente en otros planes
 
+- Modo ciclos apagado de fábrica, visible y con avisos: [`modo-ciclos.md`](modo-ciclos.md). Espera a que el usuario elija
+  diseño en el prototipo.
 - Probar en el móvil físico el bloqueo por tramos y el calendario del móvil: «No verificado» de
   [`bloqueo-f1-motor.md`](bloqueo-f1-motor.md), [`bloqueo-f2-pantalla.md`](bloqueo-f2-pantalla.md) y
   [`calendario-del-movil.md`](calendario-del-movil.md). Lo hace el usuario.

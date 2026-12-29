@@ -133,6 +133,8 @@ export async function deleteAccountData(uid: string): Promise<{ friends: number;
   // Árboles: bloqueos (blocks/{uid}/blocked/*) y el documento privado con friends e inbox.
   await db.recursiveDelete(db.collection("blocks").doc(uid));
   await db.recursiveDelete(db.collection("users").doc(uid));
+  // Otra vez stats/{uid}: hasta que cae users/{uid}, las reglas dejan que otro móvil de la cuenta la vuelva a publicar.
+  await db.collection("stats").doc(uid).delete();
 
   // RTDB en una sola actualización multi-ruta: estado, espejo propio y el lado opuesto del espejo.
   const rtdb: Record<string, null> = { [`status/${uid}`]: null, [`friends/${uid}`]: null };

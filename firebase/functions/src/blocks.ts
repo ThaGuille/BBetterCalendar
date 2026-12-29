@@ -2,10 +2,11 @@
 //
 // blockUser (callable): con sesión y {uid}. El uid sale de los datos (a quién bloquear) y el bloqueador SIEMPRE de la
 // sesión. Sea amigo, solicitante en cualquiera de las dos direcciones o un desconocido:
-//   1. escribe blocks/{me}/blocked/{uid} con since (hora del servidor), handle, displayName y avatarColor (cadenas
-//      vacías si el perfil ya no existe). Va lo primero (U2.2): desde ese momento las reglas niegan una solicitud nueva
-//      en cualquier sentido, así que nada de lo que se borra después puede volver. Si ya existía, no se toca (since);
-//   2. borra la amistad en los dos lados y las dos solicitudes (me_uid y uid_me). Una solicitud ya aceptada no revive la
+//   1. en UNA transacción, todo o nada: nunca queda «bloqueado» en la app con la amistad viva.
+//      Escribe blocks/{me}/blocked/{uid} con since (hora del servidor), handle, displayName y avatarColor (cadenas
+//      vacías si el perfil ya no existe). Desde ese momento las reglas niegan una solicitud nueva en cualquier
+//      sentido, así que nada de lo borrado puede volver (U2.2). Si ya existía, no se toca (since);
+//   2. en la misma transacción borra la amistad en los dos lados y las dos solicitudes (me_uid y uid_me). Una solicitud ya aceptada no revive la
 //      amistad: onFriendRequestAccepted relee la solicitud en su transacción y, si no está, no hace nada;
 //   3. borra de la bandeja de quien bloquea los avisos con from == uid (en este orden: los avisos se escriben en
 //      transacciones que leen la amistad o la solicitud, así que tras 2 no vuelve ninguno de los ya enviados);
@@ -61,25 +62,21 @@ export const blockUser = onCall(callableOptions, async (request): Promise<BlockU
   };
   const colorValue = profile.exists ? profile.get("avatarColor") : undefined;
   await db.runTransaction(async (tx) => {
-    if ((await tx.get(blockRef)).exists) {
-      return;
+    if (!(await tx.get(blockRef)).exists) {
+      tx.set(blockRef, {
+        since: FieldValue.serverTimestamp(),
+        handle: str("handle"),
+        displayName: str("displayName"),
+        avatarColor: typeof colorValue === "number" ? colorValue : 0,
+      });
     }
-    tx.set(blockRef, {
-      since: FieldValue.serverTimestamp(),
-      handle: str("handle"),
-      displayName: str("displayName"),
-      avatarColor: typeof colorValue === "number" ? colorValue : 0,
-    });
+    // Borrar un documento que no existe no falla: amistad completa, de un solo lado o ninguna, da igual.
+    tx.delete(db.collection("users").doc(me).collection("friends").doc(uid));
+    tx.delete(db.collection("users").doc(uid).collection("friends").doc(me));
+    tx.delete(db.collection("friendRequests").doc(`${me}_${uid}`));
+    tx.delete(db.collection("friendRequests").doc(`${uid}_${me}`));
   });
-
-  // Borrar un documento que no existe no falla: amistad completa, de un solo lado o ninguna, da igual.
-  const batch = db.batch();
-  batch.delete(db.collection("users").doc(me).collection("friends").doc(uid));
-  batch.delete(db.collection("users").doc(uid).collection("friends").doc(me));
-  batch.delete(db.collection("friendRequests").doc(`${me}_${uid}`));
-  batch.delete(db.collection("friendRequests").doc(`${uid}_${me}`));
-  await batch.commit();
-  // La bandeja se lee después de ese lote: leída antes, un aviso escrito entre medias se quedaría.
+  // La bandeja se lee después de esa transacción: leída antes, un aviso escrito entre medias se quedaría.
   const inbox = await db.collection("users").doc(me).collection("inbox").where("from", "==", uid).get();
   // En lotes: el tope de un lote es 500 operaciones.
   for (let i = 0; i < inbox.docs.length; i += 400) {

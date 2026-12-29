@@ -324,6 +324,33 @@ public class FriendsRepositoryTest {
         assertEquals(FriendsState.Status.SIGNED_OUT, repo.observeFriends().getValue().status);
     }
 
+    /** Hay amigos, pero ningún perfil responde: ni «no tienes amigos» ni «cargando» para siempre. */
+    @Test
+    public void friendsWithoutAnyKnownProfile_areOfflineAndNeverAnEmptyList() {
+        emitFriends("b", "c");
+        scheduler.advance(EmptyCacheGrace.GRACE_MS);
+        assertEquals(FriendsState.Status.LOADING, repo.observeFriends().getValue().status);
+        assertTrue(repo.observeFriends().getValue().offline);
+
+        emitProfile("b", "Bob");
+        emitProfile("c", "Carol");
+        assertEquals(FriendsState.Status.READY, repo.observeFriends().getValue().status);
+        assertEquals(java.util.Arrays.asList("Bob", "Carol"), friendNames());
+    }
+
+    /** El temporizador de la caché vacía no puede decir «sin conexión» cuando la lista ya llegó. */
+    @Test
+    public void theListArrivingDuringTheGrace_startsANewWaitForTheProfiles() {
+        emitEmptyCache("friends");
+        scheduler.advance(EmptyCacheGrace.GRACE_MS - 1);
+        emitFriends("b", "c");
+        emitProfile("b", "Bob");
+        scheduler.advance(1);
+        assertEquals(false, repo.observeFriends().getValue().offline);
+        scheduler.advance(EmptyCacheGrace.GRACE_MS);
+        assertEquals(java.util.Arrays.asList("Bob"), friendNames());
+    }
+
     @Test
     public void cachedFriends_areShownEvenIfOneProfileIsNotInTheCache() {
         emitFriends("b", "c");

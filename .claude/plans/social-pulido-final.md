@@ -30,14 +30,14 @@ El texto de cada punto es el del análisis de noviembre; aquí se dice en qué q
 | U1 | U1.1, U1.2 y U1.3 | U1.4 y U1.5 |
 | U2 | U2.1, U2.2, U2.3, U2.5, U2.6 (solo el aviso de solicitud: en aceptar dejaría la solicitud atascada), U2.7 | U2.4: no se toca, cambiaría a quién se puede bloquear |
 | U3 | U3.1 y U3.2 (al eliminar a un amigo, el listener de `status/` ya abierto se corta) | — |
-| U4 | U4.1 a U4.3, y el reintento de U4.4 | U4.5 (D9); el refresco de 2 h no cuenta el sueño profundo |
+| U4 | U4.1 a U4.3, y el reintento de U4.4 | U4.5 (D9); el refresco de 2 h no cuenta el sueño profundo; si la app muere mientras falla el borrado de la cuenta con el temporizador en marcha, los amigos te ven estudiando hasta 4 h |
 | U5 | U5.1 a U5.4 | U5.5 a U5.8 |
 | U6 | U6.1, U6.2, U6.3, U6.8, U6.9, U6.10 y el borrado de cuenta de U6.13 | U6.4 a U6.7, U6.11, U6.12, contador de la campana de U6.13 |
 | U7 | — | Todo: D3, D4 y D5 |
 | U8 | U8.3, U8.4 (guardias; falta enseñar la espera al bloquear con reporte), U8.5, y de U8.6 el aviso que se perdía al bloquear o eliminar | El resto; de U8.6, explicar la salida cuando es el otro quien te elimina |
 | U9 | — | Todo: es pulido visual y de textos. Visto el 2026-12-29: en la tarjeta de solicitud, en español, «Aceptar» se parte en dos líneas y se corta (1080 px de ancho) |
 | U10 | U10.1 | U10.2, U10.3, U10.4 |
-| U11 | U11.1 y U11.3 | U11.2. U11.4: exigir `BROWSABLE` podría romper enlaces abiertos desde otras apps, sin probar |
+| U11 | U11.1 y U11.3 | De U11.1, la sesión de Firebase Auth y la caché de Firestore siguen entrando en la copia de Google (sin comprobar), y al restaurar se pierde el año de nacimiento, así que quien compartía su estado deja de hacerlo sin aviso. U11.2. U11.4: exigir `BROWSABLE` podría romper enlaces abiertos desde otras apps, sin probar |
 | U12 | — | Todo: D2, D6, D7 y D8 |
 | U13 | La propiedad del servicio `specialUse` | El resto (D1) |
 | U14 | `systems/social.md` al día | Pasada completa con `-PsocialMock=false` y cierre |

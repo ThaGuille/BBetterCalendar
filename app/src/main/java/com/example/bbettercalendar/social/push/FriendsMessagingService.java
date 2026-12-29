@@ -1,5 +1,8 @@
 package com.example.bbettercalendar.social.push;
 
+import android.os.Handler;
+import android.os.Looper;
+
 import androidx.annotation.NonNull;
 
 import com.example.bbettercalendar.BuildConfig;
@@ -38,6 +41,10 @@ public class FriendsMessagingService extends FirebaseMessagingService {
         if (!SocialFeature.isAccountEnabled() || BuildConfig.USE_FIREBASE_EMULATOR) {
             return;
         }
-        registrar.get().onNewToken(token);
+        PushTokenRegistrar r = registrar.get();
+        r.onNewToken(token);
+        // FCM puede arrancar el proceso solo para esto, sin pasar por primer plano (U10.1). start() registra el token
+        // actual cuando el perfil está listo; repetido no hace nada.
+        new Handler(Looper.getMainLooper()).post(r::start);
     }
 }

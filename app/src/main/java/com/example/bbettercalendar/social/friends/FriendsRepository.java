@@ -297,6 +297,9 @@ public class FriendsRepository {
                 friendsGrace.start(() -> friends.postValue(FriendsState.offline()));
                 return;
             }
+            if (friendIds == null) {
+                friendsGrace.cancel(); // la espera de la caché vacía: ya hay lista, y la de los perfiles es otra
+            }
             List<String> ids = FriendsMapping.friendIds(list.docs);
             friendIds = ids;
             List<String> watched = ids.size() > MAX_FRIENDS ? ids.subList(0, MAX_FRIENDS) : ids;
@@ -408,15 +411,24 @@ public class FriendsRepository {
         if (!allAnswered && !friendsPublishedReady) {
             // El primer READY espera a que respondan todos los perfiles (sin parpadeo). Sin red, los que no están en
             // la caché no responden: pasada la gracia salen los que se conocen.
-            friendsGrace.start(() -> {
-                friendsPublishedReady = true;
-                publishFriends();
-            });
+            friendsGrace.start(this::onProfilesLate);
             return;
         }
         friendsGrace.cancel();
         friendsPublishedReady = true;
         friends.postValue(FriendsState.ready(FriendsMapping.sortFriends(cards)));
+    }
+
+    /** La gracia de los perfiles acabó. Con amigos y ninguna tarjeta, una lista vacía mentiría: se dice sin conexión. */
+    private void onProfilesLate() {
+        for (FriendEntry e : friendEntries.values()) {
+            if (e.card != null) {
+                friendsPublishedReady = true;
+                publishFriends();
+                return;
+            }
+        }
+        friends.postValue(FriendsState.offline());
     }
 
     private void clearFriendEntries() {

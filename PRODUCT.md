@@ -33,14 +33,17 @@ Resolver dos problemas que se alimentan entre sí: el enganche a las apps del m�
 falta de herramientas para organizar lo que uno quiere hacer. La app ayuda a dejar el móvil a un lado y, en ese hueco, da
 con qué trabajar: temporizador, tareas, proyectos, calendario, constancia semanal y amigos que estudian a la vez.
 
+**Lo primero es concentrarse y usar menos el móvil.** El calendario y los proyectos apoyan eso y son, según el usuario,
+lo menos importante de la app. No deben llevar el peso del nombre, del icono ni de los anuncios.
+
 Al abrirla se crea **un espacio seguro**: una zona aparte, sin distracciones, dedicada a crecer.
 
 Éxito es que la gente vuelva cada semana y se concentre más, no que pase más tiempo dentro de la app (deducido).
 
 ## Positioning
 
-**Una solución profesional, de confianza y asequible.** Quita la distracción y, a la vez, da el orden para aprovechar el
-tiempo. Los bloqueadores hacen lo primero y los gestores de tareas lo segundo (deducido).
+**Una solución profesional, de confianza y asequible.** Quita la distracción y ayuda a concentrarse; el orden de tareas
+y fechas acompaña. Los bloqueadores solo hacen lo primero (deducido).
 
 - **Profesional:** seria y bien acabada. Puede tener gracia o un personaje, pero no parecer infantil.
 - **De confianza:** pide permisos delicados (accesibilidad y acceso al uso), así que explica qué ve y qué no.
@@ -82,6 +85,8 @@ semanal, «Estudiando ahora», ánimos) está construida y apagada en release.
 - No es genérico: fuera «foco» y «calma».
 - Se entiende sin explicarlo y no parece otra cosa.
 - Funciona fuera de España. Una sola marca en todos los idiomas; se traduce el subtítulo de la tienda.
+- Suena internacional y con fuerza, al estilo de Strava o Asana, y no solo a español. Tiene que poder gustar en Estados
+  Unidos, el resto de Europa o India.
 - Suena profesional y con algo de caché. Una palabra de la calle demasiado informal también sobra.
 - Es una palabra que la gente conoce y usa, no una rara que haya que buscar.
 - Evoca ese espacio seguro y aparte: un sitio propio, bueno y cómodo donde estudiar o trabajar.
@@ -106,7 +111,8 @@ luces que señalan lo importante. Está abierto a un personaje guía.
 
 Resumen de lo anterior hecho por Claude, pendiente de que el usuario lo confirme.
 
-1. **Las dos mitades juntas.** Quitar distracciones sin dar orden, o al revés, resuelve medio problema.
+1. **La concentración manda.** Primero, concentrarse y usar menos el móvil. El calendario y los proyectos están al
+   servicio de eso.
 2. **Gratis de verdad.** Lo gratuito tiene que servir por sí solo.
 3. **Ayuda, no riñe.** Se celebra la constancia y no se castiga el fallo.
 4. **Confianza antes que crecimiento.** Se explica cada permiso y no se comparte nada íntimo

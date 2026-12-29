@@ -166,7 +166,7 @@ de fase y en este tablero (diario) y marca entonces los entregables `[x]`.
 | ID | Pregunta | Propuesta | Bloquea |
 |---|---|---|---|
 | ~~Q-01~~ | ~~¿Hay un interruptor global «Compartir mi estado en directo» en v1, a pesar de D-009?~~ Cerrada (D-032): sí, un interruptor global en Mi perfil; apagado = ausente siempre, no recíproco, guardado en el móvil, por defecto encendido a partir de 18 años y apagado a los 14–17 | — | — |
-| Q-02 | ¿Se mide el uso con Firebase Analytics o solo con contadores agregados del backend? | Solo contadores: la política v1 promete «never used for analytics» (04 §4) | Métricas de 02 §11; gate L |
+| Q-02 | ¿Se mide el uso con Firebase Analytics o solo con contadores agregados del backend? | Solo contadores: la política v1 promete «never used for analytics» (04 §4). El 2026-12-29 el usuario pidió analítica de producto: ver [`pendientes.md`](pendientes.md), punto 12, antes de cerrarla | Métricas de 02 §11; gate L |
 | ~~Q-03~~ | ~~¿Se confirma D-015 (tope de 50 amigos)?~~ Cerrada: sí, D-015 aceptada (2026-10-20) | — | — |
 | ~~Q-04~~ | ~~Durante el descanso entre pomodoros, ¿el amigo aparece como estudiando, ausente o con un estado propio?~~ Cerrada (D-033): el descanso no se distingue, aparece como estudiando en todas partes; la pausa se ve «En pausa» con el tiempo congelado | — | — |
 | ~~Q-05~~ | ~~¿Se puede cambiar el `@usuario`?~~ Cerrada (D-019): sí, una vez cada 30 días; el anterior queda libre | — | — |

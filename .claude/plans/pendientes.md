@@ -32,6 +32,7 @@ tema; el detalle vive en el plan enlazado.
 | 9 | Google Play y parte legal | Textos en borrador | Crear la cuenta de desarrollador |
 | 10 | Marketing | Sin empezar | Propuesta de Instagram y contenido |
 | 11 | Nombre de la app | Segunda ronda de propuestas | Que el usuario elija |
+| 12 | Datos de uso para mejorar la app | Idea | Comparar herramientas y plan de medición |
 
 ## Los temas
 
@@ -145,15 +146,43 @@ tema; el detalle vive en el plan enlazado.
 - **Necesita al usuario:** elegir, consultar las marcas registradas y comprar el dominio.
 - **Ojo:** va antes que el icono (3), porque puede traer el símbolo.
 
+### 12. Datos de uso para mejorar la app
+
+- **Objetivo:** saber con detalle cómo se usa la app (qué se usa y qué no, dónde se abandona, quién vuelve y por qué) y
+  que la IA lo analice para proponer mejoras. El usuario quiere recoger todo lo que sea legal y útil (2026-12-29).
+- **Estado:** idea. La app no envía hoy ningún dato de uso. Candidata: PostHog, con servidores en la UE y un plan gratis de
+  un millón de eventos al mes y un año de historial. Notas previas en [`docs/defered.md`](../../docs/defered.md).
+- **Qué se recogería:** pantallas y duración de las visitas, funciones usadas, embudos (bienvenida, permisos, primera
+  sesión, primera regla de bloqueo), retención, sesiones de Focus empezadas, acabadas y abandonadas, ajustes elegidos,
+  errores y encuestas cortas dentro de la app.
+- **Qué no sale del móvil:** qué apps usa o bloquea la persona, lo leído por accesibilidad o acceso al uso, el calendario,
+  los títulos de tareas y proyectos y los datos de amigos. Lo prometen la política y los avisos de permisos. Sin
+  grabaciones de pantalla al principio, porque enseñarían justo eso.
+- **Sin el usuario:** comparar PostHog con Firebase Analytics y con un sistema propio; escribir el plan de medición (cada
+  evento con la pregunta que responde); proponer cómo lo consulta la IA; preparar los textos legales y la pantalla de
+  consentimiento; programarlo apagado, sin enviar nada.
+- **Necesita al usuario:** elegir herramienta, crear la cuenta y aceptar su contrato de tratamiento de datos, aprobar la
+  lista de eventos y los textos, y decidir qué se hace con los menores de 18.
+- **Ojo:**
+  - Propuesta prudente: pedir permiso antes de enviar nada, con un «no» igual de fácil y un interruptor en Ajustes. Parte
+    de la gente dirá que no, así que los datos serán una muestra. Falta confirmar los requisitos legales con fuentes.
+  - «Todo lo posible» tiene límite: el RGPD solo deja recoger lo necesario para un fin concreto. Por eso cada evento
+    lleva su pregunta.
+  - Hay que cambiar la política de privacidad (v1 y borrador v2) y Data safety antes de activarlo.
+  - PostHog no debe arrancar hasta tener el permiso: con `optOut` activado sigue pidiendo sus «feature flags» al servidor.
+    Además, solo detecta solas las Activities; los fragments hay que registrarlos a mano.
+  - Choca con la propuesta de Q-02 en [`sistema-social.md`](sistema-social.md) («solo contadores»), aún abierta.
+
 ## Orden recomendado
 
 Propuesta de Claude, sin confirmar por el usuario.
 
 1. Crear ya la cuenta de Play, porque la verificación tarda y no depende de nada más.
 2. Icono (3), prueba de la bienvenida con personas (1) y pulido social (2).
-3. Prueba cerrada de Play (9), aprovechando a los mismos testers para la semana de prueba social.
-4. Mientras corre la prueba: pulido visual (4) e investigación de ingresos (8).
-5. Marketing (10) al abrir al público. La gamificación (5) puede ser la primera gran actualización.
+3. Datos de uso (12) antes de la prueba cerrada, para aprender ya de los primeros testers.
+4. Prueba cerrada de Play (9), aprovechando a los mismos testers para la semana de prueba social.
+5. Mientras corre la prueba: pulido visual (4) e investigación de ingresos (8).
+6. Marketing (10) al abrir al público. La gamificación (5) puede ser la primera gran actualización.
 
 ## Pendiente en otros planes
 

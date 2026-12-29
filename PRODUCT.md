@@ -82,7 +82,10 @@ semanal, «Estudiando ahora», ánimos) está construida y apagada en release.
 - No es genérico: fuera «foco» y «calma».
 - Se entiende sin explicarlo y no parece otra cosa.
 - Funciona fuera de España. Una sola marca en todos los idiomas; se traduce el subtítulo de la tienda.
-- Le interesa que evoque ese espacio seguro y aparte.
+- Suena profesional y con algo de caché. Una palabra de la calle demasiado informal también sobra.
+- Es una palabra que la gente conoce y usa, no una rara que haya que buscar.
+- Evoca ese espacio seguro y aparte: un sitio propio, bueno y cómodo donde estudiar o trabajar.
+- Se encuentra al buscarla en Google Play.
 
 Los candidatos no se escriben aquí porque el repositorio es público y alguien podría registrarlos antes.
 

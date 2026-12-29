@@ -84,6 +84,8 @@ right; fix the doc and its `Last verified:` date.
   [`workflows`](.claude/docs/workflows.md) (add a popup, entity, screen, colour or migration),
   [`common_errors`](.claude/docs/common_errors.md) (symptom → fix), [`harness`](.claude/docs/harness.md) (this Claude
   setup).
+- [`PRODUCT.md`](PRODUCT.md): who the app is for, its positioning, tone and brand criteria. Read it before work on
+  marketing, videos, the icon, the name or UI copy.
 - What is left to do in the app, and how far each item can go without the user:
   [`pendientes.md`](.claude/plans/pendientes.md).
 - The social system starts at its board, [`sistema-social.md`](.claude/plans/sistema-social.md); decisions are in

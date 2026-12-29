@@ -2,7 +2,7 @@
 
 **Status:** in progress (lista viva)
 **Created:** 2026-12-28
-**Last updated:** 2026-12-28
+**Last updated:** 2026-12-29
 
 ## Summary
 
@@ -31,6 +31,7 @@ tema; el detalle vive en el plan enlazado.
 | 8 | Modelo de ingresos | Sin investigar | Investigación |
 | 9 | Google Play y parte legal | Textos en borrador | Crear la cuenta de desarrollador |
 | 10 | Marketing | Sin empezar | Propuesta de Instagram y contenido |
+| 11 | Nombre de la app | Segunda ronda de propuestas | Que el usuario elija |
 
 ## Los temas
 
@@ -69,7 +70,8 @@ tema; el detalle vive en el plan enlazado.
 - **Sin el usuario:** varias propuestas vistas en tamaño real y con distintas máscaras. Con una elegida: icono
   adaptativo, versión monocroma para los iconos temáticos y PNG de 512×512 para Play.
 - **Necesita al usuario:** elegir.
-- **Ojo:** conviene decidirlo a la vez que la idea del punto 5, por si comparten símbolo o mascota.
+- **Ojo:** conviene decidirlo a la vez que la idea del punto 5 y después del nombre (11), por si comparten símbolo o
+  mascota.
 
 ### 4. Pulido visual: botones e iconos
 
@@ -98,7 +100,7 @@ tema; el detalle vive en el plan enlazado.
 
 - **Objetivo:** saber si la app puede dar dinero y cómo, comparando anuncios y versión premium: cuánto da cada uno y qué
   viabilidad tiene. Al usuario le parece que los anuncios no van mucho con la app.
-- **Estado:** sin investigar.
+- **Estado:** sin investigar. El usuario quiere que la mayoría de las funciones sean gratis (2026-12-29).
 - **Sin el usuario:** un informe con fuentes: ingresos por usuario de cada modelo en apps parecidas, escenarios con
   distintos números de usuarios, qué ventajas podrían ser premium, qué cobran los competidores, comisión de Play y
   obligaciones fiscales y de datos públicos del vendedor en España.
@@ -129,8 +131,19 @@ tema; el detalle vive en el plan enlazado.
 - **Sin el usuario:** propuesta de nombre de cuenta, biografía, tono, primeras publicaciones y calendario; imágenes a
   partir de capturas de la app; y otras vías que probar.
 - **Necesita al usuario:** crear la cuenta, publicar y decidir si hay presupuesto.
-- **Ojo:** necesita antes el icono (3) y las pantallas acabadas (4). La campaña para conseguir testers del punto 9 puede
+- **Contexto:** público, posicionamiento, tono y qué no se puede prometer, en [`PRODUCT.md`](../../PRODUCT.md).
+- **Ojo:** necesita antes el nombre (11), el icono (3) y las pantallas acabadas (4). La campaña para conseguir testers del punto 9 puede
   ser el primer contenido.
+
+### 11. Nombre de la app
+
+- **Objetivo:** cambiar «BBetter» por un nombre que se diga y se recuerde bien, con un mundo propio (personaje, temática
+  o luz) que se note dentro de la app.
+- **Estado:** criterios en [`PRODUCT.md`](../../PRODUCT.md), «Brand Commitments». Las propuestas están en un artefacto
+  privado del usuario y no se escriben aquí, porque el repositorio es público.
+- **Sin el usuario:** más propuestas, comprobar tiendas y dominios, y cambiar los textos cuando haya nombre.
+- **Necesita al usuario:** elegir, consultar las marcas registradas y comprar el dominio.
+- **Ojo:** va antes que el icono (3), porque puede traer el símbolo.
 
 ## Orden recomendado
 

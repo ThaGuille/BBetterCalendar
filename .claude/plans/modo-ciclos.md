@@ -1,12 +1,12 @@
 # Modo ciclos: opcional, visible y con avisos
 
-**Status:** proposed (diseños entregados; falta que el usuario elija)
+**Status:** implemented (2026-12-29)
 **Created:** 2026-12-29
 **Last updated:** 2026-12-29
 
 ## Summary
 
-El modo ciclos (encadenar rondas y descansos) viene encendido y solo se nota en «1 de 3». Pasa a estar apagado de
+El modo ciclos (encadenar rondas y descansos) venía encendido y solo se notaba en «1 de 3». Ahora está apagado de
 fábrica, se propone a quien ya encadena pomodoros, avisa cuando se acaba el descanso y se ve de un vistazo. Prototipo
 interactivo: https://claude.ai/artifact/Ud9itUQJTiuRqXVGFEEMBZ
 
@@ -17,20 +17,18 @@ interactivo: https://claude.ai/artifact/Ud9itUQJTiuRqXVGFEEMBZ
    menos de 10 min entre ellos.
 3. En el descanso se recomienda no salir de la app. Si sale, se avisa claramente antes de que acabe (vibración,
    notificación y sonido).
-4. La ronda que empieza sola con el usuario fuera falla si no vuelve en 1 minuto. Hoy cuenta como completada.
+4. La ronda que empieza sola con el usuario fuera falla si no vuelve en 1 minuto. Antes contaba como completada.
 5. El modo se tiene que ver: quizá un segundo círculo más pequeño, con la misma luz más tenue y otro color de la
    paleta, ni el verde ni el ámbar (probar uno azulado).
 
-## Open questions
+## Elegido por el usuario en el prototipo (2026-12-29)
 
-Con la recomendación de Claude:
-
-- **Diseño:** Luna (círculo pequeño a las 6 del anillo, un tramo por ronda), Órbita (anillo interior) o Camino (un
-  círculo por ronda). Recomendado: Luna.
-- **Color:** azul `dusk_300`, lila, turquesa o un azul frío nuevo. Recomendado: `dusk_300`.
-- **Propuesta:** tarjeta en el descanso u hoja inferior. Recomendado: tarjeta.
-- **Al fallar una ronda:** poder repetirla o terminar el ciclo. Recomendado: repetirla.
-- **Instalaciones que ya existen:** apagarlo también una vez al actualizar. Recomendado: sí.
+- **Diseño:** Luna, un círculo pequeño a las 6 del anillo con un tramo por ronda. Camino (un círculo por ronda) también
+  le gustó: es la alternativa si Luna no convence con el uso.
+- **Color:** azul `dusk_300`.
+- **Propuesta:** hoja inferior, no tarjeta.
+- **Al fallar una ronda:** se puede repetir sin perder el ciclo.
+- **Instalaciones que ya existen:** se apaga una vez al actualizar (`MIGRATION_22_23`).
 
 ## Plan
 
@@ -52,3 +50,8 @@ Con la recomendación de Claude:
 `bash scripts/check.sh`, pruebas JVM de la regla y de la gracia de 60 s, y en el emulador: ciclo con la app fuera (vuelve
 a tiempo, no vuelve, proceso muerto, pantalla bloqueada), propuesta aceptada y rechazada, letra grande y bloqueo activo.
 Actualizar `pomodoro-timer.md` y `notifications.md`.
+
+## No verificado
+
+- Sonido y vibración de los avisos en un móvil de verdad: en el emulador solo se comprueba que salen y cuándo.
+- Antes de Android 12 el aviso de 1 minuto antes solo sale con el móvil en uso.

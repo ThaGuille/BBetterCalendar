@@ -161,6 +161,17 @@
                         android:textAppearance="@style/TextAppearance.BBetter.Label"
                         android:textColor="@color/bb_on_primary_container"
                         tools:text="Concentración · 2 de 4" />
+
+                    <!-- Modo ciclos puesto. -->
+                    <ImageView
+                        android:id="@+id/homeCycleIcon"
+                        android:layout_width="@dimen/home_cycle_icon"
+                        android:layout_height="@dimen/home_cycle_icon"
+                        android:layout_marginStart="@dimen/spacing_xs"
+                        android:contentDescription="@string/focus_cycle_mode"
+                        android:src="@drawable/ic_repeat_24"
+                        android:visibility="gone"
+                        app:tint="@color/bb_secondary" />
                 </LinearLayout>
 
                 <!-- Countdown -->

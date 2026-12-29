@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Focus, «Calm Focus Sanctuary» (.stitch/designs/01b running · 01c rest · 01d paused; plan
      paleta-stitch-y-focus-sanctuary.md). Replaces the u14 layout of html 01.
-     Top bar centrada (back + 🚫 modo bloqueo) · chip de estado con punto + puntos de ciclo · anillo
-     con resplandor (FocusRingView) y "Ends at" · stop / pausa-play / saltar descanso · pista del
-     descanso · tarjeta Today/Streak · "Studying now" (maqueta social) · "Invite friends".
+     Top bar centrada (back + 🚫 modo bloqueo) · chip de estado con punto + chip «Modo ciclos» · anillo
+     con resplandor (FocusRingView) y "Ends at", con la luna del modo ciclos (CycleMoonView) a las 6 ·
+     stop / pausa-play / saltar descanso · pista del descanso (en un ciclo, «Quédate por aquí») ·
+     tarjeta Today/Streak · "Studying now" (maqueta social) · "Invite friends".
      Los huecos con peso reparten el alto (html: main justify-evenly) para que todo quepa sin scroll;
      el NestedScrollView solo entra en juego en pantallas bajas o con letra grande.
      Only the bb_sanct_* tokens are used here. The session lives in FocusSessionViewModel (activity
@@ -45,7 +46,23 @@
             android:paddingEnd="@dimen/spacing_md"
             android:paddingBottom="@dimen/spacing_md">
 
-            <!-- ============ Chip de estado + puntos de ciclo ============ -->
+            <!-- ============ Chip de estado + chip «Modo ciclos» (pasa abajo si no cabe) ============ -->
+            <androidx.constraintlayout.widget.ConstraintLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+            <androidx.constraintlayout.helper.widget.Flow
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                app:constraint_referenced_ids="focusModeChipRow,focusCycleChip"
+                app:flow_horizontalGap="@dimen/spacing_sm"
+                app:flow_horizontalStyle="packed"
+                app:flow_verticalGap="@dimen/spacing_xs"
+                app:flow_wrapMode="chain"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent" />
+
             <LinearLayout
                 android:id="@+id/focusModeChipRow"
                 android:layout_width="wrap_content"
@@ -72,16 +89,40 @@
                     android:textAppearance="@style/TextAppearance.BBetter.Chip"
                     android:textColor="@color/bb_sanct_sage_bright"
                     android:textSize="@dimen/focus_chip_text"
-                    tools:text="Concentration · 2 of 4" />
+                    tools:text="Concentration" />
             </LinearLayout>
 
             <LinearLayout
-                android:id="@+id/focusCycleDots"
+                android:id="@+id/focusCycleChip"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/spacing_xs"
+                android:background="@drawable/bg_sanct_chip_cycle"
                 android:gravity="center_vertical"
-                android:orientation="horizontal" />
+                android:orientation="horizontal"
+                android:paddingStart="@dimen/focus_cycle_chip_padding_start"
+                android:paddingTop="@dimen/spacing_xs"
+                android:paddingEnd="@dimen/focus_chip_padding_h"
+                android:paddingBottom="@dimen/spacing_xs"
+                android:visibility="gone"
+                tools:visibility="visible">
+
+                <ImageView
+                    android:layout_width="@dimen/focus_cycle_chip_icon"
+                    android:layout_height="@dimen/focus_cycle_chip_icon"
+                    android:layout_marginEnd="@dimen/spacing_xs"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_repeat_24"
+                    app:tint="@color/bb_sanct_cycle" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/focus_cycle_mode"
+                    android:textAppearance="@style/TextAppearance.BBetter.Chip"
+                    android:textColor="@color/bb_sanct_cycle"
+                    android:textSize="@dimen/focus_chip_text" />
+            </LinearLayout>
+            </androidx.constraintlayout.widget.ConstraintLayout>
 
             <!-- Tarea de Proyectos enfocada: chip del proyecto (icono sobre su color + nombre) y titulo. -->
             <LinearLayout
@@ -205,6 +246,16 @@
                 </LinearLayout>
             </FrameLayout>
 
+            <!-- Modo ciclos: la luna, sobre las 6 en punto del anillo. -->
+            <com.example.bbettercalendar.ui.focus.CycleMoonView
+                android:id="@+id/focusMoon"
+                android:layout_width="@dimen/focus_moon_size"
+                android:layout_height="@dimen/focus_moon_size"
+                android:layout_marginTop="@dimen/focus_moon_overlap"
+                android:layout_marginBottom="@dimen/spacing_xs"
+                android:visibility="gone"
+                tools:visibility="visible" />
+
             <!-- ============ Controles: stop · pausa/play · saltar descanso ============ -->
             <LinearLayout
                 android:id="@+id/focusControlsRow"
@@ -259,6 +310,53 @@
                 android:textColor="@color/bb_sanct_on_surface_muted"
                 android:visibility="gone"
                 tools:visibility="visible" />
+
+            <!-- Descanso de un ciclo, en vez de la pista. Va aquí y no con las tarjetas de abajo para que se vea
+                 sin desplazar en pantallas bajas; a cambio se oculta Today / Streak. -->
+            <LinearLayout
+                android:id="@+id/focusStayCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_md"
+                android:background="@drawable/bg_sanct_card"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="@dimen/spacing_md"
+                android:paddingTop="@dimen/focus_stay_padding_v"
+                android:paddingEnd="@dimen/spacing_md"
+                android:paddingBottom="@dimen/focus_stay_padding_v"
+                android:visibility="gone">
+
+                <ImageView
+                    android:layout_width="@dimen/focus_stay_icon"
+                    android:layout_height="@dimen/focus_stay_icon"
+                    android:layout_marginEnd="@dimen/spacing_md"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_repeat_24"
+                    app:tint="@color/bb_sanct_cycle" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/focus_stay_title"
+                        android:textAppearance="@style/TextAppearance.BBetter.Body.Medium"
+                        android:textColor="@color/bb_sanct_on_surface" />
+
+                    <TextView
+                        android:id="@+id/focusStayText"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textAppearance="@style/TextAppearance.BBetter.Label"
+                        android:textColor="@color/bb_sanct_on_surface_muted"
+                        tools:text="La ronda 3 empieza sola a las 17:50. Si estás en otra app, tendrás 1 minuto para volver." />
+                </LinearLayout>
+            </LinearLayout>
 
             <!-- ============ Sonido de fondo: icono activar/desactivar + desplegable ============ -->
             <LinearLayout

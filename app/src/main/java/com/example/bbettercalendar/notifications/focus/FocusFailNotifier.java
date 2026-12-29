@@ -36,4 +36,22 @@ public class FocusFailNotifier {
 
         notifier.notify(spec);
     }
+
+    /** Modo ciclos: falló la ronda {@code round}; las anteriores cuentan y esta se puede repetir. */
+    public void fireRound(int round) {
+        notifier.notify(new NotificationSpec.Builder(
+                NotificationChannels.CHANNEL_FOCUS_ALERTS,
+                NotificationIds.FOCUS_FAIL)
+                .title(appContext.getString(R.string.focus_round_failed_title, round))
+                .body(roundFailedBody(appContext, round))
+                .contentIntent(FocusPhaseEndNotifier.openFocus(appContext, NotificationIds.FOCUS_FAIL))
+                .build());
+    }
+
+    /** Lo mismo en el aviso y en el diálogo al volver. */
+    public static String roundFailedBody(Context context, int round) {
+        int before = round - 1;
+        return before <= 0 ? context.getString(R.string.focus_round_failed_body_first)
+                : context.getResources().getQuantityString(R.plurals.focus_round_failed_body, before, before);
+    }
 }

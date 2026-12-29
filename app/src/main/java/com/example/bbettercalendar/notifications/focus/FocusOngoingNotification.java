@@ -6,6 +6,7 @@ import android.app.Notification;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.os.Build;
+import android.text.format.DateFormat;
 
 import androidx.annotation.MainThread;
 import androidx.annotation.NonNull;
@@ -18,6 +19,7 @@ import com.example.bbettercalendar.R;
 import com.example.bbettercalendar.notifications.NotificationIds;
 import com.example.bbettercalendar.ui.focus.FocusTimerStateMachine.State;
 
+import java.util.Date;
 import java.util.Locale;
 
 /**
@@ -50,8 +52,19 @@ public final class FocusOngoingNotification {
         public final long endsAtWallMillis;
         /** Tiempo que queda (lo que se enseña en pausa). */
         public final long remainingMillis;
+        /** Modo ciclos: la ronda que empieza sola al acabar este descanso; 0 = ninguna. */
+        public final int nextRound;
+        /** Rondas del ciclo; 0 sin límite. */
+        public final int rounds;
 
         Content(@NonNull Mode mode, long endsAtWallMillis, long remainingMillis) {
+            this(mode, endsAtWallMillis, remainingMillis, 0, 0);
+        }
+
+        private Content(@NonNull Mode mode, long endsAtWallMillis, long remainingMillis, int nextRound,
+                        int rounds) {
+            this.nextRound = nextRound;
+            this.rounds = rounds;
             this.mode = mode;
             this.endsAtWallMillis = endsAtWallMillis;
             this.remainingMillis = remainingMillis;
@@ -67,6 +80,12 @@ public final class FocusOngoingNotification {
         public static Content limitedPause(long pauseRemainingMillis, long nowWallMillis) {
             long left = Math.max(0L, pauseRemainingMillis);
             return new Content(Mode.LIMITED_PAUSE, nowWallMillis + left, left);
+        }
+
+        /** Descanso tras el que la ronda {@code nextRound} empieza sola: dice a qué hora volver. */
+        @NonNull
+        public Content beforeRound(int nextRound, int rounds) {
+            return new Content(mode, endsAtWallMillis, remainingMillis, nextRound, rounds);
         }
 
         /**
@@ -146,7 +165,11 @@ public final class FocusOngoingNotification {
                 break;
             case REST:
                 builder.setContentTitle(app.getString(R.string.notif_focus_ongoing_title_rest))
-                        .setContentText(app.getString(R.string.notif_focus_ongoing_body_running));
+                        .setContentText(content.nextRound > 0
+                                ? app.getString(R.string.notif_focus_ongoing_body_next_round,
+                                        DateFormat.getTimeFormat(app).format(new Date(content.endsAtWallMillis)),
+                                        FocusPhaseEndNotifier.roundLabel(app, content.nextRound, content.rounds))
+                                : app.getString(R.string.notif_focus_ongoing_body_running));
                 break;
             case LIMITED_PAUSE:
                 builder.setContentTitle(app.getString(R.string.notif_focus_ongoing_title_paused))

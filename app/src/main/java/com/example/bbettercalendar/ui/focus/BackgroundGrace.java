@@ -12,6 +12,9 @@ import androidx.annotation.NonNull;
  * ({@link DeviceState}) the timeout is held instead of running, and it only starts if the user
  * unlocks the phone and the app is still not the one in front.
  *
+ * <p>A round of cycle mode that starts by itself while the user is away gets a longer timeout
+ * ({@link #onRoundStartedAway}); once they are back, leaving again has the usual one.
+ *
  * <p>Scheduling is injected ({@link Scheduler}): production posts on the main-looper Handler,
  * tests use a virtual clock. Main thread only, like the rest of the session.
  */
@@ -38,6 +41,8 @@ public final class BackgroundGrace {
     private final DeviceState device;
     private final Callback callback;
     private final Runnable expire = this::expire;
+    /** Timeout of the current absence: {@link #graceMillis} unless a round started during it. */
+    private long currentMillis;
     // Old HomeFragment.isBackground: true between "app went to background with a running,
     // unarmed concentration" and either the return to foreground or the grace expiring.
     private boolean armed;
@@ -48,6 +53,7 @@ public final class BackgroundGrace {
                            @NonNull DeviceState device, @NonNull Callback callback) {
         this.scheduler = scheduler;
         this.graceMillis = graceMillis;
+        this.currentMillis = graceMillis;
         this.device = device;
         this.callback = callback;
     }
@@ -58,9 +64,24 @@ public final class BackgroundGrace {
      * @return true if the grace period is now pending.
      */
     public boolean onBackgrounded(boolean shouldArm) {
+        return start(shouldArm, graceMillis);
+    }
+
+    /**
+     * A round started by itself with the app in background: the user has {@code millis} to come back.
+     * Replaces any timeout left from the previous round, also when nothing is to be armed.
+     * @return true if the grace period is now pending (false: held, or not wanted).
+     */
+    public boolean onRoundStartedAway(boolean shouldArm, long millis) {
+        onForegrounded();
+        return start(shouldArm, millis);
+    }
+
+    private boolean start(boolean shouldArm, long millis) {
         if (!shouldArm) {
             return false;
         }
+        currentMillis = millis;
         scheduler.cancel(expire);
         if (!device.isInUse()) {
             hold();
@@ -68,7 +89,7 @@ public final class BackgroundGrace {
         }
         held = false;
         armed = true;
-        scheduler.postDelayed(expire, graceMillis);
+        scheduler.postDelayed(expire, currentMillis);
         return true;
     }
 
@@ -92,7 +113,7 @@ public final class BackgroundGrace {
         held = false;
         if (shouldArm) {
             armed = true;
-            scheduler.postDelayed(expire, graceMillis);
+            scheduler.postDelayed(expire, currentMillis);
         }
     }
 
@@ -100,11 +121,17 @@ public final class BackgroundGrace {
     public void onForegrounded() {
         armed = false;
         held = false;
+        currentMillis = graceMillis;
         scheduler.cancel(expire);
     }
 
     public boolean isArmed() {
         return armed;
+    }
+
+    /** This absence is the one of a round that started by itself (pending or held). */
+    public boolean isRoundStartedAway() {
+        return (armed || held) && currentMillis != graceMillis;
     }
 
     /** Stops a pending timeout without firing it (the session is going away for good). */

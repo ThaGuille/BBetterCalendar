@@ -23,4 +23,5 @@
     <dimen name="home_chip_icon_size">20dp</dimen>
     <dimen name="home_chip_padding_start">14dp</dimen>
     <dimen name="home_chip_stroke">1.5dp</dimen>
+    <dimen name="home_cycle_icon">16dp</dimen>
 </resources>

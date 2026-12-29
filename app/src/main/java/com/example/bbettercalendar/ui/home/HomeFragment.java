@@ -386,15 +386,14 @@ public class HomeFragment extends Fragment implements View.OnClickListener, OnPo
         }
         lastRenderedState = state;
 
-        // «Concentración · 2 de 4» (mismo cálculo que el chip de Focus).
+        // «Concentración», y «· 2 de 4» solo cuando hay rondas que contar; el icono azul, con el modo ciclos.
         String mode = getString(state.isPaused() ? R.string.home_mode_paused
                 : state.isRest() ? R.string.home_mode_rest : R.string.home_mode_concentration);
-        int cycle = state.isInfiniteCycles()
-                ? state.getCurrentCycle()
-                : Math.min(state.getCurrentCycle(), Math.max(1, state.getTotalCycles()));
-        binding.homeTimerTypeText.setText(state.isInfiniteCycles()
-                ? getString(R.string.focus_mode_chip_infinite_format, mode, cycle)
+        int cycle = Math.min(state.getCurrentCycle(), Math.max(1, state.getTotalCycles()));
+        binding.homeTimerTypeText.setText(!state.countsRounds() ? mode : state.isInfiniteCycles()
+                ? getString(R.string.focus_mode_chip_infinite_format, mode, state.getCurrentCycle())
                 : getString(R.string.focus_mode_chip_format, mode, cycle, state.getTotalCycles()));
+        binding.homeCycleIcon.setVisibility(state.isCycleMode() ? View.VISIBLE : View.GONE);
 
         // Idle: play. Sesión viva (corriendo, en pausa o en descanso): el botón y la tarjeta
         // llevan a Focus, donde están pausa / stop / saltar descanso (u14).

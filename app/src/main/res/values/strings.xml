@@ -67,10 +67,7 @@
     <string name="timer_popup_title">Pomodoro timer</string>
     <string name="timer_concentration_label">Concentration</string>
     <string name="timer_rest_label">Rest</string>
-    <string name="timer_cycles_label">Total cycles</string>
     <string name="timer_infinite_symbol" translatable="false">∞</string>
-    <string name="timer_auto_cycle_label">Auto-chain cycles</string>
-    <string name="timer_auto_cycle_hint">Start the next session automatically</string>
     <string name="timer_btn_restore">Restore</string>
     <string name="timer_btn_save">Save</string>
 
@@ -301,7 +298,6 @@
     <string name="focus_studying_now">Studying now</string>
     <string name="focus_friend_away">away</string>
     <string name="focus_invite_friends">Invite friends to study together</string>
-    <string name="focus_cycles_desc">Cycle %1$d of %2$d</string>
 
     <string name="home_streak_title">Focus days</string>
     <string name="home_streak_placeholder" translatable="false">0</string>

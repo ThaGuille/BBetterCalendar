@@ -33,7 +33,8 @@ import com.example.bbettercalendar.ui.home.FocusTarget;
  *   <li>All cycles completed → navigate to {@code navigation_cycle_complete} (from Focus, Focus is
  *       popped so back from Cycle complete lands on Home).</li>
  *   <li>Session failed (background grace expired) → {@link AlertPopup}; closing it resets the idle
- *       display.</li>
+ *       display. In cycle mode, {@link RoundFailedDialog}: repeat the round or end the cycle.</li>
+ *   <li>Several pomodoros in a row → {@link CycleOfferSheet}, during the rest.</li>
  *   <li>First pomodoro of the day → {@link FirstFocusCelebrationPopup}.</li>
  *   <li>Bound task auto-completed → haptic + success sound + fallback notification, unbind.</li>
  * </ul>
@@ -41,7 +42,7 @@ import com.example.bbettercalendar.ui.home.FocusTarget;
  * <p><b>Why not MainActivity:</b> creating {@link FocusSessionViewModel} from the activity before
  * Home's onCreateView is unsafe (its constructor reads the configuration on the main thread — u2
  * gotcha), and the outcomes need a fragment to show dialogs / navigate. <b>Why nothing is lost:</b>
- * the four sources are retained LiveData (SingleEvent or a value cleared only after showing), so an
+ * the sources are retained LiveData (SingleEvent or a value cleared only after showing), so an
  * outcome that fires while the user is on another tab, in another activity or in background stays
  * pending and is shown by whichever of Home / Focus resumes next (first consumer wins). A session
  * normally runs on Focus, and Focus pops back to Home, so one of them is always close.
@@ -72,6 +73,7 @@ public final class FocusSessionEventPresenter implements OnPopupListener<Object>
         session.getSessionFailedEvents().observe(owner, this::onSessionFailed);
         session.getFirstFocusOfDay().observe(owner, this::onFirstFocusOfDay);
         session.getAutoCompletedTask().observe(owner, this::onAutoCompletedTask);
+        session.getCycleOffer().observe(owner, this::onCycleOffer);
     }
 
     /**
@@ -83,6 +85,7 @@ public final class FocusSessionEventPresenter implements OnPopupListener<Object>
         onSessionFailed(session.getSessionFailedEvents().getValue());
         onFirstFocusOfDay(session.getFirstFocusOfDay().getValue());
         onAutoCompletedTask(session.getAutoCompletedTask().getValue());
+        onCycleOffer(session.getCycleOffer().getValue());
     }
 
     /**
@@ -123,10 +126,21 @@ public final class FocusSessionEventPresenter implements OnPopupListener<Object>
             return;
         }
         event.consume();
+        FocusUiState state = session.getUiState().getValue();
+        if (state != null && state.isCycleMode()) {
+            RoundFailedDialog.show(host.getParentFragmentManager(), state.getCurrentCycle());
+            return;
+        }
         AlertPopup alert = new AlertPopup();
         alert.setOnPopupListener(this);
         alert.selectView(PopupHelper.ALERT_POPUP);
         alert.show(host.getParentFragmentManager(), ALERT_TAG);
+    }
+
+    private void onCycleOffer(@Nullable Integer inARow) {
+        if (inARow != null && !cannotShow()) {
+            CycleOfferSheet.show(host.getParentFragmentManager());
+        }
     }
 
     private void onFirstFocusOfDay(@Nullable Integer daysThisMonth) {

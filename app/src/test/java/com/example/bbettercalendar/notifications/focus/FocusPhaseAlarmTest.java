@@ -136,12 +136,54 @@ public class FocusPhaseAlarmTest {
 
     @Test
     public void otherNotices_withoutLiveSession_areUnchanged() {
-        for (Notice notice : new Notice[]{Notice.FOCUS_DONE, Notice.BREAK_OVER, Notice.ROUND_STARTED,
-                Notice.SESSION_COMPLETE}) {
+        for (Notice notice : new Notice[]{Notice.FOCUS_DONE, Notice.BREAK_OVER, Notice.SESSION_COMPLETE}) {
             assertEquals(notice, FocusPhaseAlarm.noticeWithoutSession(notice));
         }
         // La alarma que se lee de los extras es la de siempre: la variante no se programa.
         assertEquals(Notice.PAUSE_OVER, FocusPhaseAlarm.pausePlan(MIN, NOW).notice);
+    }
+
+    @Test
+    public void roundStarted_withoutLiveSession_saysItWaits() {
+        assertEquals(Notice.ROUND_WAITING_APP_CLOSED,
+                FocusPhaseAlarm.noticeWithoutSession(Notice.ROUND_STARTED));
+    }
+
+    // ------------------------------------------------------------------------- modo ciclos
+
+    @Test
+    public void roundStarted_saysWhichRoundOfHowMany() {
+        Plan plan = FocusPhaseAlarm.plan(State.RUNNING_REST, MIN, NOW, settings(true, 4, false, true), 1);
+        assertEquals(3, plan.round);
+        assertEquals(4, plan.rounds);
+        assertEquals("sin límite", 0,
+                FocusPhaseAlarm.plan(State.RUNNING_REST, MIN, NOW, settings(true, 4, true, true), 1).rounds);
+        Plan task = plan.withRound(2, 5);
+        assertEquals(2, task.round);
+        assertEquals(5, task.rounds);
+    }
+
+    @Test
+    public void breakEnding_isOneMinuteBeforeTheRound() {
+        Plan ending = FocusPhaseAlarm.plan(State.RUNNING_REST, 5 * MIN, NOW, settings(true, 4, false, true), 1);
+        Plan warning = FocusPhaseAlarm.breakEndingPlan(ending, NOW);
+        assertEquals(Notice.BREAK_ENDING, warning.notice);
+        assertEquals(NOW + 4 * MIN, warning.triggerAtWallMillis);
+        assertEquals(3, warning.round);
+    }
+
+    @Test
+    public void breakEnding_onlyBeforeARoundThatStartsByItself_andWithTimeLeft() {
+        Settings cycles = settings(true, 4, false, true);
+        assertTrue("queda un minuto justo", FocusPhaseAlarm.breakEndingPlan(
+                FocusPhaseAlarm.plan(State.RUNNING_REST, MIN, NOW, cycles, 1), NOW).isNone());
+        assertTrue("último descanso", FocusPhaseAlarm.breakEndingPlan(
+                FocusPhaseAlarm.plan(State.RUNNING_REST, 5 * MIN, NOW, cycles, 3), NOW).isNone());
+        assertTrue("sin modo ciclos", FocusPhaseAlarm.breakEndingPlan(FocusPhaseAlarm.plan(
+                State.RUNNING_REST, 5 * MIN, NOW, settings(true, 4, false, false), 1), NOW).isNone());
+        assertTrue("concentrando", FocusPhaseAlarm.breakEndingPlan(
+                FocusPhaseAlarm.plan(State.RUNNING, 25 * MIN, NOW, cycles, 1), NOW).isNone());
+        assertTrue(FocusPhaseAlarm.breakEndingPlan(Plan.NONE, NOW).isNone());
     }
 
     // ------------------------------------------ el aviso anunciado == lo que hace la máquina al acabar

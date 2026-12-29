@@ -27,4 +27,17 @@
     <!-- Fin de la pausa con el proceso muerto: nada corre hasta abrir la app. -->
     <string name="notif_focus_pause_over_closed_title">Pause over</string>
     <string name="notif_focus_pause_over_closed_body">Open BBetter to continue your focus session</string>
+    <!-- Cycle mode, with the app out. %1$s in the bodies = notif_focus_round_of ("3 of 4"), or "3" with no limit. -->
+    <string name="notif_focus_round_of">%1$d of %2$d</string>
+    <string name="notif_focus_break_ending_title">1 minute of break left</string>
+    <string name="notif_focus_break_ending_body">Round %1$s starts by itself at %2$s. Start heading back.</string>
+    <!-- Short: the countdown takes the end of the title line. -->
+    <string name="notif_focus_round_come_back_title">Back to round %1$d</string>
+    <string name="notif_focus_round_come_back_body">Otherwise it will count as failed.</string>
+    <string name="notif_focus_round_last_call_title">Last 20 seconds</string>
+    <string name="notif_focus_round_last_call_body">Round %1$d will count as failed.</string>
+    <string name="notif_focus_round_action_back">Come back</string>
+    <string name="notif_focus_round_action_end">End the cycle</string>
+    <string name="notif_focus_round_waiting_body">Open BBetter to start round %1$s</string>
+    <string name="notif_focus_ongoing_body_next_round">Be back at %1$s: round %2$s starts</string>
 </resources>

@@ -116,7 +116,9 @@ Focus (`fragment_focus.xml`, destino `navigation_focus`, raíz `focusScreen`):
 | `focusSettingsButton` | Botón de ajustes del Pomodoro de la barra (abre `TimerPopup`, pomodoro-calendario-ui) |
 | `focusBlockModeButton` | Vista de acción (icono propio de bloqueo) de la barra; content-desc «Block mode: off/on/needs permission. …» |
 | `focusModeChip` (`focusModeChipRow`, `focusModeDot`) | «CONCENTRATION · x OF N» / «REST · x OF N» / «PAUSED · x OF N» |
-| `focusCycleDots` | Puntos de ciclo (content-desc «Cycle x of N») |
+| `focusCycleChip`, `focusMoon` | Modo ciclos: chip azul y luna del anillo (content-desc «Ciclo: ronda x de N»); GONE con el modo apagado |
+| `focusStayCard` (`focusStayText`) | «Quédate por aquí», en un descanso con la ronda siguiente automática; tapa `focusStatsCard` |
+| `cycleOffer*` | Hoja que propone el modo ciclos (`sheet_cycle_offer.xml`) |
 | `focusRingBox` | Caja del anillo (anillo + restante + «Termina a las»); elemento compartido con `homePlayButton` en la transición Home → Focus (mejora-visual u15) |
 | `focusRing` | `FocusRingView` (restante; canvas, invisible en el dump) |
 | `focusTimerText` | mm:ss |

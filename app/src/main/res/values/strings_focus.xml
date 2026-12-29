@@ -4,7 +4,7 @@
 <resources>
     <string name="focus_paused_line">Paused\nTimer waiting</string>
     <!-- Sanctuary redesign (html 01c): rest line under the ring + hint under the controls. -->
-    <string name="focus_back_at">Back to focus at %1$s</string>
+    <string name="focus_back_at">Back at %1$s</string>
     <string name="focus_rest_hint">Stretch, drink some water.</string>
     <string name="focus_block_mode_desc_off">Turn on block mode</string>
     <string name="focus_block_mode_desc_on">Turn off block mode</string>
@@ -23,4 +23,34 @@
     <string name="focus_pause_popup_body">You can use your other apps. When it ends, the timer goes on by itself and they are blocked again.</string>
     <string name="focus_pause_popup_resume">Resume now</string>
     <string name="focus_pause_popup_close">Close and stay paused</string>
+    <!-- Cycle mode: rounds and rests follow each other by themselves. -->
+    <string name="focus_cycle_mode">Cycle mode</string>
+    <string name="focus_moon_desc">Cycle: round %1$d of %2$d</string>
+    <string name="focus_moon_desc_endless">Cycle with no limit: round %1$d</string>
+    <string name="focus_stay_title">Stay around</string>
+    <string name="focus_stay_starts_at">Round %1$d starts by itself at %2$s.</string>
+    <string name="focus_stay_starts">Round %1$d starts by itself when the break ends.</string>
+    <string name="focus_stay_text" translatable="false">%1$s %2$s</string>
+    <string name="focus_stay_minute">If you are in another app, you will have 1 minute to come back.</string>
+    <string name="focus_stay_blocked">Your apps will be blocked again then.</string>
+    <string name="timer_cycle_mode_hint">Rounds and breaks follow each other by themselves. If a round starts and you are not back in 1 minute, it fails.</string>
+    <string name="timer_rounds_label">Rounds</string>
+    <string name="timer_rounds_endless">∞ No limit</string>
+    <!-- 4 rounds of 20 min with 5 min breaks: 1h 40m in total -->
+    <string name="timer_cycles_summary">%1$d rounds of %2$d min with %3$d min breaks: %4$s in total</string>
+    <string name="timer_cycles_summary_endless">Rounds of %1$d min with %2$d min breaks, until you stop them</string>
+    <!-- Offered during the rest after several pomodoros in a row (always 2 or more). -->
+    <string name="cycle_offer_title">%1$d pomodoros in a row</string>
+    <string name="cycle_offer_body">With cycle mode the next rounds start by themselves after each break. We tell you when your break is ending, and you have 1 minute to come back before the round fails.</string>
+    <string name="cycle_offer_more_rounds">More rounds</string>
+    <string name="cycle_offer_accept">Turn on cycle mode</string>
+    <string name="cycle_offer_refuse">Not now</string>
+    <string name="focus_round_failed_title">Round %1$d failed</string>
+    <string name="focus_round_failed_body_first">You left the app for too long. You can repeat it.</string>
+    <plurals name="focus_round_failed_body">
+        <item quantity="one">You left the app for too long. The previous round still counts, and you can repeat this one.</item>
+        <item quantity="other">You left the app for too long. The %1$d previous rounds still count, and you can repeat this one.</item>
+    </plurals>
+    <string name="focus_round_failed_repeat">Repeat the round</string>
+    <string name="focus_round_failed_end">End the cycle</string>
 </resources>

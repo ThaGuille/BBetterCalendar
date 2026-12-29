@@ -24,4 +24,16 @@
     <!-- Fin de la pausa con el proceso muerto: nada corre hasta abrir la app. -->
     <string name="notif_focus_pause_over_closed_title">Se acabó la pausa</string>
     <string name="notif_focus_pause_over_closed_body">Abre BBetter para seguir con la concentración</string>
+    <!-- Modo ciclos, con la app fuera. -->
+    <string name="notif_focus_round_of">%1$d de %2$d</string>
+    <string name="notif_focus_break_ending_title">Queda 1 minuto de descanso</string>
+    <string name="notif_focus_break_ending_body">La ronda %1$s empieza sola a las %2$s. Ve volviendo.</string>
+    <string name="notif_focus_round_come_back_title">Vuelve a la ronda %1$d</string>
+    <string name="notif_focus_round_come_back_body">Si no, contará como fallo.</string>
+    <string name="notif_focus_round_last_call_title">Últimos 20 segundos</string>
+    <string name="notif_focus_round_last_call_body">La ronda %1$d contará como fallo.</string>
+    <string name="notif_focus_round_action_back">Volver</string>
+    <string name="notif_focus_round_action_end">Terminar el ciclo</string>
+    <string name="notif_focus_round_waiting_body">Abre BBetter para empezar la ronda %1$s</string>
+    <string name="notif_focus_ongoing_body_next_round">Vuelve a las %1$s: empieza la ronda %2$s</string>
 </resources>

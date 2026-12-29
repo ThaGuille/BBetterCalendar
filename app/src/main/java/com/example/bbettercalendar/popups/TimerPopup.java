@@ -11,6 +11,7 @@ import android.widget.ToggleButton;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.widget.NestedScrollView;
 
 import com.example.bbettercalendar.R;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
@@ -26,11 +27,12 @@ public class TimerPopup extends BottomSheetDialogFragment implements View.OnClic
     private static final int MIN_MINUTES = 1;
     private static final int MAX_MINUTES = 90;
     private static final int MAX_REST_MINUTES = 30;
-    private static final int MIN_CYCLES = 1;
+    /** Un ciclo son al menos dos rondas: con una no hay nada que encadenar. */
+    private static final int MIN_CYCLES = 2;
     private static final int MAX_CYCLES = 15;
     private static final int DEFAULT_TIMER_MS = 60000 * 20;
     private static final int DEFAULT_REST_MS = 60000 * 5;
-    private static final int DEFAULT_CYCLES = 3;
+    private static final int DEFAULT_CYCLES = Configuration.DEFAULT_ROUNDS;
 
     private final String TAG = "TimerPopupTag";
     private Configuration configuration;
@@ -50,18 +52,30 @@ public class TimerPopup extends BottomSheetDialogFragment implements View.OnClic
     private SwitchMaterial autoCycleSwitch;
     private ToggleButton infiniteCyclesToggle;
     private StepperView cyclesStepper;
+    private View cyclesContent;
+    private TextView cyclesSummary;
     private final Chip[] presetChips = new Chip[3];
     // Concentracion / descanso (minutos) de cada chip rapido: 25/5, 50/10, 90/15.
     private static final int[][] PRESETS = {{25, 5}, {50, 10}, {90, 15}};
 
     private OnPopupListener listener;
 
+    /** Recreada por Android (giro, tamaño de letra) no tiene ni la configuración ni quien la guarde: se cierra. */
+    @Override
+    public void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        if (configuration == null) {
+            dismissAllowingStateLoss();
+        }
+    }
+
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
-
-
+        if (configuration == null) {
+            return null;
+        }
         View view = inflater.inflate(R.layout.popup_home_timer_configuration, container, false);
 
         timerTimeTextView = view.findViewById(R.id.text_time_timer);
@@ -74,7 +88,14 @@ public class TimerPopup extends BottomSheetDialogFragment implements View.OnClic
         infiniteCyclesToggle = view.findViewById(R.id.toggle_infinite_cycles);
         cyclesStepper = view.findViewById(R.id.stepper_cycles);
         cyclesStepper.setRange(MIN_CYCLES, MAX_CYCLES, 1);
-        cyclesStepper.setOnValueChangeListener((stepper, value) -> cyclesNumber = value);
+        cyclesStepper.setOnValueChangeListener((stepper, value) -> {
+            cyclesNumber = value;
+            renderCyclesSummary();
+        });
+        cyclesStepper.setButtonsDescription(getString(R.string.timer_rounds_label));
+        cyclesContent = view.findViewById(R.id.cycles_content);
+        cyclesSummary = view.findViewById(R.id.text_cycles_summary);
+        view.findViewById(R.id.row_auto_cycle).setOnClickListener(v -> autoCycleSwitch.toggle());
         presetChips[0] = view.findViewById(R.id.chip_preset_25);
         presetChips[1] = view.findViewById(R.id.chip_preset_50);
         presetChips[2] = view.findViewById(R.id.chip_preset_90);
@@ -97,6 +118,7 @@ public class TimerPopup extends BottomSheetDialogFragment implements View.OnClic
             int newMinutes = (int) value;
             timerTime = FormatHelper.minutesToMillis(newMinutes);
             timerTimeTextView.setText(formatTime(timerTime));
+            renderCyclesSummary();
             syncPresetChips();
         });
 
@@ -105,6 +127,7 @@ public class TimerPopup extends BottomSheetDialogFragment implements View.OnClic
             int newMinutes = (int) value;
             restTime = FormatHelper.minutesToMillis(newMinutes);
             restTimeTextView.setText(formatTime(restTime));
+            renderCyclesSummary();
             syncPresetChips();
         });
 
@@ -123,12 +146,11 @@ public class TimerPopup extends BottomSheetDialogFragment implements View.OnClic
         timerTime = configuration.getHomeTimerTime();
         restTime = configuration.getHomeRestTime();
         isRestEnabled = configuration.isHomeIsRestEnabled();
-        isAutoCycleEnabled = configuration.isHomeIsAutoCycle();
+        // Sin descansos no se encadena nada: el modo solo está puesto de verdad con los dos.
+        isAutoCycleEnabled = configuration.isHomeIsAutoCycle() && isRestEnabled;
         cyclesNumber = configuration.getHomeNumberOfCycles();
         isInfiniteCycles = configuration.isHomeIsInfiniteCycleEnabled() || cyclesNumber <= 0;
-        if (cyclesNumber <= 0) {
-            cyclesNumber = DEFAULT_CYCLES;
-        }
+        cyclesNumber = cyclesNumber <= 0 ? DEFAULT_CYCLES : clamp(cyclesNumber, MIN_CYCLES, MAX_CYCLES);
     }
 
     private void getRestoredValues() {
@@ -160,6 +182,7 @@ public class TimerPopup extends BottomSheetDialogFragment implements View.OnClic
 
         applyRestEnabledState();
         applyInfiniteCyclesState();
+        applyAutoCycleState();
         syncPresetChips();
     }
 
@@ -175,6 +198,7 @@ public class TimerPopup extends BottomSheetDialogFragment implements View.OnClic
             isRestEnabled = true;
             restEnabledSwitch.setChecked(true);
         }
+        renderCyclesSummary();
         syncPresetChips();
     }
 
@@ -203,8 +227,20 @@ public class TimerPopup extends BottomSheetDialogFragment implements View.OnClic
         if (buttonView == restEnabledSwitch) {
             isRestEnabled = isChecked;
             applyRestEnabledState();
+            if (!isChecked) {
+                autoCycleSwitch.setChecked(false);
+            }
         } else if (buttonView == autoCycleSwitch) {
             isAutoCycleEnabled = isChecked;
+            if (isChecked) {
+                restEnabledSwitch.setChecked(true);
+            }
+            applyAutoCycleState();
+            if (isChecked) {
+                // En pantallas bajas, las rondas y Guardar quedan por debajo.
+                View scroll = requireView();
+                scroll.post(() -> ((NestedScrollView) scroll).smoothScrollTo(0, cyclesContent.getRootView().getHeight()));
+            }
         } else if (buttonView == infiniteCyclesToggle) {
             isInfiniteCycles = isChecked;
             applyInfiniteCyclesState();
@@ -225,6 +261,23 @@ public class TimerPopup extends BottomSheetDialogFragment implements View.OnClic
         cyclesStepper.setValue(cyclesNumber);
         cyclesStepper.setEnabled(!isInfiniteCycles);
         cyclesStepper.setAlpha(isInfiniteCycles ? 0.4f : 1f);
+        renderCyclesSummary();
+    }
+
+    /** Las rondas solo salen con el modo puesto. */
+    private void applyAutoCycleState() {
+        cyclesContent.setVisibility(isAutoCycleEnabled ? View.VISIBLE : View.GONE);
+        SheetBehavior.expand(getDialog());
+    }
+
+    /** «4 rondas de 20 min con descansos de 5 min: 1 h 40 min en total». */
+    private void renderCyclesSummary() {
+        int focus = timerTime / 60000;
+        int rest = restTime / 60000;
+        cyclesSummary.setText(isInfiniteCycles
+                ? getString(R.string.timer_cycles_summary_endless, focus, rest)
+                : getString(R.string.timer_cycles_summary, cyclesNumber, focus, rest,
+                        FormatHelper.formatDuration(cyclesNumber * (timerTime + restTime))));
     }
 
     private static int clamp(int value, int min, int max) {

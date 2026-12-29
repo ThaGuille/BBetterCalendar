@@ -82,7 +82,7 @@ public class Migration16To17Test {
         long before = System.currentTimeMillis();
         openV17();
         SupportSQLiteDatabase db = room.getOpenHelper().getWritableDatabase();
-        assertEquals(22, db.getVersion());
+        assertEquals(23, db.getVersion());
 
         LimitRuleEntity limited = room.limitRulesDao().getRule("com.limited");
         assertTrue(limited.enabled);
@@ -135,7 +135,7 @@ public class Migration16To17Test {
     public void instalacionLimpiaTieneLaReglaDelMovilApagada() {
         room = AppDatabase.builder(context, FRESH_DB_NAME).allowMainThreadQueries().build();
         SupportSQLiteDatabase db = room.getOpenHelper().getWritableDatabase();
-        assertEquals(22, db.getVersion());
+        assertEquals(23, db.getVersion());
         assertPhoneRuleOff();
         assertEquals(1, room.limitRulesDao().getRules().size());
     }
@@ -158,7 +158,7 @@ public class Migration16To17Test {
         room = Room.databaseBuilder(context, AppDatabase.class, DB_NAME)
                 .addMigrations(DBMigration.migration16To17(),
                         DBMigration.MIGRATION_17_18, DBMigration.MIGRATION_18_19, DBMigration.MIGRATION_19_20, DBMigration.MIGRATION_20_21,
-                        DBMigration.MIGRATION_21_22)
+                        DBMigration.MIGRATION_21_22, DBMigration.MIGRATION_22_23)
                 .allowMainThreadQueries()
                 .build();
     }

@@ -25,7 +25,7 @@ describe("reglas F4: status/", () => {
 
   before(async () => {
     env = await initializeTestEnvironment({
-      projectId: "demo-bbetter",
+      projectId: "demo-bbetter-presence", // Proyecto propio: onFriendshipWritten repararía el espejo que estos casos siembran a medias.
       firestore: { rules: firestoreRules },
       database: { rules: databaseRules },
     });

@@ -418,7 +418,8 @@ service cloud.firestore {
     // (create y update pasan por la misma validStats). Nunca hay campos de fallos ni de nada más (P5).
     match /stats/{uid} {
       allow read: if isOwner(uid) || isFriend(uid);
-      allow create, update: if isOwner(uid) && validStats();
+      // U2.5: exists(users/{uid}) impide que un segundo móvil con el token aún vivo recree las stats de una cuenta borrada.
+      allow create, update: if isOwner(uid) && validStats() && exists(userPath(uid));
       allow delete: if false;
     }
 
@@ -440,10 +441,13 @@ service cloud.firestore {
       allow delete: if validRequestDelete();
     }
 
-    // Nadie lee, cambia ni borra un reporte (se revisan en la consola): un segundo reporte es un update.
+    // Nadie cambia ni borra un reporte (se revisan en la consola): un segundo reporte es un update. U6.3: quien lo hizo
+    // puede comprobar si el suyo existe (get, también si no hay documento), para distinguir «ya reportado» de «denegado».
     match /reports/{id} {
       allow create: if validReportCreate(id);
-      allow read, update, delete: if false;
+      allow get: if signedIn()
+          && (resource == null ? id.matches('^' + request.auth.uid + '_.+$') : resource.data.reporter == request.auth.uid);
+      allow list, update, delete: if false;
     }
 
     // get con sesión (resolver un enlace de invitación); listar, nunca.

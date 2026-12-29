@@ -60,6 +60,7 @@ describe("reglas F3: stats/", () => {
     await env.clearDatabase();
     // bob es amigo de alice (el lado de alice, el que mira isFriend(alice)); carol no.
     await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), "users", "alice"), { createdAt: Timestamp.now() });
       await setDoc(doc(ctx.firestore(), "users", "alice", "friends", "bob"), { since: Timestamp.now() });
     });
   });
@@ -77,6 +78,10 @@ describe("reglas F3: stats/", () => {
   describe("escribir como dueño", () => {
     it("el dueño crea un documento válido", async () => {
       await assertSucceeds(setDoc(stats(as("alice")), valid()));
+    });
+
+    it("con la cuenta borrada (sin users/{uid}) un token aún vivo no recrea las stats (U2.5)", async () => {
+      await assertFails(setDoc(stats(as("borrada"), "borrada"), valid()));
     });
 
     it("el dueño actualiza (set completo) un documento existente", async () => {

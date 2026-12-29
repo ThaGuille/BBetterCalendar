@@ -259,9 +259,22 @@ export async function processRequestCreated(
   return outcome;
 }
 
+/** Un evento más viejo que esto ya no se reintenta: con retry, un fallo que no se arregla solo se repetiría 7 días. */
+export const REQUEST_EVENT_MAX_AGE_MS = 3600000;
+
+/** ¿Es demasiado viejo el evento? Una hora ilegible cuenta como reciente. Puro. */
+export function eventExpired(eventTime: string | undefined, nowMillis: number): boolean {
+  const ms = Date.parse(eventTime ?? "");
+  return Number.isFinite(ms) && nowMillis - ms > REQUEST_EVENT_MAX_AGE_MS;
+}
+
 export const onFriendRequestCreated = onDocumentCreated(
   { document: "friendRequests/{id}", region: "europe-west1", retry: true },
   async (event) => {
+    if (eventExpired(event.time, Date.now())) {
+      logger.error("onFriendRequestCreated: evento caducado, se deja sin aviso", { id: event.params.id });
+      return;
+    }
     const outcome = await processRequestCreated(event.data?.data());
     logger.info("onFriendRequestCreated", { id: event.params.id, outcome });
   },

@@ -342,6 +342,21 @@ describe("F2-u4: Functions de amistad (auth, firestore, database, functions)", f
       assert.deepStrictEqual(withoutSince(await pair(a.uid, ghost)), NOTHING);
     });
 
+    it("ghostOnly: una amistad de verdad no se toca; con el otro lado o el perfil borrados, sí (U6.2)", async () => {
+      const { a, b } = await makeFriends();
+      assert.deepStrictEqual((await a.c.removeFriend({ friendUid: b.uid, ghostOnly: true })).data, { removed: false });
+      assert.deepStrictEqual(withoutSince(await pair(a.uid, b.uid)), FRIENDS);
+
+      await seed((db) => deleteDoc(doc(db, "profiles", b.uid)));
+      assert.deepStrictEqual((await a.c.removeFriend({ friendUid: b.uid, ghostOnly: true })).data, { removed: true });
+      assert.deepStrictEqual(withoutSince(await pair(a.uid, b.uid)), NOTHING);
+
+      const c = await person("carla", 2);
+      await seed((db) => setDoc(doc(db, "users", a.uid, "friends", c.uid), { since: Timestamp.now() }));
+      assert.deepStrictEqual((await a.c.removeFriend({ friendUid: c.uid, ghostOnly: true })).data, { removed: true });
+      assert.deepStrictEqual(withoutSince(await pair(a.uid, c.uid)), NOTHING);
+    });
+
     it("con un friendUid que no es un uid (o el propio) falla con 'invalid-argument'", async () => {
       const a = await person("ana", 3);
       for (const data of [{}, { friendUid: 42 }, { friendUid: "" }, { friendUid: "a/b" }, { friendUid: a.uid }]) {
@@ -369,6 +384,117 @@ describe("F2-u4: Functions de amistad (auth, firestore, database, functions)", f
 // un reintento del trigger la saca; el handler ya es idempotente (relee la solicitud). El emulador de Functions no
 // reintenta, así que se comprueba la declaración que lee el despliegue: el endpoint compilado en functions/lib (lo
 // construye `npm --prefix functions run build` antes de la suite). No hace falta ningún emulador.
+describe("U3: el espejo RTDB sale de Firestore", function () {
+  this.timeout(60000);
+  let env;
+  let reconcilePair;
+  let adminRef;
+
+  before(async function () {
+    if (!(await functionsHost())) this.skip();
+    process.env.FUNCTIONS_EMULATOR = "true";
+    process.env.GCLOUD_PROJECT = PROJECT;
+    process.env.FIREBASE_CONFIG = JSON.stringify({ projectId: PROJECT, databaseURL: `https://${PROJECT}-default-rtdb.firebaseio.com` });
+    const fn = path.join(__dirname, "..", "functions");
+    ({ reconcilePair } = require(path.join(fn, "lib", "mirror.js")));
+    adminRef = require("module").createRequire(path.join(fn, "package.json"))("firebase-admin/database").getDatabase().ref();
+    env = await initializeTestEnvironment({
+      projectId: PROJECT,
+      firestore: { rules: firestoreRules },
+      database: { rules: databaseRules },
+    });
+  });
+  after(async () => {
+    if (env) await env.cleanup();
+  });
+
+  const seed = (fn) => env.withSecurityRulesDisabled(async (ctx) => fn(ctx.firestore(), ctx.database()));
+  const setSides = (a, b, on) =>
+    seed(async (db) => {
+      const batch = writeBatch(db);
+      for (const ref of [doc(db, "users", a, "friends", b), doc(db, "users", b, "friends", a)]) {
+        if (on) batch.set(ref, { since: Timestamp.now() });
+        else batch.delete(ref);
+      }
+      await batch.commit();
+    });
+  const mirrored = async (a, b) => {
+    let out;
+    await seed(async (_db, rtdb) => {
+      out = [(await rtdb.ref(`friends/${a}/${b}`).get()).exists(), (await rtdb.ref(`friends/${b}/${a}`).get()).exists()];
+    });
+    return out;
+  };
+
+  it("la amistad escrita sin espejo (Function caída a medias) lo recibe del trigger, y al borrarla lo pierde", async () => {
+    const a = freshId("mira");
+    const b = freshId("mirb");
+    await setSides(a, b, true);
+    await waitFor(async () => (await mirrored(a, b)).every(Boolean));
+    await setSides(a, b, false);
+    await waitFor(async () => (await mirrored(a, b)).every((x) => !x));
+  });
+
+  it("una amistad de un solo lado no abre la presencia", async () => {
+    const a = freshId("mira");
+    const b = freshId("mirb");
+    await seed((db) => setDoc(doc(db, "users", a, "friends", b), { since: Timestamp.now() }));
+    assert.strictEqual(await reconcilePair(a, b), false);
+    assert.deepStrictEqual(await mirrored(a, b), [false, false]);
+  });
+
+  it("eliminar entre la lectura y la escritura del espejo no lo deja abierto (aceptar tardío)", async () => {
+    const a = freshId("mira");
+    const b = freshId("mirb");
+    await setSides(a, b, true);
+    await waitFor(async () => (await mirrored(a, b)).every(Boolean));
+    // El primer update de esta ejecución llega cuando la amistad ya no existe y el trigger del borrado ya ha pasado.
+    const proto = Object.getPrototypeOf(adminRef);
+    const own = Object.prototype.hasOwnProperty.call(proto, "update");
+    const original = proto.update;
+    let first = true;
+    const written = [];
+    proto.update = async function (values) {
+      if (first) {
+        first = false;
+        await setSides(a, b, false);
+        await waitFor(async () => (await mirrored(a, b)).every((x) => !x));
+      }
+      written.push(Object.values(values)[0]);
+      return original.call(this, values);
+    };
+    try {
+      assert.strictEqual(await reconcilePair(a, b), false);
+    } finally {
+      if (own) proto.update = original;
+      else delete proto.update;
+    }
+    assert.deepStrictEqual(written, [true, null], "tiene que escribir true a destiempo y corregirlo");
+    assert.deepStrictEqual(await mirrored(a, b), [false, false]);
+  });
+
+  it("un amigo que ya estaba escuchando status/ deja de recibirlo al perder el espejo (U3.2)", async () => {
+    const a = freshId("mira");
+    const b = freshId("mirb");
+    const state = (s) => ({ state: s, since: Date.now(), sessionStart: Date.now() });
+    await setSides(a, b, true);
+    await waitFor(async () => (await mirrored(a, b)).every(Boolean));
+    await seed((_db, rtdb) => rtdb.ref(`status/${a}`).set(state("focus")));
+    const seen = [];
+    let cancelled = false;
+    const ref = env.authenticatedContext(b).database().ref(`status/${a}`);
+    ref.on("value", (s) => seen.push(s.val() && s.val().state), () => (cancelled = true));
+    await waitFor(() => seen.includes("focus"));
+    await setSides(a, b, false);
+    await waitFor(async () => (await mirrored(a, b)).every((x) => !x));
+    await seed((_db, rtdb) => rtdb.ref(`status/${a}`).set(state("break")));
+    await sleep(1500);
+    ref.off();
+    console.log(`      U3.2: listener abierto tras eliminar -> cancelado=${cancelled}, recibió=${JSON.stringify(seen)}`);
+    assert.ok(!seen.includes("break"), "el eliminado sigue recibiendo la presencia");
+  });
+});
+
 describe("F2-u4: onFriendRequestAccepted y los demás triggers declaran retry (sin emuladores)", () => {
   const fnLib = path.join(__dirname, "..", "functions", "lib", "index.js");
   let fns;

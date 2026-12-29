@@ -309,7 +309,7 @@ describe("Functions L: blockUser", function () {
     assert.ok(card.since);
   });
 
-  it("repetir responde igual y no cambia nada más (since intacto, una amistad sembrada después no se toca)", async () => {
+  it("repetir conserva since y vuelve a limpiar: una amistad que volvió tras bloquear se borra (U2.2)", async () => {
     const a = await person("ana", 3);
     const b = await person("beto", 5);
     assert.deepStrictEqual((await attempt(a.c.blockUser, { uid: b.uid })).ok, { status: "blocked" });
@@ -319,7 +319,9 @@ describe("Functions L: blockUser", function () {
     assert.deepStrictEqual((await attempt(a.c.blockUser, { uid: b.uid })).ok, { status: "blocked" });
     const second = await getData("blocks", a.uid, "blocked", b.uid);
     assert.strictEqual(second.since.toMillis(), first.since.toMillis());
-    assert.strictEqual(await exists("users", a.uid, "friends", b.uid), true);
+    assert.strictEqual(await exists("users", a.uid, "friends", b.uid), false);
+    assert.strictEqual(await exists("users", b.uid, "friends", a.uid), false);
+    assert.strictEqual(await mirror(a.uid, b.uid), false);
   });
 
   it("solicitud denegada en los dos sentidos mientras dure el bloqueo y permitida tras desbloquear", async () => {

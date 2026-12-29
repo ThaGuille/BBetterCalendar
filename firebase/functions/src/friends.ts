@@ -8,12 +8,15 @@
 //   3. lee users/A/friends y users/B/friends (como mucho 51 documentos cada una): si alguno tiene ya 50 amigos
 //      sin contar al otro, failed/cap (D-015);
 //   4. si no, users/A/friends/B y users/B/friends/A con since y borra la solicitud.
-// Después, el espejo RTDB friends/A/B y friends/B/A en una sola actualización multirruta. Si RTDB falla se
-// registra y no se repite: deleteAccount y removeFriend ya usan la unión de las dos fuentes.
+// Después, el espejo RTDB friends/A/B y friends/B/A sale de Firestore (reconcilePair, mirror.ts). Si RTDB falla aquí se
+// registra: lo repara onFriendshipWritten, que sí reintenta.
 //
 // removeFriend (callable): con sesión (no hace falta login reciente) y {friendUid}. Borra los dos lados y el
-// espejo. Idempotente, y también limpia una amistad «fantasma» de un solo lado (FriendsRepository, F2-u5, la
-// llama cuando el perfil de un amigo ya no se puede leer).
+// espejo. Idempotente, y también limpia una amistad «fantasma» de un solo lado.
+// Con {ghostOnly: true} (U6.2) solo borra si de verdad es fantasma: falta users/{friendUid}/friends/{me} o
+// profiles/{friendUid}. FriendsRepository lo pide así cuando el perfil de un amigo ya no se puede leer, porque ese
+// rechazo también lo da un fallo de reglas o de App Check, y sin comprobarlo borraría amistades reales. Si no lo es,
+// responde {removed: false} y no toca nada.
 //
 // No hay bloquear (D-027): eliminar y reportar son los únicos controles.
 import { onDocumentUpdated } from "firebase-functions/v2/firestore";
@@ -22,7 +25,7 @@ import { callableOptions } from "./callable";
 import * as logger from "firebase-functions/logger";
 import { initializeApp, getApps } from "firebase-admin/app";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
-import { getDatabase } from "firebase-admin/database";
+import { reconcilePair } from "./mirror";
 
 if (getApps().length === 0) {
   initializeApp();
@@ -37,7 +40,8 @@ const UID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
 export type AcceptOutcome = "friends" | "gone" | "cap" | "skipped";
 
 export interface RemoveFriendResult {
-  removed: true;
+  /** false solo con ghostOnly, si la amistad es de verdad. */
+  removed: boolean;
 }
 
 /** ¿Tiene `friendIds` ya el tope sin contar a `other`? Puro: lo usa la transacción. */
@@ -107,7 +111,7 @@ export const onFriendRequestAccepted = onDocumentUpdated(
     }
     const { a, b } = result as { a: string; b: string };
     try {
-      await getDatabase().ref().update({ [`friends/${a}/${b}`]: true, [`friends/${b}/${a}`]: true });
+      await reconcilePair(a, b);
     } catch (err: unknown) {
       logger.error("onFriendRequestAccepted: falló el espejo RTDB", { id, err: String(err) });
     }
@@ -134,12 +138,22 @@ export const removeFriend = onCall(callableOptions, async (request): Promise<Rem
   }
   const friendUid = parseFriendUid(request.data, me);
   const db = getFirestore();
+  if ((request.data as { ghostOnly?: unknown }).ghostOnly === true) {
+    const [theirs, profile] = await db.getAll(
+      db.collection("users").doc(friendUid).collection("friends").doc(me),
+      db.collection("profiles").doc(friendUid),
+    );
+    if (theirs.exists && profile.exists) {
+      logger.warn("removeFriend: no es una amistad fantasma, no se toca", { me, friendUid });
+      return { removed: false };
+    }
+  }
   // Borrar un documento que no existe no falla: repetir la llamada o limpiar un solo lado funciona igual.
   const batch = db.batch();
   batch.delete(db.collection("users").doc(me).collection("friends").doc(friendUid));
   batch.delete(db.collection("users").doc(friendUid).collection("friends").doc(me));
   await batch.commit();
-  await getDatabase().ref().update({ [`friends/${me}/${friendUid}`]: null, [`friends/${friendUid}/${me}`]: null });
+  await reconcilePair(me, friendUid);
   logger.info("removeFriend: amistad eliminada", { me, friendUid });
   return { removed: true };
 });

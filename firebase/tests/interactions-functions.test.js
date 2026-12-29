@@ -555,3 +555,23 @@ describe("Functions F5: sendCheer, sendNudge y onFriendRequestCreated", function
     });
   });
 });
+
+describe("F5: caducidad de avisos y eventos (sin emuladores)", () => {
+  const lib = (file) => require(path.join(__dirname, "..", "functions", "lib", file));
+
+  it("el push de ánimo y empujón caduca a las 12 h y el de solicitud a las 24 h (U2.7)", () => {
+    const { pushTtlMillis } = lib("push.js");
+    assert.strictEqual(pushTtlMillis("cheer"), 12 * 3600000);
+    assert.strictEqual(pushTtlMillis("nudge"), 12 * 3600000);
+    assert.strictEqual(pushTtlMillis("request"), 24 * 3600000);
+  });
+
+  it("un evento de más de una hora no se reintenta; uno reciente o sin hora legible, sí (U2.6)", () => {
+    const { eventExpired } = lib("interactions.js");
+    const now = Date.parse("2026-12-29T12:00:00Z");
+    assert.strictEqual(eventExpired("2026-12-29T10:59:59Z", now), true);
+    assert.strictEqual(eventExpired("2026-12-29T11:00:01Z", now), false);
+    assert.strictEqual(eventExpired(undefined, now), false);
+    assert.strictEqual(eventExpired("ayer", now), false);
+  });
+});

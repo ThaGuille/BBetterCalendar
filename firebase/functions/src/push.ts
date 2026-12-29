@@ -38,12 +38,19 @@ export const INVALID_TOKEN_PREFIX = "invalid-";
 
 const FCM_UNREGISTERED = ["messaging/registration-token-not-registered", "messaging/invalid-registration-token"];
 
+const HOUR_MS = 3600000;
+
+/** Cuánto guarda FCM un aviso para un móvil apagado (por defecto, 4 semanas): un «hoy no has estudiado» de hace días no vale. */
+export function pushTtlMillis(type: string): number {
+  return type === "request" ? 24 * HOUR_MS : 12 * HOUR_MS;
+}
+
 export class FcmPushSender implements PushSender {
   async send(tokens: string[], data: PushData): Promise<PushSendResult> {
     const response = await getMessaging().sendEachForMulticast({
       tokens,
       data: { ...data },
-      android: { priority: "high" },
+      android: { priority: "high", ttl: pushTtlMillis(data.type) },
     });
     const invalidTokens: string[] = [];
     response.responses.forEach((r, i) => {

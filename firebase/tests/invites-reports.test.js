@@ -2,6 +2,7 @@
 // (D-028 §4) (plan social-f2-amigos.md, F2-u3). Los lotes imitan lo que escribirán InviteRepository.ensureMyCode
 // y ProfileRepository.rename (F2-u6) y ReportRepository.report (F2-u5). Si alguien abre una regla, su test tiene
 // que fallar (prueba de mutación de check_mutants.py u3).
+const assert = require("assert");
 const fs = require("fs");
 const path = require("path");
 const { initializeTestEnvironment, assertFails, assertSucceeds } = require("@firebase/rules-unit-testing");
@@ -230,11 +231,15 @@ describe("reglas F2: invites/ y reports/", () => {
     }
   });
 
-  it("reports: nadie lo lee, cambia ni borra; un segundo reporte de la misma pareja se deniega", async () => {
+  it("reports: solo su autor comprueba si existe; nadie lista, cambia ni borra; un segundo reporte de la misma pareja se deniega", async () => {
     await seedFriends("alice", "bob");
     await assertSucceeds(setDoc(doc(as("alice"), "reports", "alice_bob"), reportDoc("alice", "bob")));
-    await assertFails(getDoc(doc(as("alice"), "reports", "alice_bob")));
+    assert.strictEqual((await assertSucceeds(getDoc(doc(as("alice"), "reports", "alice_bob")))).exists(), true);
+    assert.strictEqual((await assertSucceeds(getDoc(doc(as("alice"), "reports", "alice_carol")))).exists(), false);
+    // El reportado no sabe que lo han reportado, ni leyendo el documento ni preguntando si existe.
     await assertFails(getDoc(doc(as("bob"), "reports", "alice_bob")));
+    await assertFails(getDoc(doc(as("bob"), "reports", "carol_bob")));
+    await assertFails(getDoc(doc(anon(), "reports", "alice_bob")));
     await assertFails(getDocs(collection(as("alice"), "reports")));
     await assertFails(setDoc(doc(as("alice"), "reports", "alice_bob"), reportDoc("alice", "bob", { reason: "other" })));
     await assertFails(updateDoc(doc(as("alice"), "reports", "alice_bob"), { reason: "other" }));

@@ -78,7 +78,8 @@ dispositivo** ni se usan para analítica. Lo social **rompe esas promesas**, as�
 3. **Términos de uso** nuevos (`docs/legal/terms.md`): conducta, motivos de suspensión, edad mínima.
 4. **Página de borrado** (`docs/legal/delete-account.md`).
 5. **Analítica (Q-02):** la promesa de «never used for analytics» pesa en contra de añadir Firebase
-   Analytics. La recomendación es medir solo con contadores agregados del backend (02 §11).
+   Analytics. Decidido el 2026-12-30: solo recuentos anónimos por día, sin permiso y
+   explicados en la política.
 
 Los borradores se escriben en F0 y se **publican** al pasar el gate L. GitHub Pages publica todo
 `docs/` desde `main` salvo lo excluido en `docs/_config.yml`. `social/` ya está excluido, y cada

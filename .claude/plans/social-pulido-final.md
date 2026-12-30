@@ -351,8 +351,7 @@ tests de sus puntos (JUnit en `app/src/test`, suite de Firebase con `bash fireba
   Eventarc y aceptar la política de limpieza de Artifact Registry; en la checklist de L.6, el overlay de bloqueo, el login con
   Google, el descanso en un dispositivo real y las pantallas estrechas; no repartir APK sueltos (sin Play Integrity nada social
   funciona). Cerrar la nota de Eventarc de `systems/social.md`: firebase-tools pone la región del trigger en la de la base (`eur3`).
-- **Decisiones**: D-039 en adelante con D1-D10 de este plan, Q-02 cerrada («sin analítica; conteos desde la consola o un script
-  de admin»), DIF-08 cerrado para L (portabilidad por email), y una línea para el día UTC del contador de solicitudes y los 7 días
+- **Decisiones**: D-039 en adelante con D1-D10 de este plan, Q-02 ya cerrada (recuentos anónimos, [`datos-de-uso.md`](datos-de-uso.md)), DIF-08 cerrado para L (portabilidad por email), y una línea para el día UTC del contador de solicitudes y los 7 días
   de la invitación pendiente.
 - **Basura**: la carpeta `Usersguill.localstatebig-tasksBBetterCalendarsocial-l-lanzamiento/` de la raíz (ruta de Windows mal
   escapada, sin versionar).

@@ -175,5 +175,6 @@ Las pantallas nuevas siguen la regla #2 (tokens `bb_*`, `TextAppearance.BBetter.
 | Retención a 7 y 30 días, con amigos frente a sin amigos | Ídem |
 | Reportes y amistades eliminadas por cada 100 usuarios | Salud del círculo |
 
-**Cómo medir** depende de **Q-02** (Firebase Analytics o solo contadores agregados en el backend).
+**Cómo medir** (Q-02, cerrada el 2026-12-30): solo recuentos anónimos por día. La retención y las comparaciones con y sin
+amigos de esta tabla no se pueden medir así.
 Los recuentos de amistades e invitaciones salen de Firestore sin analítica.

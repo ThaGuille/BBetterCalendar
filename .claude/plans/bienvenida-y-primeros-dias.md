@@ -129,7 +129,7 @@ Conviene grabar el vídeo de accesibilidad para Play después de la fase 1, para
 
 - **Señal principal:** la persona termina una sesión el primer día y otra en un día distinto de esa semana.
 - **Con cinco personas no hay porcentajes.** Se mira dónde dudan, qué saltan y qué creen que hace cada permiso.
-- Fechas de cada paso guardadas solo en el móvil. Medir en remoto necesita PostHog y consentimiento.
+- Fechas de cada paso guardadas solo en el móvil. En remoto solo habrá totales anónimos por día: [`datos-de-uso.md`](datos-de-uso.md).
 
 ## Decisiones
 

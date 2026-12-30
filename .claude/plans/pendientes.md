@@ -32,7 +32,7 @@ tema; el detalle vive en el plan enlazado.
 | 9 | Google Play y parte legal | Textos de la ficha aprobados y guía al día | Crear la cuenta de desarrollador |
 | 10 | Marketing y cuenta de Instagram | Pendiente, sin cuenta creada | Esperar al nombre (11) |
 | 11 | Nombre de la app | Candidato casi decidido | Comprobar marcas y confirmarlo |
-| 12 | Datos de uso para mejorar la app | Plan escrito, sin programar | Cinco decisiones del usuario |
+| 12 | Datos de uso para mejorar la app | Plan aprobado (recuentos anónimos), sin programar | Programarlo, apagado |
 | 13 | Rediseño con estilo propio | Se está decidiendo el estilo | Que el usuario elija |
 | 14 | Imágenes y vídeos para Google Play | Pendiente | Esperar al rediseño (13) |
 
@@ -161,14 +161,12 @@ tema; el detalle vive en el plan enlazado.
 
 - **Objetivo:** saber con detalle cómo se usa la app (qué se usa y qué no, dónde se abandona, quién vuelve y por qué) y
   que la IA lo analice para proponer mejoras. El usuario quiere recoger todo lo que sea legal y útil (2026-12-29).
-- **Estado:** plan escrito el 2026-12-29, sin programar: [`datos-de-uso.md`](datos-de-uso.md). Compara PostHog, Firebase
-  Analytics y un sistema propio, reúne los requisitos legales con sus fuentes y lista 22 eventos con su pregunta.
-  Recomienda PostHog en la UE, apagado hasta que la persona acepte. La app no envía hoy ningún dato de uso.
-- **Necesita al usuario:** las cinco decisiones de ese plan (herramienta, lista de eventos, menores de 14, cuándo se pide
-  y cuánto se guarda), crear la cuenta y firmar su contrato de tratamiento de datos.
-- **Sin el usuario, cuando decida:** textos legales, pantalla del permiso y el código, apagado.
-- **Ojo:** hay que cambiar la política de privacidad (v1 y borrador v2) y Data safety antes de activarlo. Choca con la
-  propuesta de Q-02 en [`sistema-social.md`](sistema-social.md) («solo contadores»), aún abierta.
+- **Estado:** plan aprobado, sin programar: [`datos-de-uso.md`](datos-de-uso.md). El usuario eligió el 2026-12-30 recuentos
+  anónimos, sumados por día en nuestro Firebase y sin pantalla de permiso. No dicen quién vuelve; eso obligaría a pedir
+  permiso. La app no envía hoy ningún dato de uso.
+- **Sin el usuario:** el código, apagado en release, los textos legales y el script de lectura.
+- **Necesita al usuario:** desplegar la función en Firebase.
+- **Ojo:** la política de privacidad (v1 y borrador v2) y Data safety se cambian antes de encenderlo.
 
 ### 13. Rediseño con estilo propio
 
@@ -197,7 +195,7 @@ Propuesta de Claude, sin confirmar por el usuario.
 
 1. Crear ya la cuenta de Play, porque la verificación tarda y no depende del diseño.
 2. Confirmar el nombre (11) y elegir el estilo (13), que desbloquean casi todo lo demás. Mientras tanto se puede avanzar en
-   lo que no es visual: el resto del pulido social (2) y, cuando se decida, los datos de uso (12).
+   lo que no es visual: el resto del pulido social (2) y los datos de uso (12).
 3. Rediseño (13), con los botones (4), Progreso (5) y el icono (3) dentro.
 4. Prueba de la bienvenida con personas (1), ya con el aspecto nuevo.
 5. Imágenes y vídeos de Play (14) y cuenta de Instagram (10).

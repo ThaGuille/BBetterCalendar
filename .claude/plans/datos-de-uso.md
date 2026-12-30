@@ -1,153 +1,123 @@
-# Datos de uso: herramienta, requisitos y plan de medición
+# Datos de uso: recuentos anónimos
 
-**Status:** proposed (no hay nada programado; faltan decisiones del usuario)
+**Status:** approved (opción A, elegida por el usuario el 2026-12-30; nada programado)
 **Created:** 2026-12-29
-**Last updated:** 2026-12-29
+**Last updated:** 2026-12-30
 
-> Sale del punto 12 de [`pendientes.md`](pendientes.md). Si se aprueba, cierra Q-02 de [`sistema-social.md`](sistema-social.md).
+> Punto 12 de [`pendientes.md`](pendientes.md). Cierra Q-02 de [`sistema-social.md`](sistema-social.md).
 
 ## Summary
 
-Saber qué se usa de la app, dónde se abandona y quién vuelve, para decidir qué mejorar, y que la IA pueda consultarlo.
+Saber qué se usa de la app y qué se deja a medias, para decidir qué mejorar, **sin preguntar nada a quien la usa**.
 
-- **Herramienta recomendada: PostHog en la UE**, apagado hasta que la persona acepte.
-- **Hace falta pedir permiso.** Seguir a una misma persona por embudos y días queda fuera de lo que la AEPD exime.
-- **Primera entrega: 22 eventos**, cada uno con la pregunta que responde. Ninguno dice qué apps usa nadie, ni lleva textos
-  escritos por la persona, calendario ni amigos.
+- El móvil cuenta lo que pasa en el día y envía una sola vez la suma, sin nada que diga de quién es.
+- El servidor la añade al total del día y no guarda el envío.
+- Se explica en la política de privacidad. No hay pantalla de permiso.
+- Va en nuestro Firebase, sin proveedor nuevo.
 
-## Qué exige la ley y qué exige Play
+## Por qué así
 
-Leído en las fuentes el 2026-12-29. No sustituye a un abogado.
+El usuario descartó la pantalla de permiso: molesta, y casi ninguna app la enseña. Se comparó:
 
-| Requisito | Fuente | Qué significa aquí |
-|---|---|---|
-| Guardar o leer datos en el móvil de alguien pide su consentimiento informado, salvo lo «estrictamente necesario» para el servicio que ha pedido | [LSSI, art. 22.2](https://www.boe.es/buscar/act.php?id=BOE-A-2002-13758) | Es la regla general |
-| Lo que no sale del dispositivo no cuenta como acceso; si se envía a un servidor, sí, aunque se haya generado en el móvil. También un identificador único leído desde una app | [Directrices 2/2023 del CEPD](https://edpb.europa.eu/system/files/2024-10/edpb_guidelines_202302_technical_scope_art_53_eprivacydirective_v2_en_0.pdf), §44, §53 y §63 | Un identificador de instalación propio no evita la regla |
-| Medir audiencia puede no necesitar permiso, pero solo para estadísticas anónimas y agregadas por página; vale también para apps. Cualquier otro tratamiento «ha de contar con el consentimiento» | [Guía de la AEPD, enero de 2024](https://www.aepd.es/guias/guia-cookies-analiticas-externas.pdf), págs. 2 y 3 | Los embudos y la retención por persona no están en esa lista: hay que pedir permiso |
-| Retirar el permiso debe ser tan fácil como darlo; solo se recoge lo necesario para un fin concreto | RGPD, arts. [5](https://gdpr-info.eu/art-5-gdpr/) y [7](https://gdpr-info.eu/art-7-gdpr/) | Interruptor en Ajustes, y ningún evento sin su pregunta |
-| Decir para qué, con qué base, cuánto tiempo se guarda y cómo retirarlo | RGPD, [art. 13](https://gdpr-info.eu/art-13-gdpr/) | Va en la pantalla del permiso y en la política |
-| En España consiente uno mismo desde los 14 años; por debajo, sus padres | [LOPDGDD, art. 7](https://www.boe.es/buscar/act.php?id=BOE-A-2018-16673) | Ver la decisión 3 |
-| En Data safety se declara todo dato que sale del móvil, también lo que envía una librería. Que sea opcional se marca, pero no exime. El identificador de instalación va en «Device or other IDs» | [Ayuda de Play](https://support.google.com/googleplay/android-developer/answer/10787469) | Declarar «App interactions» y «Device or other IDs», opcionales, para analítica |
-| El aviso va dentro de la app, antes de recoger, con un toque afirmativo; cerrarlo no es aceptar | [Política de datos de Play](https://support.google.com/googleplay/android-developer/answer/10144311) | Pantalla propia, separada de la de accesibilidad |
-
-**Lo que decide un abogado:** si la LSSI alcanza a una app gratuita sin ingresos (el RGPD se aplica igual) y si con menores de
-14 a 17 años conviene algo más que su propio permiso.
-
-**Lo que ya prometemos:** la [política v1](../../docs/legal/privacy-policy.md) dice que el uso de apps y el calendario no salen del
-móvil ni se usan para analítica. Este plan lo mantiene. La v1 dice también que no se envía nada a ningún servidor, así que
-hay que cambiarla antes de encender esto.
-
-## Comparación
-
-| | PostHog (UE) | Firebase Analytics | Sistema propio |
+| Opción | Mensaje | Se sabe | Riesgo legal |
 |---|---|---|---|
-| Coste | [Gratis](https://posthog.com/pricing) hasta 1 millón de eventos al mes, sin tarjeta | Gratis; exportar a BigQuery, hasta 1 millón de eventos al día y con [forma de pago](https://support.google.com/analytics/answer/9823238) | El de Functions y la base de datos |
-| Historial por persona | 1 año en el plan gratis | [2 o 14 meses](https://support.google.com/analytics/answer/7667196) | El que se decida |
-| Dónde se guarda | [Fráncfort](https://posthog.com/eu) | Entra por servidores de la UE y [se reenvía](https://support.google.com/analytics/answer/12017362); no dice dónde acaba | La región del proyecto |
-| Embudos y retención hechos | Embudos sí; retención con eventos anónimos, sin confirmar | Sí | No, hay que hacerlos |
-| Consulta de la IA | [Servidor MCP oficial](https://posthog.com/docs/model-context-protocol), con modo solo lectura | [MCP oficial](https://developers.google.com/analytics/devguides/MCP), pide proyecto de Google Cloud y OAuth propio | Una exportación o un script |
-| Apagado hasta el permiso | Sí, si no se arranca | [Sí, por manifest](https://firebase.google.com/docs/analytics/android/configure-data-collection) | Sí |
-| Encuestas y errores | Incluidos: 1.500 respuestas y 100.000 errores al mes | No; los errores, con Crashlytics | No |
-| Trabajo nuestro | Poco | Poco | Mucho, y mantenerlo |
+| **A. Recuentos anónimos (elegida)** | Ninguno | Qué se usa, se acaba y se abandona, en total | Bajo |
+| B. Seguir a cada persona, con aviso solo en la política | Ninguno | También quién vuelve y dónde se va cada uno | Real: en España pide permiso |
+| C. Seguir a cada persona, con permiso | Pregunta | Lo mismo que B, solo de quien acepta | Bajo |
 
-**Por qué PostHog:** trae los embudos hechos, guarda los datos en la UE y la IA puede preguntarle en solo lectura.
-**En contra:** suma un proveedor nuevo, mientras que Firebase ya está en el proyecto.
+En un [estudio de 1.297 apps de Android](https://arxiv.org/abs/2106.09407) (Reino Unido, 2019-2020), solo el 9,9 % pedía
+permiso. Sus autores lo leen como un incumplimiento extendido, así que no sirve de justificación para la B.
 
-El millón gratis da para unas 1.300 personas activas cada día, suponiendo 25 eventos por persona y día.
+**Qué se pierde con la A:** la retención (quién vuelve a los 7 o 30 días), los embudos por persona y comparar grupos. Play Console
+da una parte con sus datos de instalaciones y desinstalaciones. Si algún día hace falta más, se vuelve a la C; la comparación de herramientas
+(PostHog en la UE, Firebase Analytics) está en la versión del 2026-12-29 de este fichero, en git.
 
-## Plan de medición
+## Requisitos
 
-Todo evento lleva versión de la app, versión de Android e idioma. Las cantidades van en tramos (por ejemplo «16 a 25 min»).
+Leído en las fuentes el 2026-12-29 y el 2026-12-30. No sustituye a un abogado.
 
-### Llegada
-
-| Evento | Datos | Pregunta |
+| Requisito | Fuente | Cómo se cumple |
 |---|---|---|
-| `welcome_step_viewed` | paso | ¿En qué paso se va la gente? |
-| `welcome_finished` | completa o saltada, objetivo elegido, días por semana | ¿Qué viene a buscar? ¿Quien la salta vuelve menos? |
-| `permission_result` | cuál (uso, accesibilidad, avisos, calendario), sí o no, desde dónde | ¿Qué permiso frena, y dónde se pide mejor? |
-| `account_offer_answered` | Google, correo o ahora no | ¿Interesa la cuenta justo tras la primera sesión? |
+| Leer datos del móvil de alguien pide permiso, salvo lo estrictamente necesario | [LSSI, art. 22.2](https://www.boe.es/buscar/act.php?id=BOE-A-2002-13758) | Con la excepción de la fila siguiente |
+| La medición de audiencia está exenta, también en apps, si solo produce estadísticas anónimas para el editor. Entre las admitidas: visitas y tiempo por página, de dónde se llega, tipo de dispositivo y acciones de los usuarios «por página y agregadas diariamente» | [Guía de la AEPD, enero de 2024](https://www.aepd.es/guias/guia-cookies-analiticas-externas.pdf), págs. 3 y 4 | Totales por día. Nada que no encaje en esa lista |
+| No se puede cruzar con otros datos, pasar a terceros ni seguir a la persona en otras apps | Ídem, pág. 3 | Sin identificador, sin cuenta y sin herramientas externas. Google actúa como encargado |
+| Informar, por ejemplo en la política de privacidad de la app | Ídem, pág. 4 | Sección nueva en la política |
+| Conservar 25 meses como mucho, y revisar si hacen falta | Ídem, pág. 4 | Los totales se borran a los 25 meses |
+| En Data safety, «recoger» es sacar datos del móvil. Lo que es del todo anónimo queda fuera | [Ayuda de Play](https://support.google.com/googleplay/android-developer/answer/10787469) | Se declara «App interactions» para analítica igualmente: es lo prudente |
 
-### Concentración
+La guía habla de webs y sus «páginas»; aquí cada pantalla cuenta como una. Esa lectura es nuestra.
 
-| Evento | Datos | Pregunta |
+**Menores:** no hace falta tratamiento aparte, porque no se pide permiso ni se guarda nada de una persona concreta.
+
+## Qué se cuenta
+
+Todo son números por día y versión de la app. Las cantidades van en tramos (por ejemplo «16 a 25 min»). El idioma y la versión de Android
+se cuentan aparte, sin cruzarlos con lo demás.
+
+| Zona | Recuentos | Pregunta |
 |---|---|---|
-| `focus_started` | duración (tramo), con o sin tarea, bloqueo, desde dónde | ¿Se usan las tareas y el bloqueo? ¿Por dónde se entra? |
-| `focus_completed` | duración (tramo), pausas (tramo) | ¿Cuántas sesiones se acaban? |
-| `focus_abandoned` | parte hecha (tramo), con o sin bloqueo | ¿Cuándo se rinden? ¿El bloqueo ayuda a acabar? |
-| `focus_paused` | parte hecha (tramo) | ¿La pausa lleva a acabar o a abandonar? |
-| `focus_sound_changed` | sonido o ninguno | ¿Qué sonidos sobran? |
-| `timer_settings_changed` | trabajo y descanso (tramos) | ¿Son buenos los valores de fábrica? |
+| Uso general | Móviles que abrieron la app; aperturas desde icono, aviso o enlace | ¿Crece el uso? ¿Los avisos traen gente? |
+| Pantallas | Visitas y tiempo (tramo) de cada una | ¿Qué pantallas no visita nadie? |
+| Bienvenida | Veces que se ve cada paso; acabadas y saltadas; objetivo y días elegidos | ¿En qué paso cae el total? ¿Qué viene a buscar la gente? |
+| Permisos | Cuál, sí o no, y desde qué pantalla | ¿Qué permiso frena, y dónde se pide mejor? |
+| Cuenta | Google, correo o ahora no | ¿Interesa la cuenta tras la primera sesión? |
+| Concentración | Empezadas, acabadas y abandonadas, por duración (tramo) y con o sin bloqueo; empezadas con o sin tarea y desde dónde | ¿Cuántas se acaban? ¿El bloqueo ayuda? |
+| Concentración | Pausas y abandonos según la parte hecha (tramo) | ¿Cuándo se rinden? |
+| Ajustes del temporizador | Sonido elegido; trabajo y descanso (tramos) | ¿Qué sonidos sobran? ¿Son buenos los valores de fábrica? |
+| Constancia | Objetivo semanal cambiado (a cuántos días) y cumplido; siguiente sesión planeada | ¿El objetivo inicial es demasiado alto? ¿Se usa planear? |
+| Tareas y proyectos | Tareas creadas (editor rápido o completo; con fecha, repetición o proyecto) y completadas (a mano o con sesiones); proyectos creados | ¿Basta el editor rápido? ¿Se usan los proyectos? |
+| Límites | Reglas creadas y apagadas por tipo; una app o todo el móvil, nunca cuál | ¿Qué límite se entiende y se usa? |
+| Calendario del móvil | Conexiones, y si exporta | ¿Compensa mantenerlo? |
 
-### Constancia
+Los porcentajes salen de dividir totales: 300 acabadas de 500 empezadas, sin saber de quién era cada una. Los amigos se añaden
+cuando lo social llegue a la app publicada.
 
-| Evento | Datos | Pregunta |
-|---|---|---|
-| `app_opened` | desde icono, aviso o enlace | ¿Quién vuelve a los 1, 7 y 30 días? ¿Traen de vuelta los avisos? |
-| `weekly_goal_changed` | de cuántos días a cuántos | ¿El objetivo inicial es demasiado alto? |
-| `weekly_goal_reached` | semanas seguidas (tramo) | ¿Quien cumple la semana se queda? |
-| `next_session_planned` | hoy, mañana u otro día | ¿Planear la siguiente hace volver? |
+**Quitado de la lista del 2026-12-29,** porque obliga a seguir a alguien varios días: semanas seguidas, días que duró un límite y quién
+vuelve.
 
-### Resto de la app
+**No se recoge nunca:**
 
-| Evento | Datos | Pregunta |
-|---|---|---|
-| `screen_viewed` | pantalla, duración (tramo) | ¿Qué pantallas no visita nadie? |
-| `task_created` | desde dónde, con fecha, repetición o proyecto | ¿Se usa el editor completo o basta el rápido? |
-| `task_completed` | a mano o con sesiones | ¿Las tareas se cierran o se acumulan? |
-| `project_created` | con o sin fecha límite | ¿Tienen sentido los proyectos para esta gente? |
-| `limit_rule_created` | tipo de regla; una app o todo el móvil, nunca cuál | ¿Qué tipo de límite se entiende y se usa? |
-| `limit_rule_disabled` | tipo, días que duró (tramo) | ¿Los límites cansan? |
-| `phone_calendar_connected` | si exporta | ¿Compensa mantener esa conexión? |
-| `usage_data_turned_off` | nada más | ¿Cuánta gente se arrepiente? Es el último evento que se envía |
-
-Los eventos de amigos se añaden cuando lo social llegue a la app publicada.
-
-### Lo que no se recoge nunca
-
-- Qué apps se usan, se limitan o se bloquean, y cuánto. Tampoco cuántas veces salta un bloqueo, porque sale del permiso de
-  accesibilidad.
+- Qué apps se usan, se limitan o se bloquean, cuánto, ni cuántas veces salta un bloqueo.
 - Títulos, notas, nombres de proyectos o etiquetas, y nada del calendario.
-- Nombre, correo, `@usuario`, amigos y el identificador de la cuenta.
-- Grabaciones de pantalla, identificador de publicidad, dirección IP y ubicación.
+- Nombre, correo, `@usuario`, amigos, cuenta, identificador de instalación o de publicidad, IP y ubicación.
 
-### Cómo se comprueba
+## Cómo funciona
 
-Una lista cerrada en el código: un evento o un dato que no esté en ella no se puede enviar, y una prueba lo verifica.
+1. `UsageCounters` suma en el móvil, con una lista cerrada en el código. Lo que no está en ella no compila o no se envía.
+2. Una vez al día, a una hora al azar, un `WorkManager` envía las sumas de los días ya terminados y las borra del móvil.
+3. La función `reportUsage` (`callableOptions`, con App Check y sin exigir sesión) valida la lista y pone un máximo a cada número.
+   Suma en `usageDaily/{día}_{versión}` y no guarda ni escribe en los registros el contenido del envío.
+4. Las reglas de Firestore prohíben a cualquier cliente leer o escribir `usageDaily`.
+5. Un script de solo lectura saca los totales para que la IA haga un informe: qué cambió, qué se abandona y tres propuestas.
+
+**Detalles que no son obvios:**
+
+- El envío no lleva la sesión: hay que comprobar que el SDK de Functions no adjunta el token de la cuenta cuando la hay. Si lo
+  hace, se usa una petición HTTP con solo el token de App Check.
+- Sin identificador no se pueden detectar duplicados. Si el envío falla sin respuesta clara, se descarta: mejor contar de menos.
+- Los registros de peticiones de Google pueden guardar la IP. Se comprueba y se excluyen los de esta función.
+- Con muy poca gente, el total de un día puede ser el de una sola persona, aunque sin decir quién. Los informes son
+  por semanas.
+- Un solo documento por día y versión aguanta el volumen inicial. Si se queda corto, se reparte en varios.
 
 ## Plan
 
-1. El usuario toma las decisiones de abajo.
-2. Textos: pantalla del permiso, política (v1 y v2), Data safety y los párrafos «on-device-only» de
-   [`07-legal-and-compliance.md`](../../docs/progress/07-legal-and-compliance.md) §4.
-3. Programarlo apagado: una clase `UsageEvents` con la lista cerrada, una salida falsa en debug y el interruptor en Ajustes.
-4. Conectar PostHog con estas condiciones, sacadas de su [documentación de Android](https://posthog.com/docs/libraries/android):
-   - No llamar a `setup` hasta tener el permiso. `optOut` no basta: sigue pidiendo sus «feature flags» con un identificador.
-   - Apagar lo automático: `captureScreenViews` (solo ve Activities, y aquí las pantallas son fragments),
-     `captureApplicationLifecycleEvents`, `preloadFeatureFlags`, `setDefaultPersonProperties`, la grabación de pantalla y
-     `capturePushNotificationSubscriptions`, que registraría el token de los avisos.
-   - `personProfiles = NEVER`, `disableGeoIp = true` y descartar la IP en el proyecto.
-   - Al retirar el permiso: borrar la cola pendiente, porque la librería aún puede enviarla, y el identificador.
-5. Probar con el tráfico a la vista que sin permiso no sale nada, y activarlo.
-6. Conectar la IA en solo lectura y sacar un informe al mes: qué cambió, qué se abandona y tres propuestas.
+1. Código, detrás de un interruptor de compilación apagado en release: contador, envío, función, reglas y pruebas.
+2. Textos: política v1 y borrador v2, Data safety en [`play-release-guide.md`](../../docs/legal/play-release-guide.md) y los párrafos «on-device-only» de
+   [`07-legal-and-compliance.md`](../../docs/progress/07-legal-and-compliance.md) §4. La promesa de que el uso de apps y el
+   calendario no salen del móvil ni se usan para analítica se mantiene.
+3. **Usuario:** desplegar la función con el resto de Firebase ([`DEPLOY.md`](../../firebase/DEPLOY.md)).
+4. Publicar la política y, después, encenderlo en release.
+5. Script de lectura y primer informe, al mes de tener gente usándola.
 
 ## Open questions
 
-Decisiones del usuario:
-
-1. **Herramienta.** Recomendado: PostHog en la UE. Hay que crear la cuenta y firmar su contrato de tratamiento de datos.
-2. **Lista de eventos.** ¿Sobra o falta alguno?
-3. **Menores de 14.** La app solo pregunta la edad al crear cuenta. Recomendado: que la pantalla del permiso diga «solo si tienes 14 años
-   o más», y no pedirlo a quien ya haya dado una edad menor.
-4. **Cuándo se pide.** Recomendado: tras la primera sesión acabada, no en la bienvenida, que ya pide varios permisos. Lo de antes se
-   guarda en el móvil y se envía solo si acepta; quien se vaya durante la bienvenida no se verá.
-5. **Cuánto se guarda.** Recomendado: 12 meses.
-
-Por comprobar antes de programar: si PostHog calcula retención con eventos anónimos, si su filtro `beforeSend` funciona en Android (su
-documentación se contradice), cómo se borran los datos de una persona con `personProfiles = NEVER`, y qué subcontratistas usa.
+Ninguna bloquea. Opcional: un interruptor en Ajustes para apagar los recuentos. La guía de la AEPD no lo pone entre las garantías
+mínimas, y por eso no está en el plan.
 
 ## Verify
 
-- Sin permiso, una captura de red de una sesión completa no muestra ninguna petición a PostHog.
-- La prueba de la lista cerrada falla si se añade un evento sin apuntarlo aquí.
-- Política, Data safety y pantalla del permiso dicen lo mismo que esta lista.
+- La prueba de la lista cerrada falla si se añade un recuento sin apuntarlo aquí.
+- Pruebas del servidor: rechaza nombres desconocidos, recorta números absurdos y ningún cliente lee `usageDaily`.
+- En el emulador, el envío capturado solo lleva día, versión, idioma, versión de Android y números, también con la sesión iniciada.
+- Política y Data safety dicen lo mismo que esta lista.

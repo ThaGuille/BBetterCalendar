@@ -2,7 +2,7 @@
 
 **Status:** in progress (lista viva)
 **Created:** 2026-12-28
-**Last updated:** 2026-12-29
+**Last updated:** 2026-12-30
 
 ## Summary
 
@@ -110,6 +110,9 @@ tema; el detalle vive en el plan enlazado.
   público. El usuario quiere que la mayoría de las funciones sean gratis (2026-12-29).
 - **Sin el usuario:** ampliar el informe si queda alguna duda.
 - **Necesita al usuario:** decidir el modelo.
+- **Idea para el futuro lejano** (usuario, 2026-12-30): que el premium incluya skins, es decir, aspectos distintos para el
+  elemento propio de cada persona, que también verían sus amigos. Depende del estilo (13), de Progreso (5) y de la parte
+  social (2).
 - **Ojo:** la política de privacidad publicada dice «BBetter shows no ads» y que ningún SDK de publicidad recibe datos.
   Poner anuncios obliga a cambiarla, junto con Data safety y el consentimiento. Lo que se lee por accesibilidad o acceso
   al uso no se puede usar para anuncios. El público es 13+, así que hay que mirar las normas para menores.

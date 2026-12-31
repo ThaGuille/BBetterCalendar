@@ -177,7 +177,8 @@ tema; el detalle vive en el plan enlazado.
 - **Objetivo:** que la app tenga personalidad, con un estilo que se reconozca como suyo.
 - **Estado:** el usuario eligió el estilo (2026-12-30), una opción de cada pantalla principal, la paleta de noche y la franja de
   «Todo el móvil», y aprobó el plan (2026-12-31). La entrega 1 (modo de día y de noche, letras, botones e Inicio nuevo) está
-  programada en la rama `rediseno`, que no se junta con `main` hasta acabar la entrega 2. El plan, la guía de estilo, los colores y el detalle de cada pantalla están en [`rediseno-app.md`](rediseno-app.md). Los bocetos siguen en un artefacto privado.
+  programada en la rama `rediseno`, que no se junta con `main` hasta acabar la entrega 2. El plan, la guía de estilo, los
+  colores y el detalle de cada pantalla están en [`rediseno-app.md`](rediseno-app.md). Los bocetos siguen en un artefacto privado.
 - **Sin el usuario:** nada hasta que pruebe la entrega 1; después, las pantallas de la entrega 2, una a una.
 - **Necesita al usuario:** probar el Inicio en su móvil antes de seguir con las demás y contestar dos preguntas
   antes de programar Focus (los ciclos y las tarjetas).

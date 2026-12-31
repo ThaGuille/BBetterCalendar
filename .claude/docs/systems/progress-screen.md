@@ -82,6 +82,7 @@ Since mejora-visual u7 the tiles card is a summary card (Focus + `SparkBarsView`
 Plan [`racha-semanal-y-constancia`](../../plans/racha-semanal-y-constancia.md). The tiles card (Focus time / Sessions / Tasks done) is now a vertical card whose footer is **one row**: "Consistency" caption + `progressConsistencyValue` ("18/30 days", BodyStrong) + `progressConsistencyDelta` ("+3", vs the previous period at the same point if in progress; hidden when that period had no focus days) | `ConsistencyStripView` (12dp). Kept to one row on purpose — the footer adds ~50dp, not a card.
 - Follows the selector like every band: Week/Month = one cell per day, Year = one cell per Monday-week (intensity = active/possible). Built in `refreshOverview` from a single `FocusEventDAO.getActiveDaysSince(previousPeriodStart)` read → `ConsistencyCalculator`; carried by `ProgressOverview.consistency`.
 - Denominator = elapsed days; today counts only once it has a session (no "0/0": shown as "–" on the first day before any session).
+- Tapping the row opens the streak window (`FocusStreakPopup`): since the redesign (2026-12-31) Home has no streak card.
 - The rolling "last 28 days" variant (no selector) lives in `FocusStreakPopup`, for future screens without a period selector.
 
 ## mejora-visual redesign (2026-11-11, Last verified: 2026-11-11)

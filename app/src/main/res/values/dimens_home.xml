@@ -1,27 +1,55 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- mejora-visual u6 · Home rehecha (M/40-home.png). The older home_* dimens stay in dimens.xml. -->
+<!-- Home (rediseño, entrega 1). Mock of 412dp wide; the drawing and the block under it scale with the screen. -->
 <resources>
-    <!-- Play button with the live ring (RingButtonView, variant primary). -->
-    <dimen name="home_ring_button_size">84dp</dimen>
-    <!-- The rows reach a little past the column of the card, so the highlight of the running one has air. -->
-    <dimen name="home_task_row_bleed">8dp</dimen>
-    <dimen name="home_task_list_margin">-8dp</dimen>
-    <!-- Amber halo in the timer card, pushed past its bottom-right corner (the card clips it). -->
-    <dimen name="home_timer_halo_size">220dp</dimen>
-    <dimen name="home_timer_halo_offset">-70dp</dimen>
-    <!-- Streak card: 7 pills (done / today / rest). -->
-    <dimen name="home_streak_strip_height">10dp</dimen>
-    <dimen name="home_streak_strip_gap">5dp</dimen>
-    <dimen name="home_streak_strip_stroke">1.5dp</dimen>
-    <!-- "+" of the tasks card: 48dp raised circle (Fitts). -->
-    <dimen name="home_tasks_add_size">48dp</dimen>
-    <dimen name="home_tasks_add_padding">12dp</dimen>
-    <!-- «● Concentración · 2 de 4» chip (it opens the timer settings). -->
-    <dimen name="home_chip_min_height">48dp</dimen>
-    <!-- Small card padding (streak, friends, next up). -->
-    <dimen name="home_small_card_padding">14dp</dimen>
-    <dimen name="home_chip_icon_size">20dp</dimen>
-    <dimen name="home_chip_padding_start">14dp</dimen>
-    <dimen name="home_chip_stroke">1.5dp</dimen>
-    <dimen name="home_cycle_icon">16dp</dimen>
+    <dimen name="home_margin">24dp</dimen>
+    <!-- Wide screens: the drawing stops growing here, and the main block starts this far down it. -->
+    <dimen name="home_art_max_height">560dp</dimen>
+    <dimen name="home_block_max_top">502dp</dimen>
+    <!-- Header over the sky, below the status bar. -->
+    <dimen name="home_greeting_top">12dp</dimen>
+    <dimen name="home_bell_top">8dp</dimen>
+    <dimen name="home_avatar_top">6dp</dimen>
+    <dimen name="home_bell_padding">11dp</dimen>
+    <dimen name="home_bell_dot_offset">10dp</dimen>
+    <dimen name="home_avatar_box">46dp</dimen>
+    <!-- The header fades while it goes under the status bar. -->
+    <dimen name="home_header_fade">36dp</dimen>
+    <!-- Main block: title, button and the quiet action below. -->
+    <dimen name="home_hero_line_height">20sp</dimen>
+    <dimen name="home_title_gap">12dp</dimen>
+    <dimen name="home_play_icon">28dp</dimen>
+    <dimen name="home_play_icon_gap">7dp</dimen>
+    <dimen name="home_action_gap">6dp</dimen>
+    <dimen name="home_pause_gap">3dp</dimen>
+    <dimen name="home_quiet_icon">20dp</dimen>
+    <dimen name="home_quiet_icon_gap">6dp</dimen>
+    <!-- Sections and rows. -->
+    <dimen name="home_section_gap">22dp</dimen>
+    <!-- The header of Today is 48dp to touch, with its text low so the first row sits close under it. -->
+    <dimen name="home_tasks_top">-3dp</dimen>
+    <dimen name="home_tasks_header_padding">21dp</dimen>
+    <dimen name="home_empty_top">7dp</dimen>
+    <dimen name="home_empty_bottom">14dp</dimen>
+    <dimen name="home_link_padding">8dp</dimen>
+    <dimen name="home_link_overhang">-8dp</dimen>
+    <dimen name="home_link_icon">18dp</dimen>
+    <dimen name="home_row_padding">10dp</dimen>
+    <dimen name="home_row_gap">13dp</dimen>
+    <dimen name="home_row_meta_top">-2dp</dimen>
+    <dimen name="home_row_meta_line_height">19sp</dimen>
+    <dimen name="home_row_height_overdue">62dp</dimen>
+    <dimen name="home_row_height_next">52dp</dimen>
+    <dimen name="home_friends_gap">15dp</dimen>
+    <dimen name="home_row_height_friends">68dp</dimen>
+    <dimen name="home_row_dot">8dp</dimen>
+    <dimen name="home_row_dot_gap">6dp</dimen>
+    <dimen name="home_chevron">20dp</dimen>
+    <!-- First steps: the first row sits close under the title, and the cross ends at the margin (48dp to touch). -->
+    <dimen name="first_steps_list_top">-13dp</dimen>
+    <dimen name="first_steps_close_padding">14dp</dimen>
+    <dimen name="first_steps_close_overhang">-14dp</dimen>
+    <!-- Friends studying: discs of 34dp, one over the other, with a ring of the background colour. -->
+    <dimen name="home_friend_avatar_size">34dp</dimen>
+    <dimen name="home_friend_avatar_ring">2.5dp</dimen>
+    <dimen name="home_friend_avatar_overlap">-14dp</dimen>
 </resources>

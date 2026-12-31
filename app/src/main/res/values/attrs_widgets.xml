@@ -10,6 +10,16 @@
 
     <!-- *Tone enums map 1:1 to WidgetTone (normal 0, muted 1, primary 2, reward 3, danger 4). -->
 
+    <!-- Drawing of a screen, full bleed, melted at the bottom into bb_surface (SceneArtView). -->
+    <declare-styleable name="SceneArtView">
+        <attr name="sceneArt" format="reference" />
+        <!-- Fractions of the height where the melt starts and where only the background is left. -->
+        <attr name="sceneMeltStart" format="float" />
+        <attr name="sceneMeltEnd" format="float" />
+        <!-- On wide screens the drawing is cropped to this height. -->
+        <attr name="sceneMaxHeight" format="dimension" />
+    </declare-styleable>
+
     <declare-styleable name="StatTileView">
         <attr name="tileLabel" format="string" />
         <attr name="tileValue" format="string" />
@@ -107,6 +117,8 @@
     </declare-styleable>
 
     <declare-styleable name="AvatarView">
+        <!-- true (default): hairline around a plain avatar. -->
+        <attr name="avatarOutline" format="boolean" />
         <attr name="avatarName" format="string" />
         <attr name="avatarInitials" format="string" />
         <attr name="avatarStatus" format="enum">

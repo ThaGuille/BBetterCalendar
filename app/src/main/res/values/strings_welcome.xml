@@ -130,7 +130,7 @@
 
     <!-- First steps (Home) -->
     <string name="first_steps_title">First steps</string>
-    <string name="first_steps_progress">%1$d of %2$d done</string>
+    <string name="first_steps_progress">%1$d of %2$d</string>
     <string name="first_steps_close">Close First steps</string>
     <string name="first_steps_goal">Choose your goal</string>
     <string name="first_steps_session">First session</string>

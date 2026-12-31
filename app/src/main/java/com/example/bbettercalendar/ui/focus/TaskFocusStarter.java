@@ -80,8 +80,7 @@ public final class TaskFocusStarter {
      */
     public boolean begin(int goalMinutes, int attributedMinutes, boolean blockOnFocus) {
         Settings s = settings.get();
-        TaskCyclePlan plan = TaskCyclePlan.of(goalMinutes, attributedMinutes,
-                wholeMinutes(s.focusMillis), wholeMinutes(s.restMillis), s.restEnabled);
+        TaskCyclePlan plan = plan(s, goalMinutes, attributedMinutes);
         boolean started = plan.isEmpty()
                 ? machine.startFocus(s.focusMillis)
                 : machine.startPlan(plan.getFocusBlocksMillis());
@@ -89,6 +88,18 @@ public final class TaskFocusStarter {
             armForTask();
         }
         return started;
+    }
+
+    /** Minutos de la primera concentración que arrancaría {@link #begin}: los que anuncia el botón de Inicio. */
+    public int firstBlockMinutes(int goalMinutes, int attributedMinutes) {
+        Settings s = settings.get();
+        TaskCyclePlan plan = plan(s, goalMinutes, attributedMinutes);
+        return plan.isEmpty() ? wholeMinutes(s.focusMillis) : plan.getFocusBlocks().get(0);
+    }
+
+    private static TaskCyclePlan plan(@NonNull Settings s, int goalMinutes, int attributedMinutes) {
+        return TaskCyclePlan.of(goalMinutes, attributedMinutes, wholeMinutes(s.focusMillis),
+                wholeMinutes(s.restMillis), s.restEnabled);
     }
 
     /** D-P12 / d3: arma el 🚫 con el permiso; sin él la sesión sigue sin bloqueo y se avisa una vez. */

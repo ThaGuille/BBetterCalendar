@@ -1,6 +1,7 @@
 package com.example.bbettercalendar.ui.focus;
 
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.text.Spannable;
 import android.text.SpannableString;
 import android.text.style.ForegroundColorSpan;
@@ -133,6 +134,9 @@ public class FocusFragment extends Fragment
     private TextView restHint;
     private ImageButton stopButton;
     private RingButtonView playButton;
+    /** El botón de Inicio queda justo debajo de este: el segundo toque de un doble toque no pausa lo recién empezado. */
+    private static final long PLAY_GUARD_MILLIS = 700L;
+    private long viewCreatedAt;
     private ImageButton skipButton;
     private TextView todayText;
     private TextView failsText;
@@ -179,6 +183,7 @@ public class FocusFragment extends Fragment
 
         stopButton.setOnClickListener(this::onStopTapped);
         playButton.setOnClickListener(this::onPlayTapped);
+        viewCreatedAt = SystemClock.uptimeMillis();
         skipButton.setOnClickListener(this::onSkipTapped);
         // El texto de la pausa limitada vuelve a abrir su pop-up (renderControls lo activa).
         endsAtText.setOnClickListener(v -> showPausePopup());
@@ -649,6 +654,7 @@ public class FocusFragment extends Fragment
     // ================================================================== controls
 
     private void onPlayTapped(View v) {
+        if (SystemClock.uptimeMillis() - viewCreatedAt < PLAY_GUARD_MILLIS) return;
         HapticFeedback.lightTap(v);
         if (session.isPauseSpent()) {
             Toast.makeText(requireContext(), R.string.focus_pause_spent, Toast.LENGTH_SHORT).show();

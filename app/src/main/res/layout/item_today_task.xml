@@ -1,22 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Fila de la lista de tareas de Home (spec tasks-home-today; mejora-visual u6, M/40-home.png):
-     casilla que se dibuja + título (sin truncar) + línea secundaria («25 / 60 min», «18:00 · TFG»,
-     «Hecha») + play ámbar (FocusTimerButton: su anillo son los minutos sobre el objetivo) que arranca el
-     temporizador vinculado. El tachado/atenuado de las hechas lo aplica TodayTaskAdapter al instante.
-     Una tarea que solo se completa con Pomodoro lleva el cronómetro en vez de la casilla. -->
+<!-- Fila de tarea de Inicio (TodayTaskAdapter): casilla, título, línea de abajo (punto del proyecto y nombre, minutos,
+     «En marcha» o «Atrasada, de ayer») y a la derecha la hora o, en las atrasadas, «Quitar». Tocar la fila la pone la
+     siguiente. Una tarea que solo se completa con Pomodoro lleva el cronómetro en vez de la casilla. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/taskRow"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:background="?attr/selectableItemBackground"
     android:gravity="center_vertical"
-    android:minHeight="@dimen/touch_target_min"
-    android:orientation="horizontal"
-    android:paddingStart="@dimen/home_task_row_bleed"
-    android:paddingTop="@dimen/spacing_xs"
-    android:paddingEnd="@dimen/home_task_row_bleed"
-    android:paddingBottom="@dimen/spacing_xs">
+    android:orientation="horizontal">
 
     <FrameLayout
         android:layout_width="wrap_content"
@@ -43,58 +37,72 @@
             android:visibility="gone"
             app:tint="@color/bb_primary_bright" />
     </FrameLayout>
-    <!-- Widget.BBetter.CheckBox: useMaterialThemeColors=false y sin buttonTint; el dibujable
-         anima el check (u3). -->
 
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="@dimen/spacing_card_gap"
+        android:layout_marginStart="@dimen/home_row_gap"
         android:layout_weight="1"
-        android:orientation="vertical">
+        android:orientation="vertical"
+        android:paddingTop="@dimen/home_row_padding"
+        android:paddingBottom="@dimen/home_row_padding">
 
         <TextView
             android:id="@+id/taskTitleText"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textAppearance="@style/TextAppearance.BBetter.Body.Medium"
-            tools:text="Repasar tema 4" />
+            android:textAppearance="@style/TextAppearance.BBetter.BodyStrong"
+            tools:text="Repasar el tema 4" />
 
-        <!-- «25 / 60 min» · hora (hoy) o fecha (atrasadas) · proyecto, o «Hecha». -->
-        <TextView
-            android:id="@+id/taskTimeText"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:fontFeatureSettings="tnum"
-            android:textAppearance="@style/TextAppearance.BBetter.Caption"
-            tools:text="25 / 60 min" />
+            android:layout_marginTop="@dimen/home_row_meta_top"
+            android:orientation="horizontal">
+
+            <!-- Tan alto como una línea: con letra grande se queda en la primera. -->
+            <ImageView
+                android:id="@+id/taskProjectDot"
+                android:layout_width="@dimen/home_row_dot"
+                android:layout_height="@dimen/home_row_meta_line_height"
+                android:layout_marginEnd="@dimen/home_row_dot_gap"
+                android:importantForAccessibility="no"
+                android:scaleType="center"
+                android:src="@drawable/bg_dot" />
+
+            <TextView
+                android:id="@+id/taskMetaText"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:textAppearance="@style/TextAppearance.BBetter.Label"
+                android:textColor="@color/bb_on_surface_muted"
+                app:lineHeight="@dimen/home_row_meta_line_height"
+                tools:text="Examen de Historia, 25 de 60 min" />
+        </LinearLayout>
     </LinearLayout>
 
-    <!-- "Focus this" (spec focus-attribution): vincula el timer a esta tarea y arranca la sesión.
-         Sólo con objetivo y sin hacer; el anillo es lo ya atribuido sobre el objetivo. -->
-    <com.example.bbettercalendar.ui.common.widget.FocusTimerButton
-        android:id="@+id/taskFocusButton"
+    <TextView
+        android:id="@+id/taskTimeText"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/spacing_card_gap"
+        android:textAppearance="@style/TextAppearance.BBetter.Label"
+        android:textColor="@color/bb_on_surface_muted"
+        android:textSize="@dimen/text_chip_label"
+        tools:text="19:50" />
+
+    <!-- Solo en las atrasadas (spec tasks-recurrence). No borra: retira, y se puede deshacer. -->
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/taskRemoveButton"
+        style="@style/Widget.BBetter.Button.Quiet"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginStart="@dimen/spacing_xs"
-        android:contentDescription="@string/task_focus_this_desc"
-        android:visibility="gone"
-        app:timerPlayIcon="true" />
-
-    <!-- "Quitar" de una tarea atrasada (spec tasks-recurrence): oculto salvo en la sección de
-         atrasadas, donde TodayTaskAdapter recibe un OnTaskRemoveListener. No borra: retira. -->
-    <TextView
-        android:id="@+id/taskRemoveButton"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="@dimen/spacing_sm"
-        android:background="?attr/selectableItemBackgroundBorderless"
-        android:clickable="true"
-        android:contentDescription="@string/home_overdue_remove_desc"
-        android:focusable="true"
-        android:padding="@dimen/spacing_xs"
-        android:text="@string/home_overdue_remove_symbol"
-        android:textAppearance="@style/TextAppearance.BBetter.Label"
+        android:layout_marginEnd="@dimen/home_link_overhang"
+        android:minWidth="0dp"
+        android:paddingStart="@dimen/home_link_padding"
+        android:paddingEnd="@dimen/home_link_padding"
+        android:text="@string/home_overdue_remove"
         android:visibility="gone" />
-
 </LinearLayout>

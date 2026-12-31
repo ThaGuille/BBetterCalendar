@@ -27,7 +27,6 @@
     <color name="bb_switch_thumb">@color/paper_80</color>
     <color name="bb_switch_thumb_on">@color/amber_950</color>
     <color name="bb_segment_selected">@color/ink_650</color>
-    <color name="bb_task_running">@color/amber_400_a18</color>
 
     <!-- Texto y líneas -->
     <color name="bb_on_surface">@color/paper_80</color>
@@ -128,6 +127,13 @@
     <color name="bb_sanct_glow_sage">@color/sky_200_a12</color>
     <color name="bb_sanct_glow_start">@color/brick_400_a62</color>
     <color name="bb_sanct_glow_end">@color/brick_400_a00</color>
+
+    <!-- Encima del dibujo de una pantalla (el cielo de Inicio) -->
+    <color name="bb_art_sky">@color/ink_920</color>
+    <color name="bb_on_art">@color/paper_60</color>
+    <color name="bb_on_art_muted">@color/ink_150</color>
+    <color name="bb_art_avatar">@color/paper_80</color>
+    <color name="bb_on_art_avatar">@color/slate_850</color>
 
     <!-- Otros -->
     <color name="bb_illustration_amber">@color/amber_400</color>

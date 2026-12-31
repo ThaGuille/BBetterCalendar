@@ -42,10 +42,8 @@
     <string name="calendar_untitled">(untitled)</string>
 
     <!-- Home screen -->
-    <string name="home_greeting">Hi, %1$s</string>
     <string name="home_mode_concentration">Concentration</string>
     <string name="home_mode_rest">Rest</string>
-    <string name="home_play">Start timer</string>
     <!-- El botón dice su estado (spec frontend-structure-cleanup) -->
     <string name="home_block_mode_off">Block mode: off</string>
     <string name="home_block_mode_on">Block mode: on</string>
@@ -53,9 +51,6 @@
 
     <!-- Home: Today task list + quick-add (spec tasks-home-today) -->
     <string name="home_tasks_add">Add task</string>
-    <string name="home_tasks_show_overdue">Show older uncompleted tasks</string>
-    <string name="home_tasks_hide_overdue">Hide older uncompleted tasks</string>
-    <string name="home_tasks_overdue_empty">No older uncompleted tasks</string>
     <string name="quick_add_header">New task for today</string>
     <string name="quick_add_title_hint">Task title</string>
     <string name="quick_add_title_required">Give it a title</string>
@@ -221,9 +216,7 @@
     </string-array>
 
     <!-- Tareas recurrentes en Home (spec tasks-recurrence) -->
-    <string name="home_overdue_missed_count">missed %1$d×</string>
-    <string name="home_overdue_remove_symbol" translatable="false">✕</string>
-    <string name="home_overdue_remove_desc">Remove missed task</string>
+    <string name="home_overdue_remove_desc">Remove %1$s</string>
     <string name="quick_add_repeat_label">Repeat</string>
 
     <!-- Objetivos de minutos + "focus this" (spec focus-attribution) -->
@@ -270,12 +263,9 @@
     <!-- u13 · Home (html 04) -->
     <string name="home_notifications">Notifications</string>
     <string name="home_mode_paused">Paused</string>
-    <string name="home_cycle_chip_desc">Pomodoro settings: %1$s</string>
     <string name="home_open_focus">Open focus session</string>
     <string name="home_next_up">Next up</string>
-    <string name="home_next_up_empty">Nothing scheduled this week</string>
     <string name="home_next_up_desc">Open calendar</string>
-    <string name="home_task_done">Done</string>
 
 
     <!-- u14 · Focus (html 01) -->

@@ -1,51 +1,52 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- "First steps" on Home (FirstStepsCard): open list, up to seven days. Rows: item_first_step. -->
+<!-- "First steps" at the end of Home (FirstStepsCard): open list, up to seven days. Rows: item_first_step. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@drawable/bg_card"
-    android:orientation="vertical"
-    android:paddingTop="@dimen/spacing_sm"
-    android:paddingBottom="@dimen/spacing_sm">
+    android:orientation="vertical">
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/widget_hairline"
+        android:background="@color/bb_divider"
+        android:importantForAccessibility="no" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="@dimen/spacing_md"
-        android:paddingEnd="@dimen/spacing_xs">
+        android:paddingTop="@dimen/spacing_xs">
 
-        <LinearLayout
+        <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:orientation="vertical">
+            android:accessibilityHeading="true"
+            android:text="@string/first_steps_title"
+            android:textAppearance="@style/TextAppearance.BBetter.Title"
+            tools:targetApi="28" />
 
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:accessibilityHeading="true"
-                android:text="@string/first_steps_title"
-                android:textAppearance="@style/TextAppearance.BBetter.Title"
-                tools:targetApi="28" />
-
-            <TextView
-                android:id="@+id/firstStepsProgress"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:textAppearance="@style/TextAppearance.BBetter.Caption"
-                tools:text="1 de 5 hechos" />
-        </LinearLayout>
+        <TextView
+            android:id="@+id/firstStepsProgress"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.BBetter.Label"
+            android:textColor="@color/bb_on_surface_muted"
+            android:textSize="@dimen/text_chip_label"
+            tools:text="1 de 5" />
 
         <ImageButton
             android:id="@+id/firstStepsClose"
             android:layout_width="@dimen/welcome_touch_target"
             android:layout_height="@dimen/welcome_touch_target"
+            android:layout_marginEnd="@dimen/first_steps_close_overhang"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/first_steps_close"
+            android:padding="@dimen/first_steps_close_padding"
+            android:scaleType="fitCenter"
             android:src="@drawable/ic_close_24"
             app:tint="@color/bb_on_surface_muted" />
     </LinearLayout>
@@ -54,5 +55,8 @@
         android:id="@+id/firstStepsList"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical" />
+        android:layout_marginTop="@dimen/first_steps_list_top"
+        android:divider="@drawable/divider_row"
+        android:orientation="vertical"
+        android:showDividers="middle" />
 </LinearLayout>

@@ -1,520 +1,448 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Home (mejora-visual u6, M/40-home.png; antes migración visual u13, html 04).
-     Header (avatar, saludo, fecha, campana) · tarjeta del temporizador con luz y halo ámbar (chip
-     «Concentración · 2 de 4», cifra, botón de anillo vivo, «Ahora/Siguiente: <tarea>») · racha + amigos ·
-     Hoy (cuenta, barra, filas con casilla y anillo pequeño, esqueleto, estado vacío) · A continuación.
-     La sesión en marcha NO se pinta aquí a pantalla completa: Play arranca la sesión y navega a
-     navigation_focus; con una sesión viva el botón y la tarjeta abren Focus. -->
-<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Inicio (rediseño, entrega 1). El dibujo a sangre, con saludo, campana y perfil sobre el cielo; el bloque
+     principal (la siguiente tarea y su botón, o la sesión en marcha); Hoy, con las atrasadas al final; A continuación;
+     amigos; y Primeros pasos. El dibujo y el sitio del bloque crecen con el ancho (boceto de 412).
+     La sesión no se pinta aquí: el botón la arranca y abre navigation_focus, que crece desde él. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
-    android:id="@+id/homeScroll"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/bb_surface"
-    android:fillViewport="true"
-    android:scrollbars="none"
     tools:context=".ui.home.HomeFragment">
 
-    <LinearLayout
-        android:id="@+id/homeContent"
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/homeScroll"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:paddingStart="@dimen/spacing_md"
-        android:paddingTop="@dimen/spacing_md"
-        android:paddingEnd="@dimen/spacing_md"
-        android:paddingBottom="@dimen/spacing_lg">
+        android:layout_height="match_parent"
+        android:fillViewport="true"
+        android:scrollbars="none">
 
-        <!-- ============ Header: avatar + saludo/fecha + campana ============ -->
-        <LinearLayout
+        <androidx.constraintlayout.widget.ConstraintLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:paddingBottom="@dimen/spacing_lg">
 
-            <com.example.bbettercalendar.ui.common.widget.AvatarView
-                android:id="@+id/homeAvatar"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:clickable="true"
-                android:focusable="true"
-                app:avatarCutoutColor="@color/bb_surface"
-                app:avatarPresenceDot="true" />
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/spacing_card_gap"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    android:id="@+id/text_home"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:textAppearance="@style/TextAppearance.BBetter.Headline"
-                    tools:text="Hola, Guille" />
-
-                <TextView
-                    android:id="@+id/homeDateText"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:textAppearance="@style/TextAppearance.BBetter.Caption"
-                    tools:text="Miércoles, 11 nov" />
-            </LinearLayout>
-
-            <!-- F5-u7: con perfil, el punto (homeBellDot) sale solo con avisos sin leer en la bandeja o
-                 solicitudes de amistad pendientes (sin numero) y el toque abre la bandeja; sin cuenta o en
-                 release, punto fijo y aviso "pronto". -->
-            <FrameLayout
-                android:layout_width="@dimen/home_header_icon_button"
-                android:layout_height="@dimen/home_header_icon_button">
-
-                <ImageButton
-                    android:id="@+id/homeBellButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="@string/home_notifications"
-                    android:padding="@dimen/spacing_sm"
-                    android:scaleType="fitCenter"
-                    android:src="@drawable/ic_notifications_empty_24"
-                    app:tint="@color/bb_on_surface_muted" />
-
-                <View
-                    android:id="@+id/homeBellDot"
-                    android:layout_width="@dimen/spacing_sm"
-                    android:layout_height="@dimen/spacing_sm"
-                    android:layout_gravity="top|end"
-                    android:layout_marginTop="@dimen/spacing_sm"
-                    android:layout_marginEnd="@dimen/spacing_sm"
-                    android:background="@drawable/bg_progress_badge_dot"
-                    android:importantForAccessibility="no" />
-            </FrameLayout>
-        </LinearLayout>
-
-        <!-- «Primeros pasos» (FirstStepsCard): solo tras la bienvenida, hasta siete días. -->
-        <include
-            android:id="@+id/homeFirstSteps"
-            layout="@layout/card_first_steps"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_md"
-            android:visibility="gone" />
-
-        <!-- ============ Timer card: luz tintada + halo ámbar (recortado por la tarjeta) ============ -->
-        <FrameLayout
-            android:id="@+id/homeTimerCard"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_md"
-            android:background="@drawable/bg_card_lit_tinted"
-            android:clipToPadding="false"
-            android:foreground="?attr/selectableItemBackground"
-            android:padding="@dimen/home_card_padding">
-
-            <View
-                android:id="@+id/homeTimerHalo"
-                android:layout_width="@dimen/home_timer_halo_size"
-                android:layout_height="@dimen/home_timer_halo_size"
-                android:layout_gravity="bottom|end"
-                android:layout_marginEnd="@dimen/home_timer_halo_offset"
-                android:layout_marginBottom="@dimen/home_timer_halo_offset"
-                android:background="@drawable/bg_glow_amber"
-                android:importantForAccessibility="no" />
-
-            <LinearLayout
+            <com.example.bbettercalendar.ui.common.widget.SceneArtView
+                android:id="@+id/homeArt"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_horizontal"
-                android:orientation="vertical">
+                app:layout_constraintTop_toTopOf="parent"
+                app:sceneArt="@drawable/art_home"
+                app:sceneMaxHeight="@dimen/home_art_max_height"
+                app:sceneMeltEnd="0.97"
+                app:sceneMeltStart="0.775" />
 
-                <!-- Chip «[tune] Concentración · 2 de 4»: botón tonal con contorno que abre los ajustes del Pomodoro. -->
-                <LinearLayout
-                    android:id="@+id/homeCycleChip"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/bg_home_mode_chip"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:foreground="?attr/selectableItemBackground"
-                    android:gravity="center_vertical"
-                    android:minHeight="@dimen/home_chip_min_height"
-                    android:orientation="horizontal"
-                    android:paddingStart="@dimen/home_chip_padding_start"
-                    android:paddingEnd="@dimen/spacing_md">
-
-                    <ImageView
-                        android:layout_width="@dimen/home_chip_icon_size"
-                        android:layout_height="@dimen/home_chip_icon_size"
-                        android:importantForAccessibility="no"
-                        android:src="@drawable/ic_tune_24"
-                        app:tint="@color/bb_on_primary_container" />
-
-                    <TextView
-                        android:id="@+id/homeTimerTypeText"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="@dimen/spacing_sm"
-                        android:fontFeatureSettings="tnum"
-                        android:textAppearance="@style/TextAppearance.BBetter.Label"
-                        android:textColor="@color/bb_on_primary_container"
-                        tools:text="Concentración · 2 de 4" />
-
-                    <!-- Modo ciclos puesto. -->
-                    <ImageView
-                        android:id="@+id/homeCycleIcon"
-                        android:layout_width="@dimen/home_cycle_icon"
-                        android:layout_height="@dimen/home_cycle_icon"
-                        android:layout_marginStart="@dimen/spacing_xs"
-                        android:contentDescription="@string/focus_cycle_mode"
-                        android:src="@drawable/ic_repeat_24"
-                        android:visibility="gone"
-                        app:tint="@color/bb_secondary" />
-                </LinearLayout>
-
-                <!-- Countdown -->
-                <TextView
-                    android:id="@+id/homeTimerText"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/spacing_sm"
-                    android:fontFeatureSettings="tnum"
-                    android:includeFontPadding="false"
-                    android:textAppearance="@style/TextAppearance.BBetter.Display"
-                    android:textSize="@dimen/home_timer_text"
-                    tools:text="17:23" />
-
-                <!-- Play con anillo vivo (D1): idle arranca y abre Focus; con sesión viva abre Focus. -->
-                <com.example.bbettercalendar.ui.common.widget.RingButtonView
-                    android:id="@+id/homePlayButton"
-                    android:layout_width="@dimen/home_ring_button_size"
-                    android:layout_height="@dimen/home_ring_button_size"
-                    android:layout_marginTop="@dimen/spacing_md"
-                    android:contentDescription="@string/home_play"
-                    app:ringVariant="primary" />
-
-                <!-- «Ahora: <tarea>» (vinculada) o «Siguiente: <tarea>» (primera pendiente de hoy). -->
-                <TextView
-                    android:id="@+id/homeCycleText"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/spacing_sm"
-                    android:gravity="center_horizontal"
-                    android:textAppearance="@style/TextAppearance.BBetter.Body"
-                    android:textColor="@color/bb_on_primary_container"
-                    android:visibility="gone"
-                    tools:text="Ahora: Repasar tema 4"
-                    tools:visibility="visible" />
-            </LinearLayout>
-        </FrameLayout>
-
-        <!-- ============ Racha + amigos estudiando ============ -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_md"
-            android:baselineAligned="false"
-            android:orientation="horizontal">
-
-            <!-- Tap = FocusStreakPopup. «Racha» / «2 semanas» en ámbar / 7 días / «2 de 3 días». -->
+            <!-- Saludo, fecha, campana y perfil: HomeFragment les suma la barra de estado. -->
             <LinearLayout
-                android:id="@+id/homeStreakButton"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:background="@drawable/bg_card"
-                android:clickable="true"
-                android:contentDescription="@string/home_streak_desc"
-                android:focusable="true"
-                android:foreground="?attr/selectableItemBackground"
-                android:orientation="vertical"
-                android:padding="@dimen/home_small_card_padding">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/home_streak_label"
-                    android:textAppearance="@style/TextAppearance.BBetter.Caption" />
-
-                <TextView
-                    android:id="@+id/homeStreakValue"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFeatureSettings="tnum"
-                    android:textAppearance="@style/TextAppearance.BBetter.Value"
-                    android:textColor="@color/bb_primary_bright"
-                    tools:text="2 semanas" />
-
-                <com.example.bbettercalendar.ui.home.WeekPillStripView
-                    android:id="@+id/homeStreakStrip"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/spacing_sm" />
-
-                <TextView
-                    android:id="@+id/homeStreakGoal"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/spacing_sm"
-                    android:fontFeatureSettings="tnum"
-                    android:textAppearance="@style/TextAppearance.BBetter.Caption"
-                    tools:text="2 de 3 días" />
-            </LinearLayout>
-
-            <!-- Amigos (datos reales de la instantánea; GONE sin hueco con el flag apagado). -->
-            <LinearLayout
-                android:id="@+id/homeFriendsCard"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_marginStart="@dimen/spacing_card_gap"
-                android:layout_weight="1"
-                android:background="@drawable/bg_card"
-                android:orientation="vertical"
-                android:padding="@dimen/home_small_card_padding">
-
-                <TextView
-                    android:id="@+id/homeFriendsLabel"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/home_friends_label"
-                    android:textAppearance="@style/TextAppearance.BBetter.Caption" />
-
-                <!-- Avatares solapados (HomeFragment.renderFriends los añade). -->
-                <LinearLayout
-                    android:id="@+id/homeFriendsAvatars"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/spacing_xs"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal" />
-
-                <Space
-                    android:layout_width="match_parent"
-                    android:layout_height="0dp"
-                    android:layout_weight="1"
-                    android:minHeight="@dimen/spacing_xs" />
-
-                <TextView
-                    android:id="@+id/homeFriendsTitle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:textAppearance="@style/TextAppearance.BBetter.Caption.Semibold"
-                    android:textColor="@color/bb_primary_bright"
-                    tools:text="2 estudiando ahora" />
-
-                <!-- F4-u6: sin amigos todavía, una línea que invita. -->
-                <TextView
-                    android:id="@+id/homeFriendsNote"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:textAppearance="@style/TextAppearance.BBetter.Micro"
-                    android:textColor="@color/bb_on_surface_muted"
-                    android:visibility="gone" />
-
-                <!-- F1-u4: estado «sin cuenta» (isAccountEnabled + SIGNED_OUT): sustituye a la
-                     fila de avatares; la tarjeta entera lleva al router social. -->
-                <TextView
-                    android:id="@+id/homeFriendsJoin"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/social_cta_button"
-                    android:textAppearance="@style/TextAppearance.BBetter.Label"
-                    android:textColor="@color/bb_primary_bright"
-                    android:visibility="gone" />
-            </LinearLayout>
-        </LinearLayout>
-
-        <!-- ============ Hoy: cuenta + barra + filas (spec tasks-home-today) ============ -->
-        <LinearLayout
-            android:id="@+id/homeTasksCard"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_md"
-            android:animateLayoutChanges="true"
-            android:background="@drawable/bg_card"
-            android:clipChildren="false"
-            android:clipToPadding="false"
-            android:orientation="vertical"
-            android:padding="@dimen/spacing_md">
-
-            <LinearLayout
+                android:id="@+id/homeHeader"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:orientation="horizontal"
+                android:paddingStart="@dimen/home_margin"
+                android:paddingEnd="@dimen/spacing_md"
+                app:layout_constraintTop_toTopOf="parent">
 
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/home_greeting_top"
                     android:layout_weight="1"
                     android:orientation="vertical">
 
                     <TextView
-                        android:layout_width="wrap_content"
+                        android:id="@+id/text_home"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="@string/home_tasks_today"
-                        android:textAppearance="@style/TextAppearance.BBetter.Title" />
+                        android:accessibilityHeading="true"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:textAppearance="@style/TextAppearance.BBetter.Greeting"
+                        app:autoSizeMaxTextSize="@dimen/text_greeting"
+                        app:autoSizeMinTextSize="@dimen/text_greeting_min"
+                        app:autoSizeTextType="uniform"
+                        tools:targetApi="28"
+                        tools:text="Buenos días, Marta" />
 
                     <TextView
-                        android:id="@+id/homeTasksCount"
+                        android:id="@+id/homeDateText"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:fontFeatureSettings="tnum"
                         android:textAppearance="@style/TextAppearance.BBetter.Caption"
-                        android:visibility="gone"
-                        tools:text="2 de 5 tareas"
-                        tools:visibility="visible" />
+                        android:textColor="@color/bb_on_art_muted"
+                        android:textSize="@dimen/text_chip_label"
+                        tools:text="Jueves, 15 de octubre" />
                 </LinearLayout>
 
-                <ImageButton
-                    android:id="@+id/homeAddTaskButton"
-                    android:layout_width="@dimen/home_tasks_add_size"
-                    android:layout_height="@dimen/home_tasks_add_size"
-                    android:background="@drawable/bg_home_add_button"
-                    android:contentDescription="@string/home_tasks_add"
-                    android:padding="@dimen/home_tasks_add_padding"
-                    android:scaleType="fitCenter"
-                    android:src="@drawable/ic_add_24"
-                    app:tint="@color/bb_primary_bright" />
+                <!-- F5-u7: con perfil abre la bandeja y el punto sale solo con avisos sin leer o solicitudes; sin
+                     cuenta, los ajustes de avisos. -->
+                <FrameLayout
+                    android:layout_width="@dimen/touch_target_min"
+                    android:layout_height="@dimen/touch_target_min"
+                    android:layout_marginTop="@dimen/home_bell_top">
+
+                    <ImageButton
+                        android:id="@+id/homeBellButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="@string/home_notifications"
+                        android:padding="@dimen/home_bell_padding"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_notifications_empty_24"
+                        app:tint="@color/bb_on_art" />
+
+                    <View
+                        android:id="@+id/homeBellDot"
+                        android:layout_width="@dimen/spacing_sm"
+                        android:layout_height="@dimen/spacing_sm"
+                        android:layout_gravity="top|end"
+                        android:layout_marginTop="@dimen/home_bell_dot_offset"
+                        android:layout_marginEnd="@dimen/home_bell_dot_offset"
+                        android:background="@drawable/bg_progress_badge_dot"
+                        android:importantForAccessibility="no"
+                        android:visibility="gone" />
+                </FrameLayout>
+
+                <com.example.bbettercalendar.ui.common.widget.AvatarView
+                    android:id="@+id/homeAvatar"
+                    android:layout_width="@dimen/home_avatar_box"
+                    android:layout_height="@dimen/touch_target_min"
+                    android:layout_marginTop="@dimen/home_avatar_top"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:paddingStart="@dimen/spacing_xs"
+                    android:paddingTop="@dimen/home_quiet_icon_gap"
+                    android:paddingEnd="@dimen/home_quiet_icon_gap"
+                    android:paddingBottom="@dimen/home_quiet_icon_gap"
+                    app:avatarFillColor="@color/bb_art_avatar"
+                    app:avatarInitialsColor="@color/bb_on_art_avatar"
+                    app:avatarOutline="false" />
             </LinearLayout>
 
-            <com.google.android.material.progressindicator.LinearProgressIndicator
-                android:id="@+id/homeTasksProgress"
-                style="@style/Widget.BBetter.LinearProgress"
+            <!-- Sobre el pie del dibujo, a 422 de 412 de ancho. -->
+            <Space
+                android:id="@+id/homeBlockTop"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/spacing_card_gap"
-                android:max="100"
-                android:visibility="gone"
-                tools:progress="40"
-                tools:visibility="visible" />
-
-            <!-- Hasta la primera emisión de tareas. -->
-            <com.example.bbettercalendar.ui.common.widget.SkeletonGroup
-                android:id="@+id/homeTasksSkeleton"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/spacing_md"
-                app:skeletonRows="3" />
-
-            <com.example.bbettercalendar.ui.common.widget.EmptyStateView
-                android:id="@+id/homeTasksEmpty"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:visibility="gone"
-                app:emptyActionText="@string/home_tasks_add"
-                app:emptyMessage="@string/home_tasks_empty_message"
-                app:emptyTitle="@string/home_tasks_empty_title" />
-
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/homeTodayTaskList"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/home_task_list_margin"
-                android:layout_marginEnd="@dimen/home_task_list_margin"
-                android:layout_marginTop="@dimen/spacing_xs"
-                android:nestedScrollingEnabled="false"
-                android:overScrollMode="never" />
-
-            <TextView
-                android:id="@+id/homeShowOverdueButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_horizontal"
-                android:layout_marginTop="@dimen/spacing_xs"
-                android:background="?attr/selectableItemBackground"
-                android:clickable="true"
-                android:drawablePadding="@dimen/spacing_xs"
-                android:focusable="true"
-                android:gravity="center"
-                android:minHeight="@dimen/touch_target_min"
-                android:paddingStart="@dimen/spacing_sm"
-                android:paddingEnd="@dimen/spacing_sm"
-                android:text="@string/home_tasks_show_overdue"
-                android:textAppearance="@style/TextAppearance.BBetter.Caption" />
+                android:layout_height="0dp"
+                app:layout_constraintDimensionRatio="412:422.5"
+                app:layout_constraintHeight_max="@dimen/home_block_max_top"
+                app:layout_constraintTop_toTopOf="parent" />
 
             <LinearLayout
-                android:id="@+id/homeOverdueSection"
-                android:clipChildren="false"
+                android:id="@+id/homeContent"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:visibility="gone">
+                android:paddingStart="@dimen/home_margin"
+                android:paddingEnd="@dimen/home_margin"
+                app:layout_constraintTop_toBottomOf="@id/homeBlockTop">
 
+                <!-- ============ Bloque principal ============ -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/homeHeroLine"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:textAppearance="@style/TextAppearance.BBetter.BodyMuted"
+                        app:lineHeight="@dimen/home_hero_line_height"
+                        tools:text="Siguiente, a las 9:00" />
+
+                    <TextView
+                        android:id="@+id/homeHeroTitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="@dimen/home_title_gap"
+                        android:accessibilityHeading="true"
+                        android:ellipsize="end"
+                        android:gravity="center"
+                        android:maxLines="2"
+                        android:textAppearance="@style/TextAppearance.BBetter.Headline"
+                        tools:targetApi="28"
+                        tools:text="Preparar la reunión" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/homePlayButton"
+                        style="@style/Widget.BBetter.Button"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:iconGravity="textStart"
+                        app:iconPadding="@dimen/home_play_icon_gap"
+                        app:iconSize="@dimen/home_play_icon"
+                        tools:icon="@drawable/ic_play_v2_filled_24"
+                        tools:text="Empezar 25 min" />
+
+                    <!-- «Cambiar el tiempo» (ajustes del Pomodoro) o, con una sesión, «Pausar». -->
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/homeCycleChip"
+                        style="@style/Widget.BBetter.Button.Quiet"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/home_action_gap"
+                        android:text="@string/home_change_time"
+                        app:icon="@drawable/ic_tune_24" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/homePauseButton"
+                        style="@style/Widget.BBetter.Button.Quiet"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/home_pause_gap"
+                        android:layout_marginBottom="@dimen/home_pause_gap"
+                        android:text="@string/home_pause"
+                        android:visibility="gone"
+                        app:icon="@drawable/ic_pause_v2_filled_24" />
+                </LinearLayout>
+
+                <!-- ============ Hoy ============ -->
+                <LinearLayout
+                    android:id="@+id/homeTasksCard"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/home_tasks_top"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
+                    android:orientation="vertical">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/homeTasksTitle"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:accessibilityHeading="true"
+                            android:gravity="center_vertical"
+                            android:minHeight="@dimen/touch_target_min"
+                            android:paddingTop="@dimen/home_tasks_header_padding"
+                            android:text="@string/home_tasks_today"
+                            android:textAppearance="@style/TextAppearance.BBetter.Title"
+                            tools:targetApi="28"
+                            tools:text="Hoy, 3 hechas" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/homeAddTaskButton"
+                            style="@style/Widget.BBetter.Button.Text"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="@dimen/home_link_overhang"
+                            android:contentDescription="@string/home_tasks_add"
+                            android:minWidth="0dp"
+                            android:paddingStart="@dimen/home_link_padding"
+                            android:paddingTop="@dimen/home_tasks_header_padding"
+                            android:paddingEnd="@dimen/home_link_padding"
+                            android:paddingBottom="0dp"
+                            android:text="@string/home_tasks_add_short"
+                            android:textAppearance="@style/TextAppearance.BBetter.Button.Small"
+                            app:icon="@drawable/ic_add_24"
+                            app:iconPadding="@dimen/home_quiet_icon_gap"
+                            app:iconSize="@dimen/home_link_icon" />
+                    </LinearLayout>
+
+                    <!-- Hasta la primera emisión de tareas. -->
+                    <com.example.bbettercalendar.ui.common.widget.SkeletonGroup
+                        android:id="@+id/homeTasksSkeleton"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_sm"
+                        app:skeletonRows="3" />
+
+                    <TextView
+                        android:id="@+id/homeTasksEmpty"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/home_empty_top"
+                        android:layout_marginBottom="@dimen/home_empty_bottom"
+                        android:text="@string/home_tasks_empty"
+                        android:textAppearance="@style/TextAppearance.BBetter.BodyMuted"
+                        android:textSize="@dimen/text_link"
+                        android:visibility="gone" />
+
+                    <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/homeTodayTaskList"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:nestedScrollingEnabled="false"
+                        android:overScrollMode="never" />
+
+                    <!-- La más antigua; «y 3 más» despliega las demás. -->
+                    <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/homeOverdueTaskList"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/home_row_padding"
+                        android:nestedScrollingEnabled="false"
+                        android:overScrollMode="never"
+                        android:visibility="gone" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/homeShowOverdueButton"
+                        style="@style/Widget.BBetter.Button.Quiet"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/home_link_overhang"
+                        android:minWidth="0dp"
+                        android:paddingStart="@dimen/home_link_padding"
+                        android:paddingEnd="@dimen/home_link_padding"
+                        android:visibility="gone"
+                        app:icon="@drawable/ic_expand_more_24"
+                        app:iconGravity="textEnd"
+                        tools:text="y 3 más" />
+                </LinearLayout>
+
+                <!-- ============ A continuación: el siguiente evento o recordatorio de la semana ============ -->
                 <TextView
-                    android:id="@+id/homeOverdueEmptyText"
+                    android:id="@+id/homeNextUpTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/home_section_gap"
+                    android:accessibilityHeading="true"
+                    android:text="@string/home_next_up"
+                    android:textAppearance="@style/TextAppearance.BBetter.Title"
+                    android:visibility="gone"
+                    tools:targetApi="28"
+                    tools:visibility="visible" />
+
+                <LinearLayout
+                    android:id="@+id/homeNextUpCard"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/spacing_xs"
-                    android:text="@string/home_tasks_overdue_empty"
-                    android:textAppearance="@style/TextAppearance.BBetter.BodyMuted"
-                    android:visibility="gone" />
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:minHeight="@dimen/home_row_height_next"
+                    android:orientation="horizontal"
+                    android:visibility="gone"
+                    tools:visibility="visible">
 
-                <androidx.recyclerview.widget.RecyclerView
-                    android:id="@+id/homeOverdueTaskList"
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/homeNextUpText"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:textAppearance="@style/TextAppearance.BBetter.BodyStrong"
+                            tools:text="Reunión con Laura" />
+
+                        <TextView
+                            android:id="@+id/homeNextUpLabel"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/home_row_meta_top"
+                            android:textAppearance="@style/TextAppearance.BBetter.Label"
+                            android:textColor="@color/bb_on_surface_muted"
+                            app:lineHeight="@dimen/home_row_meta_line_height"
+                            tools:text="Mañana, a las 10:00" />
+                    </LinearLayout>
+
+                    <ImageView
+                        android:layout_width="@dimen/home_chevron"
+                        android:layout_height="@dimen/home_chevron"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_chevron_right_24"
+                        app:tint="@color/bb_on_surface_muted" />
+                </LinearLayout>
+
+                <!-- ============ Amigos (GONE con las cuentas apagadas) ============ -->
+                <LinearLayout
+                    android:id="@+id/homeFriendsCard"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/home_task_list_margin"
-                    android:layout_marginEnd="@dimen/home_task_list_margin"
-                    android:nestedScrollingEnabled="false"
-                    android:overScrollMode="never" />
-            </LinearLayout>
-        </LinearLayout>
+                    android:layout_marginTop="@dimen/home_friends_gap"
+                    android:orientation="vertical">
 
-        <!-- ============ A continuación: siguiente evento (CalendarEntryDAO.getEventsBetween) ============ -->
-        <LinearLayout
-            android:id="@+id/homeNextUpCard"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_md"
-            android:background="@drawable/bg_card"
-            android:clickable="true"
-            android:contentDescription="@string/home_next_up_desc"
-            android:focusable="true"
-            android:foreground="?attr/selectableItemBackground"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:padding="@dimen/home_small_card_padding">
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/widget_hairline"
+                        android:background="@color/bb_divider"
+                        android:importantForAccessibility="no" />
 
-            <ImageView
-                style="@style/Widget.BBetter.IconBox"
-                android:importantForAccessibility="no"
-                android:src="@drawable/ic_timer_24"
-                app:tint="@color/bb_primary_bright" />
+                    <LinearLayout
+                        android:id="@+id/homeFriendsRow"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="?attr/selectableItemBackground"
+                        android:gravity="center_vertical"
+                        android:minHeight="@dimen/home_row_height_friends"
+                        android:orientation="horizontal">
 
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/spacing_card_gap"
-                android:layout_weight="1"
-                android:orientation="vertical">
+                        <!-- HomeFragment.renderFriends pone los avatares. -->
+                        <LinearLayout
+                            android:id="@+id/homeFriendsAvatars"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="@dimen/home_row_padding"
+                            android:importantForAccessibility="noHideDescendants"
+                            android:orientation="horizontal"
+                            android:visibility="gone" />
 
-                <TextView
-                    android:id="@+id/homeNextUpLabel"
-                    android:layout_width="wrap_content"
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/homeFriendsTitle"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:textAppearance="@style/TextAppearance.BBetter.BodyStrong"
+                                tools:text="Dani y Laura" />
+
+                            <TextView
+                                android:id="@+id/homeFriendsNote"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="@dimen/home_row_meta_top"
+                                android:textAppearance="@style/TextAppearance.BBetter.Label"
+                                android:textColor="@color/bb_on_surface_muted"
+                                app:lineHeight="@dimen/home_row_meta_line_height"
+                                tools:text="Estudiando ahora" />
+                        </LinearLayout>
+
+                        <ImageView
+                            android:layout_width="@dimen/home_chevron"
+                            android:layout_height="@dimen/home_chevron"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_chevron_right_24"
+                            app:tint="@color/bb_on_surface_muted" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- «Primeros pasos» (FirstStepsCard): solo tras la bienvenida, hasta siete días. -->
+                <include
+                    android:id="@+id/homeFirstSteps"
+                    layout="@layout/card_first_steps"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:fontFeatureSettings="tnum"
-                    android:text="@string/home_next_up"
-                    android:textAppearance="@style/TextAppearance.BBetter.Caption"
-                    tools:text="A continuación · 16:30" />
-
-                <TextView
-                    android:id="@+id/homeNextUpText"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:textAppearance="@style/TextAppearance.BBetter.BodyStrong"
-                    tools:text="Tutoría del TFG" />
+                    android:layout_marginTop="@dimen/home_section_gap"
+                    android:visibility="gone" />
             </LinearLayout>
+        </androidx.constraintlayout.widget.ConstraintLayout>
+    </androidx.core.widget.NestedScrollView>
 
-            <ImageView
-                android:layout_width="20dp"
-                android:layout_height="20dp"
-                android:importantForAccessibility="no"
-                android:src="@drawable/ic_chevron_right_24"
-                app:tint="@color/bb_on_surface_muted" />
-        </LinearLayout>
-
-    </LinearLayout>
-</androidx.core.widget.NestedScrollView>
+    <!-- Bajo la barra de estado, cuando el contenido llega a ella (HomeFragment.onScrolled). -->
+    <FrameLayout
+        android:id="@+id/homeStatusVeil"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:alpha="0"
+        android:background="@color/bb_surface"
+        android:importantForAccessibility="no" />
+</FrameLayout>

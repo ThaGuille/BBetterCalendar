@@ -1,19 +1,20 @@
 package com.example.bbettercalendar.ui.home;
 
-import android.graphics.drawable.Drawable;
 import android.os.Bundle;
-import android.text.format.DateFormat;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.TextUtils;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
-import androidx.core.graphics.drawable.DrawableCompat;
 import androidx.core.view.ViewCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
@@ -34,7 +35,7 @@ import com.example.bbettercalendar.databinding.FragmentHomeBinding;
 import com.example.bbettercalendar.feedback.HapticFeedback;
 import com.example.bbettercalendar.feedback.SoundFeedback;
 import com.example.bbettercalendar.helpers.FormatHelper;
-import com.example.bbettercalendar.popups.FocusStreakPopup;
+import com.example.bbettercalendar.popups.FocusPausePopup;
 import com.example.bbettercalendar.popups.OnPopupListener;
 import com.example.bbettercalendar.popups.PopupHelper;
 import com.example.bbettercalendar.popups.TimerPopup;
@@ -42,17 +43,18 @@ import com.example.bbettercalendar.social.Friend;
 import com.example.bbettercalendar.social.SocialFeature;
 import com.example.bbettercalendar.social.SocialSnapshot;
 import com.example.bbettercalendar.social.account.AccountState;
-import com.example.bbettercalendar.stats.StreakCalculator;
+import com.example.bbettercalendar.ui.common.InsetsHelper;
 import com.example.bbettercalendar.ui.common.NavOnce;
 import com.example.bbettercalendar.ui.common.motion.Motion;
 import com.example.bbettercalendar.ui.common.motion.ScreenTransitions;
 import com.example.bbettercalendar.ui.common.widget.AvatarView;
-import com.example.bbettercalendar.ui.common.widget.RingState;
+import com.example.bbettercalendar.ui.common.widget.RowDividers;
+import com.example.bbettercalendar.ui.common.widget.TabularDigitsSpan;
 import com.example.bbettercalendar.ui.focus.FocusSessionEventPresenter;
 import com.example.bbettercalendar.ui.focus.FocusSessionViewModel;
 import com.example.bbettercalendar.ui.focus.FocusSwitchDialog;
 import com.example.bbettercalendar.ui.focus.FocusUiState;
-import com.example.bbettercalendar.ui.focus.RingStateMapper;
+import com.example.bbettercalendar.ui.focus.TaskFocusRequest;
 import com.example.bbettercalendar.ui.social.AvatarPalette;
 import com.example.bbettercalendar.ui.social.StudyingSummary;
 import com.example.bbettercalendar.ui.social.EntryTarget;
@@ -62,28 +64,27 @@ import com.example.bbettercalendar.ui.welcome.FirstStepsCard;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.snackbar.Snackbar;
 
-import java.text.SimpleDateFormat;
-import java.util.ArrayList;
-import java.util.Calendar;
-import java.util.Date;
+import java.util.Collections;
 import java.util.List;
-import java.util.Locale;
 
 import javax.inject.Inject;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
 /**
- * Home (migración visual u13, html 04). Sólo muestra y arranca: la sesión de pomodoro vive en
+ * Inicio (rediseño, entrega 1). Sólo muestra y arranca: la sesión de pomodoro vive en
  * {@link FocusSessionViewModel} (ámbito de actividad) y su UI en marcha es la pantalla Focus
- * ({@code navigation_focus}). Play arranca la sesión y navega a Focus; con una sesión viva la
- * tarjeta del temporizador muestra el restante y un toque abre Focus. Pausa, stop, saltar
+ * ({@code navigation_focus}). El bloque principal enseña la siguiente tarea y su botón empieza esa
+ * ({@link HomeHero}); con una sesión viva, vuelve a Focus con lo que queda y se puede pausar. Stop, saltar
  * descanso, modo bloqueo y fallos de hoy viven en Focus (u14).
  */
 @AndroidEntryPoint
-public class HomeFragment extends Fragment implements View.OnClickListener, OnPopupListener<Object> {
+public class HomeFragment extends Fragment
+        implements View.OnClickListener, OnPopupListener<Object>, InsetsHelper.OwnsTopInset {
 
     private final String TAG = "HomeFragmentTag";
+    /** Lo que se puede deshacer un «Quitar». Encima de las pestañas: un toque tarde no cambia de pantalla. */
+    private static final int UNDO_MILLIS = 6000;
     private static final int MAX_FRIEND_AVATARS = 3;
 
     private FragmentHomeBinding binding;
@@ -91,8 +92,6 @@ public class HomeFragment extends Fragment implements View.OnClickListener, OnPo
     // El pomodoro (máquina de estados, ticker, gracia por segundo plano, guardado, servicio en
     // primer plano) vive en este ViewModel de ÁMBITO DE ACTIVIDAD (u2/u13): Home observa y delega.
     private FocusSessionViewModel focusSession;
-    // Último estado pintado: sólo se re-pintan los controles cuando cambia algo más que el texto.
-    private FocusUiState lastRenderedState;
     private final TimerPopup timerPopup = new TimerPopup();
     private FocusSessionEventPresenter sessionEvents;
     private FirstStepsCard firstSteps;
@@ -103,9 +102,9 @@ public class HomeFragment extends Fragment implements View.OnClickListener, OnPo
     private TodayTaskAdapter todayTaskAdapter;
     private TodayTaskAdapter overdueTaskAdapter;
     private boolean overdueExpanded = false;
-    // Primera tarea pendiente de hoy: el "Next: <tarea>" de la tarjeta del temporizador.
-    private String nextTaskTitle;
-    // u6: hasta la primera emisión de tareas la tarjeta enseña el esqueleto.
+    private List<CalendarEntry> todayTasks = Collections.emptyList();
+    private List<CalendarEntry> overdueTasks = Collections.emptyList();
+    // u6: hasta la primera emisión de tareas se enseña el esqueleto.
     private boolean tasksLoaded;
 
     @Inject
@@ -126,14 +125,19 @@ public class HomeFragment extends Fragment implements View.OnClickListener, OnPo
         binding = FragmentHomeBinding.inflate(inflater, container, false);
 
         binding.homePlayButton.setOnClickListener(this);
-        // La tarjeta del temporizador se expande hacia abajo hasta ser la pantalla Focus.
-        ViewCompat.setTransitionName(binding.homeTimerCard, ScreenTransitions.FOCUS_SCREEN);
-        binding.homeTimerCard.setOnClickListener(this);
+        // El botón crece hasta ser la pantalla Focus.
+        ViewCompat.setTransitionName(binding.homePlayButton, ScreenTransitions.FOCUS_SCREEN);
+        binding.homePauseButton.setOnClickListener(this);
         binding.homeCycleChip.setOnClickListener(this);
         binding.homeBellButton.setOnClickListener(this);
         binding.homeNextUpCard.setOnClickListener(this);
-        // Racha: tap = FocusStreakPopup (spec focus-mode-and-streak).
-        binding.homeStreakButton.setOnClickListener(v -> showStreakPopup());
+        // El dibujo va bajo la barra de estado; la cabecera, debajo de ella.
+        InsetsHelper.apply(binding.homeHeader, InsetsHelper.TOP);
+        InsetsHelper.apply(binding.homeStatusVeil, InsetsHelper.TOP);
+        binding.homeScroll.setOnScrollChangeListener(
+                (View.OnScrollChangeListener) (v, x, y, oldX, oldY) -> onScrolled(y));
+        // Al volver con el sitio guardado el scroll se restaura sin avisar.
+        binding.homeScroll.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> onScrolled(v.getScrollY()));
 
         timerPopup.setOnPopupListener(this);
 
@@ -142,41 +146,36 @@ public class HomeFragment extends Fragment implements View.OnClickListener, OnPo
         homeViewModel.getGreeting().observe(getViewLifecycleOwner(), this::renderGreeting);
         binding.homeAvatar.setContentDescription(getString(R.string.local_name_avatar_cd));
         binding.homeAvatar.setOnClickListener(v -> onAvatarClicked());
-        binding.homeDateText.setText(todayLabel());
-        // El halo ámbar se sale por la esquina: la tarjeta lo recorta con su contorno redondeado.
-        binding.homeTimerCard.setClipToOutline(true);
 
-        // Tarjeta del temporizador: texto, modo y ciclo salen del estado de la sesión.
-        lastRenderedState = null;
-        focusSession.getUiState().observe(getViewLifecycleOwner(), this::renderTimer);
+        // Bloque principal: sale del estado de la sesión y de las tareas.
+        focusSession.getUiState().observe(getViewLifecycleOwner(), state -> {
+            renderRunningTask(state);
+            renderHero();
+        });
+        homeViewModel.getEverFocused().observe(getViewLifecycleOwner(), ever -> renderHero());
         // Resultados de un solo uso de la sesión (ciclos completados → Cycle complete, fallo,
         // primer pomodoro del día, tarea auto-completada): los pinta el presentador compartido con
         // Focus (u14); el primero de los dos que esté visible los consume.
-        sessionEvents = new FocusSessionEventPresenter(this, focusSession, this::renderCycleLine);
+        sessionEvents = new FocusSessionEventPresenter(this, focusSession, this::renderHero);
         sessionEvents.observe(getViewLifecycleOwner());
 
-        // Racha semanal real (StreakCalculator): «2 semanas», semana L→D y «2 de 3 días».
-        homeViewModel.getStreak().observe(getViewLifecycleOwner(), this::renderStreak);
+        firstSteps = new FirstStepsCard(this, binding.homeFirstSteps.getRoot(), this::renderFriendsRow);
 
-        // Amigos estudiando (maqueta tras FEATURE_SOCIAL_MOCK; GONE sin hueco con el flag apagado).
+        // Amigos estudiando (GONE sin hueco con las cuentas apagadas).
         SocialFeature.applyVisibility(binding.homeFriendsCard);
         if (SocialFeature.isEnabled()) {
             homeViewModel.getSocialSnapshot().observe(getViewLifecycleOwner(), this::renderFriends);
         }
         setUpSocialEntry();
-        // F2-u8: el punto de la campana. Sin perfil (o en release) queda fijo, como antes.
+        // F2-u8: el punto de la campana, solo con avisos sin leer o solicitudes.
         homeViewModel.getBellRequests().observe(getViewLifecycleOwner(), requests -> {
             if (binding == null) {
                 return;
             }
-            boolean legacy = requests == null || requests == HomeViewModel.BELL_LEGACY;
-            // Sin cuenta o en release el punto queda fijo; con perfil, solo con avisos sin leer o solicitudes.
-            binding.homeBellDot.setVisibility(legacy || requests > 0 ? View.VISIBLE : View.GONE);
+            binding.homeBellDot.setVisibility(requests != null && requests > 0 ? View.VISIBLE : View.GONE);
         });
 
         homeViewModel.getNextUp().observe(getViewLifecycleOwner(), this::renderNextUp);
-
-        firstSteps = new FirstStepsCard(this, binding.homeFirstSteps.getRoot());
 
         setUpTaskList();
 
@@ -191,26 +190,24 @@ public class HomeFragment extends Fragment implements View.OnClickListener, OnPo
     }
 
     /**
-     * Tarjeta "Tasks" de Home (spec tasks-home-today): lista de hoy con checkbox, chip de
-     * proyecto (u13), alta rápida (bottom sheet) y sección plegable de tareas atrasadas.
+     * «Hoy» (spec tasks-home-today): las tareas de hoy con su casilla, «Añadir» (hoja) y, debajo, la atrasada
+     * más antigua, con las demás plegadas en «y 3 más».
      */
     private void setUpTaskList() {
-        // u6: la fila y la cuenta «2 de 5» cambian al instante; el guardado llega después.
+        // u6: la fila y la cuenta de hechas cambian al instante; el guardado llega después.
         todayTaskAdapter = new TodayTaskAdapter(false, (entry, done) -> {
             homeViewModel.setTaskDoneSoon(entry, done);
-            renderTaskSummary(true);
+            renderTasksTitle();
         });
-        // "Focus this" (spec focus-attribution): vincula el timer a la tarea, arranca y abre Focus.
-        todayTaskAdapter.setOnTaskFocusListener(this::onFocusRequested);
+        todayTaskAdapter.setOnTaskChosenListener(this::onTaskChosen);
         todayTaskAdapter.setOnTaskLockedListener(this::onLockedTaskTapped);
-        // La sección de atrasadas pasa un removeListener: habilita el botón "quitar" que retira
-        // (sin borrar) la serie/tarea atrasada — datos conservados para stats (spec tasks-recurrence).
+        // Las atrasadas pasan un removeListener: habilita «Quitar», que retira (sin borrar) la
+        // serie/tarea atrasada — datos conservados para stats (spec tasks-recurrence).
         overdueTaskAdapter = new TodayTaskAdapter(true,
                 (entry, done) -> homeViewModel.setTaskDoneSoon(entry, done),
-                entry -> homeViewModel.dismissSeries(entry));
-        overdueTaskAdapter.setOnTaskFocusListener(this::onFocusRequested);
+                this::onRemoveOverdue);
+        overdueTaskAdapter.setOnTaskChosenListener(this::onTaskChosen);
         overdueTaskAdapter.setOnTaskLockedListener(this::onLockedTaskTapped);
-        binding.homeTasksEmpty.setOnActionClickListener(v -> openQuickAdd());
         tasksLoaded = false;
         binding.homeTasksSkeleton.show();
 
@@ -218,17 +215,14 @@ public class HomeFragment extends Fragment implements View.OnClickListener, OnPo
         binding.homeTodayTaskList.setAdapter(todayTaskAdapter);
         binding.homeOverdueTaskList.setLayoutManager(new LinearLayoutManager(getContext()));
         binding.homeOverdueTaskList.setAdapter(overdueTaskAdapter);
-        // u6: las filas se mueven (DiffUtil) pero no se funden al cambiar: el fundido del item animator
-        // dejaría la fila hecha a alfa 1 en vez del atenuado de las hechas.
+        binding.homeTodayTaskList.addItemDecoration(new RowDividers(binding.homeTodayTaskList, false));
+        binding.homeOverdueTaskList.addItemDecoration(new RowDividers(binding.homeOverdueTaskList, true));
+        // u6: las filas se mueven (DiffUtil) pero no se funden al cambiar.
         disableChangeFade(binding.homeTodayTaskList);
         disableChangeFade(binding.homeOverdueTaskList);
 
         binding.homeAddTaskButton.setOnClickListener(this);
-        Motion.pressable(binding.homeAddTaskButton);
         binding.homeShowOverdueButton.setOnClickListener(this);
-        // Al volver de Focus la sección sigue como estaba: la tarea en marcha puede ser una atrasada. Tras
-        // rotar el Fragment es nuevo (plegada), y el ViewModel, que sobrevive, suelta su query de atrasadas.
-        showOverdueSection();
 
         homeViewModel.getTodayTasks().observe(getViewLifecycleOwner(), tasks -> {
             boolean first = !tasksLoaded;
@@ -236,36 +230,23 @@ public class HomeFragment extends Fragment implements View.OnClickListener, OnPo
             if (first) {
                 binding.homeTasksSkeleton.hide();
             }
+            todayTasks = tasks == null ? Collections.emptyList() : tasks;
             todayTaskAdapter.submitList(tasks);
-            boolean empty = tasks == null || tasks.isEmpty();
+            boolean empty = todayTasks.isEmpty();
             binding.homeTasksEmpty.setVisibility(empty ? View.VISIBLE : View.GONE);
             binding.homeTodayTaskList.setVisibility(empty ? View.GONE : View.VISIBLE);
-            renderTaskSummary(!first);
-            nextTaskTitle = firstPendingTitle(tasks);
-            renderCycleLine();
+            renderTasksTitle();
+            renderHero();
         });
         homeViewModel.getOverdueTasks().observe(getViewLifecycleOwner(), tasks -> {
-            overdueTaskAdapter.submitList(tasks);
-            binding.homeOverdueEmptyText.setVisibility(
-                    overdueExpanded && tasks.isEmpty() ? View.VISIBLE : View.GONE);
+            overdueTasks = tasks;
+            renderOverdue();
+            renderHero();
         });
         homeViewModel.getProjects().observe(getViewLifecycleOwner(), projects -> {
             todayTaskAdapter.setProjects(projects);
             overdueTaskAdapter.setProjects(projects);
         });
-    }
-
-    @Nullable
-    private static String firstPendingTitle(@Nullable List<CalendarEntry> tasks) {
-        if (tasks == null) {
-            return null;
-        }
-        for (CalendarEntry task : tasks) {
-            if (!task.isDone() && task.getTitle() != null && !task.getTitle().isEmpty()) {
-                return task.getTitle();
-            }
-        }
-        return null;
     }
 
     private static void disableChangeFade(@NonNull RecyclerView list) {
@@ -274,56 +255,14 @@ public class HomeFragment extends Fragment implements View.OnClickListener, OnPo
         }
     }
 
-    /** «2 de 5 tareas» + barra de avance, con lo que se ve ahora (incluye lo recién marcado). */
-    private void renderTaskSummary(boolean animate) {
+    /** «Hoy» o «Hoy, 3 hechas», con lo que se ve ahora (incluye lo recién marcado). */
+    private void renderTasksTitle() {
         if (binding == null || todayTaskAdapter == null) {
             return;
         }
-        int total = todayTaskAdapter.getItemCount();
-        if (total == 0) {
-            binding.homeTasksCount.setVisibility(View.GONE);
-            binding.homeTasksProgress.setVisibility(View.GONE);
-            return;
-        }
         int done = todayTaskAdapter.countDoneNow();
-        binding.homeTasksCount.setVisibility(View.VISIBLE);
-        binding.homeTasksCount.setText(getResources().getQuantityString(
-                R.plurals.home_tasks_progress, total, done, total));
-        binding.homeTasksProgress.setVisibility(View.VISIBLE);
-        binding.homeTasksProgress.setProgressCompat(Math.round(100f * done / total),
-                animate && Motion.enabled(requireContext()));
-    }
-
-    /** Tarjeta de racha (M/40): «Racha», «2 semanas» en ámbar, semana L→D y «2 de 3 días». */
-    private void renderStreak(@Nullable StreakCalculator.Result streak) {
-        if (binding == null) {
-            return;
-        }
-        int weeks = streak == null ? 0 : streak.weekStreak;
-        binding.homeStreakValue.setText(
-                getResources().getQuantityString(R.plurals.streak_weeks, weeks, weeks));
-        binding.homeStreakStrip.setWeek(streak == null ? null : streak.week);
-        if (streak == null || streak.goal <= 0) {
-            binding.homeStreakGoal.setVisibility(View.GONE);
-            binding.homeStreakButton.setContentDescription(getString(R.string.home_streak_desc));
-            return;
-        }
-        String goal = getResources().getQuantityString(R.plurals.home_streak_days_goal,
-                streak.goal, streak.daysThisWeek, streak.goal);
-        binding.homeStreakGoal.setVisibility(View.VISIBLE);
-        binding.homeStreakGoal.setText(goal);
-        binding.homeStreakButton.setContentDescription(getString(R.string.home_streak_desc) + ". "
-                + binding.homeStreakValue.getText() + ". "
-                + getString(R.string.streak_week_goal_desc, streak.daysThisWeek, streak.goal));
-    }
-
-    /** «Miércoles, 11 nov»: patrón del idioma (día de la semana, día, mes corto), con mayúscula. */
-    @NonNull
-    private static String todayLabel() {
-        Locale locale = Locale.getDefault();
-        String pattern = DateFormat.getBestDateTimePattern(locale, "EEEEdMMM");
-        String text = new SimpleDateFormat(pattern, locale).format(new Date());
-        return text.isEmpty() ? text : text.substring(0, 1).toUpperCase(locale) + text.substring(1);
+        binding.homeTasksTitle.setText(done == 0 ? getString(R.string.home_tasks_today)
+                : getResources().getQuantityString(R.plurals.home_today_done, done, done));
     }
 
     private void openQuickAdd() {
@@ -334,101 +273,148 @@ public class HomeFragment extends Fragment implements View.OnClickListener, OnPo
         }
     }
 
-    private void toggleOverdueSection() {
-        overdueExpanded = !overdueExpanded;
-        showOverdueSection();
+    /** La atrasada más antigua y, desplegadas, todas; la que está en marcha se ve siempre. */
+    private void renderOverdue() {
+        int total = overdueTasks.size();
+        overdueTaskAdapter.submitList(overdueExpanded || total < 2 ? overdueTasks
+                : RunningTask.first(overdueTasks, FocusTarget.getEntryId()).subList(0, 1));
+        binding.homeOverdueTaskList.setVisibility(total == 0 ? View.GONE : View.VISIBLE);
+        binding.homeShowOverdueButton.setVisibility(total < 2 ? View.GONE : View.VISIBLE);
+        if (total < 2) return;
+        binding.homeShowOverdueButton.setText(overdueExpanded ? getString(R.string.home_overdue_less)
+                : getResources().getQuantityString(R.plurals.home_overdue_more, total - 1, total - 1));
+        binding.homeShowOverdueButton.setIconResource(
+                overdueExpanded ? R.drawable.ic_expand_less_24 : R.drawable.ic_expand_more_24);
     }
 
-    private void showOverdueSection() {
-        binding.homeOverdueSection.setVisibility(overdueExpanded ? View.VISIBLE : View.GONE);
-        updateOverdueToggle();
-        homeViewModel.setOverdueVisible(overdueExpanded);
+    private void onRemoveOverdue(CalendarEntry entry) {
+        if (binding == null) return;
+        FocusUiState state = focusSession.getUiState().getValue();
+        // El temporizador parado que era de esta tarea queda libre: el botón ya no la ofrece.
+        if (state != null && !state.isSessionActive()) FocusTarget.clearIf(entry.getId());
+        homeViewModel.removeOverdue(entry);
+        Snackbar.make(binding.getRoot(), R.string.home_overdue_removed, UNDO_MILLIS)
+                .setAnchorView(requireActivity().findViewById(R.id.nav_view))
+                .setAction(R.string.projects_main_undo, v -> homeViewModel.undoRemoval())
+                .addCallback(new Snackbar.Callback() {
+                    @Override
+                    public void onDismissed(Snackbar bar, int event) {
+                        // Otra «Quitar» enseguida ya confirmó esta al empezar.
+                        if (event != DISMISS_EVENT_ACTION && event != DISMISS_EVENT_CONSECUTIVE) {
+                            homeViewModel.confirmRemoval();
+                        }
+                    }
+                })
+                .show();
     }
 
-    /** "Show older uncompleted tasks ⌄" (html 04): texto + chevron según el estado. */
-    private void updateOverdueToggle() {
-        binding.homeShowOverdueButton.setText(overdueExpanded
-                ? R.string.home_tasks_hide_overdue : R.string.home_tasks_show_overdue);
-        Drawable chevron = ContextCompat.getDrawable(requireContext(),
-                overdueExpanded ? R.drawable.ic_arrow_drop_up_24 : R.drawable.ic_expand_more_24);
-        if (chevron != null) {
-            chevron = DrawableCompat.wrap(chevron.mutate());
-            DrawableCompat.setTint(chevron,
-                    ContextCompat.getColor(requireContext(), R.color.bb_on_surface_muted));
-            int size = getResources().getDimensionPixelSize(R.dimen.home_inline_stat_icon_size);
-            chevron.setBounds(0, 0, size, size);
-        }
-        binding.homeShowOverdueButton.setCompoundDrawablesRelative(null, null, chevron, null);
+    /** Al subir, la cabecera se apaga antes de llegar a la barra de estado y el velo entra con el texto. */
+    private void onScrolled(int y) {
+        if (binding == null) return;
+        float fade = getResources().getDimension(R.dimen.home_header_fade);
+        binding.homeHeader.setAlpha(Math.max(0f, 1f - y / fade));
+        int status = binding.homeStatusVeil.getHeight();
+        float left = binding.homeBlockTop.getHeight() - status - y;
+        binding.homeStatusVeil.setAlpha(Math.max(0f, Math.min(1f, 1f - left / fade)));
     }
 
-    // ------------------------------------------------------------------ timer card
+    // ------------------------------------------------------------------ bloque principal
 
-    /**
-     * Pinta el estado de la sesión. El texto se actualiza en cada tick; chip, botón y línea de
-     * ciclo sólo cuando cambia algo más que el tiempo restante.
-     */
-    private void renderTimer(FocusUiState state) {
+    @NonNull
+    private HomeHero hero(@NonNull FocusUiState state) {
+        return HomeHero.of(state, homeViewModel.getChosenTaskId(), FocusTarget.getEntryId(), todayTasks, overdueTasks);
+    }
+
+    /** Llega en cada tick: solo se toca lo que cambia. */
+    private void renderHero() {
+        FocusUiState state = focusSession.getUiState().getValue();
         if (binding == null || state == null) return;
-        renderRunningTask(state);
-        binding.homeTimerText.setText(
-                FormatHelper.formatTime((int) state.getRemainingMillis(), "mm:ss"));
-        // u6: anillo vivo. Mismo RingStateMapper que Focus → misma fracción en las dos pantallas.
-        RingStateMapper.Ring ring = RingStateMapper.map(state);
-        boolean firstRender = lastRenderedState == null;
-        binding.homePlayButton.setRest(ring.rest);
-        binding.homePlayButton.setProgress(ring.progress);
-        binding.homePlayButton.setState(ring.state);
-        if (firstRender && RingStateMapper.justStarted(state)) {
-            binding.homePlayButton.playStartSweep();
-        }
-        if (!state.controlsDifferFrom(lastRenderedState)) {
-            lastRenderedState = state;
-            return;
-        }
-        lastRenderedState = state;
+        HomeHero hero = hero(state);
+        boolean live = hero.kind == HomeHero.Kind.LIVE;
+        // Hasta la primera emisión de tareas no se sabe cuál es la siguiente.
+        boolean known = live || tasksLoaded;
+        binding.homeHeroLine.setVisibility(known ? View.VISIBLE : View.INVISIBLE);
+        binding.homeHeroTitle.setVisibility(known ? View.VISIBLE : View.INVISIBLE);
+        boolean firstSession = hero.kind == HomeHero.Kind.FREE
+                && Boolean.FALSE.equals(homeViewModel.getEverFocused().getValue());
+        put(binding.homeHeroLine, heroLine(hero, state));
+        put(binding.homeHeroTitle, heroTitle(hero, firstSession));
 
-        // «Concentración», y «· 2 de 4» solo cuando hay rondas que contar; el icono azul, con el modo ciclos.
-        String mode = getString(state.isPaused() ? R.string.home_mode_paused
-                : state.isRest() ? R.string.home_mode_rest : R.string.home_mode_concentration);
-        int cycle = Math.min(state.getCurrentCycle(), Math.max(1, state.getTotalCycles()));
-        binding.homeTimerTypeText.setText(!state.countsRounds() ? mode : state.isInfiniteCycles()
-                ? getString(R.string.focus_mode_chip_infinite_format, mode, state.getCurrentCycle())
-                : getString(R.string.focus_mode_chip_format, mode, cycle, state.getTotalCycles()));
-        binding.homeCycleIcon.setVisibility(state.isCycleMode() ? View.VISIBLE : View.GONE);
+        put(binding.homePlayButton, live ? backToFocus(state)
+                : getString(R.string.home_start_minutes, heroMinutes(hero, state)));
+        // Con la cuenta atrás en el texto, TalkBack leería el botón distinto cada segundo.
+        binding.homePlayButton.setContentDescription(live ? getString(R.string.home_open_focus) : null);
+        int icon = live || firstSession ? 0 : R.drawable.ic_play_v2_filled_24;
+        if (!Integer.valueOf(icon).equals(binding.homePlayButton.getTag())) {
+            binding.homePlayButton.setTag(icon);
+            binding.homePlayButton.setIconResource(icon);
+        }
 
-        // Idle: play. Sesión viva (corriendo, en pausa o en descanso): el botón y la tarjeta
-        // llevan a Focus, donde están pausa / stop / saltar descanso (u14).
-        boolean active = state.isSessionActive();
-        binding.homePlayButton.setContentDescription(
-                getString(active ? R.string.home_open_focus : R.string.home_play));
-        binding.homeTimerCard.setClickable(active);
-        binding.homeTimerCard.setContentDescription(active ? getString(R.string.home_open_focus) : null);
-        renderCycleLine();
+        binding.homeCycleChip.setVisibility(live ? View.GONE : View.VISIBLE);
+        binding.homePauseButton.setVisibility(live ? View.VISIBLE : View.GONE);
+        if (live) renderPause(state);
     }
 
-    /**
-     * u6 (M/40): bajo el anillo, «Ahora: <tarea>» si el temporizador está vinculado a una o
-     * «Siguiente: <tarea>» (primera pendiente de hoy); sin ninguna, la línea no sale. El chip de arriba
-     * («Concentración · 2 de 4») abre la configuración del temporizador.
-     */
-    private void renderCycleLine() {
-        if (binding == null || lastRenderedState == null) {
-            return;
+    private void renderPause(@NonNull FocusUiState state) {
+        int text = state.isRunning() ? R.string.home_pause
+                : state.isPaused() ? R.string.home_resume : R.string.home_start_rest;
+        if (Integer.valueOf(text).equals(binding.homePauseButton.getTag())) return;
+        binding.homePauseButton.setTag(text);
+        binding.homePauseButton.setText(text);
+        binding.homePauseButton.setIconResource(
+                state.isRunning() ? R.drawable.ic_pause_v2_filled_24 : R.drawable.ic_play_v2_filled_24);
+    }
+
+    @NonNull
+    private String heroLine(@NonNull HomeHero hero, @NonNull FocusUiState state) {
+        switch (hero.kind) {
+            case LIVE:
+                if (state.isPaused()) return getString(R.string.home_mode_paused);
+                if (!state.isRunning()) return getString(R.string.home_rest_ready);
+                return getString(state.isRest() ? R.string.home_rest_until : R.string.home_running_until,
+                        HomeTexts.until(requireContext(), state.getEndsAtMillis()));
+            case TASK:
+                long start = hero.task.getStartMillis();
+                if (hero.overdue) return HomeTexts.overdue(requireContext(), hero.task);
+                return HomeTexts.hasTime(start)
+                        ? getString(R.string.home_next_when, HomeTexts.at(requireContext(), start))
+                        : getString(R.string.home_next);
+            case RESUME:
+                if (!state.isCycleWaiting()) return getString(R.string.home_next);
+                return state.isInfiniteCycles()
+                        ? getString(R.string.home_next_round_endless, state.getCurrentCycle())
+                        : getString(R.string.home_next_round, state.getCurrentCycle(), state.getTotalCycles());
+            default:
+                return getString(R.string.home_free_line);
         }
-        String line;
-        if (FocusTarget.isSet() && FocusTarget.getTitle() != null) {
-            // Vinculada: «Ahora» con la sesión viva; en reposo es la que arrancará el play.
-            line = getString(lastRenderedState.isSessionActive()
-                    ? R.string.home_timer_now : R.string.home_timer_next, FocusTarget.getTitle());
-        } else if (nextTaskTitle != null) {
-            line = getString(R.string.home_timer_next, nextTaskTitle);
-        } else {
-            line = null;
+    }
+
+    @NonNull
+    private String heroTitle(@NonNull HomeHero hero, boolean firstSession) {
+        if (hero.task != null) return hero.task.getTitle();
+        if (hero.kind != HomeHero.Kind.FREE && FocusTarget.isSet() && FocusTarget.getTitle() != null) {
+            return FocusTarget.getTitle();
         }
-        binding.homeCycleText.setText(line);
-        binding.homeCycleText.setVisibility(line == null ? View.GONE : View.VISIBLE);
-        binding.homeCycleChip.setContentDescription(getString(R.string.home_cycle_chip_desc,
-                binding.homeTimerTypeText.getText()));
+        return getString(firstSession ? R.string.home_first_session : R.string.home_free_session);
+    }
+
+    private int heroMinutes(@NonNull HomeHero hero, @NonNull FocusUiState state) {
+        return hero.task == null ? HomeHero.minutesOf(state)
+                : focusSession.firstBlockMinutes(hero.task.getTargetMinutes(), hero.task.getAttributedMinutes());
+    }
+
+    /** «Volver a Focus, 14:20», con los segundos en cifras de ancho fijo: el texto no baila. */
+    @NonNull
+    private CharSequence backToFocus(@NonNull FocusUiState state) {
+        String time = FormatHelper.formatTime((int) state.getRemainingMillis(), "mm:ss");
+        SpannableString text = new SpannableString(getString(R.string.home_back_to_focus, time));
+        int seconds = text.toString().lastIndexOf(time) + time.lastIndexOf(':') + 1;
+        text.setSpan(new TabularDigitsSpan(), seconds, seconds + 2, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return text;
+    }
+
+    private static void put(@NonNull TextView view, @NonNull CharSequence text) {
+        if (!TextUtils.equals(text, view.getText())) view.setText(text);
     }
 
     /** La tarea del pomodoro vivo sube a la primera fila y cuenta sus minutos en directo. */
@@ -436,6 +422,24 @@ public class HomeFragment extends Fragment implements View.OnClickListener, OnPo
         RunningTask running = RunningTask.of(state, FocusTarget.getEntryId());
         todayTaskAdapter.setRunning(running);
         overdueTaskAdapter.setRunning(running);
+    }
+
+    /**
+     * Toque en una fila: esa tarea pasa a ser la siguiente, y el botón grande la empieza. Con una sesión en marcha
+     * abre Focus, o pregunta si se cambia a la tocada.
+     */
+    private void onTaskChosen(CalendarEntry entry) {
+        FocusUiState state = focusSession.getUiState().getValue();
+        if (binding == null || state == null) return;
+        if (state.isSessionActive()) {
+            onFocusRequested(entry);
+            return;
+        }
+        homeViewModel.setChosenTaskId(entry.getId());
+        renderHero();
+        binding.homeScroll.smoothScrollTo(0, 0);
+        binding.homeHeroTitle.announceForAccessibility(getString(R.string.home_day_and_time,
+                binding.homeHeroLine.getText(), binding.homeHeroTitle.getText()));
     }
 
     /** Cronómetro de una tarea que solo se completa con Pomodoro: dice por qué no se marca y la empieza. */
@@ -447,15 +451,16 @@ public class HomeFragment extends Fragment implements View.OnClickListener, OnPo
                 : PomodoroLock.missingMinutes(entry.getTargetMinutes(), entry.getAttributedMinutes());
         Snackbar.make(binding.getRoot(), getResources().getQuantityString(
                         R.plurals.task_pomodoro_only_missing, missing, missing), Snackbar.LENGTH_LONG)
+                .setAnchorView(requireActivity().findViewById(R.id.nav_view))
                 .setAction(live ? R.string.widget_focus_timer_open : R.string.task_pomodoro_only_start,
                         v -> onFocusRequested(entry))
                 .show();
     }
 
     /**
-     * "Focus this" (spec focus-attribution): vincula el ÚNICO timer a esta tarea/item, arranca una
-     * concentración y abre Focus (u13). La tarea que ya está en marcha solo abre Focus; con el pomodoro
-     * de otra (o de ninguna) en marcha pregunta antes ({@link FocusSwitchDialog}).
+     * Ata el ÚNICO timer a esta tarea, arranca su concentración y abre Focus (spec focus-attribution). La
+     * tarea que ya está en marcha solo abre Focus; con el pomodoro de otra (o de ninguna) en marcha pregunta
+     * antes ({@link FocusSwitchDialog}).
      */
     private void onFocusRequested(CalendarEntry entry) {
         if (binding == null) return;
@@ -464,14 +469,11 @@ public class HomeFragment extends Fragment implements View.OnClickListener, OnPo
             FocusSwitchDialog.show(requireContext(), focusSession, () -> onFocusRequested(entry));
             return;
         }
-        if (state != null && state.isSessionActive()) {
-            openFocus();
-            return;
+        if (state == null || !state.isSessionActive()) {
+            // Sin proyecto: el final de una sesión con proyecto lo avisa Proyectos, y esta sale de Inicio.
+            focusSession.startTaskFocus(new TaskFocusRequest(entry.getId(), entry.getTitle(),
+                    entry.getTargetMinutes(), entry.getAttributedMinutes(), entry.isBlockOnFocus(), 0, null, null, 0));
         }
-        FocusTarget.set(entry.getId(), entry.getTitle(), entry.getTargetMinutes());
-        FocusTarget.consumePendingAutoStart(); // el arranque lo hacemos aquí; evita doble arranque en onResume
-        startBoundConcentrationIfIdle();
-        renderCycleLine();
         openFocus();
     }
 
@@ -484,11 +486,16 @@ public class HomeFragment extends Fragment implements View.OnClickListener, OnPo
         }
     }
 
-    /** Play: arranca la sesión (si está parada) y abre Focus; con sesión viva sólo abre Focus. */
+    /** Botón grande: empieza lo que se lee encima y abre Focus; con sesión viva sólo abre Focus. */
     private void onPlayTapped() {
         FocusUiState state = focusSession.getUiState().getValue();
-        boolean active = state != null && state.isSessionActive();
-        if (!active) {
+        if (state == null) return;
+        HomeHero hero = hero(state);
+        if (hero.task != null) {
+            onFocusRequested(hero.task);
+            return;
+        }
+        if (hero.kind != HomeHero.Kind.LIVE) {
             Log.i(TAG, "Timer started");
             if (focusSession.toggle()) {
                 SoundFeedback.get(requireContext()).playStart();
@@ -497,17 +504,34 @@ public class HomeFragment extends Fragment implements View.OnClickListener, OnPo
         openFocus();
     }
 
+    /** «Pausar» / «Seguir»: como el botón de Focus, también con la pausa limitada del modo bloqueo. */
+    private void onPauseTapped() {
+        if (focusSession.isPauseSpent()) {
+            Toast.makeText(requireContext(), R.string.focus_pause_spent, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        FocusUiState before = focusSession.getUiState().getValue();
+        if (before == null || !before.isSessionActive()) return;
+        if (focusSession.toggle()) {
+            SoundFeedback.get(requireContext()).playStart();
+            return;
+        }
+        SoundFeedback.get(requireContext()).playStop();
+        FocusUiState state = focusSession.getUiState().getValue();
+        if (state != null && state.isPauseLimited()) FocusPausePopup.show(getChildFragmentManager());
+    }
+
     /** Navega a Focus (u12/u14) sólo desde Home: un doble toque no apila dos Focus. */
     private void openFocus() {
         NavController nav = NavHostFragment.findNavController(this);
         NavDestination current = nav.getCurrentDestination();
         if (current != null && current.getId() == R.id.navigation_home) {
-            // La tarjeta del temporizador es el elemento compartido con la raíz de Focus: se expande
-            // hacia abajo hasta ocupar la pantalla (y el resto de Home se queda quieto debajo).
+            // El botón es el elemento compartido con la raíz de Focus: crece hasta ocupar la pantalla
+            // (y el resto de Home se queda quieto debajo).
             FragmentNavigator.Extras extras = null;
             if (binding != null) {
                 extras = new FragmentNavigator.Extras.Builder()
-                        .addSharedElement(binding.homeTimerCard, ScreenTransitions.FOCUS_SCREEN)
+                        .addSharedElement(binding.homePlayButton, ScreenTransitions.FOCUS_SCREEN)
                         .build();
                 ScreenTransitions.prepareContainerTransform();
             }
@@ -540,41 +564,42 @@ public class HomeFragment extends Fragment implements View.OnClickListener, OnPo
             if (binding == null) {
                 return;
             }
-            boolean signedOut = state == AccountState.SIGNED_OUT;
-            if (signedOut) {
-                binding.homeFriendsCard.setVisibility(View.VISIBLE);
-                binding.homeFriendsTitle.setText(R.string.social_cta_title);
-                binding.homeFriendsAvatars.setVisibility(View.GONE);
-                binding.homeFriendsJoin.setVisibility(View.VISIBLE);
-                binding.homeFriendsCard.setOnClickListener(v -> entry.requestEntry());
+            if (state == AccountState.SIGNED_OUT) {
+                binding.homeFriendsRow.setOnClickListener(v -> entry.requestEntry());
             } else {
-                binding.homeFriendsAvatars.setVisibility(View.VISIBLE);
-                binding.homeFriendsJoin.setVisibility(View.GONE);
-                // F2-u7: con sesión, tocar la tarjeta abre Amigos (F4-u6: con datos reales).
-                binding.homeFriendsCard.setOnClickListener(v -> entry.requestEntry(EntryTarget.FRIENDS));
-                SocialFeature.applyVisibility(binding.homeFriendsCard);
-                // El título lo pisó la llamada a la acción: repintarlo.
-                renderFriends(homeViewModel.getSocialSnapshot().getValue());
+                // F2-u7: con sesión, tocar la fila abre Amigos (F4-u6: con datos reales).
+                binding.homeFriendsRow.setOnClickListener(v -> entry.requestEntry(EntryTarget.FRIENDS));
             }
+            renderFriendsRow();
         });
+    }
+
+    private boolean isSignedOut() {
+        return socialEntry != null && socialEntry.getAccountState().getValue() == AccountState.SIGNED_OUT;
+    }
+
+    /** Sin cuenta, la invitación; pero no a la vez que «Estudiar con amigos» de Primeros pasos. */
+    private void renderFriendsRow() {
+        if (binding == null) return;
+        if (!isSignedOut()) {
+            SocialFeature.applyVisibility(binding.homeFriendsCard);
+            if (SocialFeature.isEnabled()) renderFriends(homeViewModel.getSocialSnapshot().getValue());
+            return;
+        }
+        binding.homeFriendsCard.setVisibility(
+                firstSteps != null && firstSteps.isShown() ? View.GONE : View.VISIBLE);
+        binding.homeFriendsAvatars.setVisibility(View.GONE);
+        binding.homeFriendsTitle.setText(R.string.social_cta_title);
+        binding.homeFriendsNote.setText(R.string.social_cta_button);
     }
 
     private void renderGreeting(@Nullable GreetingResolver.Greeting greeting) {
         if (binding == null || greeting == null) {
             return;
         }
-        binding.textHome.setText(greeting.kind == GreetingResolver.Kind.GENERIC
-                ? getString(R.string.home_greeting_generic)
-                : getString(R.string.home_greeting, greeting.name));
-        AvatarView avatar = binding.homeAvatar;
-        avatar.setInitials(greeting.initials);
-        if (greeting.kind == GreetingResolver.Kind.PROFILE) {
-            avatar.setFillColor(AvatarPalette.color(requireContext(), greeting.colorIndex));
-            avatar.setInitialsColor(AvatarPalette.onColor(requireContext()));
-        } else {
-            avatar.setFillColor(ContextCompat.getColor(requireContext(), R.color.bb_primary_container));
-            avatar.setInitialsColor(ContextCompat.getColor(requireContext(), R.color.bb_on_primary_container));
-        }
+        binding.textHome.setText(HomeTexts.greeting(requireContext(), greeting.name));
+        // Sobre el dibujo el disco es siempre claro, no del color del perfil.
+        binding.homeAvatar.setInitials(greeting.initials);
     }
 
     /**
@@ -601,88 +626,73 @@ public class HomeFragment extends Fragment implements View.OnClickListener, OnPo
     }
 
     private void renderFriends(SocialSnapshot snapshot) {
-        if (binding == null || snapshot == null) {
-            return;
-        }
-        // Con la cuenta cerrada manda la llamada a la acción de setUpSocialEntry.
-        if (socialEntry != null
-                && socialEntry.getAccountState().getValue() == AccountState.SIGNED_OUT) {
+        if (binding == null || snapshot == null || isSignedOut()) {
             return;
         }
         StudyingSummary summary = StudyingSummary.of(snapshot, MAX_FRIEND_AVATARS);
         LinearLayout row = binding.homeFriendsAvatars;
         // Quitar los avatares de una emisión anterior.
         row.removeAllViews();
-        binding.homeFriendsJoin.setVisibility(View.GONE);
+        row.setVisibility(summary.isNobodyStudying() ? View.GONE : View.VISIBLE);
         if (!summary.hasFriends()) {
             // Sin amigos: una línea que invita (nunca nombres de maqueta).
             binding.homeFriendsTitle.setText(R.string.home_friends_invite_title);
-            row.setVisibility(View.GONE);
             binding.homeFriendsNote.setText(R.string.home_friends_invite_note);
-            binding.homeFriendsNote.setVisibility(View.VISIBLE);
             return;
         }
-        binding.homeFriendsNote.setVisibility(View.GONE);
         if (summary.isNobodyStudying()) {
             // Con amigos pero sin nadie estudiando: una línea tranquila, sin avatares.
-            binding.homeFriendsTitle.setText(R.string.home_friends_nobody);
-            row.setVisibility(View.GONE);
+            binding.homeFriendsTitle.setText(R.string.home_friends_label);
+            binding.homeFriendsNote.setText(R.string.home_friends_nobody);
             return;
         }
-        // M/40: avatares solapados encima y «2 estudiando ahora» debajo.
-        int count = summary.getStudyingCount();
-        binding.homeFriendsTitle.setText(getResources().getQuantityString(
-                R.plurals.home_friends_studying_short, count, count));
-        row.setVisibility(View.VISIBLE);
+        binding.homeFriendsTitle.setText(studyingNames(summary));
+        binding.homeFriendsNote.setText(R.string.home_friends_studying);
 
-        int size = getResources().getDimensionPixelSize(R.dimen.home_friend_avatar_size);
+        // Discos solapados, cada uno con un anillo del color del fondo. Los nombres ya están en el texto.
+        int ring = getResources().getDimensionPixelSize(R.dimen.home_friend_avatar_ring);
+        int size = getResources().getDimensionPixelSize(R.dimen.home_friend_avatar_size) + 2 * ring;
         int overlap = getResources().getDimensionPixelSize(R.dimen.home_friend_avatar_overlap);
         List<Friend> shown = summary.getShown();
         for (int i = 0; i < shown.size(); i++) {
             Friend friend = shown.get(i);
             AvatarView avatar = new AvatarView(requireContext());
-            avatar.setName(friend.getName());
-            // html 04: una sola letra en los avatares solapados de 32dp.
             String initials = friend.getInitials();
             avatar.setInitials(initials.isEmpty() ? "" : initials.substring(0, 1));
+            avatar.setShowOutline(false);
             avatar.setFillColor(AvatarPalette.color(requireContext(), friend.getAvatarColor()));
             avatar.setInitialsColor(AvatarPalette.onColor(requireContext()));
-            avatar.setStatus(AvatarView.Status.STUDYING);
-            avatar.setShowPresenceDot(true);
+            avatar.setPadding(ring, ring, ring, ring);
+            avatar.setBackgroundResource(R.drawable.bg_dot);
+            ViewCompat.setBackgroundTintList(avatar,
+                    ContextCompat.getColorStateList(requireContext(), R.color.bb_surface));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(size, size);
-            lp.setMarginStart(i == 0 ? 0 : overlap);
-            row.addView(avatar, i, lp);
+            lp.setMarginStart(i == 0 ? -ring : overlap);
+            row.addView(avatar, lp);
         }
-        // Los nombres quedan para lectores de pantalla (la maqueta no los pinta).
-        StringBuilder names = new StringBuilder();
-        for (String name : summary.getShownFirstNames()) {
-            names.append(names.length() == 0 ? "" : ", ").append(name);
-        }
-        String desc = summary.getMoreCount() > 0
-                ? getString(R.string.home_friends_names_more, names, summary.getMoreCount())
-                : names.toString();
-        row.setContentDescription(desc);
     }
 
-    /** «A continuación · 16:30» (o día + hora si no es hoy) y, debajo, el título del siguiente evento. */
+    /** «Dani», «Dani y Laura» o «Dani, Laura y 2 más». */
+    @NonNull
+    private String studyingNames(@NonNull StudyingSummary summary) {
+        List<String> names = summary.getShownFirstNames();
+        int count = summary.getStudyingCount();
+        if (count == 1) return names.get(0);
+        return count == 2 ? getString(R.string.home_friends_two, names.get(0), names.get(1))
+                : getString(R.string.home_friends_more, names.get(0), names.get(1), count - 2);
+    }
+
+    /** «A continuación»: el siguiente evento de la semana y cuándo es; sin ninguno, la sección no sale. */
     private void renderNextUp(@Nullable CalendarEntry entry) {
         if (binding == null) {
             return;
         }
-        if (entry == null) {
-            binding.homeNextUpLabel.setText(R.string.home_next_up);
-            binding.homeNextUpText.setText(R.string.home_next_up_empty);
-            return;
-        }
-        Calendar start = Calendar.getInstance();
-        start.setTimeInMillis(entry.getStartMillis());
-        Calendar now = Calendar.getInstance();
-        boolean today = start.get(Calendar.YEAR) == now.get(Calendar.YEAR)
-                && start.get(Calendar.DAY_OF_YEAR) == now.get(Calendar.DAY_OF_YEAR);
-        String when = new SimpleDateFormat(today ? "HH:mm" : "EEE HH:mm", Locale.getDefault())
-                .format(new Date(entry.getStartMillis()));
-        binding.homeNextUpLabel.setText(getString(R.string.home_next_up_when, when));
+        int shown = entry == null ? View.GONE : View.VISIBLE;
+        binding.homeNextUpTitle.setVisibility(shown);
+        binding.homeNextUpCard.setVisibility(shown);
+        if (entry == null) return;
         binding.homeNextUpText.setText(entry.getTitle());
+        binding.homeNextUpLabel.setText(HomeTexts.dayAndTime(requireContext(), entry.getStartMillis()));
     }
 
     @Override
@@ -691,8 +701,8 @@ public class HomeFragment extends Fragment implements View.OnClickListener, OnPo
         HapticFeedback.lightTap(view);
         if (id == R.id.homePlayButton) {
             onPlayTapped();
-        } else if (id == R.id.homeTimerCard) {
-            openFocus();
+        } else if (id == R.id.homePauseButton) {
+            onPauseTapped();
         } else if (id == R.id.homeCycleChip) {
             showTimerSettings();
         } else if (id == R.id.homeBellButton) {
@@ -709,7 +719,8 @@ public class HomeFragment extends Fragment implements View.OnClickListener, OnPo
         } else if (id == R.id.homeAddTaskButton) {
             openQuickAdd();
         } else if (id == R.id.homeShowOverdueButton) {
-            toggleOverdueSection();
+            overdueExpanded = !overdueExpanded;
+            renderOverdue();
         }
     }
 
@@ -724,7 +735,7 @@ public class HomeFragment extends Fragment implements View.OnClickListener, OnPo
 
     @Override
     public void onDestroyView() {
-        lastRenderedState = null;
+        homeViewModel.confirmRemoval();
         super.onDestroyView();
         binding = null;
     }
@@ -739,6 +750,8 @@ public class HomeFragment extends Fragment implements View.OnClickListener, OnPo
         // The accessibility service clears the live block flag when it reconnects: re-assert it.
         focusSession.syncBlockState();
         firstSteps.refresh();
+        renderGreeting(homeViewModel.getGreeting().getValue());
+        binding.homeDateText.setText(HomeTexts.today());
         // Recalcula [startOfToday, endOfToday] (sólo re-dispara la query si el día cambió) y
         // re-ancla la ventana de "Next up" a ahora.
         homeViewModel.refreshToday();
@@ -749,7 +762,7 @@ public class HomeFragment extends Fragment implements View.OnClickListener, OnPo
             openFocus();
             return;
         }
-        renderCycleLine();
+        renderHero();
         // Red de seguridad: un resultado de la sesión (premio, fallo, ciclos…) que llegara con el
         // estado guardado sigue pendiente; aquí ya es seguro comitear.
         sessionEvents.recheck();
@@ -776,12 +789,7 @@ public class HomeFragment extends Fragment implements View.OnClickListener, OnPo
         }
     }
 
-    /** Tap en la tarjeta de racha (spec focus-mode-and-streak). */
-    private void showStreakPopup() {
-        new FocusStreakPopup().show(getParentFragmentManager(), FocusStreakPopup.POPUP_TAG);
-    }
-
-    /** Tap en el chip "Cycle x of N": configuración del pomodoro (antes el engranaje). */
+    /** «Cambiar el tiempo»: configuración del pomodoro. */
     private void showTimerSettings() {
         timerPopup.setConfiguration(configurationManager.getConfiguration());
         timerPopup.show(getParentFragmentManager(), "popup_tag");

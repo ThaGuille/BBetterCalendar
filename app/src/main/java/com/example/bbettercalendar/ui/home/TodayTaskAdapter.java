@@ -1,22 +1,27 @@
 package com.example.bbettercalendar.ui.home;
 
 import android.content.Context;
-import android.graphics.Paint;
+import android.content.res.ColorStateList;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
+import android.text.style.TextAppearanceSpan;
 import android.util.SparseArray;
 import android.util.SparseBooleanArray;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.CheckBox;
+import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.core.content.ContextCompat;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat;
+import androidx.core.widget.CompoundButtonCompat;
 import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -25,26 +30,25 @@ import com.example.bbettercalendar.calendarEntries.CalendarEntry;
 import com.example.bbettercalendar.calendarEntries.PomodoroLock;
 import com.example.bbettercalendar.feedback.HapticFeedback;
 import com.example.bbettercalendar.projects.Project;
-import com.example.bbettercalendar.ui.common.widget.FocusTimerButton;
+import com.example.bbettercalendar.ui.common.widget.ProjectAccents;
 
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Calendar;
-import java.util.Date;
 import java.util.List;
-import java.util.Locale;
 
 /**
  * Lista de tareas (type task) de Home — spec tasks-home-today. Bindea CalendarEntry
  * directamente (a diferencia de DayDetailAdapter/CalendarItem, que no lleva isDone)
  * para que el toggle del checkbox sea un solo salto hasta el DAO.
  *
- * <p>mejora-visual u6: marcar una tarea cambia la fila AL INSTANTE (tachado, atenuado, «Hecha») y
- * avisa al fragment para la cuenta «2 de 5»; el guardado llega después (HomeViewModel) y, cuando Room
+ * <p>mejora-visual u6: marcar una tarea cambia la fila AL INSTANTE (casilla y letra apagada) y
+ * avisa al fragment para la cuenta «Hoy, 3 hechas»; el guardado llega después (HomeViewModel) y, cuando Room
  * re-emite, DiffUtil mueve la fila a su sitio con animación. Hasta entonces un override local manda.
  *
- * <p>pomodoro-obligatorio: la tarea del pomodoro vivo ({@link #setRunning}) va la primera, resaltada y con
- * sus minutos en directo; una que solo se completa con Pomodoro lleva un cronómetro ámbar en vez de casilla.
+ * <p>pomodoro-obligatorio: la tarea del pomodoro vivo ({@link #setRunning}) va la primera y con sus minutos en
+ * directo; una que solo se completa con Pomodoro lleva un cronómetro ámbar en vez de casilla.
+ *
+ * <p>Rediseño (entrega 1): las filas no llevan botón de empezar. Tocar una la pone la siguiente
+ * ({@link OnTaskChosenListener}) y la empieza el botón grande.
  */
 public class TodayTaskAdapter extends RecyclerView.Adapter<TodayTaskAdapter.TaskViewHolder> {
 
@@ -57,9 +61,9 @@ public class TodayTaskAdapter extends RecyclerView.Adapter<TodayTaskAdapter.Task
         void onTaskRemove(CalendarEntry entry);
     }
 
-    /** Botón "focus this" (spec focus-attribution): arranca el timer de Home vinculado a la tarea. */
-    public interface OnTaskFocusListener {
-        void onTaskFocus(CalendarEntry entry);
+    /** Toque en la fila de una tarea sin hacer. */
+    public interface OnTaskChosenListener {
+        void onTaskChosen(CalendarEntry entry);
     }
 
     /** Toque en el cronómetro de una tarea que solo se completa con Pomodoro. */
@@ -67,29 +71,26 @@ public class TodayTaskAdapter extends RecyclerView.Adapter<TodayTaskAdapter.Task
         void onTaskLocked(CalendarEntry entry);
     }
 
-    /** Solo ha pasado el tiempo de la tarea en marcha: minutos y anillo, sin tocar el resto de la fila. */
+    /** Solo ha pasado el tiempo de la tarea en marcha: los minutos, sin tocar el resto de la fila. */
     private static final Object PAYLOAD_TIME = new Object();
-    private static final float DONE_ALPHA = 0.6f;
-    private static final String META_SEPARATOR = " · ";
+    private static final String META_SEPARATOR = ", ";
 
     private final List<CalendarEntry> tasks = new ArrayList<>();
     // Como la mandó Room; tasks = lo mismo con la tarea en marcha la primera.
     private List<CalendarEntry> source = new ArrayList<>();
     @Nullable private RunningTask running;
-    // La sección "older uncompleted" muestra la fecha de la tarea; la de hoy, su hora.
-    private final boolean showDate;
+    // Las atrasadas dicen desde cuándo y llevan «Quitar»; las de hoy, su hora.
+    private final boolean overdue;
     private final OnTaskCheckedListener listener;
-    // Sólo la sección de atrasadas pasa un removeListener: habilita el botón "quitar" y el
-    // contador de días fallados en las filas colapsadas.
+    // Sólo las atrasadas pasan un removeListener: habilita «Quitar».
     private final OnTaskRemoveListener removeListener;
-    // Opcional (sólo la sección de hoy lo pasa): habilita el botón "focus this" en tareas con objetivo.
-    private OnTaskFocusListener focusListener;
+    private OnTaskChosenListener chosenListener;
     private OnTaskLockedListener lockedListener;
     // u6: hecho/no hecho que el usuario acaba de marcar y que la BD aún no ha devuelto (id -> done).
     private final SparseBooleanArray pendingDone = new SparseBooleanArray();
 
-    public void setOnTaskFocusListener(OnTaskFocusListener focusListener) {
-        this.focusListener = focusListener;
+    public void setOnTaskChosenListener(OnTaskChosenListener chosenListener) {
+        this.chosenListener = chosenListener;
     }
 
     public void setOnTaskLockedListener(OnTaskLockedListener lockedListener) {
@@ -111,13 +112,13 @@ public class TodayTaskAdapter extends RecyclerView.Adapter<TodayTaskAdapter.Task
         notifyDataSetChanged();
     }
 
-    public TodayTaskAdapter(boolean showDate, OnTaskCheckedListener listener) {
-        this(showDate, listener, null);
+    public TodayTaskAdapter(boolean overdue, OnTaskCheckedListener listener) {
+        this(overdue, listener, null);
     }
 
-    public TodayTaskAdapter(boolean showDate, OnTaskCheckedListener listener,
+    public TodayTaskAdapter(boolean overdue, OnTaskCheckedListener listener,
                             OnTaskRemoveListener removeListener) {
-        this.showDate = showDate;
+        this.overdue = overdue;
         this.listener = listener;
         this.removeListener = removeListener;
     }
@@ -145,7 +146,7 @@ public class TodayTaskAdapter extends RecyclerView.Adapter<TodayTaskAdapter.Task
 
     /**
      * La tarea del pomodoro vivo (null = ninguna); llega en cada tick. Al empezar, pausar o acabar cambia la
-     * fila y su sitio; mientras corre solo se repintan los minutos y el anillo.
+     * fila y su sitio; mientras corre solo se repintan los minutos.
      */
     public void setRunning(@Nullable RunningTask now) {
         RunningTask before = running;
@@ -179,7 +180,7 @@ public class TodayTaskAdapter extends RecyclerView.Adapter<TodayTaskAdapter.Task
         return pendingDone.get(entry.getId(), entry.isDone());
     }
 
-    /** Tareas hechas tal como se ven ahora, para «2 de 5 tareas». */
+    /** Tareas hechas tal como se ven ahora, para «Hoy, 3 hechas». */
     public int countDoneNow() {
         int done = 0;
         for (CalendarEntry entry : tasks) {
@@ -195,6 +196,9 @@ public class TodayTaskAdapter extends RecyclerView.Adapter<TodayTaskAdapter.Task
     public TaskViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         View view = LayoutInflater.from(parent.getContext())
                 .inflate(R.layout.item_today_task, parent, false);
+        if (overdue) {
+            view.setMinimumHeight(parent.getResources().getDimensionPixelSize(R.dimen.home_row_height_overdue));
+        }
         return new TaskViewHolder(view);
     }
 
@@ -211,7 +215,6 @@ public class TodayTaskAdapter extends RecyclerView.Adapter<TodayTaskAdapter.Task
         if (!meta.toString().contentEquals(holder.meta.getText())) {
             holder.meta.setText(meta);
         }
-        holder.focus.setProgress(live.progress(entry.getAttributedMinutes(), entry.getTargetMinutes()));
     }
 
     private static boolean onlyTime(@NonNull List<Object> payloads) {
@@ -237,6 +240,8 @@ public class TodayTaskAdapter extends RecyclerView.Adapter<TodayTaskAdapter.Task
 
         if (removeListener != null) {
             holder.remove.setVisibility(View.VISIBLE);
+            holder.remove.setContentDescription(holder.itemView.getContext()
+                    .getString(R.string.home_overdue_remove_desc, entry.getTitle()));
             holder.remove.setOnClickListener(v -> removeListener.onTaskRemove(entry));
         } else {
             holder.remove.setVisibility(View.GONE);
@@ -256,21 +261,15 @@ public class TodayTaskAdapter extends RecyclerView.Adapter<TodayTaskAdapter.Task
         });
     }
 
-    /** Tachado, atenuado, línea secundaria y anillo según {@code done}. */
+    /** Lo que cambia al marcarla: letra apagada, casilla o cronómetro, línea de abajo y qué hace la fila. */
     private void bindDone(@NonNull TaskViewHolder holder, @NonNull CalendarEntry entry, boolean done) {
         Context ctx = holder.itemView.getContext();
-        int flags = holder.title.getPaintFlags();
-        if (done) {
-            holder.title.setPaintFlags(flags | Paint.STRIKE_THRU_TEXT_FLAG);
-            holder.title.setTextColor(ContextCompat.getColor(ctx, R.color.bb_on_surface_muted));
-        } else {
-            holder.title.setPaintFlags(flags & ~Paint.STRIKE_THRU_TEXT_FLAG);
-            holder.title.setTextColor(ContextCompat.getColor(ctx, R.color.bb_on_surface));
-        }
-        // html 04: la fila hecha se atenúa entera (opacity-60).
-        holder.row.setAlpha(done ? DONE_ALPHA : 1f);
+        holder.title.setTextColor(ContextCompat.getColor(ctx,
+                done ? R.color.bb_on_surface_muted : R.color.bb_on_surface));
         RunningTask live = runningOf(entry, done);
-        holder.row.setBackgroundResource(live == null ? 0 : R.drawable.bg_home_task_running);
+        // Atrasada: la casilla en rojo; marcada vuelve a sus colores.
+        CompoundButtonCompat.setButtonTintList(holder.checkbox, overdue && !done
+                ? ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.bb_danger)) : null);
 
         // Solo con Pomodoro: el cronómetro ocupa el sitio de la casilla y explica por qué no se marca.
         boolean locked = !done && PomodoroLock.isLocked(entry, entry.getAttributedMinutes());
@@ -281,65 +280,74 @@ public class TodayTaskAdapter extends RecyclerView.Adapter<TodayTaskAdapter.Task
         holder.lock.setOnClickListener(!locked || lockedListener == null ? null
                 : v -> lockedListener.onTaskLocked(entry));
 
-        CharSequence meta = done ? ctx.getString(R.string.home_task_done) : metaLine(ctx, entry, live);
-        holder.meta.setText(meta);
-        holder.meta.setVisibility(meta.length() == 0 ? View.GONE : View.VISIBLE);
+        holder.meta.setText(done ? projectName(ctx, entry) : metaLine(ctx, entry, live));
+        Project project = projectOf(entry);
+        holder.dot.setVisibility(overdue ? View.GONE : View.VISIBLE);
+        holder.dot.setImageTintList(ColorStateList.valueOf(ContextCompat.getColor(ctx,
+                project == null ? R.color.bb_cat_3 : ProjectAccents.colorResFor(project.colorIndex))));
 
-        // "Focus this" para tareas con objetivo sin hacer. En atrasadas, solo las que no se pueden completar
-        // de otra forma (y la que está en marcha).
-        boolean hasTarget = entry.getTargetMinutes() > 0 && (!showDate || locked || live != null);
-        if (hasTarget && !done && focusListener != null) {
-            holder.focus.setVisibility(View.VISIBLE);
-            holder.focus.setRunning(live != null && live.phase != RunningTask.Phase.PAUSED);
-            holder.focus.setProgress(live != null
-                    ? live.progress(entry.getAttributedMinutes(), entry.getTargetMinutes())
-                    : entry.getAttributedMinutes() / (float) entry.getTargetMinutes());
-            holder.focus.setContentDescription(live != null ? ctx.getString(R.string.widget_focus_timer_open)
-                    : ctx.getString(R.string.project_focus_desc, entry.getTitle()));
-            holder.focus.setOnClickListener(v -> focusListener.onTaskFocus(entry));
+        boolean timed = !overdue && HomeTexts.hasTime(entry.getStartMillis());
+        holder.time.setVisibility(timed ? View.VISIBLE : View.GONE);
+        holder.time.setText(timed ? HomeTexts.clock(ctx, entry.getStartMillis()) : null);
+
+        if (done || chosenListener == null) {
+            holder.row.setOnClickListener(null);
+            holder.row.setClickable(false);
         } else {
-            // En la sección de hoy la columna del botón se reserva (INVISIBLE) aunque esta fila no
-            // lo lleve, para que los textos queden alineados entre filas.
-            holder.focus.setVisibility(showDate ? View.GONE : View.INVISIBLE);
-            holder.focus.setOnClickListener(null);
+            holder.row.setOnClickListener(v -> chosenListener.onTaskChosen(entry));
+            ViewCompat.replaceAccessibilityAction(holder.row, AccessibilityActionCompat.ACTION_CLICK,
+                    ctx.getString(live != null ? R.string.home_open_focus : R.string.home_task_choose), null);
         }
     }
 
+    @Nullable
+    private Project projectOf(@NonNull CalendarEntry entry) {
+        return entry.getProjectId() > 0 ? projectsById.get(entry.getProjectId()) : null;
+    }
+
+    @NonNull
+    private String projectName(@NonNull Context ctx, @NonNull CalendarEntry entry) {
+        Project project = projectOf(entry);
+        return project == null ? ctx.getString(R.string.home_no_project) : project.name;
+    }
+
     /**
-     * «En marcha» o «Solo con Pomodoro» en ámbar · «25 / 60 min» · hora (o fecha / «perdida N×» en
-     * atrasadas) · proyecto. {@code live} = la tarea del pomodoro vivo, con los minutos del bloque actual.
+     * De hoy: proyecto y minutos, «Tesis final, 25 de 60 min». Atrasada: «Atrasada, de ayer» en rojo. En ámbar y
+     * delante, «En marcha» o «Solo con Pomodoro». {@code live} = la tarea del pomodoro vivo, con los minutos del
+     * bloque actual.
      */
     @NonNull
     private CharSequence metaLine(@NonNull Context ctx, @NonNull CalendarEntry entry, @Nullable RunningTask live) {
         SpannableStringBuilder sb = new SpannableStringBuilder();
-        String state = null;
+        boolean locked = PomodoroLock.isLocked(entry, entry.getAttributedMinutes());
         if (live != null) {
-            state = ctx.getString(phaseText(live.phase));
-        } else if (PomodoroLock.isLocked(entry, entry.getAttributedMinutes())) {
-            state = ctx.getString(R.string.task_pomodoro_only);
-        }
-        if (state != null) {
-            sb.append(state, new ForegroundColorSpan(ContextCompat.getColor(ctx, R.color.bb_primary_bright)),
-                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        }
-        if (entry.getTargetMinutes() > 0 && (!showDate || state != null)) {
-            int minutes = live == null ? entry.getAttributedMinutes() : live.minutes(entry.getAttributedMinutes());
-            appendPart(sb, ctx.getString(R.string.home_task_minutes_progress, minutes, entry.getTargetMinutes()));
-        }
-        String when;
-        if (showDate && entry.getSeriesMissedCount() > 1) {
-            // Fila colapsada de una serie recurrente atrasada (spec tasks-recurrence).
-            when = ctx.getString(R.string.home_overdue_missed_count, entry.getSeriesMissedCount());
+            appendTinted(sb, ctx, ctx.getString(phaseText(live.phase)), R.color.bb_primary_bright);
+        } else if (overdue) {
+            appendTinted(sb, ctx, HomeTexts.overdue(ctx, entry), R.color.bb_danger);
+        } else if (locked) {
+            appendTinted(sb, ctx, ctx.getString(R.string.task_pomodoro_only), R.color.bb_primary_bright);
         } else {
-            when = formatWhen(entry);
+            sb.append(projectName(ctx, entry));
         }
-        appendPart(sb, when);
-        // M/40: «18:00 · TFG» en el mismo tono apagado (un solo acento ámbar por pantalla: la racha).
-        Project project = entry.getProjectId() > 0 ? projectsById.get(entry.getProjectId()) : null;
-        if (project != null) {
-            appendPart(sb, project.name);
+        int goal = entry.getTargetMinutes();
+        if (goal > 0 && (!overdue || live != null || locked)) {
+            int minutes = live == null ? entry.getAttributedMinutes() : live.minutes(entry.getAttributedMinutes());
+            sb.append(META_SEPARATOR).append(minutes > 0 ? ctx.getString(R.string.home_minutes_done, minutes, goal)
+                    : ctx.getString(R.string.home_minutes_goal, goal));
+        }
+        if (!overdue && (live != null || locked) && projectOf(entry) != null) {
+            sb.append(META_SEPARATOR).append(projectName(ctx, entry));
         }
         return sb;
+    }
+
+    private static void appendTinted(@NonNull SpannableStringBuilder sb, @NonNull Context ctx, @NonNull String text,
+                                     int colorRes) {
+        sb.append(text);
+        sb.setSpan(new TextAppearanceSpan(ctx, R.style.TextAppearance_BBetter_Label_Semibold), 0, sb.length(),
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        sb.setSpan(new ForegroundColorSpan(ContextCompat.getColor(ctx, colorRes)), 0, sb.length(),
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
     }
 
     @StringRes
@@ -349,36 +357,6 @@ public class TodayTaskAdapter extends RecyclerView.Adapter<TodayTaskAdapter.Task
             case REST: return R.string.task_session_rest;
             default: return R.string.task_session_running;
         }
-    }
-
-    /** Appends {@code part} after a separator. */
-    private static void appendPart(@NonNull SpannableStringBuilder sb, @Nullable String part) {
-        if (part == null || part.isEmpty()) {
-            return;
-        }
-        if (sb.length() > 0) {
-            sb.append(META_SEPARATOR);
-        }
-        sb.append(part);
-    }
-
-    private String formatWhen(CalendarEntry entry) {
-        long startMillis = entry.getStartMillis();
-        if (startMillis <= 0L) {
-            return "";
-        }
-        if (showDate) {
-            return new SimpleDateFormat("MMM d", Locale.getDefault())
-                    .format(new Date(startMillis));
-        }
-        // Las tareas sin hora elegida se guardan a las 00:00 — no mostramos esa hora.
-        Calendar cal = Calendar.getInstance();
-        cal.setTimeInMillis(startMillis);
-        if (cal.get(Calendar.HOUR_OF_DAY) == 0 && cal.get(Calendar.MINUTE) == 0) {
-            return "";
-        }
-        return new SimpleDateFormat("HH:mm", Locale.getDefault())
-                .format(new Date(startMillis));
     }
 
     @Override
@@ -434,8 +412,9 @@ public class TodayTaskAdapter extends RecyclerView.Adapter<TodayTaskAdapter.Task
         final CheckBox checkbox;
         final TextView title;
         final TextView meta;
+        final TextView time;
         final TextView remove;
-        final FocusTimerButton focus;
+        final ImageView dot;
         final View lock;
         final View row;
 
@@ -444,9 +423,10 @@ public class TodayTaskAdapter extends RecyclerView.Adapter<TodayTaskAdapter.Task
             row = itemView.findViewById(R.id.taskRow);
             checkbox = itemView.findViewById(R.id.taskDoneCheckbox);
             title = itemView.findViewById(R.id.taskTitleText);
-            meta = itemView.findViewById(R.id.taskTimeText);
+            meta = itemView.findViewById(R.id.taskMetaText);
+            time = itemView.findViewById(R.id.taskTimeText);
             remove = itemView.findViewById(R.id.taskRemoveButton);
-            focus = itemView.findViewById(R.id.taskFocusButton);
+            dot = itemView.findViewById(R.id.taskProjectDot);
             lock = itemView.findViewById(R.id.taskPomodoroLock);
         }
     }

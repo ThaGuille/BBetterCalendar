@@ -8,14 +8,13 @@ START .configuration.SplashActivity
 WAIT 5000
 TAP id=navigation_home
 WAIT 2000
-ASSERT id=homeTimerCard
+ASSERT id=homePlayButton
 SWIPE 540 1500 540 600 300
 WAIT 1200
 ASSERT id=homeTasksCard
 ASSERT id=homeTodayTaskList
-# A row title does nothing on tap (only the check box, focus and remove buttons act): the TAP proves the seeded
-# task is listed. Earlier walks leave plain "Repasar" tasks on the emulator, so the row is found by its full title.
+# Tapping a row makes it the next one: the TAP proves the seeded task is listed. Earlier walks leave plain "Repasar" tasks on the emulator, so the row is found by its full title.
 TAP text=Repasar el tema 4
-WAIT 800
-ASSERT id=homeTodayTaskList
+WAIT 1200
+ASSERT id=homeHeroTitle expect~=Repasar el tema 4
 SHOT rp-lifecycle-home-today

@@ -407,6 +407,11 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
         return running;
     }
 
+    /** Minutes of the first concentration a task with this goal would run ({@link TaskFocusStarter#begin}). */
+    public int firstBlockMinutes(int goalMinutes, int attributedMinutes) {
+        return starter.firstBlockMinutes(goalMinutes, attributedMinutes);
+    }
+
     /** Starts a concentration of the configured length. No-op unless idle. */
     public boolean start() {
         boolean started = machine.startFocus(currentSettings().focusMillis);

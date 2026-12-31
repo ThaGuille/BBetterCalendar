@@ -1,15 +1,15 @@
 package com.example.bbettercalendar.ui.welcome;
 
+import android.graphics.Paint;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageView;
+import android.widget.CheckBox;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
-import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.NavController;
@@ -22,16 +22,19 @@ import com.google.android.material.bottomnavigation.BottomNavigationView;
 
 import java.util.List;
 
-/** La tarjeta «Primeros pasos» de Inicio: pinta la lista y lleva a cada paso. */
+/** La lista «Primeros pasos», al final de Inicio: la pinta y lleva a cada paso. */
 public final class FirstStepsCard {
 
     private final Fragment host;
     private final View card;
     private final FirstStepsViewModel viewModel;
+    private final Runnable onShownChanged;
 
-    public FirstStepsCard(@NonNull Fragment host, @NonNull View card) {
+    /** @param onShownChanged la lista ha aparecido o se ha ido ({@link #isShown()}) */
+    public FirstStepsCard(@NonNull Fragment host, @NonNull View card, @NonNull Runnable onShownChanged) {
         this.host = host;
         this.card = card;
+        this.onShownChanged = onShownChanged;
         viewModel = new ViewModelProvider(host).get(FirstStepsViewModel.class);
         card.findViewById(R.id.firstStepsClose).setOnClickListener(v -> viewModel.close());
         viewModel.getSteps().observe(host.getViewLifecycleOwner(), this::render);
@@ -41,9 +44,17 @@ public final class FirstStepsCard {
         viewModel.refresh();
     }
 
+    public boolean isShown() {
+        return card.getVisibility() == View.VISIBLE;
+    }
+
     private void render(@Nullable List<FirstSteps.Item> items) {
-        card.setVisibility(items == null ? View.GONE : View.VISIBLE);
-        if (items == null) return;
+        boolean shown = items != null;
+        if (shown != isShown()) {
+            card.setVisibility(shown ? View.VISIBLE : View.GONE);
+            onShownChanged.run();
+        }
+        if (!shown) return;
         ((TextView) card.findViewById(R.id.firstStepsProgress)).setText(card.getContext().getString(
                 R.string.first_steps_progress, FirstSteps.done(items), items.size()));
         ViewGroup list = card.findViewById(R.id.firstStepsList);
@@ -55,17 +66,14 @@ public final class FirstStepsCard {
         View row = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_first_step, parent, false);
         row.setTag(item.kind.name());
         String title = parent.getContext().getString(titleOf(item.kind));
-        ImageView check = row.findViewById(R.id.stepCheck);
-        check.setSelected(item.done);
-        check.setImageResource(item.done ? R.drawable.ic_check_24 : 0);
+        CheckBox check = row.findViewById(R.id.stepCheck);
+        check.setChecked(item.done);
+        check.jumpDrawablesToCurrentState();
         TextView text = row.findViewById(R.id.stepTitle);
         text.setText(title);
         boolean open = !item.done && !item.locked;
-        if (!open) {
-            text.setTextAppearance(R.style.TextAppearance_BBetter_BodyMuted);
-        } else {
-            text.setTextColor(ContextCompat.getColor(parent.getContext(), R.color.bb_primary_bright));
-        }
+        if (!open) text.setTextColor(parent.getContext().getColorStateList(R.color.bb_on_surface_muted));
+        if (item.done) text.setPaintFlags(text.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG);
         row.findViewById(R.id.stepNote).setVisibility(item.locked ? View.VISIBLE : View.GONE);
         ((TextView) row.findViewById(R.id.stepNote)).setText(R.string.first_steps_plan_locked);
         row.findViewById(R.id.stepChevron).setVisibility(open ? View.VISIBLE : View.GONE);

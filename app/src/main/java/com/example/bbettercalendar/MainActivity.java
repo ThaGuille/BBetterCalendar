@@ -342,7 +342,8 @@ public class MainActivity extends AppCompatActivity {
      * Insets de los destinos de navegación (F0-u2), en un solo sitio y sobre la RAÍZ de cada
      * fragment para que su propio fondo llegue bajo las barras:
      * <ul>
-     *   <li>arriba, salvo que lleve {@code view_top_bar} (esa barra se encarga en TopBarHelper);</li>
+     *   <li>arriba, salvo que lleve {@code view_top_bar} (esa barra se encarga en TopBarHelper) o implemente
+     *       {@link InsetsHelper.OwnsTopInset};</li>
      *   <li>abajo, solo en los destinos secundarios: en los de primer nivel lo pone la bottom nav, y los que
      *       implementan {@link InsetsHelper.OwnsBottomInset} lo ponen en su scroll.</li>
      * </ul>
@@ -379,7 +380,9 @@ public class MainActivity extends AppCompatActivity {
                             setBottomMargin(v, bottomBarHeight());
                         }
                         int sides = 0;
-                        if (v.findViewById(R.id.topBar) == null) sides |= InsetsHelper.TOP;
+                        if (v.findViewById(R.id.topBar) == null && !(f instanceof InsetsHelper.OwnsTopInset)) {
+                            sides |= InsetsHelper.TOP;
+                        }
                         if (!topLevelClasses.contains(f.getClass().getName())
                                 && !(f instanceof InsetsHelper.OwnsBottomInset)) {
                             sides |= InsetsHelper.BOTTOM;

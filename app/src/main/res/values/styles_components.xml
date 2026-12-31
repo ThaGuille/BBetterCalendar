@@ -163,6 +163,15 @@
         <item name="rippleColor">@color/bb_ripple_primary</item>
     </style>
 
+    <!-- Quiet action under or beside something that matters more ("Cambiar el tiempo", "Quitar"): 15sp, muted. -->
+    <style name="Widget.BBetter.Button.Quiet" parent="Widget.BBetter.Button.Text">
+        <item name="android:textAppearance">@style/TextAppearance.BBetter.Button.Small</item>
+        <item name="android:textColor">@color/bb_on_surface_muted</item>
+        <item name="iconTint">@color/bb_on_surface_muted</item>
+        <item name="iconSize">@dimen/home_quiet_icon</item>
+        <item name="iconPadding">@dimen/home_quiet_icon_gap</item>
+    </style>
+
     <!-- Destructive: text-only in Ember (html 10-app-detail "Remove limit"). -->
     <style name="Widget.BBetter.Button.Danger" parent="Widget.BBetter.Button.Text">
         <item name="android:textColor">@color/bb_button_text_danger</item>
@@ -363,4 +372,15 @@
         <item name="android:minWidth">@dimen/touch_target_min</item>
     </style>
 
+    <!-- ============ Text of the Material alert dialogs (the stock styles bring their own font) ============ -->
+    <style name="Widget.BBetter.DialogTitle" parent="MaterialAlertDialog.MaterialComponents.Title.Text">
+        <item name="android:textAppearance">@style/TextAppearance.BBetter.Title</item>
+        <item name="android:textColor">@color/bb_on_surface</item>
+        <item name="android:maxLines">3</item>
+    </style>
+
+    <style name="Widget.BBetter.DialogBody" parent="MaterialAlertDialog.MaterialComponents.Body.Text">
+        <item name="android:textAppearance">@style/TextAppearance.BBetter.BodyMuted</item>
+        <item name="android:textColor">@color/bb_on_surface_muted</item>
+    </style>
 </resources>

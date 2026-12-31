@@ -31,7 +31,6 @@ Tabla generada junto a [`colors-noche.xml`](colors-noche.xml), [`colors-dia.xml`
 | `bb_on_reward` | `#201505` | `#201505` | Letra sobre ese ámbar |
 | `bb_secondary` | `#2A6496` | `#6E9CEC` | Azul de apoyo |
 | `bb_switch_off` (nuevo) | `#BDB6A6` | `#3B4778` | Interruptor apagado |
-| `bb_task_running` | `#2EF2AC38` | `#2EFFC765` | Fila de la tarea en marcha |
 
 ### Texto y líneas
 
@@ -170,3 +169,16 @@ Tabla generada junto a [`colors-noche.xml`](colors-noche.xml), [`colors-dia.xml`
 | `bb_ring_disc_gloss` | `#1FFFFFFF` | `#1FFFFFFF` |  |
 | `bb_qr_foreground` | `#1D2A3E` | `#1D2A3E` | No se invierte nunca |
 | `bb_qr_background` | `#FFFFFF` | `#FFFFFF` |  |
+
+### Añadidos al programar la entrega 1
+
+| Token | Día | Noche | Para qué |
+|---|---|---|---|
+| `bb_surface_sheet` | `#F6F1E6` | `#172144` | Fondo de las hojas |
+| `bb_segment_selected` | `#FFFCF5` | `#2C3866` | Lo elegido en el selector de tres |
+| `bb_switch_thumb` / `bb_switch_thumb_on` | `#FFFFFF` / `#FFFFFF` | `#F5F1E7` / `#201505` | Bola del interruptor, apagado y encendido |
+| `bb_art_sky` | `#63A8DB` | `#0A132F` | Cielo del dibujo de Inicio mientras carga |
+| `bb_on_art` / `bb_on_art_muted` | `#12243C` / `#17324D` | `#FBF6EA` / `#CBD6F2` | Saludo y fecha sobre el dibujo |
+| `bb_art_avatar` / `bb_on_art_avatar` | `#FFFCF5` / `#1D2A3E` | `#F5F1E7` / `#1D2A3E` | Círculo del perfil sobre el dibujo |
+
+Se retiró `bb_task_running`: la fila en marcha de Inicio ya no se tiñe, lo dice con palabras.

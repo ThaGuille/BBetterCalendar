@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Round dot; the colour comes from the view (tint or backgroundTint). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <size
+        android:width="@dimen/home_row_dot"
+        android:height="@dimen/home_row_dot" />
+    <solid android:color="@color/bb_cat_3" />
+</shape>

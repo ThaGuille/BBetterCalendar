@@ -110,6 +110,8 @@
         <item name="colorSurface">@color/bb_surface_card</item>
         <item name="colorPrimary">@color/bb_primary_bright</item>
         <item name="colorOnSurface">@color/bb_on_surface</item>
+        <item name="materialAlertDialogTitleTextStyle">@style/Widget.BBetter.DialogTitle</item>
+        <item name="materialAlertDialogBodyTextStyle">@style/Widget.BBetter.DialogBody</item>
     </style>
 
     <style name="ThemeOverlay.BBetter.BottomSheetDialog" parent="ThemeOverlay.MaterialComponents.BottomSheetDialog">

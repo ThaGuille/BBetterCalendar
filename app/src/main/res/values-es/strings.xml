@@ -45,19 +45,14 @@
     <string name="calendar_untitled">(sin título)</string>
 
     <!-- Inicio -->
-    <string name="home_greeting">Hola, %1$s</string>
     <string name="home_mode_concentration">Concentración</string>
     <string name="home_mode_rest">Descanso</string>
-    <string name="home_play">Iniciar temporizador</string>
     <string name="home_block_mode_off">Modo bloqueo: desactivado</string>
     <string name="home_block_mode_on">Modo bloqueo: activado</string>
     <string name="home_block_mode_pending">Modo bloqueo: falta permiso</string>
 
     <!-- Inicio: tareas de hoy + alta rápida -->
     <string name="home_tasks_add">Añadir tarea</string>
-    <string name="home_tasks_show_overdue">Ver tareas pendientes anteriores</string>
-    <string name="home_tasks_hide_overdue">Ocultar tareas pendientes anteriores</string>
-    <string name="home_tasks_overdue_empty">No hay tareas pendientes anteriores</string>
     <string name="quick_add_header">Nueva tarea para hoy</string>
     <string name="quick_add_title_hint">Título de la tarea</string>
     <string name="quick_add_title_required">Ponle un título</string>
@@ -207,8 +202,7 @@
     </string-array>
 
     <!-- Tareas recurrentes en Inicio -->
-    <string name="home_overdue_missed_count">perdida %1$d×</string>
-    <string name="home_overdue_remove_desc">Quitar tarea perdida</string>
+    <string name="home_overdue_remove_desc">Quitar %1$s</string>
     <string name="quick_add_repeat_label">Repetir</string>
 
     <!-- Objetivos de minutos + "concentrarse en esto" -->
@@ -255,12 +249,9 @@
     <!-- u13 · Home (html 04) -->
     <string name="home_notifications">Notificaciones</string>
     <string name="home_mode_paused">En pausa</string>
-    <string name="home_cycle_chip_desc">Ajustes del Pomodoro: %1$s</string>
     <string name="home_open_focus">Abrir la sesión de concentración</string>
     <string name="home_next_up">A continuación</string>
-    <string name="home_next_up_empty">Nada programado esta semana</string>
     <string name="home_next_up_desc">Abrir el calendario</string>
-    <string name="home_task_done">Hecha</string>
 
 
     <!-- u14 · Focus (html 01) -->

@@ -55,6 +55,12 @@
         <item name="android:textColor">@color/bb_on_surface</item>
     </style>
 
+    <!-- Greeting over the drawing of Home: Marcellus 26sp. -->
+    <style name="TextAppearance.BBetter.Greeting" parent="TextAppearance.BBetter.Headline">
+        <item name="android:textSize">@dimen/text_greeting</item>
+        <item name="android:textColor">@color/bb_on_art</item>
+    </style>
+
     <!-- Top bar title of the secondary screens: Marcellus 24sp (long names in a bar with a back arrow). -->
     <style name="TextAppearance.BBetter.TopBar" parent="TextAppearance.BBetter.Headline">
         <item name="android:textSize">@dimen/text_top_bar</item>
@@ -96,6 +102,12 @@
     <style name="TextAppearance.BBetter.Label">
         <item name="android:textSize">@dimen/text_label</item>
         <item name="android:textColor">@color/bb_on_surface_muted</item>
+    </style>
+
+    <!-- State inside a secondary line ("Atrasada, de ayer"): 14sp, 600. -->
+    <style name="TextAppearance.BBetter.Label.Semibold">
+        <item name="android:fontFamily">@font/bb_font_semibold</item>
+        <item name="fontFamily">@font/bb_font_semibold</item>
     </style>
 
     <!-- Tiny status chip: 13sp, 600, uppercase. Colour = text on an accent fill. -->

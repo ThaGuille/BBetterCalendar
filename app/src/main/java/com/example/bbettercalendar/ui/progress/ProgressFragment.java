@@ -17,6 +17,7 @@ import androidx.navigation.fragment.NavHostFragment;
 import com.example.bbettercalendar.R;
 import com.example.bbettercalendar.databinding.FragmentProgressBinding;
 import com.example.bbettercalendar.helpers.FormatHelper;
+import com.example.bbettercalendar.popups.FocusStreakPopup;
 import com.example.bbettercalendar.stats.ConsistencyCalculator;
 import com.example.bbettercalendar.ui.common.chart.ChartFormatter;
 import com.example.bbettercalendar.ui.common.chart.SparkBarsView;
@@ -87,6 +88,12 @@ public class ProgressFragment extends Fragment {
     // --- cabecera y navegador (u17) ---
 
     private void setupHeader() {
+        // La racha ya no está en Inicio: su ventana se abre desde Constancia.
+        binding.progressConsistencyRow.setOnClickListener(v -> {
+            if (getParentFragmentManager().findFragmentByTag(FocusStreakPopup.POPUP_TAG) == null) {
+                new FocusStreakPopup().show(getParentFragmentManager(), FocusStreakPopup.POPUP_TAG);
+            }
+        });
         binding.progressSeeAll.setOnClickListener(v ->
                 NavHostFragment.findNavController(this).navigate(R.id.navigation_all_progress));
         // F0-u5: tarjeta-imagen del periodo + ACTION_SEND solo con texto (Q-06, sin enlace).

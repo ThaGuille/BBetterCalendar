@@ -63,9 +63,9 @@ If you change resource XML, no rebuild is needed for Apply Changes — Apply Cha
 ## 6. Layout / preview tooling
 
 - **Split** view (top-right of the layout XML editor) lets you see code + render side-by-side.
-- Use the **Theme** picker in the preview to switch between `Theme.BBetter`, `Theme.BBetter.NoActionBar`, and the legacy `ThemeChatGPT*` variants.
+- Use the **Theme** picker in the preview to switch between `Theme.BBetter`, `Theme.BBetter.NoActionBar`, and switch **Night mode** on and off: the app has a day and a night palette.
 - `tools:text` / `tools:visibility` placeholders only render in the preview; they don't affect runtime.
-- Downloadable fonts (`@font/plus_jakarta_sans`, `@font/fraunces`) need an initial sync to populate. If preview falls back to Roboto, sync once and reopen the file.
+- Fonts are bundled (`@font/bb_font*`): the preview shows them without a sync.
 
 ---
 

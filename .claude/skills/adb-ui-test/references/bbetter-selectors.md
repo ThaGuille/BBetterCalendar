@@ -34,29 +34,29 @@ never resizes the screens mid-transition); the tabs reserve its height with a bo
 keeps its scroll position (saved back stacks): a flow that needs the top of a tab swipes down first (see
 `recordings/mv-u15-tour.log`).
 
-## Home (u13, rehecha en mejora-visual u6, `fragment_home.xml`)
+## Home (rediseño, entrega 1, `fragment_home.xml`)
 
 | Id | What |
 |---|---|
-| `homePlayButton` | `RingButtonView` (canvas: no text in the dump). Idle: start session + open Focus (desc "Start timer"). Session alive: opens Focus (desc "Open focus session") |
-| `homeTimerCard` | Clickable only while a session is alive → Focus (`homeTimerHalo` = amber glow inside) |
-| `homeTimerText` / `homeTimerTypeText` | Countdown / chip text «Concentración · 1 de 3» |
-| `homeCycleChip` | The chip above the countdown (dot + `homeTimerTypeText`) → timer settings popup |
-| `homeCycleText` | Under the ring: «Ahora: <tarea>» / «Siguiente: <tarea>»; GONE without a task |
-| `homeStreakButton` (`homeStreakValue`, `homeStreakStrip`, `homeStreakGoal`) | Streak card «Racha / 2 semanas / 7 pills / 2 de 3 días» → `FocusStreakPopup` |
-| `homeFriendsCard` (`homeFriendsLabel`, `homeFriendsAvatars`, `homeFriendsTitle`, `homeFriendsNote`, `homeFriendsJoin`) | Friends card; signed out = join call |
-| `homeTasksCount`, `homeTasksProgress`, `homeTasksSkeleton`, `homeTasksEmpty` | «2 de 5 tareas», bar, skeleton until the first emission, `EmptyStateView` (action = quick add) |
-| `homeAddTaskButton`, `homeTodayTaskList`, `homeShowOverdueButton`, `homeOverdueTaskList` | Tasks card |
-| row ids: `taskRow`, `taskDoneCheckbox`, `taskTitleText`, `taskTimeText`, `taskFocusButton`, `taskRemoveButton` | Task rows; `taskTimeText` = «25 / 60 min · Proyecto», «18:00 · Proyecto» or «Hecha»; `taskFocusButton` = play (`FocusTimerButton`, desc «Enfocar en <tarea>», «Abrir Focus» while it runs); `taskPomodoroLock` replaces the check of a task that only a pomodoro completes. While a session runs the dump of Home fails (no idle state): pause it first |
-| `homeNextUpCard` (`homeNextUpLabel`, `homeNextUpText`) | «A continuación · 16:30» + title → Calendar tab |
-| `homeBellButton` | Placeholder (toast); inside a FrameLayout since u13b (same id) |
+| `homeHeroLine` / `homeHeroTitle` | «Siguiente, a las 9:00» / «En marcha, hasta las 9:25» / «En pausa» / «Con tarea o sin ella», and under it the task or «Una sesión de Focus» |
+| `homePlayButton` | The big button. Idle: «Empezar 25 min», starts exactly what `homeHeroTitle` says and opens Focus. Session alive: «Volver a Focus, 14:20» (desc «Abrir la sesión de concentración») |
+| `homeCycleChip` | «Cambiar el tiempo» under the button → timer settings sheet. GONE while a session is alive |
+| `homePauseButton` | «Pausar» / «Seguir» / «Empezar el descanso»; only while a session is alive |
+| `homeTasksTitle` | «Hoy» or «Hoy, 2 hechas» |
+| `homeTasksCard`, `homeAddTaskButton`, `homeTasksSkeleton`, `homeTasksEmpty`, `homeTodayTaskList` | The section, «Añadir», skeleton until the first emission, the empty line, the rows |
+| `homeOverdueTaskList`, `homeShowOverdueButton` | Late tasks (the first one, always shown) and «y 3 más», which unfolds the rest |
+| row ids: `taskRow`, `taskDoneCheckbox`, `taskTitleText`, `taskProjectDot`, `taskMetaText`, `taskTimeText`, `taskRemoveButton` | Tapping `taskRow` makes that task the next one (`homeHeroTitle`) and scrolls up; with a session alive it opens Focus or asks to switch. `taskMetaText` = «Tesis final, 25 de 60 min», «En marcha, …» or «Atrasada, de ayer»; `taskTimeText` = the hour at the right. `taskRemoveButton` («Quitar», late ones only) shows a snackbar with «Deshacer» for 6 s. `taskPomodoroLock` replaces the check of a task that only a pomodoro completes |
+| `homeNextUpTitle`, `homeNextUpCard` (`homeNextUpText`, `homeNextUpLabel`) | «A continuación»: the next event of the week → Calendar tab. GONE without one |
+| `homeFriendsCard`, `homeFriendsRow` (`homeFriendsAvatars`, `homeFriendsTitle`, `homeFriendsNote`) | Friends row; signed out = join call. GONE while First steps is shown |
+| `homeFirstSteps` (`firstStepsProgress`, `firstStepsClose`, `firstStepsList`) | «Primeros pasos», «1 de 5» |
+| `homeAvatar`, `text_home`, `homeDateText`, `homeBellButton`, `homeBellDot` | Header over the drawing; it fades when the page scrolls |
 
-Removed in u13 (moved to Focus in u14, see below): `homeCancelButton`, `homeSkipRestButton`, `homeBlockModeButton`,
-`homeFailsChip`, `homeTimerSettingsButton`, `homeFocusBanner`, `homeStreakCount`, `homeTodayTimeText`.
-Removed in mejora-visual u6: `homeModeChip` (the chip is `homeCycleChip`), `homeStreakWeek`, `homeFriendsDot`,
-`homeFriendsNames` (names now in the avatars row content-desc), `homeTasksEmptyText` (now `homeTasksEmpty`),
-`taskDivider`, `taskMetaRow`, `taskProgressText`, `taskProjectChip` (all in `taskTimeText`).
-Recording: `mv-u6-home` (rest, tasks card, start, Focus, Home running, pause, resume, stop).
+While a session runs a plain `uiautomator dump` of Home fails (no idle state): use `bbadb.py`, whose dump server reads
+it, pause first, or use coordinates. The row of the running task goes first.
+Removed in the redesign: `homeTimerCard`, `homeTimerHalo`, `homeTimerText`, `homeTimerTypeText`, `homeCycleIcon`,
+`homeCycleText`, `homeStreak*` (the streak window opens from «Constancia» in Progress), `homeTasksCount`,
+`homeTasksProgress`, `homeOverdueSection`, `homeOverdueEmptyText`, `homeFriendsLabel`, `homeFriendsJoin`,
+`taskFocusButton`.
 
 ## Secondary destinations (u12)
 

@@ -775,6 +775,21 @@ public class FocusTimerStateMachineTest {
         assertEquals(FOCUS, machine.getRemainingMillis());
     }
 
+    /** El botón de Inicio anuncia los minutos que de verdad va a correr. */
+    @Test
+    public void firstBlockMinutes_areTheOnesTheStartRuns() {
+        TaskFocusStarter starter = newStarter();
+        int[][] goalAndDone = {{60, 25}, {60, 50}, {0, 0}, {50, 50}, {25, 0}};
+        for (int[] task : goalAndDone) {
+            int announced = starter.firstBlockMinutes(task[0], task[1]);
+            assertEquals("no arranca nada", State.STOPPED, machine.getState());
+            assertTrue(starter.begin(task[0], task[1], false));
+            assertEquals(task[0] + "/" + task[1], announced * MIN, machine.getRemainingMillis());
+            machine.cancel();
+        }
+        assertEquals(10, starter.firstBlockMinutes(60, 50));
+    }
+
     @Test
     public void blockOnFocus_withAccessibilityOn_armsTheBlockAtStart() {
         accessibilityOn = true;

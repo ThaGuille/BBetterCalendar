@@ -2,7 +2,6 @@
 <!-- F1-u8 · Home greeting and avatar: generic greeting and the local-name dialog. Spanish in
      values-es/strings_home.xml (same names). -->
 <resources>
-    <string name="home_greeting_generic">Hi there</string>
 
     <string name="local_name_title">What should we call you?</string>
     <string name="local_name_body">The name stays on this phone and appears in your Home greeting.</string>
@@ -12,31 +11,77 @@
     <string name="local_name_avatar_cd">Your name and profile</string>
 
     <!-- F4-u6 · Friends card with real presence -->
-    <string name="home_friends_nobody">Nobody studying right now</string>
     <string name="home_friends_invite_title">Study with friends</string>
     <string name="home_friends_invite_note">Invite someone to see who is studying.</string>
-    <string name="home_friends_names_more">%1$s +%2$d</string>
 
-    <!-- mejora-visual u6 · Home rehecha (M/40-home.png) -->
-    <string name="home_timer_now">Now: %1$s</string>
-    <string name="home_timer_next">Next: %1$s</string>
-    <string name="home_streak_label">Streak</string>
-    <plurals name="home_streak_days_goal">
-        <item quantity="one">%1$d of %2$d day</item>
-        <item quantity="other">%1$d of %2$d days</item>
-    </plurals>
-    <string name="home_friends_label">Friends</string>
-    <plurals name="home_friends_studying_short">
-        <item quantity="one">%d studying now</item>
-        <item quantity="other">%d studying now</item>
-    </plurals>
     <string name="home_tasks_today">Today</string>
-    <plurals name="home_tasks_progress">
-        <item quantity="one">%1$d of %2$d task</item>
-        <item quantity="other">%1$d of %2$d tasks</item>
+
+    <!-- Greeting, by the hour -->
+    <string name="home_greeting_morning">Good morning</string>
+    <string name="home_greeting_afternoon">Good afternoon</string>
+    <string name="home_greeting_night">Good evening</string>
+    <string name="home_greeting_name">%1$s, %2$s</string>
+
+    <!-- Times. The quantity is the hour (Spanish says «a la 1:30», «a las 9:00») -->
+    <plurals name="home_at">
+        <item quantity="one">at %1$s</item>
+        <item quantity="other">at %1$s</item>
     </plurals>
-    <string name="home_task_minutes_progress" translatable="false">%1$d / %2$d min</string>
-    <string name="home_tasks_empty_title">Nothing for today</string>
-    <string name="home_tasks_empty_message">Add a task and get it moving.</string>
-    <string name="home_next_up_when">Next up · %1$s</string>
+    <plurals name="home_until">
+        <item quantity="one">until %1$s</item>
+        <item quantity="other">until %1$s</item>
+    </plurals>
+    <string name="home_day_and_time">%1$s, %2$s</string>
+    <string name="home_day_today">Today</string>
+    <string name="home_day_tomorrow">Tomorrow</string>
+
+    <!-- Main block -->
+    <string name="home_next_when">Next, %1$s</string>
+    <string name="home_next">Next</string>
+    <string name="home_next_round">Next round, %1$d of %2$d</string>
+    <string name="home_next_round_endless">Next round, number %1$d</string>
+    <string name="home_running_until">Running, %1$s</string>
+    <string name="home_rest_until">Break, %1$s</string>
+    <string name="home_rest_ready">Time for a break</string>
+    <string name="home_free_line">With a task or without one</string>
+    <string name="home_first_session">Your first session</string>
+    <string name="home_free_session">A Focus session</string>
+    <string name="home_start_minutes">Start %1$d min</string>
+    <string name="home_back_to_focus">Back to Focus, %1$s</string>
+    <string name="home_change_time">Change the time</string>
+    <string name="home_pause">Pause</string>
+    <string name="home_resume">Resume</string>
+    <string name="home_start_rest">Start the break</string>
+
+    <!-- Today and overdue -->
+    <plurals name="home_today_done">
+        <item quantity="one">Today, %1$d done</item>
+        <item quantity="other">Today, %1$d done</item>
+    </plurals>
+    <string name="home_tasks_add_short">Add</string>
+    <string name="home_tasks_empty">Nothing for today. Add a task and get it moving.</string>
+    <string name="home_task_choose">Make it the next one</string>
+    <string name="home_no_project">No project</string>
+    <string name="home_minutes_goal">%1$d min</string>
+    <string name="home_minutes_done">%1$d of %2$d min</string>
+    <string name="home_overdue_yesterday">Overdue, from yesterday</string>
+    <string name="home_overdue_from">Overdue, from %1$s</string>
+    <plurals name="home_overdue_days">
+        <item quantity="one">Overdue, %1$d day</item>
+        <item quantity="other">Overdue, %1$d days</item>
+    </plurals>
+    <string name="home_overdue_remove">Remove</string>
+    <string name="home_overdue_removed">Task removed</string>
+    <plurals name="home_overdue_more">
+        <item quantity="one">and %1$d more</item>
+        <item quantity="other">and %1$d more</item>
+    </plurals>
+    <string name="home_overdue_less">Show less</string>
+
+    <!-- Friends -->
+    <string name="home_friends_label">Friends</string>
+    <string name="home_friends_nobody">Nobody is studying now</string>
+    <string name="home_friends_studying">Studying now</string>
+    <string name="home_friends_two">%1$s and %2$s</string>
+    <string name="home_friends_more">%1$s, %2$s and %3$d more</string>
 </resources>

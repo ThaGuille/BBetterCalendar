@@ -60,6 +60,7 @@ public class AvatarView extends View {
     @NonNull private String initials = "";
     @NonNull private Status status = Status.NONE;
     private boolean presenceDot;
+    private boolean outline = true;
     @Nullable private Drawable badgeIcon;
 
     public AvatarView(@NonNull Context context) {
@@ -90,6 +91,7 @@ public class AvatarView extends View {
             plainFill = a.getColor(R.styleable.AvatarView_avatarFillColor, plainFill);
             plainInitials = a.getColor(R.styleable.AvatarView_avatarInitialsColor, plainInitials);
             presenceDot = a.getBoolean(R.styleable.AvatarView_avatarPresenceDot, false);
+            outline = a.getBoolean(R.styleable.AvatarView_avatarOutline, true);
             CharSequence n = a.getText(R.styleable.AvatarView_avatarName);
             if (n != null) {
                 setName(n);
@@ -141,6 +143,12 @@ public class AvatarView extends View {
     /** Small sage "online" dot at the bottom-end (html 04 header avatar). */
     public void setShowPresenceDot(boolean show) {
         presenceDot = show;
+        invalidate();
+    }
+
+    /** Hairline around a plain ({@link Status#NONE}) avatar; without it the disc takes the whole size. */
+    public void setShowOutline(boolean show) {
+        outline = show;
         invalidate();
     }
 
@@ -217,10 +225,12 @@ public class AvatarView extends View {
             case NONE:
             default:
                 fill.setColor(plainFill);
-                canvas.drawCircle(cx, cy, r - hairline, fill);
-                stroke.setStrokeWidth(hairline);
-                stroke.setColor(ContextCompat.getColor(ctx, R.color.bb_outline));
-                canvas.drawCircle(cx, cy, r - hairline / 2f, stroke);
+                canvas.drawCircle(cx, cy, outline ? r - hairline : r, fill);
+                if (outline) {
+                    stroke.setStrokeWidth(hairline);
+                    stroke.setColor(ContextCompat.getColor(ctx, R.color.bb_outline));
+                    canvas.drawCircle(cx, cy, r - hairline / 2f, stroke);
+                }
                 initialsColor = plainInitials;
                 text.setTypeface(bold);
                 break;
@@ -228,7 +238,7 @@ public class AvatarView extends View {
 
         if (!initials.isEmpty()) {
             text.setColor(initialsColor);
-            text.setTextSize(size * (initials.length() > 1 ? 0.28f : 0.36f));
+            text.setTextSize(size * (initials.length() > 1 ? 0.36f : 0.44f));
             float baseline = cy - (text.descent() + text.ascent()) / 2f;
             canvas.drawText(initials, cx, baseline, text);
         }

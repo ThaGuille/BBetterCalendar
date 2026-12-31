@@ -41,9 +41,7 @@ import com.example.bbettercalendar.social.profile.ProfileRepository;
 import com.example.bbettercalendar.social.profile.ProfileState;
 import com.example.bbettercalendar.stats.FocusAttributionRepository;
 import com.example.bbettercalendar.stats.FocusEventDAO;
-import com.example.bbettercalendar.stats.FocusInsightsRepository;
 import com.example.bbettercalendar.stats.FocusSessionRepository;
-import com.example.bbettercalendar.stats.StreakCalculator;
 
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -92,20 +90,21 @@ public class HomeViewModel extends AndroidViewModel {
     // cualquier escritura a calendarEntry, así que no hace falta forzarla desde onResume
     // (repository-layer-consolidation, T2: ver data-model.md invariante de invalidación).
     private final MutableLiveData<long[]> todayRange = new MutableLiveData<>();
-    // Instante "antes de hoy" para la sección de atrasadas; null = sección plegada, sin query.
-    private final MutableLiveData<Long> overdueBefore = new MutableLiveData<>();
     private final LiveData<List<CalendarEntry>> todayTasks;
     // Lista de hoy enriquecida con los minutos atribuidos por tarea (spec focus-attribution),
     // ahora observando también focus_event (spec repository-layer-consolidation) -- es la que
     // observa el fragment.
     private final LiveData<List<CalendarEntry>> todayTasksEnriched;
     private final LiveData<List<CalendarEntry>> overdueTasks;
+    // Las mismas sin la que se acaba de quitar, mientras se puede deshacer.
+    private final MediatorLiveData<List<CalendarEntry>> overdueShown = new MediatorLiveData<>();
+    @Nullable private CalendarEntry removing;
+    private int hiddenOverdueId;
+    private int chosenTaskId;
+    // Ha completado alguna concentración: «Tu primera sesión» solo sale si no. null hasta leerlo.
+    private final MutableLiveData<Boolean> everFocused = new MutableLiveData<>();
 
-    // --- u13 (migración visual): racha real, chip de proyecto, "Next up" y amigos (maqueta) ---
-    // Racha consecutiva + fila de la semana (StreakCalculator vía FocusInsightsRepository);
-    // sustituye a los "días activos en 30" que pintaba el saludo.
-    private final FocusInsightsRepository focusInsightsRepository;
-    private final LiveData<StreakCalculator.Result> streak;
+    // --- u13 (migración visual): proyecto de cada fila, "Next up" y amigos ---
     private final LiveData<List<Project>> projects;
     private final SocialRepository socialRepository;
     private final EventReminderScheduler eventReminderScheduler;
@@ -123,7 +122,6 @@ public class HomeViewModel extends AndroidViewModel {
                          EventReminderScheduler eventReminderScheduler,
                          com.example.bbettercalendar.notifications.task.TaskDeadlineScheduler taskDeadlineScheduler,
                          FocusSessionRepository focusSessionRepository,
-                         FocusInsightsRepository focusInsightsRepository,
                          ProjectDAO projectDao,
                          SocialRepository socialRepository,
                          ProfileRepository profileRepository,
@@ -159,13 +157,8 @@ public class HomeViewModel extends AndroidViewModel {
         this.calendarEntryDao = calendarEntryDao;
         this.focusAttributionRepository = focusAttributionRepository;
         this.focusSessionRepository = focusSessionRepository;
-        this.focusInsightsRepository = focusInsightsRepository;
         this.socialRepository = socialRepository;
         this.projects = projectDao.observeAll();
-        // Se re-suscribe sólo cuando todayRange cambia (cambio de día): "hoy" de la racha se
-        // evalúa en cada emisión del repositorio (u3).
-        this.streak = Transformations.switchMap(todayRange,
-                range -> focusInsightsRepository.observeStreak());
         this.ioExecutor = ioExecutor;
         this.dbWriteExecutor = dbWriteExecutor;
         this.configManager = configManager;
@@ -186,14 +179,10 @@ public class HomeViewModel extends AndroidViewModel {
         });
         todayTasksEnriched = focusAttributionRepository.enrich(todayTasks);
         // Con sus minutos: una atrasada que solo se completa con Pomodoro también se empieza desde aquí.
-        overdueTasks = focusAttributionRepository.enrich(Transformations.switchMap(overdueBefore, before -> {
-            if (before == null) {
-                return emptyEntryList();
-            }
-            return Transformations.map(
-                    calendarEntryDao.getUndoneTasksBefore(before),
-                    HomeViewModel::collapseOverdue);
-        }));
+        overdueTasks = focusAttributionRepository.enrich(Transformations.switchMap(todayRange, range ->
+                Transformations.map(calendarEntryDao.getUndoneTasksBefore(range[0]),
+                        HomeViewModel::collapseOverdue)));
+        overdueShown.addSource(overdueTasks, tasks -> showOverdue());
         nextUp = Transformations.switchMap(nextUpRange, range -> {
             if (range == null) {
                 return new MutableLiveData<>();
@@ -326,6 +315,9 @@ public class HomeViewModel extends AndroidViewModel {
     public void refreshToday() {
         long now = System.currentTimeMillis();
         nextUpRange.setValue(new long[]{now, now + 7 * DAY_MILLIS});
+        if (!Boolean.TRUE.equals(everFocused.getValue())) {
+            ioExecutor.execute(() -> everFocused.postValue(focusEventDao.countFocusBetween(0L, now) > 0));
+        }
         long startOfToday = startOfTodayMillis();
         long[] current = todayRange.getValue();
         if (current != null && current[0] == startOfToday) {
@@ -333,19 +325,48 @@ public class HomeViewModel extends AndroidViewModel {
         }
         long endOfToday = startOfToday + DAY_MILLIS - 1;
         todayRange.setValue(new long[]{startOfToday, endOfToday});
-        if (overdueBefore.getValue() != null) {
-            overdueBefore.setValue(startOfToday);
-        }
     }
 
-    /** La sección de atrasadas solo mantiene query Room viva mientras está desplegada. */
-    public void setOverdueVisible(boolean visible) {
-        if (!visible) {
-            overdueBefore.setValue(null);
-            return;
+    private void showOverdue() {
+        List<CalendarEntry> shown = new ArrayList<>();
+        List<CalendarEntry> all = overdueTasks.getValue();
+        if (all != null) {
+            for (CalendarEntry entry : all) {
+                if (entry.getId() != hiddenOverdueId) shown.add(entry);
+            }
         }
-        long[] range = todayRange.getValue();
-        overdueBefore.setValue(range != null ? range[0] : null);
+        overdueShown.setValue(shown);
+    }
+
+    /** La tarea que se ha puesto la siguiente tocando su fila (aguanta un cambio de modo); 0 = la primera sin hacer. */
+    public int getChosenTaskId() {
+        return chosenTaskId;
+    }
+
+    public void setChosenTaskId(int id) {
+        chosenTaskId = id;
+    }
+
+    /** «Quitar» una atrasada: deja de verse ya, pero se retira al acabar el aviso con «Deshacer». */
+    public void removeOverdue(@NonNull CalendarEntry entry) {
+        confirmRemoval();
+        removing = entry;
+        hiddenOverdueId = entry.getId();
+        showOverdue();
+    }
+
+    public void undoRemoval() {
+        removing = null;
+        hiddenOverdueId = 0;
+        showOverdue();
+    }
+
+    /** Se acabó el tiempo de deshacer, o la pantalla se va. */
+    public void confirmRemoval() {
+        if (removing == null) return;
+        // Sigue oculta: hasta que Room emita sin ella pasaría un instante a la vista.
+        dismissSeries(removing);
+        removing = null;
     }
 
     /**
@@ -464,12 +485,12 @@ public class HomeViewModel extends AndroidViewModel {
     }
 
     public LiveData<List<CalendarEntry>> getOverdueTasks() {
-        return overdueTasks;
+        return overdueShown;
     }
 
-    /** Racha consecutiva + semana (u13); se re-suscribe sola al cambiar de día. */
-    public LiveData<StreakCalculator.Result> getStreak() {
-        return streak;
+    /** false si aún no ha completado ninguna concentración; null hasta saberlo. */
+    public LiveData<Boolean> getEverFocused() {
+        return everFocused;
     }
 
     /** Proyectos no archivados, para el chip de proyecto de las filas de tareas (u13). */

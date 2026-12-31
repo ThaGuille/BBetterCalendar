@@ -46,6 +46,12 @@ public final class InsetsHelper {
     public interface OwnsBottomInset { }
 
     /**
+     * Pestaña con un dibujo a sangre bajo la barra de estado (Inicio): MainActivity no suma el inset superior a la
+     * raíz y el fragment lo aplica con {@link #apply(View, int)} a su cabecera.
+     */
+    public interface OwnsTopInset { }
+
+    /**
      * Destino secundario con un campo fijo abajo (alta rápida de ProjectDetailFragment): MainActivity
      * le aplica el inset inferior con {@link #applyWithIme}, así la raíz encoge con el teclado y el
      * campo queda justo encima en vez de tapado.

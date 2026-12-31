@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Home: row of the task whose pomodoro is running. -->
-<shape xmlns:android="http://schemas.android.com/apk/res/android"
-    android:shape="rectangle">
-    <solid android:color="@color/bb_task_running" />
-    <corners android:radius="@dimen/radius_md" />
-</shape>

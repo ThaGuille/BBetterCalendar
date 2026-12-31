@@ -1,6 +1,6 @@
 # System — Startup & configuration (`configuration/`)
 
-**Last verified:** 2026-12-28 (new-install detection; the rest, 2026-10-13, DB v10) · Code wins on conflict — if you find drift, fix this doc and bump the date.
+**Last verified:** 2026-12-28 (new-install detection; day and night mode 2026-12-31; the rest, 2026-10-13, DB v10) · Code wins on conflict — if you find drift, fix this doc and bump the date.
 
 App entry point and the timer/rest/cycle settings that back the Pomodoro screen. `SplashActivity`
 is the real `LAUNCHER` activity: it does first-run DB seeding, the daily-stats reset, and streak
@@ -10,7 +10,7 @@ singleton that caches `Configuration` in memory.
 ## Surface (manifest + entry points)
 | Kind | Entry |
 |---|---|
-| Activity | `.configuration.SplashActivity` (`LAUNCHER` intent-filter, `SplashTheme`) — **the actual app entry point**, not `MainActivity` |
+| Activity | `.configuration.SplashActivity` (`LAUNCHER` intent-filter) — **the actual app entry point**, not `MainActivity` |
 | Hilt module | `ConfigurationDatabaseModule` — provides the `AppDatabase` singleton |
 | Hilt module | `ConfigurationModule` — provides `ConfigurationDAO` + `ConfigurationManager` |
 
@@ -34,6 +34,8 @@ singleton that caches `Configuration` in memory.
 4. **`InitialConfiguration` is dead code in practice** (the wiring call in `MainActivity` is commented out) but still compiles and duplicates `SplashActivity`'s logic almost line-for-line — don't fix a bug in one without checking whether it's mirrored in the other, since some future re-enable could resurrect it.
 
 5. **A new install is «no `Stats` row yet»**: `initializeStats()` calls `WelcomePrefs.markFreshInstall()` before inserting it, and `MainActivity` then opens the welcome. Inserting that row anywhere earlier would hide the welcome from everybody. Debug only: the extra `bb_skip_welcome` enters without it.
+
+6. **Day, night or automatic: `AppearancePrefs`** (SharedPreferences `bb_appearance_prefs`, not a Room column; default Automatic), applied in `DBMigration.onCreate` before any activity exists. From Android 12 the system keeps it too (`UiModeManager.setApplicationNightMode`), so the starting window already has the right colours; before that, AppCompat applies it. Activities are recreated when the mode changes: the Pomodoro survives because it lives in the activity-scoped ViewModel. A context that does not come from an activity (the block cover, the share card) goes through `AppearancePrefs.themed` / `withNight`.
 
 ## Contracts
 - Reads/Writes: `Stats`, `DailyStat`, `Configuration` (owner: `data-model.md#per-entity-readerswriters-contract-table`) · Shared with: `pomodoro-timer.md` (`Configuration` values), `progress-screen.md`/`app-limits.md` (`DailyStat` history, `AppRule` scheduler arm happens in `database.md`'s `DBMigration`, not here)

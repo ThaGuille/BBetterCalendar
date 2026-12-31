@@ -7,12 +7,17 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.app.Application;
+import android.content.SharedPreferences;
+import android.content.res.Configuration;
 import android.content.res.Resources;
 
 import androidx.arch.core.executor.ArchTaskExecutor;
@@ -58,6 +63,8 @@ public class CalendarViewModelDeviceTest {
     private MutableLiveData<List<Project>> deadlinesSource;
     private MutableLiveData<List<DeviceEvent>> phoneSource;
     private final LinkReconciler reconciler = mock(LinkReconciler.class);
+    private final Configuration configuration = mock(Configuration.class);
+    private CalendarEntryDAO dao;
     private CalendarViewModel vm;
     private final List<List<CalendarItem>> seen = new ArrayList<>();
     private final Observer<List<CalendarItem>> observer = seen::add;
@@ -85,7 +92,7 @@ public class CalendarViewModelDeviceTest {
         deadlinesSource = new MutableLiveData<>();
         phoneSource = new MutableLiveData<>();
 
-        CalendarEntryDAO dao = mock(CalendarEntryDAO.class);
+        dao = mock(CalendarEntryDAO.class);
         when(dao.getVisibleEventsBetween(anyLong(), anyLong())).thenReturn(entriesSource);
         ProjectDAO projectDao = mock(ProjectDAO.class);
         when(projectDao.observeDeadlinesBetween(anyLong(), anyLong())).thenReturn(deadlinesSource);
@@ -99,6 +106,10 @@ public class CalendarViewModelDeviceTest {
         when(app.getColor(anyInt())).thenReturn(7);
         when(res.getColor(anyInt())).thenReturn(7);
         when(res.getColor(anyInt(), isNull())).thenReturn(7);
+        // El aspecto elegido (AppearancePrefs): sin nada guardado es «Automático».
+        when(res.getConfiguration()).thenReturn(configuration);
+        when(app.getApplicationContext()).thenReturn(app);
+        when(app.getSharedPreferences(anyString(), anyInt())).thenReturn(mock(SharedPreferences.class));
 
         // El ejecutor simulado no ejecuta nada: los minutos de enfoque no entran en esta prueba.
         ExecutorService idle = mock(ExecutorService.class);
@@ -194,6 +205,21 @@ public class CalendarViewModelDeviceTest {
         phoneSource.setValue(Collections.singletonList(phone(70, "Dentist", 3_000L, 4_000L, false)));
 
         assertTitles(last(), "Dentist", "Gym");
+    }
+
+    @Test
+    public void sameRangeInTheOtherMode_resolvesTheColoursAgain() {
+        configuration.uiMode = Configuration.UI_MODE_NIGHT_YES;
+        vm.setRange(RANGE_START, RANGE_END);
+
+        verify(dao, times(2)).getVisibleEventsBetween(RANGE_START, RANGE_END);
+    }
+
+    @Test
+    public void sameRangeInTheSameMode_isNotQueriedAgain() {
+        vm.setRange(RANGE_START, RANGE_END);
+
+        verify(dao, times(1)).getVisibleEventsBetween(RANGE_START, RANGE_END);
     }
 
     @Test

@@ -1,6 +1,7 @@
 package com.example.bbettercalendar.ui.calendar;
 
 import android.app.Application;
+import android.content.Context;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.AndroidViewModel;
@@ -11,6 +12,7 @@ import androidx.lifecycle.Transformations;
 
 import com.example.bbettercalendar.calendarEntries.CalendarEntry;
 import com.example.bbettercalendar.calendarEntries.CalendarEntryDAO;
+import com.example.bbettercalendar.configuration.AppearancePrefs;
 import com.example.bbettercalendar.database.IoExecutor;
 import com.example.bbettercalendar.devicecalendar.DeviceCalendarRepository;
 import com.example.bbettercalendar.devicecalendar.DeviceEvent;
@@ -48,9 +50,12 @@ public class CalendarViewModel extends AndroidViewModel {
     public static class DateRange {
         public final long startMillis;
         public final long endMillis;
-        public DateRange(long startMillis, long endMillis) {
+        /** El modo en que se resuelven los colores de los items: cambiarlo también es cambiar de rango. */
+        public final boolean night;
+        public DateRange(long startMillis, long endMillis, boolean night) {
             this.startMillis = startMillis;
             this.endMillis = endMillis;
+            this.night = night;
         }
     }
 
@@ -128,14 +133,14 @@ public class CalendarViewModel extends AndroidViewModel {
         final Runnable remapPhone = () -> {
             deviceItems.clear();
             deviceItems.addAll(DeviceEventItemMapper.toItems(
-                    PhoneCopies.withoutOwn(phoneRows, ownEntries), getApplication()));
+                    PhoneCopies.withoutOwn(phoneRows, ownEntries), themed()));
         };
 
         merged.addSource(entries, list -> {
             entryItems.clear();
             ownEntries.clear();
             if (list != null) {
-                entryItems.addAll(CalendarItemMapper.toItems(list, getApplication()));
+                entryItems.addAll(CalendarItemMapper.toItems(list, themed()));
                 ownEntries.addAll(list);
             }
             remapPhone.run();
@@ -143,7 +148,7 @@ public class CalendarViewModel extends AndroidViewModel {
         });
         merged.addSource(deadlines, list -> {
             projectDeadlineItems.clear();
-            projectDeadlineItems.addAll(ProjectDeadlineItemMapper.toItems(list, getApplication()));
+            projectDeadlineItems.addAll(ProjectDeadlineItemMapper.toItems(list, themed()));
             deadlineItems.clear();
             deadlineItems.addAll(projectDeadlineItems);
             deadlineItems.addAll(taskDeadlineItems);
@@ -152,7 +157,7 @@ public class CalendarViewModel extends AndroidViewModel {
         if (taskDeadlines != null) {
             merged.addSource(taskDeadlines, list -> {
                 taskDeadlineItems.clear();
-                taskDeadlineItems.addAll(TaskDeadlineItemMapper.toItems(list, getApplication()));
+                taskDeadlineItems.addAll(TaskDeadlineItemMapper.toItems(list, themed()));
                 deadlineItems.clear();
                 deadlineItems.addAll(projectDeadlineItems);
                 deadlineItems.addAll(taskDeadlineItems);
@@ -169,12 +174,25 @@ public class CalendarViewModel extends AndroidViewModel {
         return merged;
     }
 
+    /** Por debajo de Android 12 el contexto de la aplicación no sigue el modo elegido en la app. */
+    private Context themed() {
+        return AppearancePrefs.themed(getApplication());
+    }
+
+    private boolean isNight() {
+        android.content.res.Configuration config = themed().getResources().getConfiguration();
+        return (config.uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+    }
+
     public void setRange(long startMillis, long endMillis) {
+        boolean night = isNight();
         DateRange current = range.getValue();
-        if (current != null && current.startMillis == startMillis && current.endMillis == endMillis) {
+        if (current != null && current.startMillis == startMillis && current.endMillis == endMillis
+                && current.night == night) {
             return;
         }
-        range.setValue(new DateRange(startMillis, endMillis));
+        range.setValue(new DateRange(startMillis, endMillis, night));
         loadFocusMinutes(startMillis, endMillis);
     }
 

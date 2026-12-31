@@ -47,10 +47,19 @@ public class AlertPopup extends DialogFragment {
         if(popupText!=null) popupText.setText(text);
     }*/
 
+    /** Recreada por Android (giro, cambio de día a noche) no tiene ni la vista ni a quién avisar: se cierra. */
+    @Override
+    public void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        if (popupView == 0 || listener == null) {
+            dismissAllowingStateLoss();
+        }
+    }
+
     @NonNull
     @Override
     public Dialog onCreateDialog(Bundle savedInstanceState) {
-        if(popupView==0) return null;
+        if (popupView == 0) return super.onCreateDialog(savedInstanceState);
         AlertDialog.Builder builder = new AlertDialog.Builder(getActivity(), R.style.RoundedDialog);
 
         // Inflar y establecer el layout para el dialog
@@ -74,7 +83,7 @@ public class AlertPopup extends DialogFragment {
     @Override
     public void onDismiss(DialogInterface dialog) {
         super.onDismiss(dialog);
-        listener.OnClosePopup(popupType);
+        if (listener != null) listener.OnClosePopup(popupType);
     }
 
 }

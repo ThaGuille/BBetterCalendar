@@ -70,7 +70,7 @@ public class ProjectAccentsTest {
 
     @Test
     public void tagColorRes_mapsEachKeyToItsToken() {
-        assertEquals(R.color.bb_primary, ProjectAccents.tagColorRes("primary"));
+        assertEquals(R.color.bb_primary_bright, ProjectAccents.tagColorRes("primary"));
         assertEquals(R.color.bb_secondary, ProjectAccents.tagColorRes("secondary"));
         assertEquals(R.color.bb_project_4, ProjectAccents.tagColorRes("seafoam"));
         assertEquals(R.color.bb_on_surface_muted, ProjectAccents.tagColorRes("muted"));
@@ -80,6 +80,6 @@ public class ProjectAccentsTest {
     public void tagColorRes_unknownOrNullFallsBackToMuted() {
         assertEquals(R.color.bb_on_surface_muted, ProjectAccents.tagColorRes("magenta"));
         assertEquals(R.color.bb_on_surface_muted, ProjectAccents.tagColorRes(null));
-        assertNotEquals(R.color.bb_primary, ProjectAccents.tagColorRes(null));
+        assertNotEquals(R.color.bb_primary_bright, ProjectAccents.tagColorRes(null));
     }
 }

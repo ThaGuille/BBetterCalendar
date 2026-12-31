@@ -85,7 +85,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 app:chipIcon="@drawable/ic_timer_24"
-                app:chipIconTint="@color/bb_sanct_primary"
+                app:chipIconTint="@color/bb_primary_bright"
                 app:chipIconVisible="true"
                 app:iconStartPadding="@dimen/spacing_card_gap"
                 tools:text="Solo con Pomodoro · 25 min" />

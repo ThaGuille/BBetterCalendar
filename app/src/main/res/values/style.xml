@@ -20,12 +20,12 @@
         <item name="colorOnPrimary">@color/bb_on_primary</item>
         <item name="colorSecondary">@color/bb_primary</item>
         <item name="colorOnSecondary">@color/bb_on_primary</item>
-        <item name="colorAccent">@color/bb_primary</item>
+        <item name="colorAccent">@color/bb_primary_bright</item>
         <item name="colorSurface">@color/bb_surface_card</item>
         <item name="colorOnSurface">@color/bb_on_surface</item>
         <item name="colorError">@color/bb_danger</item>
         <item name="colorControlNormal">@color/bb_on_surface_muted</item>
-        <item name="colorControlActivated">@color/bb_primary</item>
+        <item name="colorControlActivated">@color/bb_primary_bright</item>
         <item name="elevationOverlayEnabled">false</item>
         <item name="android:colorBackground">@color/bb_surface_card</item>
         <!-- u6: sin android:textColor (pisaba el color de los TextAppearance); ver Theme.BBetter. -->

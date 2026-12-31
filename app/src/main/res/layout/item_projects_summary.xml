@@ -101,7 +101,7 @@
                             android:layout_height="@dimen/projects_main_summary_icon"
                             android:importantForAccessibility="no"
                             android:src="@drawable/ic_timer_24"
-                            app:tint="@color/bb_sanct_primary" />
+                            app:tint="@color/bb_primary_bright" />
 
                         <TextView
                             android:id="@+id/projectsSummaryFocusedText"
@@ -109,7 +109,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginStart="@dimen/spacing_xs"
                             android:textAppearance="@style/TextAppearance.BBetter.Caption.Semibold"
-                            android:textColor="@color/bb_sanct_primary"
+                            android:textColor="@color/bb_primary_bright"
                             tools:text="35 min esta semana" />
                     </LinearLayout>
                 </com.example.bbettercalendar.ui.common.widget.WrapRowLayout>

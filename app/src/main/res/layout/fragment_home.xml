@@ -244,7 +244,7 @@
                     android:layout_height="wrap_content"
                     android:fontFeatureSettings="tnum"
                     android:textAppearance="@style/TextAppearance.BBetter.Title"
-                    android:textColor="@color/bb_accent_reward"
+                    android:textColor="@color/bb_primary_bright"
                     tools:text="2 semanas" />
 
                 <com.example.bbettercalendar.ui.home.WeekPillStripView

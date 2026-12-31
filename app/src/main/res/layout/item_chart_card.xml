@@ -103,7 +103,7 @@
         android:textAppearance="@style/TextAppearance.BBetter.Body"
         android:visibility="gone"
         app:drawableStartCompat="@drawable/ic_info_24"
-        app:drawableTint="@color/bb_accent_reward"
+        app:drawableTint="@color/bb_primary_bright"
         tools:text="El jueves fue tu mejor día: 2 h 30 m."
         tools:visibility="visible" />
 </LinearLayout>

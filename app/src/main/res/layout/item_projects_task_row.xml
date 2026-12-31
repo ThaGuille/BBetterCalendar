@@ -75,7 +75,7 @@
                     android:layout_height="wrap_content"
                     android:text="@string/task_pomodoro_only"
                     android:textAppearance="@style/TextAppearance.BBetter.ProjectsCaption"
-                    android:textColor="@color/bb_sanct_primary" />
+                    android:textColor="@color/bb_primary_bright" />
 
                 <LinearLayout
                     android:id="@+id/projectsTaskPriority"

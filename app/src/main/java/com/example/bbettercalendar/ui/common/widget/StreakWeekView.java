@@ -179,7 +179,7 @@ public class StreakWeekView extends LinearLayout {
                 ? getContext().getString(R.string.streak_week_goal_met, daysThisWeek, goal)
                 : getResources().getQuantityString(R.plurals.streak_week_goal, goal, daysThisWeek, goal));
         goalText.setTextColor(ContextCompat.getColor(getContext(),
-                met ? R.color.bb_accent_reward : R.color.bb_on_surface_muted));
+                met ? R.color.bb_primary_bright : R.color.bb_on_surface_muted));
         goalText.setContentDescription(getContext().getString(R.string.streak_week_goal_desc,
                 daysThisWeek, goal));
     }

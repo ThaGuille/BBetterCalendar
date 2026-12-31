@@ -8,11 +8,11 @@
     android:viewportHeight="48">
     <path
         android:pathData="M24,38L24,22"
-        android:strokeColor="@color/bb_primary"
+        android:strokeColor="@color/bb_primary_bright"
         android:strokeLineCap="round"
         android:strokeWidth="2.6" />
     <path
-        android:fillColor="@color/bb_primary"
+        android:fillColor="@color/bb_primary_bright"
         android:pathData="M24,27C24,19 18.5,14.5 9,14.5C9,23 14.5,27 24,27Z" />
     <path
         android:fillColor="@color/bb_primary_bright"

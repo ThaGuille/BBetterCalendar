@@ -74,7 +74,7 @@
             style="@style/Widget.BBetter.IconBox"
             android:importantForAccessibility="no"
             android:src="@drawable/ic_timer_24"
-            app:tint="@color/bb_accent_reward" />
+            app:tint="@color/bb_primary_bright" />
     </LinearLayout>
 
     <TextView

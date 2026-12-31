@@ -267,7 +267,7 @@
             android:id="@+id/repetition_popup_hide_check"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:buttonTint="@color/bb_primary"
+            android:buttonTint="@color/bb_primary_bright"
             android:clickable="false"
             android:contentDescription="@string/repetition_hide_in_calendar"
             android:focusable="false" />

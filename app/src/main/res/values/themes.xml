@@ -17,7 +17,7 @@
         <item name="colorSecondary">@color/bb_primary</item>
         <item name="colorSecondaryVariant">@color/bb_primary_dark</item>
         <item name="colorOnSecondary">@color/bb_on_primary</item>
-        <item name="colorAccent">@color/bb_primary</item>
+        <item name="colorAccent">@color/bb_primary_bright</item>
         <item name="colorSurface">@color/bb_surface_card</item>
         <item name="colorOnSurface">@color/bb_on_surface</item>
         <item name="colorOnBackground">@color/bb_on_surface</item>
@@ -26,7 +26,7 @@
 
         <!-- Controls (checkbox/radio/switch/EditText underline, framework widgets). -->
         <item name="colorControlNormal">@color/bb_on_surface_muted</item>
-        <item name="colorControlActivated">@color/bb_primary</item>
+        <item name="colorControlActivated">@color/bb_primary_bright</item>
 
         <!-- Tonal surfaces come from the tokens, not from MDC's dark elevation overlay
              (which would lighten every elevated card with white). -->
@@ -103,13 +103,13 @@
     <style name="ThemeOverlay.BBetter.Dialog.Alert" parent="ThemeOverlay.MaterialComponents.Dialog.Alert">
         <item name="colorSurface">@color/bb_surface_card</item>
         <item name="android:colorBackground">@color/bb_surface_card</item>
-        <item name="colorPrimary">@color/bb_primary</item>
-        <item name="colorAccent">@color/bb_primary</item>
+        <item name="colorPrimary">@color/bb_primary_bright</item>
+        <item name="colorAccent">@color/bb_primary_bright</item>
     </style>
 
     <style name="ThemeOverlay.BBetter.MaterialAlertDialog" parent="ThemeOverlay.MaterialComponents.MaterialAlertDialog">
         <item name="colorSurface">@color/bb_surface_card</item>
-        <item name="colorPrimary">@color/bb_primary</item>
+        <item name="colorPrimary">@color/bb_primary_bright</item>
         <item name="colorOnSurface">@color/bb_on_surface</item>
     </style>
 
@@ -162,7 +162,7 @@
     </style>
 
     <style name="Widget.BBetter.PickerDialogButton" parent="@android:style/Widget.Material.Button.Borderless.Colored">
-        <item name="android:textColor">@color/bb_primary</item>
+        <item name="android:textColor">@color/bb_primary_bright</item>
     </style>
 
     <!-- Full-screen DialogFragment (PermissionDisclosureDialog): the app theme, sliding up like a sheet. -->

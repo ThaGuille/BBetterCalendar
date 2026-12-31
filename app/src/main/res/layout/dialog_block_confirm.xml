@@ -13,7 +13,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:minHeight="48dp"
-        android:buttonTint="@color/bb_primary"
+        android:buttonTint="@color/bb_primary_bright"
         android:text="@string/block_also_report"
         android:textAppearance="@style/TextAppearance.BBetter.Body"
         android:textColor="@color/bb_on_surface" />

@@ -64,7 +64,7 @@ public final class RingPainter {
     private final Matrix haloMatrix = new Matrix();
     private final RectF bounds = new RectF();
 
-    @ColorInt private final int amber;
+    @ColorInt private int amber;
     @ColorInt private final int amberBright;
     @ColorInt private final int sageBright;
     @ColorInt private final int sage;
@@ -92,6 +92,12 @@ public final class RingPainter {
         glowPaint.setStyle(Paint.Style.STROKE);
         glowPaint.setStrokeCap(Paint.Cap.BUTT);
         haloPaint.setStyle(Paint.Style.FILL);
+    }
+
+    /** Arc colour for a ring that sits on a normal surface instead of on the Focus picture. */
+    public void setAccent(@ColorInt int color) {
+        amber = color;
+        updateShader();
     }
 
     /**

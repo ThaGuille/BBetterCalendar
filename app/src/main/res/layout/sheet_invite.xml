@@ -59,7 +59,7 @@
                     style="?android:attr/progressBarStyle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:indeterminateTint="@color/bb_primary" />
+                    android:indeterminateTint="@color/bb_primary_bright" />
 
                 <TextView
                     android:layout_width="wrap_content"

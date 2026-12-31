@@ -86,12 +86,12 @@ public class DurationPickerView extends PickerView {
         });
         c.addView(input);
 
-        pomodoro = addSwitch(c, R.id.pickerPomodoroSwitch, R.drawable.ic_timer_24, R.color.bb_sanct_primary,
+        pomodoro = addSwitch(c, R.id.pickerPomodoroSwitch, R.drawable.ic_timer_24, R.color.bb_primary_bright,
                 R.string.projects_picker_dur_pomodoro, R.string.projects_picker_dur_pomodoro_help, on -> {
                     if (draft != null) draft.setPomodoro(on);
                     changed();
                 });
-        pomodoroOnly = addSwitch(c, R.id.pickerPomodoroOnlySwitch, R.drawable.ic_check_24, R.color.bb_sanct_primary,
+        pomodoroOnly = addSwitch(c, R.id.pickerPomodoroOnlySwitch, R.drawable.ic_check_24, R.color.bb_primary_bright,
                 R.string.task_pomodoro_only_switch, R.string.task_pomodoro_only_help, on -> {
                     if (draft != null) draft.setPomodoroOnly(on);
                     changed();

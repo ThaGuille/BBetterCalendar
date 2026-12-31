@@ -42,7 +42,7 @@
         android:layout_marginStart="@dimen/spacing_sm"
         android:gravity="end"
         android:textAppearance="@style/TextAppearance.BBetter.BodyStrong"
-        android:textColor="@color/bb_primary"
+        android:textColor="@color/bb_primary_bright"
         android:visibility="gone" />
 
     <com.google.android.material.switchmaterial.SwitchMaterial

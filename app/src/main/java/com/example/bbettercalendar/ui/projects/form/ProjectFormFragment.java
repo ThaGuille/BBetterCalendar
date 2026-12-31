@@ -299,7 +299,7 @@ public class ProjectFormFragment extends Fragment implements InsetsHelper.LiftsW
             navigator.openTagEditor(Tag.KIND_AREA, 0);
         });
         create.setCheckable(false);
-        create.setChipIcon(tinted(R.drawable.ic_add_24, R.color.bb_primary));
+        create.setChipIcon(tinted(R.drawable.ic_add_24, R.color.bb_primary_bright));
         create.setChipIconVisible(true);
         binding.projectFormAreaValue.setText(chosenName == null
                 ? getString(R.string.projects_form_area_none) : chosenName);

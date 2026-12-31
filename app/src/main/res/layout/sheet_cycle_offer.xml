@@ -30,7 +30,7 @@
                 android:layout_marginEnd="@dimen/spacing_sm"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_repeat_24"
-                app:tint="@color/bb_sanct_cycle" />
+                app:tint="@color/bb_secondary" />
 
             <TextView
                 android:id="@+id/cycleOfferTitle"

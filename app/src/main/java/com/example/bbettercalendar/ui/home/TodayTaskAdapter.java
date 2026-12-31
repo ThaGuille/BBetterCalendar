@@ -319,7 +319,7 @@ public class TodayTaskAdapter extends RecyclerView.Adapter<TodayTaskAdapter.Task
             state = ctx.getString(R.string.task_pomodoro_only);
         }
         if (state != null) {
-            sb.append(state, new ForegroundColorSpan(ContextCompat.getColor(ctx, R.color.bb_sanct_primary)),
+            sb.append(state, new ForegroundColorSpan(ContextCompat.getColor(ctx, R.color.bb_primary_bright)),
                     Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         }
         if (entry.getTargetMinutes() > 0 && (!showDate || state != null)) {

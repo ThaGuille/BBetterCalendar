@@ -22,7 +22,7 @@ import com.example.bbettercalendar.ui.common.motion.Motion;
 
 /**
  * Stopwatch button that focuses a task (rediseno-proyectos u3, D-P04): the {@code ic_timer_24}
- * stopwatch in the Focus amber ({@code bb_sanct_primary}) inside a translucent amber circle, with an
+ * stopwatch in the accent ({@code bb_primary_bright}) inside a translucent amber circle, with an
  * amber ring that shows the minutes already attributed to the task over its goal. While the task's
  * session runs ({@link #setRunning}) the ring follows the live progress and the icon is a pause.
  *
@@ -81,8 +81,9 @@ public class FocusTimerButton extends View {
                 ? R.dimen.widget_focus_timer_big : R.dimen.widget_focus_timer_row);
         stroke = getResources().getDimension(size == SIZE_BIG
                 ? R.dimen.widget_focus_timer_stroke_big : R.dimen.widget_focus_timer_stroke_row);
-        amber = ContextCompat.getColor(context, R.color.bb_sanct_primary);
+        amber = ContextCompat.getColor(context, R.color.bb_primary_bright);
         ring = new RingPainter(context);
+        ring.setAccent(amber);
         ring.setTrackColor(ColorUtils.setAlphaComponent(amber, Math.round(255 * TRACK_ALPHA)));
         ring.setStrokeWidths(stroke, stroke);
         fillPaint.setStyle(Paint.Style.FILL);

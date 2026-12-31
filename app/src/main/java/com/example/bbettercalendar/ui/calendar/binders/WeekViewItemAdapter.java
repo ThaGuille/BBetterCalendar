@@ -3,11 +3,8 @@ package com.example.bbettercalendar.ui.calendar.binders;
 import android.content.Context;
 
 import androidx.annotation.NonNull;
-import androidx.core.content.ContextCompat;
-import androidx.core.graphics.ColorUtils;
 
-import com.example.bbettercalendar.R;
-
+import com.example.bbettercalendar.helpers.ContrastText;
 import com.example.bbettercalendar.ui.calendar.domain.CalendarItem;
 import com.example.bbettercalendar.ui.calendar.weekview.WeekView;
 import com.example.bbettercalendar.ui.calendar.weekview.WeekViewEntity;
@@ -23,12 +20,10 @@ public class WeekViewItemAdapter extends WeekView.SimpleAdapter<CalendarItem> {
     private static final long ZERO_LENGTH_BLOCK_MILLIS = 60L * 60L * 1000L;
 
     private OnRangeChangedListener rangeListener;
-    private final int textOnLight;
-    private final int textOnDark;
+    private final Context context;
 
     public WeekViewItemAdapter(@NonNull Context context) {
-        textOnLight = ContextCompat.getColor(context, R.color.bb_on_primary);
-        textOnDark = ContextCompat.getColor(context, R.color.bb_on_surface);
+        this.context = context;
     }
 
     public void setOnRangeChangedListener(OnRangeChangedListener listener) {
@@ -61,7 +56,7 @@ public class WeekViewItemAdapter extends WeekView.SimpleAdapter<CalendarItem> {
 
         WeekViewEntity.Style style = new WeekViewEntity.Style.Builder()
                 .setBackgroundColor(item.getColorArgb())
-                .setTextColor(ColorUtils.calculateLuminance(item.getColorArgb()) > 0.4 ? textOnLight : textOnDark)
+                .setTextColor(ContrastText.over(context, item.getColorArgb()))
                 .setCornerRadius(8)
                 .build();
 

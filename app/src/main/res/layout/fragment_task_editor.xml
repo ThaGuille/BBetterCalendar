@@ -145,7 +145,7 @@
                             android:layout_height="wrap_content"
                             android:drawablePadding="@dimen/spacing_xs"
                             android:drawableStart="@drawable/ic_calendar_24"
-                            android:drawableTint="@color/bb_primary"
+                            android:drawableTint="@color/bb_primary_bright"
                             android:gravity="center_vertical"
                             android:text="@string/projects_editor_tile_when"
                             android:textAppearance="@style/TextAppearance.BBetter.PickerLabel" />
@@ -182,7 +182,7 @@
                             android:layout_height="wrap_content"
                             android:drawablePadding="@dimen/spacing_xs"
                             android:drawableStart="@drawable/ic_timer_24"
-                            android:drawableTint="@color/bb_sanct_primary"
+                            android:drawableTint="@color/bb_primary_bright"
                             android:gravity="center_vertical"
                             android:text="@string/projects_editor_tile_duration"
                             android:textAppearance="@style/TextAppearance.BBetter.PickerLabel" />
@@ -303,7 +303,7 @@
                         android:layout_height="wrap_content"
                         android:drawablePadding="@dimen/spacing_xs"
                         android:drawableStart="@drawable/ic_subtasks_24"
-                        android:drawableTint="@color/bb_primary"
+                        android:drawableTint="@color/bb_primary_bright"
                         android:gravity="center_vertical"
                         android:textAppearance="@style/TextAppearance.BBetter.PickerLabel"
                         tools:text="Subtasks · 1/2" />
@@ -366,10 +366,10 @@
                     android:layout_marginTop="@dimen/projects_editor_gap"
                     android:drawablePadding="@dimen/projects_editor_gap"
                     android:drawableStart="@drawable/ic_timer_24"
-                    android:drawableTint="@color/bb_sanct_primary"
+                    android:drawableTint="@color/bb_primary_bright"
                     android:gravity="center_vertical"
                     android:textAppearance="@style/TextAppearance.BBetter.Caption"
-                    android:textColor="@color/bb_sanct_primary"
+                    android:textColor="@color/bb_primary_bright"
                     android:visibility="gone"
                     tools:text="45 min focused on this task" />
             </LinearLayout>

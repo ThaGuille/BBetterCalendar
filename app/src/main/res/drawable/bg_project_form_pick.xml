@@ -6,7 +6,7 @@
             <solid android:color="@color/bb_surface_highest" />
             <stroke
                 android:width="@dimen/projects_form_ring_stroke"
-                android:color="@color/bb_primary" />
+                android:color="@color/bb_primary_bright" />
         </shape>
     </item>
     <item>

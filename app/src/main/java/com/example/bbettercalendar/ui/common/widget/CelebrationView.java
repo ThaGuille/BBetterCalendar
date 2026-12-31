@@ -31,6 +31,7 @@ import com.example.bbettercalendar.ui.common.motion.Motion;
  */
 public class CelebrationView extends View {
 
+    private final Paint discPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint trackPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint arcPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint particlePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -65,7 +66,10 @@ public class CelebrationView extends View {
         particleCount = getResources().getInteger(R.integer.cycle_celebrate_particles);
         trackPaint.setStyle(Paint.Style.STROKE);
         trackPaint.setStrokeWidth(stroke);
-        trackPaint.setColor(ContextCompat.getColor(context, R.color.bb_sanct_card));
+        trackPaint.setColor(ContextCompat.getColor(context, R.color.bb_sanct_track));
+        // The Focus disc behind the sprout: these colours need it on a day card.
+        discPaint.setStyle(Paint.Style.FILL);
+        discPaint.setColor(ContextCompat.getColor(context, R.color.bb_sanct_card));
         arcPaint.setStyle(Paint.Style.STROKE);
         arcPaint.setStrokeWidth(stroke);
         arcPaint.setStrokeCap(Paint.Cap.ROUND);
@@ -175,6 +179,7 @@ public class CelebrationView extends View {
 
     @Override
     protected void onDraw(@NonNull Canvas canvas) {
+        canvas.drawOval(oval, discPaint);
         canvas.drawOval(oval, trackPaint);
         if (ring > 0f) {
             canvas.drawArc(oval, -90f, 360f * ring, false, arcPaint);

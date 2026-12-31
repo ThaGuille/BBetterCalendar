@@ -339,8 +339,8 @@ public class TaskEditorFragment extends Fragment implements PickerHost, InsetsHe
         if (TaskEditorTiles.showsPomodoro(draft)) {
             String pomodoro = getString(draft.isPomodoroOnly()
                     ? R.string.task_pomodoro_only : R.string.projects_editor_pomodoro);
-            addMeta(focusMeta, R.id.taskEditorMetaPomodoro, R.drawable.ic_timer_24, R.color.bb_sanct_primary, pomodoro,
-                    R.color.bb_sanct_primary, null);
+            addMeta(focusMeta, R.id.taskEditorMetaPomodoro, R.drawable.ic_timer_24, R.color.bb_primary_bright, pomodoro,
+                    R.color.bb_primary_bright, null);
             focusDesc.append(", ").append(pomodoro);
         }
         if (TaskEditorTiles.showsLock(draft)) {
@@ -444,7 +444,7 @@ public class TaskEditorFragment extends Fragment implements PickerHost, InsetsHe
             doneButton.setIconResource(R.drawable.ic_timer_24);
             doneButton.setBackgroundTintList(ColorStateList.valueOf(Color.TRANSPARENT));
             doneButton.setTextColor(ContextCompat.getColor(ctx, R.color.bb_on_surface_muted));
-            doneButton.setIconTint(ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.bb_sanct_primary)));
+            doneButton.setIconTint(ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.bb_primary_bright)));
             doneButton.setStrokeWidth(0);
         } else if (done) {
             doneButton.setText(R.string.projects_editor_done_done);

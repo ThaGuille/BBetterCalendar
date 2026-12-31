@@ -28,9 +28,9 @@
             android:gravity="center_vertical"
             android:maxLines="1"
             android:textAppearance="@style/TextAppearance.BBetter.BodyStrong"
-            android:textColor="@color/bb_accent_reward"
+            android:textColor="@color/bb_primary_bright"
             app:drawableStartCompat="@drawable/ic_flame_v2_24"
-            app:drawableTint="@color/bb_accent_reward"
+            app:drawableTint="@color/bb_primary_bright"
             tools:text="6 weeks" />
 
         <TextView
@@ -78,7 +78,7 @@
                 android:layout_height="20dp"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_flame_v2_24"
-                app:tint="@color/bb_accent_reward" />
+                app:tint="@color/bb_primary_bright" />
 
             <TextView
                 android:id="@+id/streakWeekPillCount"
@@ -87,7 +87,7 @@
                 android:layout_marginTop="2dp"
                 android:fontFeatureSettings="tnum"
                 android:textAppearance="@style/TextAppearance.BBetter.Title"
-                android:textColor="@color/bb_accent_reward"
+                android:textColor="@color/bb_primary_bright"
                 tools:text="12" />
         </LinearLayout>
     </LinearLayout>

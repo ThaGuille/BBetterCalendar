@@ -71,7 +71,7 @@ public class TagPickerView extends PickerView {
             refresh();
         });
         create.setCheckable(false);
-        setIcon(create, tintedIcon(R.drawable.ic_add_24, R.color.bb_primary));
+        setIcon(create, tintedIcon(R.drawable.ic_add_24, R.color.bb_primary_bright));
 
         TextView hint = new TextView(getContext());
         hint.setText(R.string.projects_picker_tag_hint);

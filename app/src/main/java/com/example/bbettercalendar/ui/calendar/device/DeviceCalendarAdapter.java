@@ -21,6 +21,7 @@ import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.example.bbettercalendar.helpers.ContrastText;
 import com.example.bbettercalendar.R;
 
 /** Cabeceras de cuenta y filas de calendario (casilla del color del calendario y nombre) de la hoja. */
@@ -117,7 +118,7 @@ public class DeviceCalendarAdapter extends ListAdapter<DeviceCalendarRow, Recycl
 
     /**
      * La casilla de un calendario: cuadrado redondeado relleno de su color con la marca (se ve) o
-     * solo su borde (oculto). La marca va en tinta oscura o clara segun la luminancia del color.
+     * solo su borde (oculto). La marca va en la tinta que mas contrasta.
      */
     static Drawable checkDrawable(Context ctx, int calendarColor) {
         Resources r = ctx.getResources();
@@ -134,8 +135,7 @@ public class DeviceCalendarAdapter extends ListAdapter<DeviceCalendarRow, Recycl
         box.setColor(color);
         box.setSize(size, size);
         Drawable glyph = ContextCompat.getDrawable(ctx, R.drawable.ic_check_24).mutate();
-        glyph.setTint(ContextCompat.getColor(ctx, ColorUtils.calculateLuminance(color) > 0.4
-                ? R.color.bb_on_primary : R.color.bb_on_surface));
+        glyph.setTint(ContrastText.over(ctx, color));
         LayerDrawable on = new LayerDrawable(new Drawable[]{box, glyph});
         // La marca es un vector de 24dp: sin tamaño propio agrandaba la capa y la casilla se recortaba.
         on.setLayerSize(0, size, size);

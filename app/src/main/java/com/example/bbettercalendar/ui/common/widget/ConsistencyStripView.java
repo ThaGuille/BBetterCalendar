@@ -69,7 +69,7 @@ public class ConsistencyStripView extends View {
         outlinePaint.setColor(ContextCompat.getColor(context, R.color.bb_outline));
         todayPaint.setStyle(Paint.Style.STROKE);
         todayPaint.setStrokeWidth(stroke * 1.5f);
-        todayPaint.setColor(ContextCompat.getColor(context, R.color.bb_primary));
+        todayPaint.setColor(ContextCompat.getColor(context, R.color.bb_primary_bright));
     }
 
     /** Cells in order (oldest first). Null = empty strip. */

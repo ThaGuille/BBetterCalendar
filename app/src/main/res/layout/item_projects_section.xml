@@ -100,7 +100,7 @@
                 android:importantForAccessibility="no"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_add_24"
-                app:tint="@color/bb_primary" />
+                app:tint="@color/bb_primary_bright" />
 
             <TextView
                 android:layout_width="wrap_content"

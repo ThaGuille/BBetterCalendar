@@ -20,9 +20,9 @@
         android:layout_height="wrap_content"
         android:background="@android:color/transparent"
         app:tabGravity="fill"
-        app:tabIndicatorColor="@color/bb_primary"
+        app:tabIndicatorColor="@color/bb_primary_bright"
         app:tabMode="fixed"
-        app:tabSelectedTextColor="@color/bb_primary"
+        app:tabSelectedTextColor="@color/bb_primary_bright"
         app:tabTextAppearance="@style/TextAppearance.BBetter.Label"
         app:tabTextColor="@color/bb_on_surface_muted">
 
@@ -194,7 +194,7 @@
             android:layout_marginTop="@dimen/spacing_xl"
             android:indeterminate="true"
             android:visibility="gone"
-            app:indicatorColor="@color/bb_primary" />
+            app:indicatorColor="@color/bb_primary_bright" />
 
         <LinearLayout
             android:id="@+id/rankingError"

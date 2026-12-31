@@ -50,7 +50,7 @@
             android:paddingBottom="2dp"
             android:text="@string/app_picker_suggested"
             android:textAppearance="@style/TextAppearance.BBetter.Micro.Bold"
-            android:textColor="@color/bb_accent_reward"
+            android:textColor="@color/bb_primary_bright"
             android:visibility="gone" />
     </LinearLayout>
 

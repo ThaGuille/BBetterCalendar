@@ -22,7 +22,7 @@ public enum WidgetTone {
     NORMAL(R.color.bb_on_surface),
     MUTED(R.color.bb_on_surface_muted),
     PRIMARY(R.color.bb_primary_bright),
-    REWARD(R.color.bb_accent_reward),
+    REWARD(R.color.bb_primary_bright),
     DANGER(R.color.bb_danger);
 
     @ColorRes

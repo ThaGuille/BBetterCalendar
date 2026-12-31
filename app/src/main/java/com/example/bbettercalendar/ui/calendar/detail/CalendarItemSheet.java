@@ -210,10 +210,10 @@ public class CalendarItemSheet extends BottomSheetDialogFragment {
             int minutes = EntryFormRules.durationMinutes(entry.getDuration());
             if (locked) {
                 int missing = PomodoroLock.missingMinutes(entry.getTargetMinutes(), entry.getAttributedMinutes());
-                addRow(R.drawable.ic_timer_24, R.color.bb_sanct_primary, getResources().getQuantityString(
+                addRow(R.drawable.ic_timer_24, R.color.bb_primary_bright, getResources().getQuantityString(
                         R.plurals.task_pomodoro_only_missing, missing, missing));
             } else if (entry.getTargetMinutes() > 0) {
-                addRow(R.drawable.ic_timer_24, R.color.bb_sanct_primary, getString(
+                addRow(R.drawable.ic_timer_24, R.color.bb_primary_bright, getString(
                         R.string.calendar_item_focus_goal,
                         PickerLabels.durationLabel(entry.getTargetMinutes())));
             } else if (minutes > 0) {
@@ -517,7 +517,7 @@ public class CalendarItemSheet extends BottomSheetDialogFragment {
             addRow(R.drawable.ic_text_snippet_24, R.color.bb_on_surface_muted, description);
         }
         if (extras != null && extras.focusMinutes > 0) {
-            addRow(R.drawable.ic_timer_24, R.color.bb_sanct_primary, getString(
+            addRow(R.drawable.ic_timer_24, R.color.bb_primary_bright, getString(
                     R.string.calendar_item_focused, PickerLabels.durationLabel(extras.focusMinutes)));
         }
 

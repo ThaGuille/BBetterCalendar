@@ -22,7 +22,7 @@
         android:layout_height="20dp"
         android:contentDescription="@string/home_streak_desc"
         android:src="@drawable/ic_flame_v2_24"
-        app:tint="@color/bb_accent_reward" />
+        app:tint="@color/bb_primary_bright" />
 
     <TextView
         android:id="@+id/actionStreakCount"

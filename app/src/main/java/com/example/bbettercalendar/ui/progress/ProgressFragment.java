@@ -234,7 +234,7 @@ public class ProgressFragment extends Fragment {
             delta.setVisibility(View.VISIBLE);
             delta.setText(getString(R.string.progress_consistency_delta, o.consistencyDelta));
             delta.setTextColor(ContextCompat.getColor(requireContext(), o.consistencyDelta > 0
-                    ? R.color.bb_primary : R.color.bb_on_surface_muted));
+                    ? R.color.bb_primary_bright : R.color.bb_on_surface_muted));
             binding.progressConsistencyRow.setContentDescription(getString(
                     R.string.progress_consistency_desc_delta, c.activeDays, c.countedDays,
                     o.consistencyDelta));

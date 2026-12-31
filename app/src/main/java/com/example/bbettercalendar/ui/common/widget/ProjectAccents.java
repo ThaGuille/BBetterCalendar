@@ -92,7 +92,7 @@ public final class ProjectAccents {
     public static int tagColorRes(@Nullable String colorKey) {
         if (colorKey != null) {
             switch (colorKey) {
-                case "primary": return R.color.bb_primary;
+                case "primary": return R.color.bb_primary_bright;
                 case "secondary": return R.color.bb_secondary;
                 case "seafoam": return R.color.bb_project_4;
                 default: break;

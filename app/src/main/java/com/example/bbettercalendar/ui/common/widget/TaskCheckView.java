@@ -162,7 +162,7 @@ public class TaskCheckView extends View implements Checkable {
             Drawable d = ContextCompat.getDrawable(getContext(), R.drawable.ic_timer_24);
             if (d != null) {
                 stopwatch = DrawableCompat.wrap(d.mutate());
-                DrawableCompat.setTint(stopwatch, ContextCompat.getColor(getContext(), R.color.bb_sanct_primary));
+                DrawableCompat.setTint(stopwatch, ContextCompat.getColor(getContext(), R.color.bb_primary_bright));
             }
         }
         updateDescription();

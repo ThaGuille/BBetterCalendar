@@ -6,7 +6,7 @@
             <solid android:color="@color/bb_surface_raised" />
             <stroke
                 android:width="@dimen/widget_hairline"
-                android:color="@color/bb_primary" />
+                android:color="@color/bb_primary_bright" />
             <corners android:radius="@dimen/radius_card" />
         </shape>
     </item>

@@ -74,6 +74,11 @@ public final class FocusSessionEventPresenter implements OnPopupListener<Object>
         session.getFirstFocusOfDay().observe(owner, this::onFirstFocusOfDay);
         session.getAutoCompletedTask().observe(owner, this::onAutoCompletedTask);
         session.getCycleOffer().observe(owner, this::onCycleOffer);
+        // Recreated with the failure alert open: the alert closes itself without telling anyone, so
+        // what closing it does is done here.
+        if (host.getParentFragmentManager().findFragmentByTag(ALERT_TAG) != null) {
+            session.resetIdleDisplay();
+        }
     }
 
     /**

@@ -99,6 +99,7 @@ public class HomeFragment extends Fragment
     @Nullable private SocialEntryViewModel socialEntry;
     // El aviso con «Deshacer» de la última «Quitar».
     @Nullable private Snackbar undoBar;
+    private boolean sessionWasActive;
 
     // "Today" task list (spec tasks-home-today)
     private TodayTaskAdapter todayTaskAdapter;
@@ -153,6 +154,10 @@ public class HomeFragment extends Fragment
         focusSession.getUiState().observe(getViewLifecycleOwner(), state -> {
             renderRunningTask(state);
             renderHero();
+            boolean active = state != null && state.isSessionActive();
+            // Su tarea pudo marcarse a mitad: con el temporizador ya parado, deja de proponerse.
+            if (sessionWasActive && !active) releaseGoneTarget();
+            sessionWasActive = active;
         });
         homeViewModel.getEverFocused().observe(getViewLifecycleOwner(), ever -> renderHero());
         // Resultados de un solo uso de la sesión (ciclos completados → Cycle complete, fallo,
@@ -296,7 +301,10 @@ public class HomeFragment extends Fragment
     /** El temporizador parado que era de esta tarea queda libre: el botón ya no la ofrece. */
     private void releaseTarget(int entryId) {
         FocusUiState state = focusSession.getUiState().getValue();
-        if (state != null && !state.isSessionActive()) FocusTarget.clearIf(entryId);
+        if (state == null || state.isSessionActive() || FocusTarget.getEntryId() != entryId) return;
+        // Los bloques que quedaran eran de esa tarea: se van con ella.
+        if (state.isTaskPlan()) focusSession.endCycle();
+        else FocusTarget.clear();
     }
 
     private void onRemoveOverdue(CalendarEntry entry) {

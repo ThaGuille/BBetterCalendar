@@ -32,7 +32,7 @@
             android:layout_height="wrap_content"
             android:fontFeatureSettings="tnum"
             android:maxLines="1"
-            android:textAppearance="@style/TextAppearance.BBetter.Title"
+            android:textAppearance="@style/TextAppearance.BBetter.Value"
             tools:text="20" />
 
         <TextView

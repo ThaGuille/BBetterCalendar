@@ -53,7 +53,7 @@ public final class FontHelper {
 
     /**
      * The app font at a CSS-style {@code weight} (400 regular, 500 medium, 600 semibold,
-     * 700 bold, 800 extrabold). API 28+: the exact face of {@code bb_font} (it bundles all five).
+     * 700 bold). API 28+: the exact face of {@code bb_font} (it bundles the four).
      * API 21-27: the nearest of regular / bold ({@code weight >= 600} = bold). Never {@code null}.
      */
     @NonNull

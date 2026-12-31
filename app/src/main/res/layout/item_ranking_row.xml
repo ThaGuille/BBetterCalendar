@@ -20,7 +20,7 @@
         android:layout_width="@dimen/social_ranking_position_width"
         android:layout_height="wrap_content"
         android:gravity="center"
-        android:textAppearance="@style/TextAppearance.BBetter.Title"
+        android:textAppearance="@style/TextAppearance.BBetter.Value"
         tools:text="1" />
 
     <com.example.bbettercalendar.ui.common.widget.AvatarView

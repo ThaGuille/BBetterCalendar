@@ -4,7 +4,6 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RectF;
-import android.graphics.Typeface;
 import android.util.AttributeSet;
 import android.view.View;
 
@@ -14,6 +13,7 @@ import androidx.core.content.ContextCompat;
 import androidx.core.graphics.ColorUtils;
 
 import com.example.bbettercalendar.R;
+import com.example.bbettercalendar.helpers.FontHelper;
 
 /**
  * La «luna» del modo ciclos: un círculo pequeño sobre las 6 en punto del anillo grande, con un tramo por
@@ -70,7 +70,7 @@ public class CycleMoonView extends View {
         arcPaint.setStrokeWidth(STROKE * density);
         labelPaint.setColor(ContextCompat.getColor(context, R.color.bb_sanct_on_surface));
         labelPaint.setTextAlign(Paint.Align.CENTER);
-        labelPaint.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
+        labelPaint.setTypeface(FontHelper.appTypeface(context, 700));
         labelPaint.setFontFeatureSettings("tnum");
     }
 

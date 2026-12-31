@@ -49,7 +49,7 @@ public final class BlockingTexts {
 
     /** «llevas 12 min», «quedan 4 min», «hasta las 17:00», «llevarías 18 min». Lo importante, destacado. */
     public CharSequence state(BlockingState.Line l, boolean big) {
-        int strong = big ? R.style.TextAppearance_BBetter_Title : R.style.TextAppearance_BBetter_BodyStrong;
+        int strong = big ? R.style.TextAppearance_BBetter_Value : R.style.TextAppearance_BBetter_BodyStrong;
         switch (l.kind) {
             case PAUSED: {
                 String text = until(l.releaseAtMillis, R.string.blocking_state_until,

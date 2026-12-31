@@ -112,7 +112,7 @@
                     android:layout_height="wrap_content"
                     android:fontFeatureSettings="tnum"
                     android:text="20:00"
-                    android:textAppearance="@style/TextAppearance.BBetter.Title"
+                    android:textAppearance="@style/TextAppearance.BBetter.Value"
                     android:textColor="@color/bb_primary_bright"
                     android:textSize="@dimen/text_stat" />
             </LinearLayout>
@@ -164,7 +164,7 @@
                     android:layout_marginEnd="@dimen/spacing_sm"
                     android:fontFeatureSettings="tnum"
                     android:text="05:00"
-                    android:textAppearance="@style/TextAppearance.BBetter.Title"
+                    android:textAppearance="@style/TextAppearance.BBetter.Value"
                     android:textColor="@color/bb_primary_bright"
                     android:textSize="@dimen/text_stat" />
 

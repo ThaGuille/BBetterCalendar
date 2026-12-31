@@ -86,7 +86,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:fontFeatureSettings="tnum"
-                android:textAppearance="@style/TextAppearance.BBetter.Title"
+                android:textAppearance="@style/TextAppearance.BBetter.Value"
                 android:textColor="@color/bb_primary_bright"
                 tools:text="12" />
         </LinearLayout>

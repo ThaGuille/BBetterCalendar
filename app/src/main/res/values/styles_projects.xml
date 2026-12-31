@@ -65,7 +65,7 @@
 
     <!-- rediseno-proyectos: editor -->
     <!-- Big value of a When / Focus tile (the day, the duration). -->
-    <style name="TextAppearance.BBetter.EditorTileValue" parent="TextAppearance.BBetter.Title" />
+    <style name="TextAppearance.BBetter.EditorTileValue" parent="TextAppearance.BBetter.Value" />
 
     <!-- Meta line of a tile (time, reminder, Pomodoro). -->
     <style name="TextAppearance.BBetter.EditorTileMeta" parent="TextAppearance.BBetter.Caption">

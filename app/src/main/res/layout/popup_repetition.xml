@@ -100,7 +100,7 @@
             android:focusable="true"
             android:gravity="center"
             android:text="@string/repetition_stepper_minus"
-            android:textAppearance="@style/TextAppearance.BBetter.Title"
+            android:textAppearance="@style/TextAppearance.BBetter.Value"
             android:textColor="@color/bb_on_surface" />
 
         <TextView
@@ -124,7 +124,7 @@
             android:focusable="true"
             android:gravity="center"
             android:text="@string/repetition_stepper_plus"
-            android:textAppearance="@style/TextAppearance.BBetter.Title"
+            android:textAppearance="@style/TextAppearance.BBetter.Value"
             android:textColor="@color/bb_on_surface" />
     </LinearLayout>
 

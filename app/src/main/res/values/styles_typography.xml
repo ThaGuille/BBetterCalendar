@@ -2,17 +2,13 @@
 <resources>
 
     <!-- ============================================================ -->
-    <!-- BBetter typography scale (plan migracion-visual-stitch, u6;   -->
-    <!-- .stitch/DESIGN.md §3). ONE family: Plus Jakarta Sans, bundled -->
-    <!-- as @font/bb_font (res/font/bb_font.xml). No serif.            -->
-    <!-- Sizes live in dimens.xml (text_*); this file only maps them.  -->
-    <!-- Weights (u9b), every API: 400 = @font/bb_font; 700 = bb_font  -->
-    <!-- + textStyle bold (real 700 face); 500 = @font/bb_font_medium;  -->
-    <!-- 600 = @font/bb_font_semibold. NEVER android:textFontWeight:    -->
-    <!-- AppCompatTextHelper drops it when it re-reads the view attrs.  -->
-    <!-- A textStyle="bold" on a 500/600 view selects the real 700 face  -->
-    <!-- (bold slot of those families), never synthetic bold.           -->
-    <!-- Numbers (Display, Stat) use tabular figures: "tnum".          -->
+    <!-- Letras de la app. Títulos: Marcellus 400 (bb_font_title, estilos Headline, TopBar, Title). -->
+    <!-- Texto y cifras: Commissioner. Los tamaños viven en dimens.xml (text_*).                    -->
+    <!-- Pesos: 400 = bb_font; 700 = bb_font + textStyle bold; 500 = bb_font_medium; 600 =          -->
+    <!-- bb_font_semibold. NUNCA android:textFontWeight: AppCompatTextHelper lo pierde al releer    -->
+    <!-- los atributos de la vista. textStyle="bold" sobre 500/600 da la cara 700 real.             -->
+    <!-- Marcellus solo tiene un grosor: sus estilos van siempre con textStyle normal.              -->
+    <!-- Las cifras (Display, Stat, Value) nunca van en Marcellus y llevan "tnum" (ancho fijo).     -->
     <!-- ============================================================ -->
 
     <style name="TextAppearance.BBetter" parent="TextAppearance.MaterialComponents.Body1">
@@ -23,44 +19,59 @@
         <item name="android:textColor">@color/bb_on_surface</item>
     </style>
 
-    <!-- Timer / hero number: 80sp, 700, -1% tracking, tabular figures. -->
+    <!-- Timer / hero number: 80sp, 600, -1% tracking, tabular figures. -->
     <style name="TextAppearance.BBetter.Display">
         <item name="android:textSize">@dimen/text_display</item>
-        <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">@font/bb_font_semibold</item>
+        <item name="fontFamily">@font/bb_font_semibold</item>
         <item name="android:letterSpacing">-0.01</item>
         <item name="android:fontFeatureSettings">tnum</item>
         <item name="android:textColor">@color/bb_on_surface</item>
     </style>
 
-    <!-- Big stat numbers ("5h 52m", "26 weeks"): 28sp, 700, tabular figures. -->
+    <!-- Big stat numbers ("5h 52m", "26 weeks"): 28sp, 600, tabular figures. -->
     <style name="TextAppearance.BBetter.Stat">
         <item name="android:textSize">@dimen/text_stat</item>
-        <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">@font/bb_font_semibold</item>
+        <item name="fontFamily">@font/bb_font_semibold</item>
         <item name="android:fontFeatureSettings">tnum</item>
         <item name="android:textColor">@color/bb_on_surface</item>
     </style>
 
-    <!-- Screen title: 22sp, 700. -->
-    <style name="TextAppearance.BBetter.Headline">
-        <item name="android:textSize">@dimen/text_headline</item>
-        <item name="android:textStyle">bold</item>
+    <!-- Figure at title size (stepper value, "22 min", a position in a ranking): 18sp, 600, tabular. -->
+    <style name="TextAppearance.BBetter.Value">
+        <item name="android:textSize">@dimen/text_value</item>
+        <item name="android:fontFamily">@font/bb_font_semibold</item>
+        <item name="fontFamily">@font/bb_font_semibold</item>
+        <item name="android:fontFeatureSettings">tnum</item>
         <item name="android:textColor">@color/bb_on_surface</item>
     </style>
 
-    <!-- Top bar title of the secondary screens: 20sp, 700 (Headline is the tab screens' 22sp). -->
+    <!-- Screen title: Marcellus 28sp. -->
+    <style name="TextAppearance.BBetter.Headline">
+        <item name="android:textSize">@dimen/text_headline</item>
+        <item name="android:fontFamily">@font/bb_font_title</item>
+        <item name="fontFamily">@font/bb_font_title</item>
+        <item name="android:textStyle">normal</item>
+        <item name="android:textColor">@color/bb_on_surface</item>
+    </style>
+
+    <!-- Top bar title of the secondary screens: Marcellus 24sp (long names in a bar with a back arrow). -->
     <style name="TextAppearance.BBetter.TopBar" parent="TextAppearance.BBetter.Headline">
         <item name="android:textSize">@dimen/text_top_bar</item>
     </style>
 
-    <!-- Same, when a subtitle sits under it (App detail): 18sp. -->
+    <!-- Same, when a subtitle sits under it (App detail): 20sp. -->
     <style name="TextAppearance.BBetter.TopBar.TwoLine">
         <item name="android:textSize">@dimen/text_top_bar_two_line</item>
     </style>
 
-    <!-- Section / card title: 17sp, 700. -->
+    <!-- Section / card title: Marcellus 20sp. -->
     <style name="TextAppearance.BBetter.Title">
         <item name="android:textSize">@dimen/text_title</item>
-        <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">@font/bb_font_title</item>
+        <item name="fontFamily">@font/bb_font_title</item>
+        <item name="android:textStyle">normal</item>
         <item name="android:textColor">@color/bb_on_surface</item>
     </style>
 
@@ -82,15 +93,13 @@
         <item name="android:textColor">@color/bb_on_surface_muted</item>
     </style>
 
-    <!-- Small label above a number ("Focus time", "Your streak"): 13sp, 500, muted. -->
+    <!-- Second line of a row, small label above a number: 14sp, 400, muted. -->
     <style name="TextAppearance.BBetter.Label">
         <item name="android:textSize">@dimen/text_label</item>
-        <item name="android:fontFamily">@font/bb_font_medium</item>
-        <item name="fontFamily">@font/bb_font_medium</item>
         <item name="android:textColor">@color/bb_on_surface_muted</item>
     </style>
 
-    <!-- Tiny status chip: 12sp, 600, uppercase. Colour = text on an accent fill. -->
+    <!-- Tiny status chip: 13sp, 600, uppercase. Colour = text on an accent fill. -->
     <style name="TextAppearance.BBetter.Chip">
         <item name="android:textSize">@dimen/text_chip</item>
         <item name="android:fontFamily">@font/bb_font_semibold</item>
@@ -100,29 +109,45 @@
         <item name="android:textColor">@color/bb_on_primary</item>
     </style>
 
-    <!-- u7: label of selectable chips and segmented-control items: 12sp, 600, sentence case
-         (html text-xs font-semibold). Colour comes from the widget's state list. -->
+    <!-- Label of selectable chips and segmented-control items: 14.5sp, 600, sentence case. Colour
+         comes from the widget's state list. -->
     <style name="TextAppearance.BBetter.ChipLabel" parent="TextAppearance.BBetter">
-        <item name="android:textSize">@dimen/text_chip</item>
+        <item name="android:textSize">@dimen/text_chip_label</item>
         <item name="android:fontFamily">@font/bb_font_semibold</item>
         <item name="fontFamily">@font/bb_font_semibold</item>
         <item name="android:textAllCaps">false</item>
         <item name="android:textColor">@color/bb_on_surface</item>
     </style>
 
-    <!-- u7: MaterialButton label (theme textAppearanceButton + Widget.BBetter.Button.*): body
-         size, 700, sentence case, no tracking. Colour comes from the button's state list. -->
+    <!-- MaterialButton labels (Widget.BBetter.Button.*): filled 18sp 700, outlined 16.5sp 600, text 15.5sp 600,
+         small button in a row 15sp 600. Sentence case. Colour comes from the button's state list. The button
+         styles set fontFamily @null, or the theme's family would win over these (see Widget.BBetter.TextView). -->
     <style name="TextAppearance.BBetter.Button" parent="TextAppearance.MaterialComponents.Button">
         <item name="android:fontFamily">@font/bb_font</item>
         <item name="fontFamily">@font/bb_font</item>
-        <item name="android:textSize">@dimen/text_body</item>
+        <item name="android:textSize">@dimen/text_button</item>
         <item name="android:textStyle">bold</item>
         <item name="android:letterSpacing">0</item>
         <item name="android:textAllCaps">false</item>
         <item name="textAllCaps">false</item>
     </style>
 
-    <!-- Caption / meta (axis labels, "Ends at", list meta): 12sp, 500, muted. -->
+    <style name="TextAppearance.BBetter.Button.Outlined">
+        <item name="android:textSize">@dimen/text_button_outlined</item>
+        <item name="android:textStyle">normal</item>
+        <item name="android:fontFamily">@font/bb_font_semibold</item>
+        <item name="fontFamily">@font/bb_font_semibold</item>
+    </style>
+
+    <style name="TextAppearance.BBetter.Button.Link" parent="TextAppearance.BBetter.Button.Outlined">
+        <item name="android:textSize">@dimen/text_link</item>
+    </style>
+
+    <style name="TextAppearance.BBetter.Button.Small" parent="TextAppearance.BBetter.Button.Outlined">
+        <item name="android:textSize">@dimen/text_button_small</item>
+    </style>
+
+    <!-- Caption / meta ("Ends at", list meta): 13sp, 500, muted. The smallest text of the new screens. -->
     <style name="TextAppearance.BBetter.Caption">
         <item name="android:textSize">@dimen/text_caption</item>
         <item name="android:fontFamily">@font/bb_font_medium</item>
@@ -135,12 +160,14 @@
         <item name="android:textSize">@dimen/text_stat_tile</item>
     </style>
 
-    <!-- u9: list-row title / emphasised body (html text-sm font-bold): body size, 700. -->
+    <!-- List-row title / emphasised body: 16sp, 600. -->
     <style name="TextAppearance.BBetter.BodyStrong" parent="TextAppearance.BBetter.Body">
-        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">@dimen/text_row</item>
+        <item name="android:fontFamily">@font/bb_font_semibold</item>
+        <item name="fontFamily">@font/bb_font_semibold</item>
     </style>
 
-    <!-- u9: tiny meta (weekday letters, delta chips, "87% reached"): 11sp, 500, muted, tabular. -->
+    <!-- Tiny meta (weekday letters, chart axes): 12sp, 500, muted, tabular. -->
     <style name="TextAppearance.BBetter.Micro">
         <item name="android:textSize">@dimen/text_micro</item>
         <item name="android:fontFamily">@font/bb_font_medium</item>
@@ -151,7 +178,7 @@
 
     <!-- u9 bold variants (u9b: plain children again, the weight lives in the family).
          Micro.Bold = Micro's medium family + textStyle bold -> its real 700 slot.
-         Caption.Semibold = real 600 (it was 700 in u9 as a stop-gap). -->
+         Caption.Semibold = real 600. -->
     <style name="TextAppearance.BBetter.Micro.Bold">
         <item name="android:textStyle">bold</item>
     </style>
@@ -165,12 +192,12 @@
          the framework's 14sp "Small" size so legacy screens do not reflow, but in the app font
          and bb_on_surface (the framework default is textColorTertiary). New UI sets a
          TextAppearance.BBetter.* explicitly. -->
-    <!-- Focus top bar, «Calm Focus Sanctuary» (html 01b headline-sm: 20px semibold, -0.01em). -->
+    <!-- Focus top bar, over the drawing. -->
     <style name="TextAppearance.BBetter.TopBar.Sanctuary" parent="TextAppearance.BBetter">
         <item name="android:textSize">@dimen/focus_sanct_stat_text</item>
-        <item name="android:fontFamily">@font/bb_font_semibold</item>
-        <item name="fontFamily">@font/bb_font_semibold</item>
-        <item name="android:letterSpacing">-0.01</item>
+        <item name="android:fontFamily">@font/bb_font_title</item>
+        <item name="fontFamily">@font/bb_font_title</item>
+        <item name="android:textStyle">normal</item>
         <item name="android:textColor">@color/bb_sanct_on_surface</item>
     </style>
 

@@ -109,7 +109,7 @@ public class DonutView extends BaseChartView {
 
     public DonutView(@NonNull Context context, @Nullable AttributeSet attrs) {
         super(context, attrs);
-        valuePaint = textPaint(R.style.TextAppearance_BBetter_Title, 700);
+        valuePaint = textPaint(R.style.TextAppearance_BBetter_Value, 600);
         valuePaint.setColor(color(R.color.bb_on_surface));
         valuePaint.setTextAlign(Paint.Align.CENTER);
         captionPaint = textPaint(R.style.TextAppearance_BBetter_Caption, 500);

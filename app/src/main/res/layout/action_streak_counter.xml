@@ -30,7 +30,7 @@
         android:layout_height="wrap_content"
         android:layout_marginStart="@dimen/spacing_xs"
         android:text="@string/home_streak_placeholder"
-        android:textAppearance="@style/TextAppearance.BBetter.Title"
+        android:textAppearance="@style/TextAppearance.BBetter.Value"
         android:textColor="@color/bb_on_primary"
         android:textSize="@dimen/text_body" />
 

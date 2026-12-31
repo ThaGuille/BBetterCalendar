@@ -2,7 +2,7 @@
 
 **Status:** in progress (lista viva)
 **Created:** 2026-12-28
-**Last updated:** 2026-12-30
+**Last updated:** 2026-12-31
 
 ## Summary
 
@@ -27,13 +27,13 @@ tema; el detalle vive en el plan enlazado.
 | 2 | Amigos y parte social | Construido, apagado en release; fallos graves arreglados | Decisiones D1 a D10 |
 | 3 | Icono de la app | Dos rondas de propuestas, sin elegir | Esperar al nombre y al estilo (11 y 13) |
 | 4 | Pulido visual: botones e iconos | Iconos hechos, botones no | Esperar al rediseño (13) |
-| 5 | Progreso, social y recompensas | En pausa | Rehacer la pantalla con el estilo nuevo (13) |
+| 5 | Progreso, social y recompensas | Pantalla elegida. **Prioridad alta:** diseñar lo que crece con el uso | Diseñarlo a detalle justo después del rediseño (13) |
 | 8 | Modelo de ingresos | Investigado | Que el usuario decida |
 | 9 | Google Play y parte legal | Textos de la ficha aprobados y guía al día | Crear la cuenta de desarrollador |
 | 10 | Marketing y cuenta de Instagram | Pendiente, sin cuenta creada | Esperar al nombre (11) |
 | 11 | Nombre de la app | Candidato casi decidido | Comprobar marcas y confirmarlo |
 | 12 | Datos de uso para mejorar la app | Plan aprobado (recuentos anónimos), sin programar | Programarlo, apagado |
-| 13 | Rediseño con estilo propio | Se está decidiendo el estilo | Que el usuario elija |
+| 13 | Rediseño con estilo propio | Diseño cerrado y plan escrito, sin programar | Que el usuario apruebe el plan y programar la entrega 1 |
 | 14 | Imágenes y vídeos para Google Play | Pendiente | Esperar al rediseño (13) |
 
 ## Los temas
@@ -92,12 +92,16 @@ tema; el detalle vive en el plan enlazado.
 - **Objetivo:** que ver el progreso apetezca. El usuario duda entre mejorar la pantalla de Progreso, cambiarla entera o
   juntarla con la social, y quiere gamificarla un poco: recompensas, amigos y algo propio que crezca, como el bosque de
   Forest pero con otra idea.
-- **Estado:** en pausa por decisión del usuario (2026-12-29): la pantalla se rehará con el estilo propio de la app (13).
-  Hasta entonces no se toca. El concepto «Tu cielo», programado en una rama local, no pasa a `main`. Cómo es hoy:
+- **Decidido por el usuario (2026-12-31):** Progreso enseña arriba algo propio de cada persona que es **permanente** y mejora
+  poco a poco con el uso: se le añaden piezas, se mejoran las que hay, y tendrá skins y ampliaciones. Debajo, lo principal de
+  la semana, y a un toque una pantalla con todas las gráficas de uso y de mejora.
+- **Estado:** la pantalla está elegida y se programa con el rediseño (13), con un dibujo provisional en ese sitio. Falta
+  diseñar a detalle lo que crece: qué lo hace avanzar, a qué ritmo, qué piezas y mejoras hay, qué pasa en una mala semana,
+  cómo se guarda y cómo lo ven los amigos. **Prioridad alta:** va justo después de programar las pantallas principales. El
+  concepto «Tu cielo», programado en una rama local, no pasa a `main`. Cómo es hoy la pantalla:
   [`progress-screen.md`](../docs/systems/progress-screen.md).
-- **Sin el usuario:** nada hasta que haya estilo. Después, investigar qué recompensas funcionan y proponer 3 o 4
-  conceptos en un prototipo, cada uno con y sin la parte social dentro.
-- **Necesita al usuario:** elegir el concepto. Es la decisión de producto más abierta de la lista.
+- **Sin el usuario:** investigar qué recompensas funcionan y proponer 3 o 4 maneras de crecer en un prototipo.
+- **Necesita al usuario:** elegir cómo crece. La idea base ya está decidida.
 - **Ojo:** la investigación social ya recoge riesgos: los rankings pueden desmotivar a quien va último y perder una
   racha compartida sienta mal ([`01-investigacion.md`](../../docs/social/01-investigacion.md), E6 y E8). Amigos es hoy un
   destino secundario por la decisión D-012; juntar las pantallas la cambiaría.
@@ -171,12 +175,14 @@ tema; el detalle vive en el plan enlazado.
 ### 13. Rediseño con estilo propio
 
 - **Objetivo:** que la app tenga personalidad, con un estilo que se reconozca como suyo.
-- **Estado:** el usuario está decidiendo el estilo (2026-12-29); los bocetos están en un artefacto privado. Ve probable
-  rediseñar la app entera.
-- **Sin el usuario:** más bocetos si los pide. Con el estilo elegido, un plan propio con el orden de las pantallas.
-- **Necesita al usuario:** elegir el estilo y aprobar las pantallas antes de programarlas.
-- **Ojo:** influye en casi todo: icono (3), botones (4), Progreso (5), Instagram (10) e imágenes de Play (14). Hasta que se
-  decida, no conviene pulir pantallas que se van a rehacer.
+- **Estado:** el usuario eligió el estilo (2026-12-30), una opción de cada pantalla principal, la paleta de noche y la franja de
+  «Todo el móvil» (2026-12-31). La app tendrá modo de día y de noche; hoy solo tiene el oscuro. El plan, la guía de estilo, los
+  colores y el detalle de cada pantalla están en [`rediseno-app.md`](rediseno-app.md). Los bocetos siguen en un artefacto privado.
+- **Sin el usuario:** programar la entrega 1 (la base y el Inicio) en una rama aparte.
+- **Necesita al usuario:** dar el visto bueno al plan, probar el Inicio en su móvil antes de seguir con las demás y contestar dos
+  preguntas antes de programar Focus (los ciclos y las tarjetas).
+- **Ojo:** influye en casi todo: icono (3), botones (4), Progreso (5), Instagram (10) e imágenes de Play (14). Hasta que
+  esté programado, no conviene pulir pantallas que se van a rehacer.
 
 ### 14. Imágenes y vídeos para Google Play
 
@@ -194,9 +200,10 @@ tema; el detalle vive en el plan enlazado.
 Propuesta de Claude, sin confirmar por el usuario.
 
 1. Crear ya la cuenta de Play, porque la verificación tarda y no depende del diseño.
-2. Confirmar el nombre (11) y elegir el estilo (13), que desbloquean casi todo lo demás. Mientras tanto se puede avanzar en
+2. Confirmar el nombre (11) y cerrar el diseño (13), que desbloquean casi todo lo demás. Mientras tanto se puede avanzar en
    lo que no es visual: el resto del pulido social (2) y los datos de uso (12).
-3. Rediseño (13), con los botones (4), Progreso (5) y el icono (3) dentro.
+3. Rediseño (13), con los botones (4), la pantalla de Progreso (5) y el icono (3) dentro. Justo después, lo que crece con el
+   uso (5).
 4. Prueba de la bienvenida con personas (1), ya con el aspecto nuevo.
 5. Imágenes y vídeos de Play (14) y cuenta de Instagram (10).
 6. Prueba cerrada de Play (9), aprovechando a los mismos testers para la semana de prueba social.

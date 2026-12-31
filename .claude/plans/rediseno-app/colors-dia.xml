@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Semantic tokens, day. Goes to values-notnight/colors.xml. Same names as values/colors.xml. -->
+<resources>
+
+    <!-- Superficies -->
+    <color name="bb_surface">@color/paper_100</color>
+    <color name="bb_surface_card">@color/paper_50</color>
+    <color name="bb_surface_subtle">@color/paper_200</color>
+    <color name="bb_surface_low">@color/paper_200</color>
+    <color name="bb_surface_raised">@color/paper_200</color>
+    <color name="bb_surface_highest">@color/paper_250</color>
+    <color name="bb_scrim">@color/slate_850_a45</color>
+    <color name="bb_ripple_dark">@color/amber_950_a20</color>
+
+    <!-- Marca y acción -->
+    <color name="bb_primary">@color/amber_500</color>
+    <color name="bb_on_primary">@color/amber_950</color>
+    <color name="bb_primary_bright">@color/amber_800</color>
+    <color name="bb_primary_dark">@color/amber_130</color>
+    <color name="bb_primary_container">@color/amber_130</color>
+    <color name="bb_on_primary_container">@color/amber_800</color>
+    <color name="bb_accent_reward">@color/amber_550</color>
+    <color name="bb_on_reward">@color/amber_950</color>
+    <color name="bb_secondary">@color/sky_700</color>
+    <color name="bb_switch_off">@color/paper_400</color>
+    <color name="bb_task_running">@color/amber_500_a18</color>
+
+    <!-- Texto y líneas -->
+    <color name="bb_on_surface">@color/slate_850</color>
+    <color name="bb_on_surface_muted">@color/slate_550</color>
+    <color name="bb_disabled">@color/paper_420</color>
+    <color name="bb_divider">@color/paper_300</color>
+    <color name="bb_outline">@color/paper_420</color>
+    <color name="bb_checkbox_border">@color/slate_550</color>
+
+    <!-- Rojo -->
+    <color name="bb_danger">@color/clay_600</color>
+    <color name="bb_danger_container">@color/clay_100</color>
+    <color name="bb_danger_outline">@color/clay_200</color>
+    <color name="bb_danger_solid">@color/clay_600</color>
+    <color name="bb_on_danger_solid">@color/paper_0</color>
+
+    <!-- Todo el móvil -->
+    <color name="bb_phone_container">@color/slate_100</color>
+    <color name="bb_phone_outline">@color/slate_200</color>
+    <color name="bb_on_phone_muted">@color/slate_600</color>
+    <color name="bb_on_phone_link">@color/amber_850</color>
+
+    <!-- Gráficas -->
+    <color name="bb_chart_line">@color/amber_600</color>
+    <color name="bb_data_compare">@color/paper_500</color>
+    <color name="bb_chart_fill_primary_start">@color/amber_600_a32</color>
+    <color name="bb_chart_fill_primary_end">@color/amber_600_a00</color>
+    <color name="bb_chart_fill_compare_start">@color/paper_500_a35</color>
+    <color name="bb_chart_fill_compare_end">@color/paper_500_a00</color>
+    <color name="bb_chart_band">@color/amber_600_a12</color>
+    <color name="bb_chart_halo">@color/amber_600_a25</color>
+    <color name="bb_chart_grid">@color/paper_300</color>
+    <color name="bb_chart_average">@color/slate_550</color>
+    <color name="bb_heat_0">@color/paper_200</color>
+    <color name="bb_heat_1">@color/amber_200</color>
+    <color name="bb_heat_2">@color/amber_300</color>
+    <color name="bb_heat_3">@color/amber_520</color>
+    <color name="bb_heat_4">@color/amber_700</color>
+    <color name="bb_cat_1">@color/sky_700</color>
+    <color name="bb_cat_2">@color/brick_600</color>
+    <color name="bb_cat_3">@color/paper_550</color>
+    <color name="bb_cat_4">@color/plum_700</color>
+
+    <!-- Calendario -->
+    <color name="bb_cal_today_fill">@color/slate_850</color>
+    <color name="bb_cal_on_today">@color/paper_100</color>
+    <color name="bb_cal_selected_outline">@color/amber_800</color>
+    <color name="bb_cal_focus_1">@color/amber_150</color>
+    <color name="bb_cal_focus_2">@color/amber_280</color>
+    <color name="bb_cal_focus_3">@color/amber_500</color>
+    <color name="bb_cal_on_focus_3">@color/amber_950</color>
+    <color name="bb_cal_outside">@color/paper_550</color>
+    <color name="calendar_item_default">@color/slate_550</color>
+    <color name="calendar_item_deadline">@color/clay_600</color>
+
+    <!-- Proyectos y personas -->
+    <color name="bb_project_1">@color/sky_700</color>
+    <color name="bb_project_2">@color/plum_700</color>
+    <color name="bb_project_3">@color/lagoon_600</color>
+    <color name="bb_project_4">@color/brick_600</color>
+    <color name="bb_avatar_0">@color/steel_600</color>
+    <color name="bb_avatar_1">@color/plum_600</color>
+    <color name="bb_avatar_2">@color/lagoon_600</color>
+    <color name="bb_avatar_3">@color/brick_600</color>
+    <color name="bb_avatar_4">@color/umber_700</color>
+    <color name="bb_avatar_5">@color/steel_700</color>
+    <color name="bb_avatar_6">@color/rose_600</color>
+    <color name="bb_avatar_7">@color/olive_600</color>
+    <color name="bb_on_avatar">@color/paper_0</color>
+
+    <!-- Encima del dibujo de Focus (igual de día y de noche salvo el fondo) -->
+    <color name="bb_sanct_surface">@color/slate_800</color>
+    <color name="bb_sanct_card">@color/slate_780</color>
+    <color name="bb_sanct_card_edge">@color/slate_900</color>
+    <color name="bb_sanct_card_rim">@color/paper_30_a12</color>
+    <color name="bb_sanct_track">@color/paper_0_a26</color>
+    <color name="bb_sanct_pill">@color/paper_30_a17</color>
+    <color name="bb_sanct_primary">@color/amber_400</color>
+    <color name="bb_sanct_primary_bright">@color/amber_250</color>
+    <color name="bb_sanct_on_primary">@color/amber_950</color>
+    <color name="bb_sanct_sage">@color/sky_200</color>
+    <color name="bb_sanct_sage_bright">@color/amber_350</color>
+    <color name="bb_sanct_on_surface">@color/paper_30</color>
+    <color name="bb_sanct_on_surface_muted">@color/slate_150</color>
+    <color name="bb_sanct_on_surface_faint">@color/slate_200</color>
+    <color name="bb_sanct_ghost_fill">@color/paper_30_a17</color>
+    <color name="bb_sanct_ghost_rim">@color/paper_30_a30</color>
+    <color name="bb_sanct_chip_rim">@color/paper_30_a20</color>
+    <color name="bb_sanct_chip_fill">@color/paper_30_a12</color>
+    <color name="bb_sanct_cycle">@color/sky_200</color>
+    <color name="bb_sanct_cycle_fill">@color/sky_200_a12</color>
+    <color name="bb_sanct_cycle_rim">@color/sky_200_a30</color>
+    <color name="bb_sanct_divider">@color/paper_30_a17</color>
+    <color name="bb_sanct_chain">@color/paper_30</color>
+    <color name="bb_sanct_avatar_1">@color/steel_600</color>
+    <color name="bb_sanct_avatar_2">@color/brick_600</color>
+    <color name="bb_sanct_avatar_3">@color/plum_600</color>
+    <color name="bb_sanct_glow_sage">@color/sky_200_a12</color>
+    <color name="bb_sanct_glow_start">@color/brick_400_a62</color>
+    <color name="bb_sanct_glow_end">@color/brick_400_a00</color>
+
+    <!-- Otros -->
+    <color name="bb_illustration_amber">@color/amber_550</color>
+    <color name="bb_card_lit_top">@color/paper_0_a00</color>
+    <color name="bb_card_lit_edge">@color/paper_300</color>
+    <color name="bb_glow_sage_start">@color/amber_500_a00</color>
+    <color name="bb_glow_sage_end">@color/amber_500_a00</color>
+    <color name="bb_glow_amber_start">@color/amber_550_a12</color>
+    <color name="bb_glow_amber_end">@color/amber_550_a00</color>
+    <color name="bb_skeleton_base">@color/paper_200</color>
+    <color name="bb_skeleton_shine">@color/paper_0_a45</color>
+    <color name="bb_ring_disc_gloss">@color/paper_0_a12</color>
+    <color name="bb_qr_foreground">@color/slate_850</color>
+    <color name="bb_qr_background">@color/paper_0</color>
+</resources>

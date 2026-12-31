@@ -77,14 +77,37 @@ FONT_XML_RE = re.compile(r"@font/")
 FONT_JAVA_RE = re.compile(r"\bR\.font\.")
 FRAUNCES_RE = re.compile(r"fraunces", re.IGNORECASE)
 SET_THEME_RE = re.compile(r"\bsetTheme\s*\(")
-ACCENT = r"(?:bb_primary|bb_accent_reward)"
-_TEXT_ATTRS = (r"(?:android:|app:)?(?:textColor\w*|titleTextColor|subtitleTextColor|drawableTint|iconTint|chipIconTint"
-               r"|navigationIconTint|startIconTint|endIconTint|tint|strokeColor|chipStrokeColor|boxStrokeColor)")
-ACCENT_TEXT_XML_RE = re.compile(r"\b%s\s*=\s*\"@color/%s\"" % (_TEXT_ATTRS, ACCENT))
-ACCENT_TEXT_ITEM_RE = re.compile(r"<item\s+name\s*=\s*\"%s\"\s*>\s*@color/%s\s*<" % (_TEXT_ATTRS, ACCENT))
-ACCENT_STROKE_RE = re.compile(r"<stroke\b[^>]*@color/%s\"" % ACCENT)
-ACCENT_TEXT_JAVA_RE = re.compile(
-    r"\b(?:setTextColor|setTint|setImageTintList|setIconTint|setStrokeColor|setColorFilter)\s*\([^;]*R\.color\.%s\b" % ACCENT)
+ACCENTS = ["bb_primary", "bb_accent_reward"]
+# Every attribute that paints letters, icons or strokes, whatever widget prefixes it (itemTextColor,
+# tabIconTint, hintTextColor...). Fills (backgroundTint, indicatorColor, rippleColor) are not here.
+_TEXT_ATTRS = (r"(?:android:|app:)?(?:\w*[tT]extColor\w*|\w*[iI]conTint|\w*[sS]trokeColor|drawable\w*Tint"
+               r"|buttonTint|tint)")
+# Theme colour roles: whatever has no style of its own takes them, also as letters.
+_THEME_ROLES = r"(?:android:)?(?:colorPrimary|colorSecondary|colorAccent|colorControlActivated)"
+# (style, item) that may keep the amber fill, and why.
+THEME_ACCENT_ALLOWED = {
+    ("Theme.BBetter.PickerDialog", "android:colorPrimary"):
+        "framework picker: fills only, its letters come from colorAccent and the button style",
+    ("Theme.BBetter.PickerDialog", "android:colorControlActivated"):
+        "framework picker: fills the chosen day and the clock hand",
+}
+STYLE_NAME_RE = re.compile(r"<style\s+name\s*=\s*\"([^\"]+)\"")
+
+
+def accent_regexes(names):
+    """The accent_as_text patterns for these colour names (the accents and the selectors that hold one)."""
+    alt = r"(?:%s)(?![\w])" % "|".join(re.escape(n) for n in names)
+    return {
+        "attr": re.compile(r"(?<![\w:])%s\s*=\s*\"@color/%s\"" % (_TEXT_ATTRS, alt)),
+        "item": re.compile(r"<item\s+name\s*=\s*\"%s\"\s*>\s*@color/%s\s*<" % (_TEXT_ATTRS, alt)),
+        "role": re.compile(r"<item\s+name\s*=\s*\"(%s)\"\s*>\s*@color/%s\s*<" % (_THEME_ROLES, alt)),
+        "stroke": re.compile(r"<stroke\b[^>]*@color/%s\"" % alt),
+        "java": re.compile(
+            r"\b(?:setTextColor|setHintTextColor|setLinkTextColor|setTint|setImageTintList|setIconTint"
+            r"|setButtonTintList|setStrokeColor|setColorFilter)\s*\([^;]*R\.color\.%s" % alt),
+    }
+
+
 XML_COMMENT_RE = re.compile(r"<!--.*?-->", re.DOTALL)
 
 
@@ -171,6 +194,18 @@ def color_names(path):
         return []
 
 
+def accent_selector_names():
+    """res/color*/ state lists with an accent in one of their items: using one as text is using the accent."""
+    item_re = re.compile(r"@color/(?:%s)(?![\w])" % "|".join(ACCENTS))
+    names = set()
+    for path in iter_files(RES, (".xml",)):
+        if os.path.basename(os.path.dirname(path)).split("-")[0] != "color":
+            continue
+        if item_re.search(strip_xml_comments(read_text(path))):
+            names.add(os.path.splitext(os.path.basename(path))[0])
+    return sorted(names)
+
+
 def iter_files(root, exts):
     for dirpath, dirnames, filenames in os.walk(root):
         dirnames.sort()
@@ -199,6 +234,8 @@ def audit():
         palt = "|".join(re.escape(n) for n in sorted(primitives, key=len, reverse=True))
         prim_xml_re = re.compile(r"@color/(?:%s)(?![\w])" % palt)
         prim_java_re = re.compile(r"\bR\.color\.(?:%s)(?![\w])" % palt)
+
+    accent = accent_regexes(ACCENTS + accent_selector_names())
 
     def add(key, path, text, regex):
         for m in regex.finditer(text):
@@ -229,9 +266,13 @@ def audit():
         if prim_xml_re is not None and not prim_allowed:
             add("palette_primitive_ref", path, text, prim_xml_re)
 
-        add("accent_as_text", path, text, ACCENT_TEXT_XML_RE)
-        add("accent_as_text", path, text, ACCENT_TEXT_ITEM_RE)
-        add("accent_as_text", path, text, ACCENT_STROKE_RE)
+        add("accent_as_text", path, text, accent["attr"])
+        add("accent_as_text", path, text, accent["item"])
+        add("accent_as_text", path, text, accent["stroke"])
+        for m in accent["role"].finditer(text):
+            styles = STYLE_NAME_RE.findall(text[:m.start()])
+            if (styles[-1] if styles else "", m.group(1)) not in THEME_ACCENT_ALLOWED:
+                hits["accent_as_text"].append((rel(path), line_of(text, m.start()), m.group(0).strip()))
 
     night, day = color_names(COLORS_XML), color_names(DAY_COLORS_XML)
     for name in sorted(set(night) - set(day)):
@@ -257,7 +298,7 @@ def audit():
         add("font_ref_outside_typography", path, text, FONT_JAVA_RE)
         add("fraunces", path, text, FRAUNCES_RE)
         add("set_theme_java", path, text, SET_THEME_RE)
-        add("accent_as_text", path, text, ACCENT_TEXT_JAVA_RE)
+        add("accent_as_text", path, text, accent["java"])
         if prim_java_re is not None:
             add("palette_primitive_ref", path, text, prim_java_re)
 

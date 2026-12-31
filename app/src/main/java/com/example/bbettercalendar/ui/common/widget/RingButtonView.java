@@ -103,7 +103,7 @@ public class RingButtonView extends View {
         ring = new RingPainter(context);
         ring.setTrackColor(ContextCompat.getColor(context, R.color.bb_surface_raised));
         discRaised = ContextCompat.getColor(context, R.color.bb_surface_raised);
-        discLight = ContextCompat.getColor(context, R.color.bb_primary_bright);
+        discLight = ContextCompat.getColor(context, R.color.bb_primary);
         discDeep = ContextCompat.getColor(context, R.color.bb_primary);
         gloss = ContextCompat.getColor(context, R.color.bb_ring_disc_gloss);
         iconOnFill = ContextCompat.getColor(context, R.color.bb_on_primary);

@@ -246,16 +246,16 @@
     <!-- ===== Progress (theme linear/circularProgressIndicatorStyle) ===== -->
     <!-- 6dp sage bar on a raised track, rounded ends (corner radius is capped at thickness/2). -->
     <style name="Widget.BBetter.LinearProgress" parent="Widget.MaterialComponents.LinearProgressIndicator">
-        <item name="indicatorColor">@color/bb_primary</item>
-        <item name="trackColor">@color/bb_surface_raised</item>
+        <item name="indicatorColor">@color/bb_accent_reward</item>
+        <item name="trackColor">@color/bb_surface_highest</item>
         <item name="trackThickness">@dimen/progress_linear_thickness</item>
         <item name="trackCornerRadius">@dimen/radius_pill</item>
     </style>
 
     <!-- Focus ring: 7dp sage arc with round caps on a Pine Card track (html 01). -->
     <style name="Widget.BBetter.CircularProgress" parent="Widget.MaterialComponents.CircularProgressIndicator">
-        <item name="indicatorColor">@color/bb_primary</item>
-        <item name="trackColor">@color/bb_surface_card</item>
+        <item name="indicatorColor">@color/bb_accent_reward</item>
+        <item name="trackColor">@color/bb_surface_highest</item>
         <item name="trackThickness">@dimen/progress_ring_thickness</item>
         <item name="trackCornerRadius">@dimen/radius_pill</item>
     </style>

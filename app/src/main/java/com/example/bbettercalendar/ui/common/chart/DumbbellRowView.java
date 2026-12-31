@@ -86,7 +86,7 @@ public class DumbbellRowView extends BaseChartView {
         percentPaint.setTextAlign(Paint.Align.RIGHT);
         linePaint = strokePaint(R.color.bb_outline, R.dimen.chart_dot_stroke);
         beforePaint = strokePaint(R.color.bb_on_surface_muted, R.dimen.chart_dot_stroke);
-        afterPaint = fillPaint(R.color.bb_primary);
+        afterPaint = fillPaint(R.color.bb_chart_line);
         dotRadius = dimen(R.dimen.chart_dot_radius);
         rowPadding = dimen(R.dimen.chart_row_padding);
         gap = dimen(R.dimen.spacing_sm);

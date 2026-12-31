@@ -1,6 +1,6 @@
 {
   "description": "token_audit.py ratchet baseline. Counters may only go down; re-run with --update when they do and commit this file.",
-  "updated": "2026-10-13",
+  "updated": "2026-12-31",
   "counts": {
     "hex_layout_drawable": 0,
     "android_white_black": 0,
@@ -10,6 +10,8 @@
     "font_ref_outside_typography": 0,
     "fraunces": 0,
     "set_theme_java": 0,
-    "palette_primitive_ref": 0
+    "palette_primitive_ref": 0,
+    "token_missing_in_a_mode": 0,
+    "accent_as_text": 0
   }
 }

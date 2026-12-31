@@ -105,7 +105,7 @@ public class CompareBarsView extends BaseChartView {
 
     public CompareBarsView(@NonNull Context context, @Nullable AttributeSet attrs) {
         super(context, attrs);
-        barPaint = fillPaint(R.color.bb_primary);
+        barPaint = fillPaint(R.color.bb_chart_line);
         todayPaint = fillPaint(R.color.bb_primary_bright);
         prevPaint = fillPaint(R.color.bb_data_compare);
         gridPaint = strokePaint(R.color.bb_chart_grid, R.dimen.chart_line, R.dimen.chart_dot_on, R.dimen.chart_dot_off);

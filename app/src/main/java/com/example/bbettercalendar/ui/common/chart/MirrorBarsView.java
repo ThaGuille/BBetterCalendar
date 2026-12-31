@@ -65,7 +65,7 @@ public class MirrorBarsView extends BaseChartView {
 
     public MirrorBarsView(@NonNull Context context, @Nullable AttributeSet attrs) {
         super(context, attrs);
-        upPaint = fillPaint(R.color.bb_primary);
+        upPaint = fillPaint(R.color.bb_chart_line);
         downPaint = fillPaint(R.color.bb_data_compare);
         labelPaint = textPaint(R.style.TextAppearance_BBetter_Micro, 500);
         labelPaint.setTextAlign(Paint.Align.CENTER);

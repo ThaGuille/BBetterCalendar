@@ -103,7 +103,7 @@ public final class ChartStyler {
     public ChartStyler(@NonNull Context context) {
         this.context = context;
         this.density = context.getResources().getDisplayMetrics().density;
-        primary = ContextCompat.getColor(context, R.color.bb_primary);
+        primary = ContextCompat.getColor(context, R.color.bb_chart_line);
         compare = ContextCompat.getColor(context, R.color.bb_data_compare);
         danger = ContextCompat.getColor(context, R.color.bb_danger);
         reward = ContextCompat.getColor(context, R.color.bb_accent_reward);

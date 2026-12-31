@@ -70,7 +70,7 @@ public class LimitLineView extends LinearLayout {
         rule.setAlpha(tone == Tone.OFF ? 0.7f : 1f);
         state.setAlpha(tone == Tone.OFF ? 0.7f : 1f);
         int color = tone == Tone.PAUSED ? R.color.bb_danger
-                : tone == Tone.OFF ? R.color.bb_on_surface_muted : R.color.bb_primary;
+                : tone == Tone.OFF ? R.color.bb_on_surface_muted : R.color.bb_accent_reward;
         bar.setIndicatorColor(ContextCompat.getColor(getContext(), color));
         bar.setAlpha(tone == Tone.OFF ? 0.6f : 1f);
         bar.setProgressCompat(Math.round(MAX * Math.max(0f, Math.min(1f, progress))), false);

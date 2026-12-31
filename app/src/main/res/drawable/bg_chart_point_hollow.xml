@@ -6,7 +6,7 @@
     <solid android:color="@color/bb_surface_card" />
     <stroke
         android:width="@dimen/chart_point_hollow_stroke"
-        android:color="@color/bb_primary" />
+        android:color="@color/bb_chart_line" />
     <size
         android:width="@dimen/chart_point_hollow"
         android:height="@dimen/chart_point_hollow" />

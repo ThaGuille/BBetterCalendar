@@ -1,10 +1,13 @@
 package com.example.bbettercalendar.ui.calendar.binders;
 
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.view.View;
+import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 
 import com.example.bbettercalendar.R;
@@ -76,7 +79,6 @@ public class MonthDayBinder implements com.kizitonwose.calendar.view.MonthDayBin
         container.dayText.setText(String.valueOf(day.getDate().getDayOfMonth()));
 
         boolean inMonth = day.getPosition() == DayPosition.MonthDate;
-        container.dayText.setAlpha(inMonth ? 1.0f : 0.3f);
 
         boolean isToday = inMonth && day.getDate().equals(LocalDate.now());
         boolean isSelected = inMonth && selectedDate != null && day.getDate().equals(selectedDate);
@@ -95,20 +97,35 @@ public class MonthDayBinder implements com.kizitonwose.calendar.view.MonthDayBin
         container.selectedOutline.setVisibility(style.selectionOutline ? View.VISIBLE : View.GONE);
         container.todayIndicator.setVisibility(style.todayCircle ? View.VISIBLE : View.GONE);
         container.dayText.setTextColor(ContextCompat.getColor(ctx,
-                style.numberOnCircle ? R.color.bb_cal_on_today : R.color.bb_on_surface));
+                !inMonth ? R.color.bb_cal_outside
+                        : style.numberOnCircle ? R.color.bb_cal_on_today
+                        : style.focusLevel == CalendarHeatLevel.MAX_LEVEL ? R.color.bb_cal_on_focus_3
+                        : R.color.bb_on_surface));
 
         // Marcas sin color por tipo: banderita si hay una entrega; un punto neutro por cada otro
         // elemento (tarea, evento o recordatorio), hasta MAX_DOTS. Los puntos dicen cuanta carga hay.
         List<CalendarItem> items = inMonth ? itemsByDate.get(day.getDate()) : null;
         container.deadlineFlag.setVisibility(hasDeadline(items) ? View.VISIBLE : View.GONE);
+        ColorStateList mark = markOver(ctx, style.focusLevel);
+        container.deadlineFlag.setImageTintList(mark != null ? mark
+                : ContextCompat.getColorStateList(ctx, R.color.calendar_item_deadline));
         int dots = dotCount(items);
         for (int i = 0; i < container.dots.length; i++) {
             container.dots[i].setVisibility(i < dots ? View.VISIBLE : View.GONE);
+            container.dots[i].setBackgroundTintList(mark);
         }
 
         // The marks are shape only: say them (TalkBack, and the selector of the walks).
         container.getView().setContentDescription(
                 inMonth ? describe(ctx, day.getDate().getDayOfMonth(), style, presentTypes(items)) : null);
+    }
+
+    /** Color de las marcas sobre las dos capas de enfoque más fuertes, donde el suyo no se lee; null = el suyo. */
+    @Nullable
+    private static ColorStateList markOver(Context ctx, int focusLevel) {
+        if (focusLevel < 2) return null;
+        return ContextCompat.getColorStateList(ctx, focusLevel == CalendarHeatLevel.MAX_LEVEL
+                ? R.color.bb_cal_on_focus_3 : R.color.bb_on_surface);
     }
 
     /** "20, Selected, Task, Deadline, Focus": day number, then what the cell holds. */
@@ -172,7 +189,7 @@ public class MonthDayBinder implements com.kizitonwose.calendar.view.MonthDayBin
         final View todayIndicator;
         final View focusBg;
         final View selectedOutline;
-        final View deadlineFlag;
+        final ImageView deadlineFlag;
         final View[] dots;
         CalendarDay currentDay;
 

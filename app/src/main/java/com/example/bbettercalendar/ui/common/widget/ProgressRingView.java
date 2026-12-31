@@ -50,8 +50,8 @@ public class ProgressRingView extends View {
     public ProgressRingView(@NonNull Context context, @Nullable AttributeSet attrs, int defStyleAttr) {
         super(context, attrs, defStyleAttr);
         stroke = getResources().getDimension(R.dimen.progress_ring_stroke);
-        int color = ContextCompat.getColor(context, R.color.bb_primary);
-        int track = ContextCompat.getColor(context, R.color.bb_surface_raised);
+        int color = ContextCompat.getColor(context, R.color.bb_accent_reward);
+        int track = ContextCompat.getColor(context, R.color.bb_surface_highest);
         int initial = 0;
         TypedArray a = context.obtainStyledAttributes(attrs, R.styleable.ProgressRingView, defStyleAttr, 0);
         try {

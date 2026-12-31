@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Checks the four project accent colours (rediseno-proyectos u3, D-P13).
 
-Resolves bb_project_1..4, bb_surface_card, bb_sanct_primary and bb_danger through
-values/colors.xml and values/palette.xml (following @color aliases), prints one line per
-colour (hex, relative luminance, hue, contrast on the card) and then the verdict:
+For night (values/colors.xml) and day (values-notnight/colors.xml), resolves bb_project_1..4,
+bb_surface_card, bb_sanct_primary and bb_danger through values/palette.xml (following @color
+aliases), prints one line per colour (hex, relative luminance, hue, contrast on the card) and
+then the verdict:
 
   - every project colour has at least 3:1 contrast against bb_surface_card (WCAG 1.4.11);
   - bb_project_2 is at least 30 degrees of hue away from bb_sanct_primary (amber) and
@@ -18,7 +19,8 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-RES = os.path.join(ROOT, "app", "src", "main", "res", "values")
+RES = os.path.join(ROOT, "app", "src", "main", "res")
+MODES = [("night", "values/colors.xml"), ("day", "values-notnight/colors.xml")]
 MIN_CONTRAST = 3.0
 MIN_HUE_DISTANCE = 30.0
 PROJECTS = ["bb_project_1", "bb_project_2", "bb_project_3", "bb_project_4"]
@@ -26,9 +28,9 @@ PROJECTS = ["bb_project_1", "bb_project_2", "bb_project_3", "bb_project_4"]
 COLOR_RE = re.compile(r'<color\s+name="([^"]+)"\s*>\s*([^<\s]+)\s*</color>')
 
 
-def load():
+def load(colors):
     table = {}
-    for name in ("colors.xml", "palette.xml"):
+    for name in (colors, "values/palette.xml"):
         with open(os.path.join(RES, name), encoding="utf-8") as f:
             text = re.sub(r"<!--.*?-->", "", f.read(), flags=re.S)
         for key, value in COLOR_RE.findall(text):
@@ -77,7 +79,16 @@ def hue_distance(a, b):
 
 
 def main():
-    table = load()
+    ok = True
+    for mode, colors in MODES:
+        print("== " + mode)
+        ok = check(load(colors)) and ok
+    if ok:
+        print("project colours ok")
+    return 0 if ok else 1
+
+
+def check(table):
     names = PROJECTS + ["bb_surface_card", "bb_sanct_primary", "bb_danger"]
     colours = {n: resolve(table, n) for n in names}
     card = colours["bb_surface_card"]
@@ -98,10 +109,7 @@ def main():
             print("FAIL bb_project_2 is only %.1f degrees from %s (need %d)"
                   % (d, other, MIN_HUE_DISTANCE))
             ok = False
-    if not ok:
-        return 1
-    print("project colours ok")
-    return 0
+    return ok
 
 
 if __name__ == "__main__":

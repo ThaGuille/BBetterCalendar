@@ -30,6 +30,7 @@ RES = os.path.join(MAIN, "res")
 JAVA = os.path.join(MAIN, "java")
 COLORS_XML = os.path.join(RES, "values", "colors.xml")
 PALETTE_XML = os.path.join(RES, "values", "palette.xml")
+DAY_COLORS_XML = os.path.join(RES, "values-notnight", "colors.xml")
 
 # Blocklist of the legacy palette names. u24 deleted them from values/colors.xml, so this list is
 # now the source of truth: any new reference to one of them is a legacy_color hit. Keep it in sync
@@ -59,6 +60,10 @@ CATEGORIES = [
     # Added in u4: primitives (names defined in values/palette.xml) may only be referenced from
     # palette.xml and values*/colors.xml; everything else goes through the bb_* tokens.
     ("palette_primitive_ref", "palette.xml primitive referenced outside palette.xml/colors.xml"),
+    # Rediseño: a token in only one of the two sets would mix day and night on the same screen.
+    ("token_missing_in_a_mode", "token in only one of values/colors.xml and values-notnight/colors.xml"),
+    # The amber fills are unreadable as text or thin strokes by day; bb_primary_bright is the text one.
+    ("accent_as_text", "bb_primary / bb_accent_reward as text, tint or stroke (use bb_primary_bright)"),
 ]
 
 HEX_RE = re.compile(r"(?<![\w&])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{4}|[0-9a-fA-F]{3})(?![0-9a-zA-Z_])")
@@ -72,6 +77,14 @@ FONT_XML_RE = re.compile(r"@font/")
 FONT_JAVA_RE = re.compile(r"\bR\.font\.")
 FRAUNCES_RE = re.compile(r"fraunces", re.IGNORECASE)
 SET_THEME_RE = re.compile(r"\bsetTheme\s*\(")
+ACCENT = r"(?:bb_primary|bb_accent_reward)"
+_TEXT_ATTRS = (r"(?:android:|app:)?(?:textColor\w*|titleTextColor|subtitleTextColor|drawableTint|iconTint|chipIconTint"
+               r"|navigationIconTint|startIconTint|endIconTint|tint|strokeColor|chipStrokeColor|boxStrokeColor)")
+ACCENT_TEXT_XML_RE = re.compile(r"\b%s\s*=\s*\"@color/%s\"" % (_TEXT_ATTRS, ACCENT))
+ACCENT_TEXT_ITEM_RE = re.compile(r"<item\s+name\s*=\s*\"%s\"\s*>\s*@color/%s\s*<" % (_TEXT_ATTRS, ACCENT))
+ACCENT_STROKE_RE = re.compile(r"<stroke\b[^>]*@color/%s\"" % ACCENT)
+ACCENT_TEXT_JAVA_RE = re.compile(
+    r"\b(?:setTextColor|setTint|setImageTintList|setIconTint|setStrokeColor|setColorFilter)\s*\([^;]*R\.color\.%s\b" % ACCENT)
 XML_COMMENT_RE = re.compile(r"<!--.*?-->", re.DOTALL)
 
 
@@ -151,6 +164,13 @@ def palette_primitive_names():
     return re.findall(r"<color\s+name\s*=\s*\"([^\"]+)\"", text)
 
 
+def color_names(path):
+    try:
+        return re.findall(r"<color\s+name\s*=\s*\"([^\"]+)\"", strip_xml_comments(read_text(path)))
+    except OSError:
+        return []
+
+
 def iter_files(root, exts):
     for dirpath, dirnames, filenames in os.walk(root):
         dirnames.sort()
@@ -209,6 +229,16 @@ def audit():
         if prim_xml_re is not None and not prim_allowed:
             add("palette_primitive_ref", path, text, prim_xml_re)
 
+        add("accent_as_text", path, text, ACCENT_TEXT_XML_RE)
+        add("accent_as_text", path, text, ACCENT_TEXT_ITEM_RE)
+        add("accent_as_text", path, text, ACCENT_STROKE_RE)
+
+    night, day = color_names(COLORS_XML), color_names(DAY_COLORS_XML)
+    for name in sorted(set(night) - set(day)):
+        hits["token_missing_in_a_mode"].append((rel(DAY_COLORS_XML), 0, name))
+    for name in sorted(set(day) - set(night)):
+        hits["token_missing_in_a_mode"].append((rel(COLORS_XML), 0, name))
+
     # file names mentioning fraunces (fonts, ttf, xml)
     for root in (RES, JAVA):
         for dirpath, dirnames, filenames in os.walk(root):
@@ -227,6 +257,7 @@ def audit():
         add("font_ref_outside_typography", path, text, FONT_JAVA_RE)
         add("fraunces", path, text, FRAUNCES_RE)
         add("set_theme_java", path, text, SET_THEME_RE)
+        add("accent_as_text", path, text, ACCENT_TEXT_JAVA_RE)
         if prim_java_re is not None:
             add("palette_primitive_ref", path, text, prim_java_re)
 

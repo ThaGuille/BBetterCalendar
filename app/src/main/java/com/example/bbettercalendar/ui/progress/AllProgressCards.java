@@ -205,7 +205,7 @@ final class AllProgressCards {
         focus.showFigure(ChartFormat.hoursMinutes(total), null,
                 percentDelta(prevSoFar, curSoFar, R.string.all_progress_delta_up,
                         R.string.all_progress_delta_down));
-        focus.setLegend(new int[]{R.color.bb_primary, R.color.bb_data_compare},
+        focus.setLegend(new int[]{R.color.bb_chart_line, R.color.bb_data_compare},
                 new String[]{curName, prevName});
 
         String sentence;
@@ -306,7 +306,7 @@ final class AllProgressCards {
         trend.showFigure(String.format(locale, "%.1f", last),
                 res.getString(R.string.all_progress_trend_unit), null);
         if (hasPrevious) {
-            trend.setLegend(new int[]{R.color.bb_primary, R.color.bb_data_compare},
+            trend.setLegend(new int[]{R.color.bb_chart_line, R.color.bb_data_compare},
                     new String[]{res.getString(R.string.all_progress_legend_last_12),
                             res.getString(R.string.all_progress_legend_previous_12)});
         } else {
@@ -344,7 +344,7 @@ final class AllProgressCards {
             sessions.clearBody();
             return;
         }
-        int[] colors = {R.color.bb_primary, R.color.bb_danger};
+        int[] colors = {R.color.bb_chart_line, R.color.bb_danger};
         String[] names = {res.getString(R.string.all_progress_legend_completed),
                 res.getString(R.string.all_progress_legend_abandoned)};
         sessionsChart.setData(new StackedBarsView.Data(d.sessionBars, colors, names,
@@ -441,7 +441,7 @@ final class AllProgressCards {
         String down = res.getString(R.string.all_progress_series_phone);
         phoneChart.setData(new MirrorBarsView.Data(d.mirrorFocus, d.mirrorPhone, d.mirrorLabels, up, down,
                 ChartFormatter.MINUTES));
-        phone.setLegend(new int[]{R.color.bb_primary, R.color.bb_data_compare},
+        phone.setLegend(new int[]{R.color.bb_chart_line, R.color.bb_data_compare},
                 new String[]{res.getString(R.string.all_progress_legend_focus_up),
                         res.getString(R.string.all_progress_legend_phone_down)});
         phone.setSentence(phrases.focusVsPhone(d.focusVsPhone));
@@ -497,7 +497,7 @@ final class AllProgressCards {
             beforeAfterRows.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT));
         }
-        beforeAfter.setLegend(new int[]{R.color.bb_data_compare, R.color.bb_primary},
+        beforeAfter.setLegend(new int[]{R.color.bb_data_compare, R.color.bb_chart_line},
                 new String[]{before, after});
         beforeAfter.setSentence(Math.round(d.recoveredMinutesPerDay) <= 0 ? ""
                 : res.getString(R.string.all_progress_recovered,

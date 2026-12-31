@@ -1,7 +1,8 @@
 // PostToolUse guardrail - WARN ONLY (non-blocking), every OS. Run in-process by run-hook.js: it fires on every
 // edit, and starting PowerShell for it cost about 1 s each time (Python would add a second runtime too).
 // Flags design-token violations ADDED by a .java/.kt/.xml edit (CLAUDE.md rule #2). The edit is kept; exit 2 only
-// surfaces the warning to Claude. Same categories as .claude/scripts/token_audit.py: keep the patterns in sync.
+// surfaces the warning to Claude. Same categories as .claude/scripts/token_audit.py (keep the patterns in sync), minus
+// the two that need the whole project or are cheaper to see there: token_missing_in_a_mode and accent_as_text.
 const fs = require('fs');
 
 // Legacy colour names deleted in u24 (keep in sync with FALLBACK_LEGACY in token_audit.py). Longest first.
@@ -36,7 +37,7 @@ function check(raw) {
   // Palette primitives (values/palette.xml) are only allowed in palette.xml and colors.xml.
   if (file !== 'palette.xml' && file !== 'colors.xml') {
     checks.push(['palette primitive (use a bb_* token)',
-      /(@color\/|R\.color\.)(pine|forest|sage|seafoam|honey|mist|lichen|dusk|ember)_\d+(_a\d+)?(?!\w)/g]);
+      /(@color\/|R\.color\.)(amber|brick|clay|ink|lagoon|olive|paper|plum|rose|sky|slate|steel|umber)_\d+(_a\d+)?(?!\w)/g]);
   }
   if (isCode) {
     checks.push(

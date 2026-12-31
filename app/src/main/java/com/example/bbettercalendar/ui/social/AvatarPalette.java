@@ -35,9 +35,9 @@ public final class AvatarPalette {
         return ContextCompat.getColor(context, COLORS[clamp(index)]);
     }
 
-    /** Color de las iniciales sobre cualquiera de los 8 (todos son claros). */
+    /** Color de las iniciales sobre cualquiera de los 8 (todos son oscuros). */
     @ColorInt
     public static int onColor(@NonNull Context context) {
-        return ContextCompat.getColor(context, R.color.bb_on_reward);
+        return ContextCompat.getColor(context, R.color.bb_on_avatar);
     }
 }

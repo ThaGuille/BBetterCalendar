@@ -1,174 +1,141 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Semantic tokens, night (the default set). The day set is values-notnight/colors.xml: every token must be in both (token_audit.py checks it). bb_primary and bb_accent_reward are fills only: text, thin icons and outlines use bb_primary_bright. -->
 <resources>
 
-    <!-- ============================================================ -->
-    <!-- BBetter semantic tokens (dark-first, Stitch «Calm Focus»).    -->
-    <!-- Values = Stitch namedColors since 2026-10-14 (palette.xml).  -->
-    <!-- Aliases of the primitives in palette.xml — never a raw hex.   -->
-    <!-- The legacy palette (azul, verde, purple_500, ...) was deleted in u24.        -->
-    <!-- A future light theme only needs values-notnight/colors.xml    -->
-    <!-- redefining these names.                                       -->
-    <!-- WCAG table: .claude/plans/migracion-visual-stitch-impl.md u4. -->
-    <!-- ============================================================ -->
+    <!-- Superficies -->
+    <color name="bb_surface">@color/ink_900</color>
+    <color name="bb_surface_card">@color/ink_800</color>
+    <color name="bb_surface_subtle">@color/ink_850</color>
+    <color name="bb_surface_low">@color/ink_850</color>
+    <color name="bb_surface_raised">@color/ink_650</color>
+    <color name="bb_surface_highest">@color/ink_550</color>
+    <color name="bb_scrim">@color/ink_960_a62</color>
+    <color name="bb_ripple_dark">@color/amber_950_a20</color>
 
-    <!-- Surfaces -->
-    <color name="bb_surface">@color/pine_950</color>
-    <color name="bb_surface_card">@color/pine_900</color>
-    <color name="bb_surface_subtle">@color/pine_800</color>
-    <color name="bb_surface_raised">@color/pine_800</color>
-    <!-- 2026-10-14: the two ends of the Stitch surface-container scale. -->
-    <color name="bb_surface_low">@color/pine_925</color>
-    <color name="bb_surface_highest">@color/pine_750</color>
-    <color name="bb_scrim">@color/pine_950_a60</color>
-    <!-- u7: pressed wash on sage/honey fills (pre-multiplied alpha, so it also works in
-         framework <ripple> on API 21-22, where a color-state-list android:alpha is ignored). -->
-    <color name="bb_ripple_dark">@color/pine_950_a20</color>
+    <!-- Marca y acción -->
+    <color name="bb_primary">@color/amber_400</color>
+    <color name="bb_on_primary">@color/amber_950</color>
+    <color name="bb_primary_bright">@color/amber_350</color>
+    <color name="bb_primary_dark">@color/umber_850</color>
+    <color name="bb_primary_container">@color/umber_850</color>
+    <color name="bb_on_primary_container">@color/amber_350</color>
+    <color name="bb_accent_reward">@color/amber_400</color>
+    <color name="bb_on_reward">@color/amber_950</color>
+    <color name="bb_secondary">@color/sky_400</color>
+    <color name="bb_switch_off">@color/ink_550</color>
+    <color name="bb_task_running">@color/amber_400_a18</color>
 
-    <!-- Brand -->
-    <color name="bb_primary">@color/sage_300</color>
-    <color name="bb_primary_dark">@color/forest_600</color>
-    <!-- Sage FILLS use bb_primary (Stitch primary-container); sage TEXT and ICONS use
-         bb_primary_bright (Stitch primary). Content on sage fills: bb_on_primary. -->
-    <color name="bb_primary_bright">@color/sage_200</color>
-    <color name="bb_on_primary">@color/forest_900</color>
-    <color name="bb_primary_container">@color/forest_600</color>
-    <color name="bb_on_primary_container">@color/mist_50</color>
+    <!-- Texto y líneas -->
+    <color name="bb_on_surface">@color/paper_80</color>
+    <color name="bb_on_surface_muted">@color/ink_300</color>
+    <color name="bb_disabled">@color/ink_500</color>
+    <color name="bb_divider">@color/ink_700</color>
+    <color name="bb_outline">@color/ink_500</color>
+    <color name="bb_checkbox_border">@color/ink_300</color>
 
-    <color name="bb_secondary">@color/dusk_300</color>
+    <!-- Rojo -->
+    <color name="bb_danger">@color/clay_400</color>
+    <color name="bb_danger_container">@color/clay_950</color>
+    <color name="bb_danger_outline">@color/clay_800</color>
+    <color name="bb_danger_solid">@color/clay_500</color>
+    <color name="bb_on_danger_solid">@color/paper_0</color>
 
-    <!-- Reward (Honey Amber: earned moments only) -->
-    <color name="bb_accent_reward">@color/honey_300</color>
-    <color name="bb_on_reward">@color/pine_950</color>
+    <!-- Todo el móvil -->
+    <color name="bb_phone_container">@color/ink_750</color>
+    <color name="bb_phone_outline">@color/ink_600</color>
+    <color name="bb_on_phone_muted">@color/ink_200</color>
+    <color name="bb_on_phone_link">@color/amber_350</color>
 
-    <!-- Content on surfaces -->
-    <color name="bb_on_surface">@color/mist_50</color>
-    <color name="bb_on_surface_muted">@color/lichen_300</color>
-    <color name="bb_disabled">@color/mist_50_a38</color>
+    <!-- Gráficas -->
+    <color name="bb_chart_line">@color/amber_400</color>
+    <color name="bb_data_compare">@color/ink_380</color>
+    <color name="bb_chart_fill_primary_start">@color/amber_400_a32</color>
+    <color name="bb_chart_fill_primary_end">@color/amber_400_a00</color>
+    <color name="bb_chart_fill_compare_start">@color/ink_380_a35</color>
+    <color name="bb_chart_fill_compare_end">@color/ink_380_a00</color>
+    <color name="bb_chart_band">@color/amber_400_a12</color>
+    <color name="bb_chart_halo">@color/amber_400_a25</color>
+    <color name="bb_chart_grid">@color/ink_700</color>
+    <color name="bb_chart_average">@color/ink_300</color>
+    <color name="bb_heat_0">@color/ink_780</color>
+    <color name="bb_heat_1">@color/umber_800</color>
+    <color name="bb_heat_2">@color/umber_600</color>
+    <color name="bb_heat_3">@color/umber_400</color>
+    <color name="bb_heat_4">@color/amber_400</color>
+    <color name="bb_cat_1">@color/sky_400</color>
+    <color name="bb_cat_2">@color/brick_400</color>
+    <color name="bb_cat_3">@color/ink_350</color>
+    <color name="bb_cat_4">@color/plum_400</color>
 
-    <!-- Lines -->
-    <color name="bb_divider">@color/outline_v_a30</color>
-    <color name="bb_outline">@color/pine_700</color>
+    <!-- Calendario -->
+    <color name="bb_cal_today_fill">@color/paper_80</color>
+    <color name="bb_cal_on_today">@color/ink_900</color>
+    <color name="bb_cal_selected_outline">@color/amber_350</color>
+    <color name="bb_cal_focus_1">@color/umber_800</color>
+    <color name="bb_cal_focus_2">@color/umber_600</color>
+    <color name="bb_cal_focus_3">@color/amber_400</color>
+    <color name="bb_cal_on_focus_3">@color/amber_950</color>
+    <color name="bb_cal_outside">@color/ink_400</color>
+    <color name="calendar_item_default">@color/ink_300</color>
+    <color name="calendar_item_deadline">@color/clay_400</color>
 
-    <!-- State & data -->
-    <color name="bb_danger">@color/ember_300</color>
-    <color name="bb_data_compare">@color/dusk_300</color>
+    <!-- Proyectos y personas -->
+    <color name="bb_project_1">@color/sky_400</color>
+    <color name="bb_project_2">@color/plum_400</color>
+    <color name="bb_project_3">@color/lagoon_400</color>
+    <color name="bb_project_4">@color/brick_400</color>
+    <color name="bb_avatar_0">@color/steel_600</color>
+    <color name="bb_avatar_1">@color/plum_600</color>
+    <color name="bb_avatar_2">@color/lagoon_600</color>
+    <color name="bb_avatar_3">@color/brick_600</color>
+    <color name="bb_avatar_4">@color/umber_700</color>
+    <color name="bb_avatar_5">@color/steel_700</color>
+    <color name="bb_avatar_6">@color/rose_600</color>
+    <color name="bb_avatar_7">@color/olive_600</color>
+    <color name="bb_on_avatar">@color/paper_0</color>
 
-    <!-- Chart washes (u10). Only ChartStyler + the bg_chart_* drawables use them. -->
-    <color name="bb_chart_fill_primary_start">@color/sage_300_a32</color>
-    <color name="bb_chart_fill_primary_end">@color/sage_300_a00</color>
-    <color name="bb_chart_fill_compare_start">@color/dusk_300_a35</color>
-    <color name="bb_chart_fill_compare_end">@color/dusk_300_a00</color>
-    <color name="bb_chart_band">@color/sage_300_a12</color>
-    <color name="bb_chart_halo">@color/honey_300_a25</color>
-    <!-- u14 · Focus: halo of the current cycle dot (html ring-2 ring-primary/30). -->
+    <!-- Encima del dibujo de Focus (igual de día y de noche salvo el fondo) -->
+    <color name="bb_sanct_surface">@color/ink_950</color>
+    <color name="bb_sanct_card">@color/ink_880</color>
+    <color name="bb_sanct_card_edge">@color/ink_960</color>
+    <color name="bb_sanct_card_rim">@color/paper_30_a12</color>
+    <color name="bb_sanct_track">@color/paper_0_a26</color>
+    <color name="bb_sanct_pill">@color/paper_30_a17</color>
+    <color name="bb_sanct_primary">@color/amber_400</color>
+    <color name="bb_sanct_primary_bright">@color/amber_250</color>
+    <color name="bb_sanct_on_primary">@color/amber_950</color>
+    <color name="bb_sanct_sage">@color/sky_200</color>
+    <color name="bb_sanct_sage_bright">@color/amber_350</color>
+    <color name="bb_sanct_on_surface">@color/paper_30</color>
+    <color name="bb_sanct_on_surface_muted">@color/ink_150</color>
+    <color name="bb_sanct_on_surface_faint">@color/ink_300</color>
+    <color name="bb_sanct_ghost_fill">@color/paper_30_a17</color>
+    <color name="bb_sanct_ghost_rim">@color/paper_30_a30</color>
+    <color name="bb_sanct_chip_rim">@color/paper_30_a20</color>
+    <color name="bb_sanct_chip_fill">@color/paper_30_a12</color>
+    <color name="bb_sanct_cycle">@color/sky_200</color>
+    <color name="bb_sanct_cycle_fill">@color/sky_200_a12</color>
+    <color name="bb_sanct_cycle_rim">@color/sky_200_a30</color>
+    <color name="bb_sanct_divider">@color/paper_30_a17</color>
+    <color name="bb_sanct_chain">@color/paper_30</color>
+    <color name="bb_sanct_avatar_1">@color/steel_600</color>
+    <color name="bb_sanct_avatar_2">@color/brick_600</color>
+    <color name="bb_sanct_avatar_3">@color/plum_600</color>
+    <color name="bb_sanct_glow_sage">@color/sky_200_a12</color>
+    <color name="bb_sanct_glow_start">@color/brick_400_a62</color>
+    <color name="bb_sanct_glow_end">@color/brick_400_a00</color>
 
-    <!-- Project accents (ProjectListAdapter.ACCENT_COLORS cycles them by colorIndex).
-         Order and hues follow the four project dots of .stitch/html/03-projects.html. -->
-    <color name="bb_project_1">@color/sage_300</color>
-    <color name="bb_project_2">@color/lilac_300</color>
-    <color name="bb_project_3">@color/dusk_300</color>
-    <color name="bb_project_4">@color/seafoam_200</color>
-
-    <!-- mejora-visual u2: shared aliases of the depth / chart / heat / skeleton steps. Primitives only. -->
-    <!-- Lit card: soft top wash + 1dp top rim (bg_card_lit*). -->
-    <color name="bb_card_lit_top">@color/birch_50_a03</color>
-    <color name="bb_card_lit_edge">@color/birch_50_a06</color>
-    <!-- Halos behind a card's content (bg_glow_*): centre -> transparent. -->
-    <color name="bb_glow_sage_start">@color/sage_300_a18</color>
-    <color name="bb_glow_sage_end">@color/sage_300_a00</color>
+    <!-- Otros -->
+    <color name="bb_illustration_amber">@color/amber_400</color>
+    <color name="bb_card_lit_top">@color/paper_0_a00</color>
+    <color name="bb_card_lit_edge">@color/ink_700</color>
+    <color name="bb_glow_sage_start">@color/amber_400_a00</color>
+    <color name="bb_glow_sage_end">@color/amber_400_a00</color>
     <color name="bb_glow_amber_start">@color/amber_400_a18</color>
     <color name="bb_glow_amber_end">@color/amber_400_a00</color>
-    <!-- Charts. -->
-    <color name="bb_chart_grid">@color/pine_700</color>
-    <color name="bb_chart_average">@color/lichen_300</color>
-    <!-- Heat ramp (best hours, constancy): 0 = none -> 4 = most. -->
-    <color name="bb_heat_0">@color/pine_800</color>
-    <color name="bb_heat_1">@color/forest_600</color>
-    <color name="bb_heat_2">@color/sage_500</color>
-    <color name="bb_heat_3">@color/sage_300</color>
-    <color name="bb_heat_4">@color/sage_200</color>
-    <!-- Calendar day focus ramp (little -> a lot of focus): translucent sage wash of the day cell,
-         drawn only while the optional focus layer is on (rediseno-calendario-color). One hue, three
-         alphas: an opaque dark amber read as brown. -->
-    <color name="bb_cal_focus_1">@color/sage_300_a10</color>
-    <color name="bb_cal_focus_2">@color/sage_300_a20</color>
-    <color name="bb_cal_focus_3">@color/sage_300_a32</color>
-    <!-- Calendar day marks (u5): today = number in a filled sage circle; selected = light outline
-         around the cell that leaves the focus tint visible. Number on the circle: 8:1. -->
-    <color name="bb_cal_today_fill">@color/sage_300</color>
-    <color name="bb_cal_on_today">@color/pine_950</color>
-    <color name="bb_cal_selected_outline">@color/mist_50</color>
-    <!-- Categorical series (apps in usage charts). -->
-    <color name="bb_cat_1">@color/bb_data_compare</color>
-    <color name="bb_cat_2">@color/seafoam_200</color>
-    <color name="bb_cat_3">@color/sage_500</color>
-    <color name="bb_cat_4">@color/grey_400</color>
-    <!-- mejora-visual u3: amber dots of the ic_sprout_48 illustration. -->
-    <color name="bb_illustration_amber">@color/amber_400</color>
-    <!-- mejora-visual u3: ring of the unchecked task circle (Widget.BBetter.CheckBox). -->
-    <color name="bb_checkbox_border">@color/sage_500</color>
-    <!-- Skeleton loading blocks. -->
-    <color name="bb_skeleton_base">@color/pine_800</color>
-    <color name="bb_skeleton_shine">@color/birch_50_a10</color>
-    <!-- mejora-visual u6: soft highlight on the glossy disc of RingButtonView (top-left). -->
-    <color name="bb_ring_disc_gloss">@color/birch_50_a10</color>
-
-    <!-- F1-u5: the 8 profile avatar colours (profiles/{uid}.avatarColor 0-7, AvatarPalette). Aliases of
-         the existing ramps, never hex; initials on them are bb_on_reward (pine_950). -->
-    <color name="bb_avatar_0">@color/sage_300</color>
-    <color name="bb_avatar_1">@color/sage_200</color>
-    <color name="bb_avatar_2">@color/seafoam_200</color>
-    <color name="bb_avatar_3">@color/dusk_300</color>
-    <color name="bb_avatar_4">@color/honey_300</color>
-    <color name="bb_avatar_5">@color/amber_400</color>
-    <color name="bb_avatar_6">@color/ember_300</color>
-    <color name="bb_avatar_7">@color/sage_500</color>
-
-
-    <!-- Calendar item marks (rediseno-calendario-color): tasks, events and reminders share ONE neutral
-         mark, so colour stays free for what comes later (importance, tags). Only the project deadline
-         has its own colour, and it is also a different shape (flag). CalendarPaletteTest. -->
-    <color name="calendar_item_default">@color/grey_400</color>
-    <color name="calendar_item_deadline">@color/ember_300</color>
-
-    <!-- «Calm Focus Sanctuary» tokens: ONLY Focus (fragment_focus) and Cycle complete
-         (fragment_cycle_complete) use them. Plan paleta-stitch-y-focus-sanctuary.md. -->
-    <color name="bb_sanct_surface">@color/sanct_pine_950</color>
-    <color name="bb_sanct_card">@color/sanct_pine_900</color>
-    <color name="bb_sanct_card_rim">@color/birch_50_a06</color>
-    <color name="bb_sanct_track">@color/sanct_pine_850</color>
-    <color name="bb_sanct_pill">@color/sanct_pine_800</color>
-    <color name="bb_sanct_primary">@color/amber_400</color>
-    <color name="bb_sanct_primary_bright">@color/amber_300</color>
-    <color name="bb_sanct_on_primary">@color/sanct_pine_ink</color>
-    <color name="bb_sanct_sage">@color/sage_300</color>
-    <color name="bb_sanct_sage_bright">@color/sage_200</color>
-    <color name="bb_sanct_on_surface">@color/birch_50</color>
-    <color name="bb_sanct_on_surface_muted">@color/birch_300</color>
-    <color name="bb_sanct_on_surface_faint">@color/birch_500</color>
-    <color name="bb_sanct_ghost_fill">@color/sanct_pine_900_a60</color>
-    <color name="bb_sanct_ghost_rim">@color/sage_300_a30</color>
-    <color name="bb_sanct_chip_rim">@color/sage_300_a20</color>
-    <color name="bb_sanct_chip_fill">@color/sage_300_a10</color>
-    <!-- Cycle mode: the moon, its chip and the «Stay around» card. Blue so it is neither focus nor rest. -->
-    <color name="bb_sanct_cycle">@color/dusk_300</color>
-    <color name="bb_sanct_cycle_fill">@color/dusk_300_a10</color>
-    <color name="bb_sanct_cycle_rim">@color/dusk_300_a30</color>
-    <color name="bb_sanct_divider">@color/sage_300_a15</color>
-    <!-- Cadenas de Focus con el bloqueo activo (FocusChains): abedul; la opacidad (70 %) la pone el código. -->
-    <color name="bb_sanct_chain">@color/birch_50</color>
-    <!-- Brillos de la tarjeta del temporizador de Home (html 04: dos manchas difuminadas). -->
-    <!-- Avatares de amigos de Cycle complete (html 02: sage-dark / amber-700 / pine-600). -->
-    <color name="bb_sanct_avatar_1">@color/sage_500</color>
-    <color name="bb_sanct_avatar_2">@color/amber_700</color>
-    <color name="bb_sanct_avatar_3">@color/sanct_pine_600</color>
-    <color name="bb_sanct_glow_sage">@color/sage_300_a10</color>
-    <color name="bb_sanct_glow_start">@color/amber_400_a18</color>
-    <!-- Row of the task whose pomodoro is running (Home). -->
-    <color name="bb_task_running">@color/amber_400_a18</color>
-    <color name="bb_sanct_glow_end">@color/amber_400_a00</color>
-    <!-- F2-u8: el QR de invitación va oscuro sobre claro también en tema oscuro (un lector necesita ese contraste); sin variante night. -->
-    <color name="bb_qr_foreground">@color/sanct_pine_ink</color>
-    <color name="bb_qr_background">@color/birch_50</color>
-
+    <color name="bb_skeleton_base">@color/ink_750</color>
+    <color name="bb_skeleton_shine">@color/paper_80_a12</color>
+    <color name="bb_ring_disc_gloss">@color/paper_0_a12</color>
+    <color name="bb_qr_foreground">@color/slate_850</color>
+    <color name="bb_qr_background">@color/paper_0</color>
 </resources>

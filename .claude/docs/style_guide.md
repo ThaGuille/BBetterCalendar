@@ -77,7 +77,7 @@ Do not add a colour per item type. The free colour channel is reserved for what 
 
 ## 2. Typography ([`styles_typography.xml`](../../app/src/main/res/values/styles_typography.xml))
 
-Two families, bundled as TTF in `res/font/` (no downloadable fonts; licences in `.stitch/assets/fonts/OFL.txt`):
+Two families, bundled as TTF in `res/font/` (no downloadable fonts; licences in `.stitch/assets/fonts/OFL-commissioner.txt` and `OFL-marcellus.txt`):
 
 - **Commissioner** (400/500/600/700) for text and for **every figure**: the family **`@font/bb_font`** (400/700, the default)
   plus `@font/bb_font_medium` (500) and `@font/bb_font_semibold` (600). `Theme.BBetter` sets it, so dialogs, buttons and snackbars use it.
@@ -244,7 +244,7 @@ The one-line Java API of each view is in `.claude/plans/migracion-visual-stitch-
 | `WrapRowLayout` | Row of facts that goes on to the next line when it does not fit (`app:wrapGapH`, `wrapGapV`); `GONE` children leave no hole. The task row and the project summary |
 | `OptionGridLayout` | Options in columns of the same width; drops columns when a text does not fit (large font) or one option would be alone in the last row (`app:optionColumns`, `optionMinColumns`, `optionGap`). Use it instead of a `ChipGroup` for a picker: free-width chips left ragged rows |
 
-Colour: **`bb_project_2` is lilac** (`lilac_300`, primitive in `palette.xml`; D-P13) so projects never read as Focus amber or `bb_danger`; contrast checked by `.claude/scripts/check_project_colours.py` (prints `project colours ok`). A project's lit card = `bg_card_lit` + a view with the tintable `bg_glow_project` (`backgroundTint` = project colour); there is no per-colour drawable. Everything amber on the Projects screen means "focus". Debug gallery: `DebugProjectsGalleryActivity` (widgets) and `DebugPickersGalleryActivity` (pickers), both in `app/src/debug/`.
+Colour: **`bb_project_2` is plum** (`plum_400` by night, `plum_700` by day; D-P13) so projects never read as Focus amber or `bb_danger`; contrast checked by `.claude/scripts/check_project_colours.py` (prints `project colours ok`). A project's lit card = `bg_card_lit` + a view with the tintable `bg_glow_project` (`backgroundTint` = project colour); there is no per-colour drawable. Everything amber on the Projects screen means "focus". Debug gallery: `DebugProjectsGalleryActivity` (widgets) and `DebugPickersGalleryActivity` (pickers), both in `app/src/debug/`.
 
 ### Charts — `ui/common/chart/` (u10, u13b)
 
@@ -321,16 +321,17 @@ Base de movimiento y de profundidad. Los tiempos son enteros en [`motion.xml`](.
 
 ### Colores nuevos (alias en `colors.xml`)
 
-| Alias | Primitiva |
+La primitiva de cada uno, de día y de noche, está en los dos `colors.xml`; aquí solo para qué sirve.
+
+| Alias | Para qué |
 |---|---|
-| `bb_card_lit_top` / `bb_card_lit_edge` | `birch_50_a03` / `birch_50_a06` |
-| `bb_glow_sage_start/end`, `bb_glow_amber_start/end` | `sage_300_a18` -> `sage_300_a00`, `amber_400_a18` -> `amber_400_a00` |
-| `bb_chart_grid`, `bb_chart_average` | `pine_700`, `lichen_300` |
-| `bb_heat_0..4` | `pine_800`, `forest_600`, `sage_500`, `sage_300`, `sage_200` |
-| `bb_cal_focus_1..3` | `sage_300_a10`, `sage_300_a20`, `sage_300_a32` (rediseno-calendario-color; antes ámbar opaco) |
-| `bb_cat_1..4` | `bb_data_compare`, `seafoam_200`, `sage_500`, `grey_400` |
-| `bb_skeleton_base` / `bb_skeleton_shine` | `pine_800` / `birch_50_a10` |
-| `bb_project_3` | pasa a `dusk_300` |
+| `bb_card_lit_top` / `bb_card_lit_edge` | Luz suave de una tarjeta y su filo superior |
+| `bb_glow_sage_start/end`, `bb_glow_amber_start/end` | Halos. El `sage` es transparente en los dos modos desde el rediseño |
+| `bb_chart_grid`, `bb_chart_average` | Rejilla y línea de la media |
+| `bb_heat_0..4` | Mapa de calor, de nada a mucho |
+| `bb_cal_focus_1..3` | Días con concentración en el calendario, de menos a más |
+| `bb_cat_1..4` | Categorías de un gráfico |
+| `bb_skeleton_base` / `bb_skeleton_shine` | Esqueleto de carga y su brillo |
 
 ## 5. Drawable conventions
 

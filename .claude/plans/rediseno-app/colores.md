@@ -1,8 +1,7 @@
 # Colores del rediseño, día y noche
 
-Tabla generada junto a [`colors-noche.xml`](colors-noche.xml), [`colors-dia.xml`](colors-dia.xml) y
-[`palette.xml`](palette.xml). Los nombres `bb_*` son los de hoy; los nuevos están marcados. Con dos cifras más delante
-(`#73…`) el color lleva transparencia.
+Los valores que valen son los de la app: `values/palette.xml`, `values/colors.xml` (noche) y `values-notnight/colors.xml` (día).
+Los nombres `bb_*` son los de hoy; los nuevos están marcados. Con dos cifras más delante (`#73…`) el color lleva transparencia.
 
 ### Superficies
 

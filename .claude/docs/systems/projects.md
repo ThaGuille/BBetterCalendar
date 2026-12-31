@@ -96,7 +96,7 @@ Removed: `ProjectDetailFragment`, `ProjectDetailViewModel`, `CreateProjectDialog
 - **Templates and dismissed rows are excluded** from counts, rows, progress (`isTemplate = 0 AND isDismissed = 0`); a repeating series shows one row per generated occurrence.
 - **0 tasks => empty state, never a divide by zero** (`ProjectProgress.percent`, `ProjectsScreenModel.noTasks()`).
 - **Today's badge is fixed at call time** (`observeActiveProjects` takes today's start); after midnight call again.
-- **Project colour**: `colorIndex` cycles over `bb_project_1..4`; `bb_project_2` is lilac (`lilac_300`, D-P13) so it is never confused with Focus amber. Progress's donut uses the same tokens.
+- **Project colour**: `colorIndex` cycles over `bb_project_1..4`; `bb_project_2` is plum (D-P13) so it is never confused with Focus amber. Progress's donut uses the same tokens.
 - Project tasks ride Home's today list and nudges (see `pomodoro-timer.md`, «Home: la tarea en marcha»).
 - **Task editing from the Calendar**: `AddEventActivity` edits an existing row (`EXTRA_ENTRY_ID`) through the pure `EntryEdits.rewrite`, which keeps everything the form does not show (project, series, the task fields via `EventBuilder.copyTaskFieldsFrom`) and carries `deadlineMillis` by hand.
 

@@ -177,8 +177,8 @@ Destination ids (`res/navigation/mobile_navigation.xml`): top level `navigation_
 `navigation_progress`, `navigation_calendar_month`, `navigation_calendar_week`,
 `navigation_projects`, `navigation_blocking`; secondary `navigation_project_detail` (global action
 `action_global_project_detail`), `navigation_focus`, `navigation_cycle_complete`,
-`navigation_all_progress`, `navigation_app_detail`. Entry points: Home play
-button / timer card → Focus (finishing the cycle navigates to `navigation_cycle_complete`, popping Focus);
+`navigation_all_progress`, `navigation_app_detail`. Entry points: Home's main
+button, or a task row with a session running → Focus (finishing the cycle navigates to `navigation_cycle_complete`, popping Focus);
 Progress "See all your progress" → All progress; an app in Bloqueo → App detail (`packageName`), whose
 "Editar en Bloqueo" goes back to the tab with that row open; Projects card long-press or "Open project" →
 project detail. Done in u13–u20; Back always returns to the previous screen.

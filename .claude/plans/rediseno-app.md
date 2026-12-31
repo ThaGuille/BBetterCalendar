@@ -14,9 +14,8 @@ móvil». Este plan dice en qué orden se programa y qué no se puede romper. No
 Tres documentos acompañan a este, en [`rediseno-app/`](rediseno-app/):
 
 - [`estilo.md`](rediseno-app/estilo.md): letras, botones, tarjetas, avisos, medidas, y cómo se traducen a los estilos de hoy.
-- [`colores.md`](rediseno-app/colores.md): los 117 colores de día y de noche. Los ficheros listos para copiar son
-  [`palette.xml`](rediseno-app/palette.xml), [`colors-noche.xml`](rediseno-app/colors-noche.xml) y
-  [`colors-dia.xml`](rediseno-app/colors-dia.xml).
+- [`colores.md`](rediseno-app/colores.md): los 117 colores de día y de noche. Desde la entrega 1 están en
+  la app (`values/palette.xml`, `values/colors.xml` de noche y `values-notnight/colors.xml` de día): esos son los que valen.
 - [`pantallas.md`](rediseno-app/pantallas.md): por pantalla, qué hay hoy, qué pide el diseño, qué estados tiene y qué no romper.
 
 **Material que no está en el repositorio** (carpeta local de Windows, ignorada por git; en la otra máquina hay que pedirlo):
@@ -93,6 +92,11 @@ la memoria de 117 a 124 MB (+7 MB). No se nota a simple vista, así que el dibuj
 - En Inicio, solo los segundos del botón «Volver a Focus» tienen cifras de ancho fijo: con todas quedaba un hueco raro.
 - El botón de empezar de Focus no hace caso durante 0,7 s al abrirse, para que un segundo toque desde Inicio no pause la sesión.
 
+- La invitación a estudiar con amigos no sale mientras se ve «Primeros pasos», que ya lleva la misma.
+
+**Se deja para la entrega 2:** la tarjeta roja, que solo usan Bloqueo y la app tapada; y el número de semanas de la racha, que vuelve
+con las fichas de Progreso (mientras tanto, la ventana de la racha enseña los días y la meta).
+
 **Sin comprobar:** un móvil de verdad (contraste al sol, gasto y soltura), Android 11 o anterior (allí el modo se cambia por otro
 camino) y los amigos con cuentas reales (se vieron con datos de mentira).
 
@@ -148,6 +152,8 @@ Si el usuario no dice otra cosa, se hace lo que pone aquí.
 7. **Empezar desde la portada.** Hoy ese botón solo abre Focus. El diseño dice «Empezar 25 min», así que arrancaría la sesión con el
    tiempo configurado.
 8. **Un cuarto color de proyecto,** verde agua, que no sale en los bocetos: hay cuatro colores de proyecto y solo tres dibujados.
+9. **Una sesión sin tarea.** Con tareas pendientes, el botón de Inicio siempre empieza una de ellas; antes había una sesión suelta con un
+   toque. *Preguntar al usuario cuando pruebe la entrega 1.*
 
 ## Verify
 

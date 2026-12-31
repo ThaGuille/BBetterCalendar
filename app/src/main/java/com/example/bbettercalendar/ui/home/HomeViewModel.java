@@ -361,6 +361,11 @@ public class HomeViewModel extends AndroidViewModel {
         showOverdue();
     }
 
+    /** Como {@link #confirmRemoval()}, pero solo si lo pendiente de retirar sigue siendo {@code entry}. */
+    public void confirmRemoval(@NonNull CalendarEntry entry) {
+        if (removing == entry) confirmRemoval();
+    }
+
     /** Se acabó el tiempo de deshacer, o la pantalla se va. */
     public void confirmRemoval() {
         if (removing == null) return;
@@ -391,6 +396,21 @@ public class HomeViewModel extends AndroidViewModel {
             mainHandler = new Handler(Looper.getMainLooper());
         }
         mainHandler.postDelayed(() -> setTaskDone(entry, done), TASK_SAVE_DELAY_MILLIS);
+    }
+
+    /** Llama a {@code onGone}, en el hilo principal, si la tarea {@code id} ya no está por hacer. */
+    public void whenTaskGone(int id, @NonNull Runnable onGone) {
+        if (mainHandler == null) {
+            mainHandler = new Handler(Looper.getMainLooper());
+        }
+        Handler main = mainHandler;
+        dbWriteExecutor.execute(() -> {
+            if (isGone(calendarEntryDao.getEventById(id))) main.post(onGone);
+        });
+    }
+
+    static boolean isGone(@Nullable CalendarEntry entry) {
+        return entry == null || entry.isDone() || entry.isDismissed();
     }
 
     public void setTaskDone(CalendarEntry entry, boolean done) {

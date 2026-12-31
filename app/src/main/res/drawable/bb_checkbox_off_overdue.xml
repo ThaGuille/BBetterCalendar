@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- bb_checkbox_off of an overdue task: the same ring in bb_danger. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="@dimen/checkbox_touch_size"
+    android:height="@dimen/checkbox_touch_size"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:pathData="M20,13.9h8a6.1,6.1 0 0 1 6.1,6.1v8a6.1,6.1 0 0 1 -6.1,6.1h-8a6.1,6.1 0 0 1 -6.1,-6.1v-8a6.1,6.1 0 0 1 6.1,-6.1z"
+        android:strokeColor="@color/bb_danger"
+        android:strokeWidth="1.8" />
+</vector>

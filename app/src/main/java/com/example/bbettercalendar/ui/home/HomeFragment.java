@@ -97,6 +97,8 @@ public class HomeFragment extends Fragment
     private FirstStepsCard firstSteps;
     // Solo con SocialFeature.isAccountEnabled(); lo comparten el avatar y el diálogo del nombre.
     @Nullable private SocialEntryViewModel socialEntry;
+    // El aviso con «Deshacer» de la última «Quitar».
+    @Nullable private Snackbar undoBar;
 
     // "Today" task list (spec tasks-home-today)
     private TodayTaskAdapter todayTaskAdapter;
@@ -196,16 +198,14 @@ public class HomeFragment extends Fragment
     private void setUpTaskList() {
         // u6: la fila y la cuenta de hechas cambian al instante; el guardado llega después.
         todayTaskAdapter = new TodayTaskAdapter(false, (entry, done) -> {
-            homeViewModel.setTaskDoneSoon(entry, done);
+            onTaskMarked(entry, done);
             renderTasksTitle();
         });
         todayTaskAdapter.setOnTaskChosenListener(this::onTaskChosen);
         todayTaskAdapter.setOnTaskLockedListener(this::onLockedTaskTapped);
         // Las atrasadas pasan un removeListener: habilita «Quitar», que retira (sin borrar) la
         // serie/tarea atrasada — datos conservados para stats (spec tasks-recurrence).
-        overdueTaskAdapter = new TodayTaskAdapter(true,
-                (entry, done) -> homeViewModel.setTaskDoneSoon(entry, done),
-                this::onRemoveOverdue);
+        overdueTaskAdapter = new TodayTaskAdapter(true, this::onTaskMarked, this::onRemoveOverdue);
         overdueTaskAdapter.setOnTaskChosenListener(this::onTaskChosen);
         overdueTaskAdapter.setOnTaskLockedListener(this::onLockedTaskTapped);
         tasksLoaded = false;
@@ -287,25 +287,33 @@ public class HomeFragment extends Fragment
                 overdueExpanded ? R.drawable.ic_expand_less_24 : R.drawable.ic_expand_more_24);
     }
 
+    private void onTaskMarked(CalendarEntry entry, boolean done) {
+        homeViewModel.setTaskDoneSoon(entry, done);
+        if (done) releaseTarget(entry.getId());
+        renderHero();
+    }
+
+    /** El temporizador parado que era de esta tarea queda libre: el botón ya no la ofrece. */
+    private void releaseTarget(int entryId) {
+        FocusUiState state = focusSession.getUiState().getValue();
+        if (state != null && !state.isSessionActive()) FocusTarget.clearIf(entryId);
+    }
+
     private void onRemoveOverdue(CalendarEntry entry) {
         if (binding == null) return;
-        FocusUiState state = focusSession.getUiState().getValue();
-        // El temporizador parado que era de esta tarea queda libre: el botón ya no la ofrece.
-        if (state != null && !state.isSessionActive()) FocusTarget.clearIf(entry.getId());
+        releaseTarget(entry.getId());
         homeViewModel.removeOverdue(entry);
-        Snackbar.make(binding.getRoot(), R.string.home_overdue_removed, UNDO_MILLIS)
+        undoBar = Snackbar.make(binding.getRoot(), R.string.home_overdue_removed, UNDO_MILLIS)
                 .setAnchorView(requireActivity().findViewById(R.id.nav_view))
                 .setAction(R.string.projects_main_undo, v -> homeViewModel.undoRemoval())
                 .addCallback(new Snackbar.Callback() {
                     @Override
                     public void onDismissed(Snackbar bar, int event) {
-                        // Otra «Quitar» enseguida ya confirmó esta al empezar.
-                        if (event != DISMISS_EVENT_ACTION && event != DISMISS_EVENT_CONSECUTIVE) {
-                            homeViewModel.confirmRemoval();
-                        }
+                        // También si lo tapa otro aviso; tras otra «Quitar» esta ya se confirmó al empezar.
+                        if (event != DISMISS_EVENT_ACTION) homeViewModel.confirmRemoval(entry);
                     }
-                })
-                .show();
+                });
+        undoBar.show();
     }
 
     /** Al subir, la cabecera se apaga antes de llegar a la barra de estado y el velo entra con el texto. */
@@ -380,7 +388,7 @@ public class HomeFragment extends Fragment
                         ? getString(R.string.home_next_when, HomeTexts.at(requireContext(), start))
                         : getString(R.string.home_next);
             case RESUME:
-                if (!state.isCycleWaiting()) return getString(R.string.home_next);
+                if (!HomeHero.isRoundWaiting(state, FocusTarget.getEntryId())) return getString(R.string.home_next);
                 return state.isInfiniteCycles()
                         ? getString(R.string.home_next_round_endless, state.getCurrentCycle())
                         : getString(R.string.home_next_round, state.getCurrentCycle(), state.getTotalCycles());
@@ -496,6 +504,8 @@ public class HomeFragment extends Fragment
             return;
         }
         if (hero.kind != HomeHero.Kind.LIVE) {
+            // El botón empieza lo que dice: una sesión suelta no se apunta a la tarea atada de antes.
+            if (hero.kind == HomeHero.Kind.FREE) FocusTarget.clear();
             Log.i(TAG, "Timer started");
             if (focusSession.toggle()) {
                 SoundFeedback.get(requireContext()).playStart();
@@ -735,6 +745,9 @@ public class HomeFragment extends Fragment
 
     @Override
     public void onDestroyView() {
+        // Sin vista no queda nada que deshacer: el aviso, que cuelga de la actividad, se va con ella.
+        if (undoBar != null) undoBar.dismiss();
+        undoBar = null;
         homeViewModel.confirmRemoval();
         super.onDestroyView();
         binding = null;
@@ -763,9 +776,22 @@ public class HomeFragment extends Fragment
             return;
         }
         renderHero();
+        releaseGoneTarget();
         // Red de seguridad: un resultado de la sesión (premio, fallo, ciclos…) que llegara con el
         // estado guardado sigue pendiente; aquí ya es seguro comitear.
         sessionEvents.recheck();
+    }
+
+    /** La tarea atada pudo terminarse o borrarse en otra pantalla (Proyectos, Calendario). */
+    private void releaseGoneTarget() {
+        FocusUiState state = focusSession.getUiState().getValue();
+        if (state == null || state.isSessionActive() || !FocusTarget.isSet()) return;
+        int entryId = FocusTarget.getEntryId();
+        homeViewModel.whenTaskGone(entryId, () -> {
+            // releaseTarget vuelve a mirar: entretanto pudo empezar una sesión.
+            releaseTarget(entryId);
+            renderHero();
+        });
     }
 
     @Override

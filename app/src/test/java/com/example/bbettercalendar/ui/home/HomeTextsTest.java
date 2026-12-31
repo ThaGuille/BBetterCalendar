@@ -65,6 +65,16 @@ public class HomeTextsTest {
     }
 
     @Test
+    public void aWeekAwayTheWeekdayCarriesItsDate() {
+        assertEquals("EEEE", HomeTexts.daySkeleton(2));
+        assertEquals("EEEE", HomeTexts.daySkeleton(6));
+        assertEquals("EEEEdMMMM", HomeTexts.daySkeleton(7));
+        long now = at(Calendar.OCTOBER, 15, 10, 0);
+        assertEquals("EEEEdMMMM", HomeTexts.daySkeleton(
+                HomeTexts.daysFromToday(at(Calendar.OCTOBER, 22, 9, 0), now)));
+    }
+
+    @Test
     public void midnightMeansNoTime() {
         assertFalse(HomeTexts.hasTime(0L));
         assertFalse(HomeTexts.hasTime(at(Calendar.OCTOBER, 15, 0, 0)));

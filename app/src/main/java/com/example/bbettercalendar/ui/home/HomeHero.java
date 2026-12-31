@@ -47,8 +47,10 @@ final class HomeHero {
                        @Nullable List<CalendarEntry> overdue) {
         if (ui.isSessionActive()) return new HomeHero(Kind.LIVE, null, false);
         HomeHero chosen = pending(chosenId, today, overdue);
-        if (chosen != null) return chosen;
-        if (ui.isCycleWaiting()) return new HomeHero(Kind.RESUME, null, false);
+        boolean waiting = isRoundWaiting(ui, boundId) && (ui.isCycleWaiting() || !isDone(boundId, today));
+        // La tarea elegida no tapa su propia ronda a medias: empezarla de nuevo perdería la cuenta.
+        if (chosen != null && !(waiting && chosenId == boundId)) return chosen;
+        if (waiting) return new HomeHero(Kind.RESUME, null, false);
         if (boundId != 0 && !isDone(boundId, today)) {
             HomeHero bound = pending(boundId, today, overdue);
             return bound != null ? bound : new HomeHero(Kind.RESUME, null, false);
@@ -61,6 +63,15 @@ final class HomeHero {
             }
         }
         return new HomeHero(Kind.FREE, null, false);
+    }
+
+    /**
+     * Parado entre dos rondas: un ciclo, o el plan de la tarea atada con algún bloque ya hecho (sin auto-ciclo).
+     * Del plan se mira el bloque que toca y no las rondas contadas, que guardar los ajustes pone a cero.
+     */
+    static boolean isRoundWaiting(@NonNull FocusUiState ui, int boundId) {
+        return ui.isCycleWaiting()
+                || (boundId != 0 && ui.isIdle() && ui.isTaskPlan() && ui.getCurrentCycle() > 1);
     }
 
     /** Minutos de lo que correría el botón con el temporizador parado, sin bajar de 1. */

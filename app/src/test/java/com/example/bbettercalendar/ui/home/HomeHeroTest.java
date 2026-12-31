@@ -98,6 +98,33 @@ public class HomeHeroTest {
     }
 
     @Test
+    public void aWaitingCycleKeepsItsRoundWhenTheTappedRowIsItsOwnTask() {
+        FocusUiState waiting = ui(State.STOPPED, 25 * MIN, 1, true);
+        assertEquals(Kind.RESUME, HomeHero.of(waiting, 4, 4, today, overdue).kind);
+        assertEquals(Kind.RESUME, HomeHero.of(waiting, 9, 9, today, overdue).kind);
+        assertTask(3, false, HomeHero.of(waiting, 3, 4, today, overdue));
+    }
+
+    /** El plan de una tarea sin auto-ciclo, parado antes de su bloque {@code block}. */
+    private static FocusUiState plan(int block, int cyclesDone) {
+        return new FocusUiState(State.STOPPED, 25 * MIN, 25 * MIN, 0L, block, 3, false, cyclesDone, false, true,
+                -1L, false, false);
+    }
+
+    @Test
+    public void aTaskPlanStoppedBetweenBlocksGoesOn() {
+        assertEquals(Kind.RESUME, HomeHero.of(plan(2, 1), 4, 4, today, overdue).kind);
+        assertEquals(Kind.RESUME, HomeHero.of(plan(2, 1), 0, 4, today, overdue).kind);
+        // Guardar los ajustes del temporizador pone a cero las rondas, pero el bloque hecho sigue hecho.
+        assertEquals(Kind.RESUME, HomeHero.of(plan(2, 0), 4, 4, today, overdue).kind);
+        assertTask(3, false, HomeHero.of(plan(2, 1), 3, 4, today, overdue));
+        // Sin tarea atada o con ella ya hecha no hay nada que seguir; en el primer bloque, tampoco.
+        assertTask(3, false, HomeHero.of(plan(2, 1), 0, 0, today, overdue));
+        assertTask(3, false, HomeHero.of(plan(2, 1), 0, 1, today, overdue));
+        assertTask(4, false, HomeHero.of(plan(1, 0), 4, 4, today, overdue));
+    }
+
+    @Test
     public void minutesRoundUpAndNeverReachZero() {
         assertEquals(25, HomeHero.minutesOf(idle()));
         assertEquals(25, HomeHero.minutesOf(ui(State.STOPPED, 24 * MIN + 1, 0, false)));

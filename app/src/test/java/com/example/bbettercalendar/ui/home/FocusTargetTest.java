@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import com.example.bbettercalendar.calendarEntries.CalendarEntry;
 import com.example.bbettercalendar.ui.focus.TaskFocusRequest;
 
 import org.junit.After;
@@ -22,6 +23,18 @@ public class FocusTargetTest {
         FocusTarget.set(7, "A", 25);
         FocusTarget.clearIf(7);
         assertFalse(FocusTarget.isSet());
+    }
+
+    @Test
+    public void unaTareaHechaRetiradaOBorradaSeSuelta() {
+        CalendarEntry entry = new CalendarEntry();
+        assertFalse(HomeViewModel.isGone(entry));
+        assertTrue(HomeViewModel.isGone(null));
+        entry.setDismissed(true);
+        assertTrue(HomeViewModel.isGone(entry));
+        entry.setDismissed(false);
+        entry.setDone(true);
+        assertTrue(HomeViewModel.isGone(entry));
     }
 
     @Test

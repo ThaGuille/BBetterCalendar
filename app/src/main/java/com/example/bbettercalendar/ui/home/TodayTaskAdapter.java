@@ -21,7 +21,6 @@ import androidx.annotation.StringRes;
 import androidx.core.content.ContextCompat;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat;
-import androidx.core.widget.CompoundButtonCompat;
 import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -198,6 +197,9 @@ public class TodayTaskAdapter extends RecyclerView.Adapter<TodayTaskAdapter.Task
                 .inflate(R.layout.item_today_task, parent, false);
         if (overdue) {
             view.setMinimumHeight(parent.getResources().getDimensionPixelSize(R.dimen.home_row_height_overdue));
+            // La casilla sin marcar en rojo; marcada, sus colores. Un tinte no se puede quitar después.
+            ((CheckBox) view.findViewById(R.id.taskDoneCheckbox))
+                    .setButtonDrawable(R.drawable.bb_checkbox_button_overdue);
         }
         return new TaskViewHolder(view);
     }
@@ -267,10 +269,6 @@ public class TodayTaskAdapter extends RecyclerView.Adapter<TodayTaskAdapter.Task
         holder.title.setTextColor(ContextCompat.getColor(ctx,
                 done ? R.color.bb_on_surface_muted : R.color.bb_on_surface));
         RunningTask live = runningOf(entry, done);
-        // Atrasada: la casilla en rojo; marcada vuelve a sus colores.
-        CompoundButtonCompat.setButtonTintList(holder.checkbox, overdue && !done
-                ? ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.bb_danger)) : null);
-
         // Solo con Pomodoro: el cronómetro ocupa el sitio de la casilla y explica por qué no se marca.
         boolean locked = !done && PomodoroLock.isLocked(entry, entry.getAttributedMinutes());
         holder.checkbox.setVisibility(locked ? View.INVISIBLE : View.VISIBLE);
@@ -293,6 +291,8 @@ public class TodayTaskAdapter extends RecyclerView.Adapter<TodayTaskAdapter.Task
         if (done || chosenListener == null) {
             holder.row.setOnClickListener(null);
             holder.row.setClickable(false);
+            // Sin esto TalkBack seguiría ofreciendo «Ponerla la siguiente» en una fila que no responde.
+            ViewCompat.removeAccessibilityAction(holder.row, AccessibilityActionCompat.ACTION_CLICK.getId());
         } else {
             holder.row.setOnClickListener(v -> chosenListener.onTaskChosen(entry));
             ViewCompat.replaceAccessibilityAction(holder.row, AccessibilityActionCompat.ACTION_CLICK,

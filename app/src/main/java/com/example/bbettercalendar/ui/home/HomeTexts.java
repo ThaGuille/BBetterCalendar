@@ -76,12 +76,19 @@ final class HomeTexts {
         return millis > 0L && (cal.get(Calendar.HOUR_OF_DAY) != 0 || cal.get(Calendar.MINUTE) != 0);
     }
 
-    /** «Mañana, a las 10:00»; de aquí a una semana, «Lunes, a las 10:00». */
+    @NonNull
+    @VisibleForTesting
+    static String daySkeleton(long days) {
+        // Desde una semana el día de la semana repite el de hoy: va con su fecha.
+        return days >= 7 ? "EEEEdMMMM" : "EEEE";
+    }
+
+    /** «Mañana, a las 10:00»; antes de una semana, «Lunes, a las 10:00»; después, con la fecha. */
     @NonNull
     static String dayAndTime(@NonNull Context ctx, long millis) {
         long days = daysFromToday(millis, System.currentTimeMillis());
         String day = days == 0 ? ctx.getString(R.string.home_day_today)
-                : days == 1 ? ctx.getString(R.string.home_day_tomorrow) : capital(format("EEEE", millis));
+                : days == 1 ? ctx.getString(R.string.home_day_tomorrow) : capital(format(daySkeleton(days), millis));
         return hasTime(millis) ? ctx.getString(R.string.home_day_and_time, day, at(ctx, millis)) : day;
     }
 

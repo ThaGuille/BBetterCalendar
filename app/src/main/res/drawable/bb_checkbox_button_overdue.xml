@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- bb_checkbox_button of an overdue row: only the unchecked box changes (bb_danger). -->
+<animated-selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/bb_checkbox_state_on"
+        android:drawable="@drawable/bb_checkbox_on"
+        android:state_checked="true" />
+    <item
+        android:id="@+id/bb_checkbox_state_off"
+        android:drawable="@drawable/bb_checkbox_off_overdue" />
+    <transition
+        android:drawable="@drawable/bb_checkbox_anim_check"
+        android:fromId="@id/bb_checkbox_state_off"
+        android:toId="@id/bb_checkbox_state_on" />
+    <transition
+        android:drawable="@drawable/bb_checkbox_anim_uncheck"
+        android:fromId="@id/bb_checkbox_state_on"
+        android:toId="@id/bb_checkbox_state_off" />
+</animated-selector>

@@ -389,6 +389,7 @@ public class FocusSessionViewModel extends ViewModel implements FocusTimerStateM
             return false;
         }
         startToken++; // invalida un «Focus this» de Home aún leyendo minutos
+        if (machine.hasPlan()) focused.planStarted();
         onTransition();
         SoundFeedback.get(appContext).playStart(); // Proyectos, calendario y aviso: ninguno lo pide aparte
         return true;

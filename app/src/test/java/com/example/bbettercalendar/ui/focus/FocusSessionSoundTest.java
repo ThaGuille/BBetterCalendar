@@ -29,6 +29,13 @@ public class FocusSessionSoundTest {
     }
 
     @Test
+    public void everyTaskPlanStartsItsFocusedMinutesFromZero() throws Exception {
+        for (String signature : new String[]{"public boolean startTaskFocus(", "private boolean beginTaskSession("}) {
+            assertTrue(signature, body(signature).contains("machine.hasPlan()) focused.planStarted();"));
+        }
+    }
+
+    @Test
     public void taskStartSoundsOnlyWhenItReallyStarts() throws Exception {
         String b = body("public boolean startTaskFocus(");
         int refused = b.indexOf("return false;");

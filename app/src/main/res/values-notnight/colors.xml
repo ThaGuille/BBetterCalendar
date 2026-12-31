@@ -9,6 +9,7 @@
     <color name="bb_surface_low">@color/paper_200</color>
     <color name="bb_surface_raised">@color/paper_200</color>
     <color name="bb_surface_highest">@color/paper_250</color>
+    <color name="bb_surface_sheet">@color/paper_100</color>
     <color name="bb_scrim">@color/slate_850_a45</color>
     <color name="bb_ripple_dark">@color/amber_950_a20</color>
 
@@ -23,6 +24,9 @@
     <color name="bb_on_reward">@color/amber_950</color>
     <color name="bb_secondary">@color/sky_700</color>
     <color name="bb_switch_off">@color/paper_400</color>
+    <color name="bb_switch_thumb">@color/paper_0</color>
+    <color name="bb_switch_thumb_on">@color/paper_0</color>
+    <color name="bb_segment_selected">@color/paper_50</color>
     <color name="bb_task_running">@color/amber_500_a18</color>
 
     <!-- Texto y líneas -->

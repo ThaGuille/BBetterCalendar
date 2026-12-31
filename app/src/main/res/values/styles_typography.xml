@@ -131,6 +131,10 @@
         <item name="textAllCaps">false</item>
     </style>
 
+    <style name="TextAppearance.BBetter.Button.Fab">
+        <item name="android:textSize">@dimen/text_row</item>
+    </style>
+
     <style name="TextAppearance.BBetter.Button.Outlined">
         <item name="android:textSize">@dimen/text_button_outlined</item>
         <item name="android:textStyle">normal</item>
@@ -179,6 +183,11 @@
          Micro.Bold = Micro's medium family + textStyle bold -> its real 700 slot.
          Caption.Semibold = real 600. -->
     <style name="TextAppearance.BBetter.Micro.Bold">
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <!-- Active tab of the bottom bar. -->
+    <style name="TextAppearance.BBetter.Caption.Bold">
         <item name="android:textStyle">bold</item>
     </style>
 

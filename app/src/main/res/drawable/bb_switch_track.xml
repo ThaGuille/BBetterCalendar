@@ -1,32 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Widget.BBetter.Switch track (u7): MD3-style pill as in .stitch/html/14 (48x28, sage when on).
-     SwitchCompat sizes the switch as 2 x thumb width + this drawable's horizontal padding, so
-     24dp thumbs + 2dp padding = 52x28. Off = raised surface with a hairline outline. -->
+<!-- Widget.BBetter.Switch: campo de 50x30. El ancho sale de la bola y del relleno lateral (ver dimens.xml). -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_enabled="false">
         <shape android:shape="rectangle">
             <corners android:radius="@dimen/radius_pill" />
             <size android:height="@dimen/switch_track_height" />
-            <padding android:left="2dp" android:right="2dp" />
-            <solid android:color="@color/bb_surface_raised" />
-            <stroke android:width="2dp" android:color="@color/bb_outline" />
+            <padding android:left="@dimen/switch_track_padding" android:right="@dimen/switch_track_padding" />
+            <solid android:color="@color/bb_surface_highest" />
         </shape>
     </item>
     <item android:state_checked="true">
         <shape android:shape="rectangle">
             <corners android:radius="@dimen/radius_pill" />
             <size android:height="@dimen/switch_track_height" />
-            <padding android:left="2dp" android:right="2dp" />
-            <solid android:color="@color/bb_primary" />
+            <padding android:left="@dimen/switch_track_padding" android:right="@dimen/switch_track_padding" />
+            <solid android:color="@color/bb_accent_reward" />
         </shape>
     </item>
     <item>
         <shape android:shape="rectangle">
             <corners android:radius="@dimen/radius_pill" />
             <size android:height="@dimen/switch_track_height" />
-            <padding android:left="2dp" android:right="2dp" />
-            <solid android:color="@color/bb_surface_raised" />
-            <stroke android:width="2dp" android:color="@color/bb_outline" />
+            <padding android:left="@dimen/switch_track_padding" android:right="@dimen/switch_track_padding" />
+            <solid android:color="@color/bb_switch_off" />
         </shape>
     </item>
 </selector>

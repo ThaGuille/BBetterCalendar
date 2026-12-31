@@ -17,31 +17,40 @@
     <dimen name="icon_button_size">56dp</dimen>
     <dimen name="toggle_button_size">30dp</dimen>
     <!-- u7 component sizes (.stitch/DESIGN.md §4 + .stitch/html). -->
-    <!-- Full-width pill buttons (Widget.BBetter.Button.*). -->
-    <dimen name="button_height">52dp</dimen>
+    <!-- Filled button; outlined one, and the filled one inside a sheet; small one in a row (44 seen, 48 touched). -->
+    <dimen name="button_height">56dp</dimen>
+    <dimen name="button_height_compact">52dp</dimen>
+    <dimen name="button_stroke">1.5dp</dimen>
+    <dimen name="button_icon">22dp</dimen>
+    <dimen name="button_icon_gap">9dp</dimen>
+    <dimen name="fab_extended_height">52dp</dimen>
     <!-- Text / danger buttons: touch target only (DESIGN §5: >= 48dp). -->
     <dimen name="button_text_height">48dp</dimen>
     <dimen name="button_padding_horizontal">24dp</dimen>
     <!-- Play / pause circle. -->
-    <!-- Segmented control: track 40dp = 4dp padding + 32dp item (html p-1 / py-2 text-xs). -->
-    <dimen name="segmented_track_height">40dp</dimen>
+    <!-- Segmented control: track 44dp = 4dp padding + 36dp item. -->
+    <dimen name="segmented_track_height">44dp</dimen>
     <dimen name="segmented_track_padding">4dp</dimen>
-    <dimen name="chip_min_height">32dp</dimen>
+    <dimen name="chip_min_height">36dp</dimen>
+    <dimen name="chip_stroke">1.3dp</dimen>
+    <!-- Chip adds the same again before the text: 13dp from the edge. -->
+    <dimen name="chip_padding">5dp</dimen>
     <!-- Progress indicators: linear 6dp (html h-1.5), focus ring 7dp (01-focus-running svg). -->
     <dimen name="progress_linear_thickness">6dp</dimen>
     <dimen name="progress_ring_thickness">7dp</dimen>
-    <!-- Bottom nav active pill (MD3 indicator 64x32; html px-5 py-1 around a 20px icon). -->
-    <dimen name="bottom_nav_indicator_width">64dp</dimen>
-    <dimen name="bottom_nav_indicator_height">32dp</dimen>
-    <dimen name="bottom_nav_height">72dp</dimen>
+    <!-- Bottom nav: 24dp icon and label 4dp under it, 76dp with the gesture bar's own strip. -->
+    <dimen name="bottom_nav_height">68dp</dimen>
     <dimen name="bottom_nav_item_padding_top">12dp</dimen>
     <dimen name="bottom_nav_item_padding_bottom">12dp</dimen>
     <!-- Secondary top bar (u12): html h-14..h-16 → 64dp. -->
     <dimen name="top_bar_height">64dp</dimen>
-    <!-- Switch (html 14-screen-time: 48x28 track, 24dp thumb, 2dp inset). -->
+    <!-- Switch: 50x30 track, 24dp thumb 3dp from its edge. SwitchCompat makes the switch 2 x thumb + padding wide,
+         so the thumb counts as 20dp (2dp stick out on each side) and the padding is 5dp. -->
     <dimen name="switch_thumb_size">24dp</dimen>
-    <dimen name="switch_thumb_size_off">16dp</dimen>
-    <dimen name="switch_track_height">28dp</dimen>
+    <dimen name="switch_thumb_overhang">-2dp</dimen>
+    <dimen name="switch_thumb_inset">3dp</dimen>
+    <dimen name="switch_track_height">30dp</dimen>
+    <dimen name="switch_track_padding">5dp</dimen>
 
     <!-- u9 reusable widgets (ui/common/widget/*View). Values from .stitch/html. -->
     <!-- StatTileView: html p-3.5 / gap-1.5. -->
@@ -100,18 +109,18 @@
     <dimen name="text_stat_tile">22sp</dimen>
     <dimen name="text_micro">12sp</dimen>
 
-    <!-- Corner radii (u7). Tailwind in .stitch/html: rounded-lg 8px, rounded-xl 12px,
-         rounded-[16px], rounded-[20px] = cards, rounded-full = pills. -->
+    <!-- Corner radii: 14 cards and buttons, 12 chips and what sits inside a card, 22 sheets and dialogs. -->
     <dimen name="radius_sm">8dp</dimen>
-    <!-- Was 14dp: inner rows/fields (html rounded-xl = 12px). -->
     <dimen name="radius_md">12dp</dimen>
-    <dimen name="radius_inner">16dp</dimen>
-    <!-- Cards (html rounded-[20px] / 01 'card': 20px). -->
-    <dimen name="radius_card">20dp</dimen>
+    <dimen name="radius_inner">12dp</dimen>
+    <dimen name="radius_segment">10dp</dimen>
+    <dimen name="radius_card">14dp</dimen>
+    <dimen name="radius_button">14dp</dimen>
+    <dimen name="radius_fab">16dp</dimen>
     <!-- Dialog windows (rounded_square). -->
-    <dimen name="radius_lg">24dp</dimen>
+    <dimen name="radius_lg">22dp</dimen>
     <!-- Bottom sheets, top corners only. -->
-    <dimen name="radius_sheet">24dp</dimen>
+    <dimen name="radius_sheet">22dp</dimen>
     <!-- Any radius >= half the height draws a pill in a <shape>; for MDC shapes use
          ShapeAppearance.BBetter.Pill (50%) instead. -->
     <dimen name="radius_pill">999dp</dimen>

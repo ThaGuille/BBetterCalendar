@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.res.TypedArray;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
 import android.util.AttributeSet;
@@ -24,10 +25,10 @@ import com.example.bbettercalendar.R;
 import com.example.bbettercalendar.ui.common.motion.Motion;
 
 /**
- * Square check of a task (rediseno-proyectos u3, D-P03): a 17dp box ({@code app:checkSmall} = 14dp, for
+ * Square check of a task (rediseno-proyectos u3, D-P03): a 22dp box ({@code app:checkSmall} = 18dp, for
  * subtasks) inside a touch target of at least 48dp. Unchecked it shows only a border whose colour is the
  * task priority (3 = bb_danger, 2 = bb_secondary, 0 and 1 = bb_checkbox_border); checked it is filled
- * sage with the app sprout inside. Checking pops the box (scale with overshoot, through
+ * with bb_primary_bright and a tick. Checking pops the box (scale with overshoot, through
  * {@link Motion}); with the system animations off it just changes.
  *
  * <p>{@link #toggle()} (a tap) notifies the {@link OnCheckedChangeListener}; {@link #setChecked(boolean)}
@@ -52,11 +53,12 @@ public class TaskCheckView extends View implements Checkable {
     public static final int PRIORITY_HIGH = 3;
     public static final int PRIORITY_MEDIUM = 2;
 
-    private static final float SPROUT_OF_BOX = 0.9f;
     private static final float POP_FROM = 0.78f;
 
     private final Paint boxPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint borderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint tickPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Path tick = new Path();
     private final RectF boxRect = new RectF();
     private final boolean small;
     private final float boxSize;
@@ -66,7 +68,6 @@ public class TaskCheckView extends View implements Checkable {
     @ColorInt private final int borderDefault;
     @ColorInt private final int borderMedium;
     @ColorInt private final int borderHigh;
-    @Nullable private final Drawable sprout;
     private final int stopwatchSize;
     @Nullable private Drawable stopwatch; // loaded by the first locked task
 
@@ -99,15 +100,19 @@ public class TaskCheckView extends View implements Checkable {
         small = isSmall;
         boxSize = getResources().getDimension(small
                 ? R.dimen.widget_task_check_box_small : R.dimen.widget_task_check_box);
-        radius = getResources().getDimension(R.dimen.widget_task_check_radius);
+        radius = getResources().getDimension(small
+                ? R.dimen.widget_task_check_radius_small : R.dimen.widget_task_check_radius);
         touch = getResources().getDimensionPixelSize(R.dimen.widget_task_check_touch);
         stopwatchSize = getResources().getDimensionPixelSize(R.dimen.widget_task_check_stopwatch);
-        fill = ContextCompat.getColor(context, R.color.bb_primary);
+        fill = ContextCompat.getColor(context, R.color.bb_primary_bright);
         borderDefault = ContextCompat.getColor(context, R.color.bb_checkbox_border);
         borderMedium = ContextCompat.getColor(context, R.color.bb_secondary);
         borderHigh = ContextCompat.getColor(context, R.color.bb_danger);
-        Drawable d = ContextCompat.getDrawable(context, R.drawable.ic_sprout_check);
-        sprout = d == null ? null : d.mutate();
+        tickPaint.setStyle(Paint.Style.STROKE);
+        tickPaint.setStrokeCap(Paint.Cap.ROUND);
+        tickPaint.setStrokeJoin(Paint.Join.ROUND);
+        tickPaint.setStrokeWidth(getResources().getDimension(R.dimen.widget_task_check_tick));
+        tickPaint.setColor(ContextCompat.getColor(context, R.color.bb_surface));
         boxPaint.setStyle(Paint.Style.FILL);
         borderPaint.setStyle(Paint.Style.STROKE);
         borderPaint.setStrokeWidth(getResources().getDimension(R.dimen.widget_task_check_stroke));
@@ -286,17 +291,19 @@ public class TaskCheckView extends View implements Checkable {
         if (checked) {
             boxPaint.setColor(fill);
             canvas.drawRoundRect(boxRect, radius, radius, boxPaint);
-            if (sprout != null) {
-                int s = Math.round(boxSize * SPROUT_OF_BOX * scale / 2f);
-                sprout.setBounds(Math.round(cx) - s, Math.round(cy) - s, Math.round(cx) + s, Math.round(cy) + s);
-                sprout.draw(canvas);
-            }
+            // El visto, en fracciones de la casilla de 22dp.
+            float u = boxSize * scale / 22f;
+            tick.rewind();
+            tick.moveTo(cx - 4.5f * u, cy + 0.5f * u);
+            tick.lineTo(cx - 1.2f * u, cy + 3.5f * u);
+            tick.lineTo(cx + 4.5f * u, cy - 3f * u);
+            canvas.drawPath(tick, tickPaint);
         } else if (showsStopwatch() && stopwatch != null) {
             int s = stopwatchSize / 2;
             stopwatch.setBounds(Math.round(cx) - s, Math.round(cy) - s, Math.round(cx) + s, Math.round(cy) + s);
             stopwatch.draw(canvas);
         } else {
-            // Stroke inside the box so the drawn size stays 17dp (or 14dp).
+            // Stroke inside the box, so the drawn size is the one of the box.
             float inset = borderPaint.getStrokeWidth() / 2f;
             boxRect.inset(inset, inset);
             borderPaint.setColor(borderColorFor(priority));

@@ -9,6 +9,7 @@ import android.content.res.TypedArray;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RectF;
+import android.graphics.Typeface;
 import android.util.AttributeSet;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -22,6 +23,7 @@ import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 
 import com.example.bbettercalendar.R;
+import com.example.bbettercalendar.helpers.FontHelper;
 import com.example.bbettercalendar.ui.common.motion.Motion;
 
 import java.util.Arrays;
@@ -47,6 +49,9 @@ public class SegmentedControlView extends LinearLayout {
     }
 
     private final int trackHeight;
+    private final float pillRadius;
+    private final Typeface typefaceOn;
+    private final Typeface typefaceOff;
     private int selected = -1;
     @Nullable private OnSegmentSelectedListener listener;
 
@@ -75,10 +80,13 @@ public class SegmentedControlView extends LinearLayout {
         setOrientation(HORIZONTAL);
         trackHeight = getResources().getDimensionPixelSize(R.dimen.segmented_track_height);
         setWillNotDraw(false);
-        colorOn = ContextCompat.getColor(context, R.color.bb_on_primary);
+        colorOn = ContextCompat.getColor(context, R.color.bb_on_surface);
         colorMuted = ContextCompat.getColor(context, R.color.bb_on_surface_muted);
         colorDisabled = ContextCompat.getColor(context, R.color.bb_disabled);
-        pillPaint.setColor(ContextCompat.getColor(context, R.color.bb_primary));
+        pillPaint.setColor(ContextCompat.getColor(context, R.color.bb_segment_selected));
+        pillRadius = getResources().getDimension(R.dimen.radius_segment);
+        typefaceOn = FontHelper.appTypeface(context, 600);
+        typefaceOff = FontHelper.appTypeface(context, 500);
 
         TypedArray a = context.obtainStyledAttributes(attrs, R.styleable.SegmentedControlView, defStyleAttr, 0);
         try {
@@ -203,7 +211,7 @@ public class SegmentedControlView extends LinearLayout {
         pill.set(item.getLeft(), item.getTop(), item.getRight(), item.getBottom());
     }
 
-    /** Label colours by hand (a ColorStateList cannot cross-fade): on-primary on the pill, muted elsewhere. */
+    /** Label colours by hand (a ColorStateList cannot cross-fade): strong on the pill, muted elsewhere. */
     private void applyLabelColors() {
         for (int i = 0; i < getChildCount(); i++) {
             View child = getChildAt(i);
@@ -221,6 +229,7 @@ public class SegmentedControlView extends LinearLayout {
                 color = colorMuted;
             }
             ((TextView) child).setTextColor(color);
+            ((TextView) child).setTypeface(i == selected ? typefaceOn : typefaceOff);
         }
     }
 
@@ -236,8 +245,7 @@ public class SegmentedControlView extends LinearLayout {
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
         if (selected >= 0 && pill.right > pill.left) {
-            float radius = pill.height() / 2f;
-            canvas.drawRoundRect(pill, radius, radius, pillPaint);
+            canvas.drawRoundRect(pill, pillRadius, pillRadius, pillPaint);
         }
     }
 

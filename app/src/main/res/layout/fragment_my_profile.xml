@@ -206,8 +206,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="@dimen/spacing_sm"
                     android:contentDescription="@string/my_profile_share_presence"
-                    android:enabled="false"
-                    android:thumb="@drawable/bb_switch_thumb_check" />
+                    android:enabled="false" />
             </LinearLayout>
 
             <com.google.android.material.button.MaterialButton

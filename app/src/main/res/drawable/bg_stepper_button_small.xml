@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- StepperView small: a 28dp circle inside the 48dp touch target. -->
+<!-- StepperView pequeño: el mismo botón, de 28dp a la vista dentro de los 48 que se tocan. -->
 <ripple xmlns:android="http://schemas.android.com/apk/res/android"
     android:color="?attr/colorControlHighlight">
     <item
@@ -7,8 +7,22 @@
         android:left="@dimen/widget_stepper_small_inset"
         android:right="@dimen/widget_stepper_small_inset"
         android:top="@dimen/widget_stepper_small_inset">
-        <shape android:shape="oval">
-            <solid android:color="@color/bb_surface_highest" />
+        <shape android:shape="rectangle">
+            <solid android:color="@android:color/transparent" />
+            <stroke
+                android:width="@dimen/chip_stroke"
+                android:color="@color/bb_on_surface_muted" />
+            <corners android:radius="@dimen/radius_sm" />
+        </shape>
+    </item>
+    <item android:id="@android:id/mask"
+        android:bottom="@dimen/widget_stepper_small_inset"
+        android:left="@dimen/widget_stepper_small_inset"
+        android:right="@dimen/widget_stepper_small_inset"
+        android:top="@dimen/widget_stepper_small_inset">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/bb_primary" />
+            <corners android:radius="@dimen/radius_sm" />
         </shape>
     </item>
 </ripple>

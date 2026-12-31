@@ -86,7 +86,7 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/blockingRowLimit"
-            style="@style/Widget.BBetter.Button.Tonal"
+            style="@style/Widget.BBetter.Button.Small"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="@dimen/spacing_sm"

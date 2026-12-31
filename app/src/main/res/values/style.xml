@@ -37,7 +37,7 @@
         <item name="android:datePickerDialogTheme">@style/Theme.BBetter.PickerDialog</item>
         <item name="android:timePickerDialogTheme">@style/Theme.BBetter.PickerDialog</item>
         <!-- u7: same shape + component block as Theme.BBetter (keep both in sync). -->
-        <item name="shapeAppearanceSmallComponent">@style/ShapeAppearance.BBetter.Pill</item>
+        <item name="shapeAppearanceSmallComponent">@style/ShapeAppearance.BBetter.Button</item>
         <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.BBetter.Card</item>
         <item name="shapeAppearanceLargeComponent">@style/ShapeAppearance.BBetter.Sheet</item>
         <item name="textAppearanceButton">@style/TextAppearance.BBetter.Button</item>

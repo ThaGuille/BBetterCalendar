@@ -1,20 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  Softened filled pause bars, rounded caps.
-  Designed to sit centered in a circular button background,
-  matching ic_play_v2_filled_24.
--->
+<!-- Familia de iconos BBetter: rejilla de 24, trazo de 1.8 con remates redondos (style_guide.md, «Iconos»). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:tint="?attr/colorControlNormal"
     android:viewportWidth="24"
-    android:viewportHeight="24">
+    android:viewportHeight="24"
+    android:tint="?attr/colorControlNormal">
     <path
-        android:fillColor="@color/bb_on_surface"
+        android:pathData="M9,5.5v13"
         android:strokeColor="@color/bb_on_surface"
-        android:strokeWidth="2"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:pathData="M9,6.5 L9,17.5 M15,6.5 L15,17.5" />
+        android:strokeWidth="3.2" />
+    <path
+        android:pathData="M15,5.5v13"
+        android:strokeColor="@color/bb_on_surface"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="3.2" />
 </vector>

@@ -7,14 +7,13 @@
     android:viewportHeight="24"
     android:tint="?attr/colorControlNormal">
     <path
-        android:fillColor="@color/bb_on_surface"
-        android:pathData="M6,16.5V11a6,6 0 0,1 12,0v5.5l1.5,1.5h-15z"
+        android:pathData="M6,16.5V11a6,6 0 0 1 12,0v5.5l1.5,1.5h-15z"
         android:strokeColor="@color/bb_on_surface"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
         android:strokeWidth="1.8" />
     <path
-        android:pathData="M10,20.7a2.2,2.2 0 0,0 4,0"
+        android:pathData="M10,20.5h4"
         android:strokeColor="@color/bb_on_surface"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"

@@ -2,8 +2,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
 
     <!-- ============================================================ -->
-    <!-- BBetter shapes and component styles (plan migracion-visual-stitch, u7;  -->
-    <!-- .stitch/DESIGN.md §4, exact values from .stitch/html).                   -->
+    <!-- BBetter shapes and component styles (rediseño, .claude/docs/style_guide.md).          -->
     <!-- MaterialComponents 1.9.0 only: no Material3 parents / attrs.             -->
     <!-- Default styles are wired from Theme.BBetter AND Base.Theme.BBetter.Dialog -->
     <!-- (materialButtonStyle, chipStyle, switchStyle, ...), so a widget picks    -->
@@ -13,25 +12,37 @@
 
     <!-- ===== Shapes ===== -->
 
-    <!-- Cards and medium components (dialogs): 20dp (html rounded-[20px]). -->
+    <!-- Cards and medium components (dialogs): 14dp. -->
     <style name="ShapeAppearance.BBetter.Card" parent="">
         <item name="cornerFamily">rounded</item>
         <item name="cornerSize">@dimen/radius_card</item>
     </style>
 
-    <!-- Buttons, chips, segmented items, FAB, nav indicator: fully rounded. -->
+    <!-- Buttons: 14dp. -->
+    <style name="ShapeAppearance.BBetter.Button" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">@dimen/radius_button</item>
+    </style>
+
+    <!-- Floating button: 16dp. -->
+    <style name="ShapeAppearance.BBetter.Fab" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">@dimen/radius_fab</item>
+    </style>
+
+    <!-- Round pieces only (a circular icon button). -->
     <style name="ShapeAppearance.BBetter.Pill" parent="">
         <item name="cornerFamily">rounded</item>
         <item name="cornerSize">50%</item>
     </style>
 
-    <!-- Options of a picker grid and snackbars: 12dp. -->
+    <!-- Chips, options of a picker grid and snackbars: 12dp. -->
     <style name="ShapeAppearance.BBetter.Medium" parent="">
         <item name="cornerFamily">rounded</item>
         <item name="cornerSize">@dimen/radius_md</item>
     </style>
 
-    <!-- Bottom sheets: 24dp on top, square at the screen edge. -->
+    <!-- Bottom sheets: 22dp on top, square at the screen edge. -->
     <style name="ShapeAppearance.BBetter.Sheet" parent="">
         <item name="cornerFamily">rounded</item>
         <item name="cornerSizeTopLeft">@dimen/radius_sheet</item>
@@ -41,19 +52,20 @@
     </style>
 
     <!-- ===== Card (MaterialCardView; theme materialCardViewStyle) ===== -->
-    <!-- Pine Card fill, 20dp, no shadow, no border (tonal step only), 16dp padding (html p-4). -->
+    <!-- Flat: card fill, 14dp corners, 1dp divider border, no shadow or glow, 16dp padding. -->
     <style name="Widget.BBetter.Card" parent="Widget.MaterialComponents.CardView">
         <item name="android:stateListAnimator">@animator/bb_press</item>
         <item name="cardBackgroundColor">@color/bb_surface_card</item>
         <item name="cardElevation">@dimen/elevation_card</item>
-        <item name="strokeWidth">0dp</item>
+        <item name="strokeWidth">@dimen/widget_hairline</item>
+        <item name="strokeColor">@color/bb_divider</item>
         <item name="shapeAppearance">@style/ShapeAppearance.BBetter.Card</item>
         <item name="shapeAppearanceOverlay">@null</item>
         <item name="contentPadding">@dimen/spacing_md</item>
         <item name="rippleColor">@color/bb_ripple_primary</item>
     </style>
 
-    <!-- ===== Icon box (mejora-visual u2): 36dp tinted box with a light rim, holds a 20dp icon. ===== -->
+    <!-- ===== Icon box (mejora-visual u2): 36dp tinted box, holds a 20dp icon. ===== -->
     <style name="Widget.BBetter.IconBox" parent="">
         <item name="android:layout_width">@dimen/icon_box_size</item>
         <item name="android:layout_height">@dimen/icon_box_size</item>
@@ -63,9 +75,9 @@
     </style>
 
     <!-- ===== Buttons (MaterialButton; theme materialButtonStyle = Primary) ===== -->
-    <!-- Base: full pill, 52dp, no insets (the 52dp IS the visible height), no elevation. -->
+    <!-- Base: filled amber, 56dp (the visible height: no insets), 14dp corners. One per screen. -->
     <style name="Widget.BBetter.Button" parent="Widget.MaterialComponents.Button.UnelevatedButton">
-        <item name="shapeAppearance">@style/ShapeAppearance.BBetter.Pill</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.BBetter.Button</item>
         <item name="shapeAppearanceOverlay">@null</item>
         <item name="android:minHeight">@dimen/button_height</item>
         <item name="android:insetTop">0dp</item>
@@ -81,25 +93,31 @@
         <item name="backgroundTint">@color/bb_button_primary_bg</item>
         <item name="android:textColor">@color/bb_button_primary_text</item>
         <item name="iconTint">@color/bb_button_primary_text</item>
+        <item name="iconSize">@dimen/button_icon</item>
+        <item name="iconPadding">@dimen/button_icon_gap</item>
         <item name="rippleColor">@color/bb_ripple_on_primary</item>
     </style>
 
-    <!-- Sage pill, pine text. -->
     <style name="Widget.BBetter.Button.Primary" parent="Widget.BBetter.Button" />
 
-    <!-- Honey pill, pine text: celebration / earned moments only. -->
+    <!-- The filled button inside a sheet or a card: 52dp (materialButtonStyle of the sheets). -->
+    <style name="Widget.BBetter.Button.Compact" parent="Widget.BBetter.Button">
+        <item name="android:minHeight">@dimen/button_height_compact</item>
+    </style>
+
+    <!-- Celebration / earned moments only. -->
     <style name="Widget.BBetter.Button.Reward" parent="Widget.BBetter.Button">
         <item name="backgroundTint">@color/bb_button_reward_bg</item>
         <item name="android:textColor">@color/bb_button_reward_text</item>
         <item name="iconTint">@color/bb_button_reward_text</item>
     </style>
 
-    <!-- Hairline-outlined pill, Mist text (theme materialButtonOutlinedStyle). -->
+    <!-- Outlined: 52dp, 1.5dp border (theme materialButtonOutlinedStyle). -->
     <style name="Widget.BBetter.Button.Secondary" parent="Widget.MaterialComponents.Button.OutlinedButton">
         <item name="android:stateListAnimator">@animator/bb_press</item>
-        <item name="shapeAppearance">@style/ShapeAppearance.BBetter.Pill</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.BBetter.Button</item>
         <item name="shapeAppearanceOverlay">@null</item>
-        <item name="android:minHeight">@dimen/button_height</item>
+        <item name="android:minHeight">@dimen/button_height_compact</item>
         <item name="android:insetTop">0dp</item>
         <item name="android:insetBottom">0dp</item>
         <item name="android:paddingStart">@dimen/button_padding_horizontal</item>
@@ -108,17 +126,28 @@
         <item name="android:fontFamily">@null</item>
         <item name="fontFamily">@null</item>
         <item name="android:textAllCaps">false</item>
-        <item name="strokeColor">@color/bb_outline</item>
-        <item name="strokeWidth">1dp</item>
+        <item name="strokeColor">@color/bb_on_surface_muted</item>
+        <item name="strokeWidth">@dimen/button_stroke</item>
         <item name="android:textColor">@color/bb_button_secondary_text</item>
         <item name="iconTint">@color/bb_button_secondary_text</item>
         <item name="rippleColor">@color/bb_ripple_primary</item>
     </style>
 
-    <!-- Text-only, sage label; 48dp touch target. -->
+    <!-- Small outlined button at the end of a row («Permitir», «Limitar»): 44dp seen, 48dp touched. -->
+    <style name="Widget.BBetter.Button.Small" parent="Widget.BBetter.Button.Secondary">
+        <item name="android:minWidth">0dp</item>
+        <item name="android:minHeight">@dimen/touch_target_min</item>
+        <item name="android:insetTop">2dp</item>
+        <item name="android:insetBottom">2dp</item>
+        <item name="android:paddingStart">@dimen/spacing_md</item>
+        <item name="android:paddingEnd">@dimen/spacing_md</item>
+        <item name="android:textAppearance">@style/TextAppearance.BBetter.Button.Small</item>
+    </style>
+
+    <!-- Text-only link; 48dp touch target. -->
     <style name="Widget.BBetter.Button.Text" parent="Widget.MaterialComponents.Button.TextButton">
         <item name="android:stateListAnimator">@animator/bb_press</item>
-        <item name="shapeAppearance">@style/ShapeAppearance.BBetter.Pill</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.BBetter.Button</item>
         <item name="shapeAppearanceOverlay">@null</item>
         <item name="android:minHeight">@dimen/button_text_height</item>
         <item name="android:insetTop">0dp</item>
@@ -142,7 +171,6 @@
     </style>
 
     <!-- ===== FAB (theme floatingActionButtonStyle) ===== -->
-    <!-- Sage circle, pine icon (html 03 "Create new project"), soft shadow token. -->
     <style name="Widget.BBetter.FAB" parent="Widget.MaterialComponents.FloatingActionButton">
         <item name="android:stateListAnimator">@animator/bb_press</item>
         <item name="backgroundTint">@color/bb_primary</item>
@@ -150,13 +178,15 @@
         <item name="rippleColor">@color/bb_ripple_on_primary</item>
         <item name="borderWidth">0dp</item>
         <item name="elevation">@dimen/elevation_fab</item>
-        <item name="shapeAppearance">@style/ShapeAppearance.BBetter.Pill</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.BBetter.Fab</item>
+        <!-- The Material parent sets an overlay with 50 % corners: ours has to replace it. -->
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.BBetter.Fab</item>
     </style>
 
     <!-- ===== Segmented control ===== -->
     <!-- NOT MaterialButtonToggleGroup (u7 deviation): in MDC 1.9.0 the group forces the inner
-         corners of its buttons to 0 (no pill per item) and throws if a child has a custom
-         background. Pills in a pill track (html 13 / 10) = a horizontal LinearLayout or
+         corners of its buttons to 0 and throws if a child has a custom background. A 44dp track
+         with 36dp items = a horizontal LinearLayout or
          RadioGroup with this style + Item children (AppCompatButton with setSelected, or
          RadioButton with checked). -->
     <style name="Widget.BBetter.SegmentedControl" parent="">
@@ -191,14 +221,16 @@
     </style>
 
     <!-- ===== Chips (theme chipStyle) ===== -->
-    <!-- Selectable pill: unselected = hairline outline + Mist text, selected = sage + pine text. -->
+    <!-- 36dp, 12dp corners: unselected = divider outline, selected = tinted container with its border. -->
     <style name="Widget.BBetter.Chip" parent="Widget.MaterialComponents.Chip.Choice">
         <item name="android:stateListAnimator">@animator/bb_press</item>
-        <item name="shapeAppearance">@style/ShapeAppearance.BBetter.Pill</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.BBetter.Medium</item>
         <item name="shapeAppearanceOverlay">@null</item>
         <item name="chipBackgroundColor">@color/bb_chip_bg</item>
         <item name="chipStrokeColor">@color/bb_chip_stroke</item>
-        <item name="chipStrokeWidth">1dp</item>
+        <item name="chipStrokeWidth">@dimen/chip_stroke</item>
+        <item name="chipStartPadding">@dimen/chip_padding</item>
+        <item name="chipEndPadding">@dimen/chip_padding</item>
         <item name="chipMinHeight">@dimen/chip_min_height</item>
         <item name="android:textAppearance">@style/TextAppearance.BBetter.ChipLabel</item>
         <item name="android:textColor">@color/bb_chip_text</item>
@@ -211,7 +243,7 @@
          interactive. -->
 
     <!-- ===== CheckBox (mejora-visual u3) ===== -->
-    <!-- 22dp sage ring; checked = bb_primary disc and the check draws itself (AnimatedStateListDrawable,
+    <!-- 22dp box with 7dp corners; checked = filled with bb_primary_bright and the check draws itself (AnimatedStateListDrawable,
          220 ms). The 48dp canvas of the drawable is the touch target, so no min size/padding here.
          Layouts must not set buttonTint (it would retint the vector). Haptics: the adapters call
          HapticFeedback on user toggles. -->
@@ -227,7 +259,7 @@
     </style>
 
     <!-- ===== Switch (SwitchMaterial; theme switchStyle) ===== -->
-    <!-- MD3-looking pill drawn with our own thumb/track (html 14: 48x28 sage track, pine thumb);
+    <!-- 50x30 drawn with our own thumb/track (sizes in dimens.xml);
          useMaterialThemeColors off so MDC does not re-tint them. Layouts must not set
          thumbTint / trackTint. -->
     <style name="Widget.BBetter.Switch" parent="Widget.MaterialComponents.CompoundButton.Switch">
@@ -240,11 +272,8 @@
         <item name="showText">false</item>
     </style>
 
-    <!-- u9: per-app "lock at limit" switch (AppUsageRowView, html 14): same track, the thumb
-         carries a lock / open-lock glyph. -->
-
     <!-- ===== Progress (theme linear/circularProgressIndicatorStyle) ===== -->
-    <!-- 6dp sage bar on a raised track, rounded ends (corner radius is capped at thickness/2). -->
+    <!-- 6dp amber bar on its track, rounded ends (corner radius is capped at thickness/2). -->
     <style name="Widget.BBetter.LinearProgress" parent="Widget.MaterialComponents.LinearProgressIndicator">
         <item name="indicatorColor">@color/bb_accent_reward</item>
         <item name="trackColor">@color/bb_surface_highest</item>
@@ -252,7 +281,7 @@
         <item name="trackCornerRadius">@dimen/radius_pill</item>
     </style>
 
-    <!-- Focus ring: 7dp sage arc with round caps on a Pine Card track (html 01). -->
+    <!-- Ring: 7dp arc with round caps. -->
     <style name="Widget.BBetter.CircularProgress" parent="Widget.MaterialComponents.CircularProgressIndicator">
         <item name="indicatorColor">@color/bb_accent_reward</item>
         <item name="trackColor">@color/bb_surface_highest</item>
@@ -261,11 +290,11 @@
     </style>
 
     <!-- ===== Bottom navigation (theme bottomNavigationStyle) ===== -->
-    <!-- Pine Card bar, labels on, sage active icon/label over a Forest pill, muted inactive
-         (html 04 nav: secondary-container pill, primary icon, text-xs font-medium labels). -->
+    <!-- Card-coloured bar, labels always on. The active tab has its icon and its bold label in
+         bb_primary_bright, with no pill behind (itemActiveIndicatorStyle @null turns it off). -->
     <style name="Widget.BBetter.BottomNav" parent="Widget.MaterialComponents.BottomNavigationView">
-        <item name="android:background">@color/bb_surface_low</item>
-        <item name="backgroundTint">@color/bb_surface_low</item>
+        <item name="android:background">@color/bb_surface_card</item>
+        <item name="backgroundTint">@color/bb_surface_card</item>
         <item name="elevation">0dp</item>
         <item name="android:minHeight">@dimen/bottom_nav_height</item>
         <item name="itemPaddingTop">@dimen/bottom_nav_item_padding_top</item>
@@ -273,18 +302,10 @@
         <item name="labelVisibilityMode">labeled</item>
         <item name="itemIconTint">@color/bottom_nav_item_tint</item>
         <item name="itemTextColor">@color/bottom_nav_item_tint</item>
-        <item name="itemTextAppearanceActive">@style/TextAppearance.BBetter.Caption</item>
+        <item name="itemTextAppearanceActive">@style/TextAppearance.BBetter.Caption.Bold</item>
         <item name="itemTextAppearanceInactive">@style/TextAppearance.BBetter.Caption</item>
         <item name="itemRippleColor">@color/bb_ripple_primary</item>
-        <item name="itemActiveIndicatorStyle">@style/Widget.BBetter.BottomNav.ActiveIndicator</item>
-    </style>
-
-    <style name="Widget.BBetter.BottomNav.ActiveIndicator" parent="">
-        <item name="android:color">@color/bb_primary_container</item>
-        <item name="android:width">@dimen/bottom_nav_indicator_width</item>
-        <item name="android:height">@dimen/bottom_nav_indicator_height</item>
-        <item name="marginHorizontal">@dimen/spacing_xs</item>
-        <item name="shapeAppearance">@style/ShapeAppearance.BBetter.Pill</item>
+        <item name="itemActiveIndicatorStyle">@null</item>
     </style>
 
     <!-- ===== Toolbar (theme toolbarStyle) ===== -->
@@ -309,12 +330,12 @@
     </style>
 
     <!-- ===== Bottom sheet (ThemeOverlay.BBetter.BottomSheetDialog bottomSheetStyle) ===== -->
-    <!-- Pine Card, 24dp top corners. The sheet's root layout must NOT set its own background
+    <!-- 22dp top corners. The sheet's root layout must NOT set its own background
          (it would paint a square over the rounded MaterialShapeDrawable). Corners stay rounded
          when the sheet expands to full height. Reviewed in mejora-visual u2: MDC 1.9.0 has no
-         drag-handle attribute, so the sheets step (u14) puts a 32x4dp handle in each sheet layout. -->
+         drag-handle attribute: each sheet layout includes view_sheet_handle (40x5dp). -->
     <style name="Widget.BBetter.BottomSheet" parent="Widget.MaterialComponents.BottomSheet.Modal">
-        <item name="backgroundTint">@color/bb_surface_card</item>
+        <item name="backgroundTint">@color/bb_surface_sheet</item>
         <item name="shapeAppearance">@style/ShapeAppearance.BBetter.Sheet</item>
         <item name="shapeAppearanceOverlay">@null</item>
         <item name="shouldRemoveExpandedCorners">false</item>

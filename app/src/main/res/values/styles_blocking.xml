@@ -69,16 +69,6 @@
         <item name="android:textColor">@color/bb_danger</item>
     </style>
 
-    <!-- Botón tonal pequeño («Limitar»): verde bosque con texto claro. -->
-    <style name="Widget.BBetter.Button.Tonal">
-        <item name="backgroundTint">@color/bb_primary_container</item>
-        <item name="android:textColor">@color/bb_on_surface</item>
-        <item name="android:minWidth">0dp</item>
-        <item name="android:minHeight">@dimen/blocking_limit_button</item>
-        <item name="android:insetTop">4dp</item>
-        <item name="android:insetBottom">4dp</item>
-    </style>
-
     <!-- Cuadrito con icono a la izquierda de una fila. -->
     <style name="BBetter.Blocking.Tile" parent="">
         <item name="android:layout_width">@dimen/blocking_icon</item>

@@ -1,10 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- u9 StepperView minus / plus (html 10 w-11 rounded-full surface-container-high). -->
+<!-- StepperView: menos y más, 44dp con borde y esquina de 12. -->
 <ripple xmlns:android="http://schemas.android.com/apk/res/android"
     android:color="?attr/colorControlHighlight">
     <item>
-        <shape android:shape="oval">
-            <solid android:color="@color/bb_surface_raised" />
+        <shape android:shape="rectangle">
+            <solid android:color="@android:color/transparent" />
+            <stroke
+                android:width="@dimen/chip_stroke"
+                android:color="@color/bb_on_surface_muted" />
+            <corners android:radius="@dimen/radius_md" />
+        </shape>
+    </item>
+    <item android:id="@android:id/mask">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/bb_primary" />
+            <corners android:radius="@dimen/radius_md" />
         </shape>
     </item>
 </ripple>

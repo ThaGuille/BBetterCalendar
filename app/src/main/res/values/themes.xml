@@ -2,27 +2,26 @@
 
     <!-- ============================================================ -->
     <!-- Theme.BBetter — the ONE app theme (plan migracion-visual-stitch, u5).                -->
-    <!-- DayNight parent + night mode forced in DBMigration.onCreate (MODE_NIGHT_YES): the    -->
-    <!-- dark tokens live in values/colors.xml. A future light theme = values-notnight/       -->
-    <!-- colors.xml + dropping the forced mode; nothing here changes.                         -->
+    <!-- Night tokens live in values/colors.xml and day ones in values-notnight/colors.xml.   -->
+    <!-- Which one shows: AppearancePrefs (day, night or the phone's), applied in DBMigration. -->
     <!-- Every colour is a bb_* token (never a primitive / hex). No runtime setTheme().       -->
     <!-- ============================================================ -->
     <style name="Theme.BBetter" parent="Theme.MaterialComponents.DayNight">
-        <!-- Colour roles (MaterialComponents). colorSecondary tints FAB / switches / checkbox /
-             radio / slider: it stays sage, because bb_secondary (dusk) is never the main action
-             (u4 notes). Text on every accent fill is bb_on_primary (pine_950). -->
-        <item name="colorPrimary">@color/bb_primary</item>
+        <!-- Colour roles (MaterialComponents). They reach what has no style of its own (text fields, date and
+             time pickers, radios), which uses them as fill AND as text: so they are bb_primary_bright, readable
+             both ways, with bb_surface on top. The amber fill (bb_primary) is set by each component style. -->
+        <item name="colorPrimary">@color/bb_primary_bright</item>
         <item name="colorPrimaryVariant">@color/bb_primary_dark</item>
-        <item name="colorOnPrimary">@color/bb_on_primary</item>
-        <item name="colorSecondary">@color/bb_primary</item>
+        <item name="colorOnPrimary">@color/bb_surface</item>
+        <item name="colorSecondary">@color/bb_primary_bright</item>
         <item name="colorSecondaryVariant">@color/bb_primary_dark</item>
-        <item name="colorOnSecondary">@color/bb_on_primary</item>
+        <item name="colorOnSecondary">@color/bb_surface</item>
         <item name="colorAccent">@color/bb_primary_bright</item>
         <item name="colorSurface">@color/bb_surface_card</item>
         <item name="colorOnSurface">@color/bb_on_surface</item>
         <item name="colorOnBackground">@color/bb_on_surface</item>
         <item name="colorError">@color/bb_danger</item>
-        <item name="colorOnError">@color/bb_on_primary</item>
+        <item name="colorOnError">@color/bb_surface</item>
 
         <!-- Controls (checkbox/radio/switch/EditText underline, framework widgets). -->
         <item name="colorControlNormal">@color/bb_on_surface_muted</item>
@@ -39,8 +38,8 @@
              API 35 estos colores ya no tienen efecto; en API 24-34 evitan una barra opaca encima. -->
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
-        <item name="android:windowLightStatusBar" tools:targetApi="m">false</item>
-        <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">false</item>
+        <item name="android:windowLightStatusBar" tools:targetApi="m">@bool/bb_light_bars</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">@bool/bb_light_bars</item>
 
         <!-- Font (u6): the bundled family for every TextView, button, dialog, snackbar and
              framework text that does not set its own. android: = API 26+, app = AppCompat. -->
@@ -117,18 +116,21 @@
         <!-- u7: Widget.BBetter.BottomSheet (styles_components.xml) = 24dp top corners. -->
         <item name="bottomSheetStyle">@style/Widget.BBetter.BottomSheet</item>
         <item name="android:navigationBarColor">@color/bb_surface_low</item>
-        <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">false</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">@bool/bb_light_bars</item>
     </style>
 
     <!-- Framework pickers (android.app.TimePickerDialog / DatePickerDialog). MUST inherit from a
          FRAMEWORK theme (android:Theme.Material), not MaterialComponents: these dialogs use
          framework buttons and under a MaterialComponents theme the OK/Cancel text came out the
-         colour of the background (invisible). Dark: sage accent and buttons, surface_card
+         colour of the background (invisible). The base (values/ dark, values-notnight/ light) picks the framework theme; surface_card
          background (via android:colorBackground, so the framework keeps its rounded inset
          window). Antes ThemeChatGPTBlue_AndroidPopups (renombrado en u5). Also wired as
          android:datePickerDialogTheme / android:timePickerDialogTheme in Theme.BBetter. -->
-    <style name="Theme.BBetter.PickerDialog" parent="@android:style/Theme.Material.Dialog">
-        <item name="android:colorAccent">@color/bb_primary</item>
+    <style name="Base.Theme.BBetter.PickerDialog" parent="@android:style/Theme.Material.Dialog" />
+    <style name="Base.Widget.BBetter.DatePicker" parent="@android:style/Widget.Material.DatePicker" />
+    <style name="Base.Widget.BBetter.TimePicker" parent="@android:style/Widget.Material.TimePicker" />
+    <style name="Theme.BBetter.PickerDialog" parent="Base.Theme.BBetter.PickerDialog">
+        <item name="android:colorAccent">@color/bb_primary_bright</item>
         <item name="android:colorPrimary">@color/bb_primary</item>
         <item name="android:colorControlActivated">@color/bb_primary</item>
         <item name="android:colorControlNormal">@color/bb_on_surface_muted</item>
@@ -150,11 +152,11 @@
         <item name="android:buttonBarNeutralButtonStyle">@style/Widget.BBetter.PickerDialogButton</item>
     </style>
 
-    <style name="Widget.BBetter.DatePicker" parent="@android:style/Widget.Material.DatePicker">
+    <style name="Widget.BBetter.DatePicker" parent="Base.Widget.BBetter.DatePicker">
         <item name="android:headerBackground">@color/bb_surface_raised</item>
     </style>
 
-    <style name="Widget.BBetter.TimePicker" parent="@android:style/Widget.Material.TimePicker">
+    <style name="Widget.BBetter.TimePicker" parent="Base.Widget.BBetter.TimePicker">
         <item name="android:headerBackground">@color/bb_surface_raised</item>
         <!-- Esfera del reloj: gris neutro por defecto -> superficie elevada; selector sage. -->
         <item name="android:numbersBackgroundColor">@color/bb_surface_raised</item>

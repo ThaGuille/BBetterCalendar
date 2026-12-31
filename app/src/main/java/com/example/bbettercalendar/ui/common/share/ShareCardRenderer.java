@@ -22,6 +22,7 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
 import com.example.bbettercalendar.R;
+import com.example.bbettercalendar.configuration.AppearancePrefs;
 import com.example.bbettercalendar.ui.common.SingleEvent;
 
 import java.io.File;
@@ -145,12 +146,13 @@ public final class ShareCardRenderer {
 
     /**
      * Pinned to 360 dpi and font scale 1 so the 1080x1350 px bitmap is always the same 480x600
-     * dp/sp card, whatever the phone's density or accessibility font size.
+     * dp/sp card, whatever the phone's density or accessibility font size. Always in the night colours.
      */
     private static Bitmap drawCard(Activity activity, Card card) {
         Configuration config = new Configuration(activity.getResources().getConfiguration());
         config.densityDpi = activity.getResources().getInteger(R.integer.share_card_density_dpi);
         config.fontScale = 1f;
+        AppearancePrefs.setNight(config, true);
         Context themed = new ContextThemeWrapper(activity.createConfigurationContext(config),
                 R.style.Theme_BBetter_NoActionBar);
 

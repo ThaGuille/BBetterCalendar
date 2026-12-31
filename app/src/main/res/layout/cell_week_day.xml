@@ -34,7 +34,6 @@
             android:id="@+id/weekCellDay"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:fontFeatureSettings="tnum"
             android:gravity="center"
             android:includeFontPadding="false"
             android:maxLines="1"

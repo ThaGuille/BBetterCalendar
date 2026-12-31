@@ -114,7 +114,7 @@ public class ProjectBubbleView extends View {
         badgeTextPaint.setTextAlign(Paint.Align.CENTER);
         badgeTextPaint.setTypeface(FontHelper.appTypeface(context, 700));
         badgeTextPaint.setTextSize(getResources().getDimension(R.dimen.widget_bubble_badge_text));
-        badgeTextPaint.setColor(ContextCompat.getColor(context, R.color.bb_on_primary));
+        badgeTextPaint.setColor(ContextCompat.getColor(context, R.color.bb_surface));
         applyAccent();
 
         setClickable(true);

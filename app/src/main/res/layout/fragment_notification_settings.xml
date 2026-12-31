@@ -30,6 +30,26 @@
             android:paddingEnd="@dimen/spacing_md"
             android:paddingBottom="@dimen/spacing_lg">
 
+            <com.example.bbettercalendar.ui.common.widget.SectionHeaderView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:headerTitle="@string/appearance_title" />
+
+            <com.example.bbettercalendar.ui.common.widget.SegmentedControlView
+                android:id="@+id/notifAppearance"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_sm"
+                app:segmentEntries="@array/appearance_modes" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_sm"
+                android:layout_marginBottom="@dimen/spacing_lg"
+                android:text="@string/appearance_auto_hint"
+                android:textAppearance="@style/TextAppearance.BBetter.Label" />
+
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

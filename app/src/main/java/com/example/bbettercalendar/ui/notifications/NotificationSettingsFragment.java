@@ -17,6 +17,7 @@ import androidx.fragment.app.Fragment;
 import androidx.navigation.fragment.NavHostFragment;
 
 import com.example.bbettercalendar.R;
+import com.example.bbettercalendar.configuration.AppearancePrefs;
 import com.example.bbettercalendar.feedback.FeedbackPrefs;
 import com.example.bbettercalendar.feedback.SoundFeedback;
 import com.example.bbettercalendar.notifications.NotificationChannels;
@@ -25,6 +26,7 @@ import com.example.bbettercalendar.notifications.NotificationPrefs;
 import com.example.bbettercalendar.notifications.nudge.DailyNudgeScheduler;
 import com.example.bbettercalendar.ui.common.InsetsHelper;
 import com.example.bbettercalendar.ui.common.TopBarHelper;
+import com.example.bbettercalendar.ui.common.widget.SegmentedControlView;
 import com.example.bbettercalendar.ui.permissions.NotificationPermissionRequest;
 import com.example.bbettercalendar.ui.permissions.PermissionRows;
 import com.example.bbettercalendar.ui.welcome.WelcomeFragment;
@@ -38,7 +40,8 @@ import com.google.android.material.timepicker.TimeFormat;
 import java.util.Calendar;
 
 /**
- * Pantalla «Avisos y permisos» (plan sistema-notificaciones, parte D, y bienvenida-f2): los permisos con su
+ * Pantalla «Avisos y permisos» (plan sistema-notificaciones, parte D, y bienvenida-f2): el aspecto
+ * ({@link AppearancePrefs}), los permisos con su
  * estado ({@link PermissionRows}) y cómo quitarlos, volver a ver la bienvenida, recordatorio por defecto, aviso de fin de fase, avisos diarios (interruptor + hora), resumen semanal y enlaces a los
  * canales del sistema. Todo se guarda al instante en {@link NotificationPrefs}; los cambios de avisos
  * diarios llaman a {@link DailyNudgeScheduler#rescheduleAll}.
@@ -61,6 +64,10 @@ public class NotificationSettingsFragment extends Fragment {
         TopBarHelper.bind(this, view, R.string.notif_settings_title);
         InsetsHelper.apply(view.findViewById(R.id.notifSettingsScroll), InsetsHelper.BOTTOM);
 
+        SegmentedControlView appearance = view.findViewById(R.id.notifAppearance);
+        appearance.setSelectedIndex(AppearancePrefs.get(requireContext()).ordinal());
+        appearance.setOnSegmentSelectedListener((control, index) ->
+                AppearancePrefs.set(requireContext(), AppearancePrefs.Mode.values()[index]));
         permissions.build(view.findViewById(R.id.notifPermissionRows), PermissionRows.Kind.values());
         view.findViewById(R.id.notifPermissionRemove).setOnClickListener(v -> showHowToRemove());
         view.findViewById(R.id.notifSeeWelcome).setOnClickListener(v ->

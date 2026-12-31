@@ -202,6 +202,8 @@ public class MainActivity extends AppCompatActivity {
                         TOP_LEVEL_DESTINATIONS.contains(lastDestinationId), topLevel);
             }
             ScreenTransitions.showBottomBar(topLevel, navigated, binding.navView, binding.navDivider);
+            InsetsHelper.setBarsOverDark(getWindow(), destination.getId() == R.id.navigation_focus
+                    || destination.getId() == R.id.navigation_cycle_complete);
             lastDestinationId = destination.getId();
             scheduleFollowUp();
         });

@@ -23,6 +23,7 @@ import androidx.core.content.ContextCompat;
 
 import com.example.bbettercalendar.MainActivity;
 import com.example.bbettercalendar.R;
+import com.example.bbettercalendar.configuration.AppearancePrefs;
 import com.example.bbettercalendar.limits.LimitClock;
 import com.example.bbettercalendar.limits.LimitClocks;
 
@@ -54,7 +55,8 @@ public final class BlockCover {
 
     public BlockCover(@NonNull Context base) {
         // u23: el contexto del servicio no tiene el tema de la app; se envuelve para que los ?attr resuelvan.
-        this.context = new ContextThemeWrapper(base, R.style.Theme_BBetter);
+        // Tampoco sabe si se ha elegido día o noche.
+        this.context = new ContextThemeWrapper(AppearancePrefs.themed(base), R.style.Theme_BBetter);
     }
 
     /**

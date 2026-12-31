@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The day base of the framework pickers; everything else in themes.xml is the same in both modes. -->
+<resources>
+    <style name="Base.Theme.BBetter.PickerDialog" parent="@android:style/Theme.Material.Light.Dialog" />
+    <style name="Base.Widget.BBetter.DatePicker" parent="@android:style/Widget.Material.Light.DatePicker" />
+    <style name="Base.Widget.BBetter.TimePicker" parent="@android:style/Widget.Material.Light.TimePicker" />
+</resources>

@@ -4,6 +4,15 @@
     <string name="notif_settings_see_welcome">See the welcome again</string>
     <string name="notif_settings_open_cd">Notification settings</string>
 
+    <!-- Aspecto: el orden de la lista es el de AppearancePrefs.Mode. -->
+    <string name="appearance_title">Appearance</string>
+    <string name="appearance_auto_hint">Automatic follows your phone\'s dark mode.</string>
+    <string-array name="appearance_modes">
+        <item>Automatic</item>
+        <item>Day</item>
+        <item>Night</item>
+    </string-array>
+
     <string name="notif_settings_section_reminders">Reminders</string>
     <string name="notif_settings_default_reminder">Default reminder for new events and tasks</string>
     <string name="notif_settings_default_reminder_none">None</string>

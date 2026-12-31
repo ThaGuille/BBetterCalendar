@@ -15,11 +15,11 @@
          so a dialog looks right even where it is not overlaid on Theme.BBetter. Used with
          android.app.AlertDialog.Builder(ctx, R.style.RoundedDialog) and DialogFragment.setStyle. -->
     <style name="Base.Theme.BBetter.Dialog" parent="Theme.MaterialComponents.DayNight.Dialog">
-        <item name="colorPrimary">@color/bb_primary</item>
+        <item name="colorPrimary">@color/bb_primary_bright</item>
         <item name="colorPrimaryVariant">@color/bb_primary_dark</item>
-        <item name="colorOnPrimary">@color/bb_on_primary</item>
-        <item name="colorSecondary">@color/bb_primary</item>
-        <item name="colorOnSecondary">@color/bb_on_primary</item>
+        <item name="colorOnPrimary">@color/bb_surface</item>
+        <item name="colorSecondary">@color/bb_primary_bright</item>
+        <item name="colorOnSecondary">@color/bb_surface</item>
         <item name="colorAccent">@color/bb_primary_bright</item>
         <item name="colorSurface">@color/bb_surface_card</item>
         <item name="colorOnSurface">@color/bb_on_surface</item>

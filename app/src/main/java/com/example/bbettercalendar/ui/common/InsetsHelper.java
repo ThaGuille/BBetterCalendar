@@ -14,6 +14,8 @@ import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 
+import com.example.bbettercalendar.R;
+
 /**
  * F0-u2 (edge-to-edge): único punto de la app que trata los insets del sistema.
  *
@@ -51,7 +53,7 @@ public final class InsetsHelper {
     public interface LiftsWithIme { }
 
     /**
-     * A sangre completa con barras transparentes e iconos claros (el tema es oscuro). Llamar en
+     * A sangre completa con barras transparentes; sus iconos son oscuros de día y claros de noche. Llamar en
      * {@code onCreate}, antes de {@code setContentView}.
      */
     public static void enableEdgeToEdge(@NonNull Activity activity) {
@@ -71,10 +73,18 @@ public final class InsetsHelper {
             // fondo lo pone la propia app.
             window.setNavigationBarContrastEnforced(false);
         }
+        setBarsOverDark(window, false);
+    }
+
+    /**
+     * @param dark lo que queda bajo las barras es oscuro también de día (el dibujo de Focus): iconos claros
+     */
+    public static void setBarsOverDark(@NonNull Window window, boolean dark) {
+        boolean darkIcons = !dark && window.getContext().getResources().getBoolean(R.bool.bb_light_bars);
         WindowInsetsControllerCompat controller =
                 WindowCompat.getInsetsController(window, window.getDecorView());
-        controller.setAppearanceLightStatusBars(false);
-        controller.setAppearanceLightNavigationBars(false);
+        controller.setAppearanceLightStatusBars(darkIcons);
+        controller.setAppearanceLightNavigationBars(darkIcons);
     }
 
     /**

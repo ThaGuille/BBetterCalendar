@@ -8,7 +8,8 @@
     <!-- bb_font_semibold. NUNCA android:textFontWeight: AppCompatTextHelper lo pierde al releer    -->
     <!-- los atributos de la vista. textStyle="bold" sobre 500/600 da la cara 700 real.             -->
     <!-- Marcellus solo tiene un grosor: sus estilos van siempre con textStyle normal.              -->
-    <!-- Las cifras (Display, Stat, Value) nunca van en Marcellus y llevan "tnum" (ancho fijo).     -->
+    <!-- Las cifras (Display, Stat, Value) nunca van en Marcellus. "tnum" (ancho fijo) solo en lo   -->
+    <!-- que cambia a la vista o va en columna (Display, contadores): en «13 semanas» abre huecos.  -->
     <!-- ============================================================ -->
 
     <style name="TextAppearance.BBetter" parent="TextAppearance.MaterialComponents.Body1">
@@ -29,21 +30,19 @@
         <item name="android:textColor">@color/bb_on_surface</item>
     </style>
 
-    <!-- Big stat numbers ("5h 52m", "26 weeks"): 28sp, 600, tabular figures. -->
+    <!-- Big stat numbers ("5h 52m", "26 weeks"): 28sp, 600. -->
     <style name="TextAppearance.BBetter.Stat">
         <item name="android:textSize">@dimen/text_stat</item>
         <item name="android:fontFamily">@font/bb_font_semibold</item>
         <item name="fontFamily">@font/bb_font_semibold</item>
-        <item name="android:fontFeatureSettings">tnum</item>
         <item name="android:textColor">@color/bb_on_surface</item>
     </style>
 
-    <!-- Figure at title size (stepper value, "22 min", a position in a ranking): 18sp, 600, tabular. -->
+    <!-- Figure at title size (stepper value, "22 min", a position in a ranking): 18sp, 600. -->
     <style name="TextAppearance.BBetter.Value">
         <item name="android:textSize">@dimen/text_value</item>
         <item name="android:fontFamily">@font/bb_font_semibold</item>
         <item name="fontFamily">@font/bb_font_semibold</item>
-        <item name="android:fontFeatureSettings">tnum</item>
         <item name="android:textColor">@color/bb_on_surface</item>
     </style>
 

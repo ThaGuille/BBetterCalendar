@@ -4,12 +4,12 @@ import android.app.AlarmManager;
 import android.app.Application;
 import android.content.Context;
 
-import androidx.appcompat.app.AppCompatDelegate;
 import androidx.room.Room;
 import androidx.room.RoomDatabase;
 import androidx.room.migration.Migration;
 import androidx.sqlite.db.SupportSQLiteDatabase;
 
+import com.example.bbettercalendar.configuration.AppearancePrefs;
 import com.example.bbettercalendar.notifications.NotificationChannels;
 import com.example.bbettercalendar.projects.Project;
 import com.example.bbettercalendar.projects.Tag;
@@ -57,10 +57,8 @@ public class DBMigration extends Application {
         // L-u3: App Check antes de cualquier cliente de Firebase (antes de la inyeccion de Hilt); sin FEATURE_SOCIAL o con emulador no hace nada.
         AppCheckInstaller.installOnce(this);
         super.onCreate();
-        // App solo oscura (plan migracion-visual-stitch, u5): los tokens oscuros viven en values/ y
-        // Theme.BBetter hereda de DayNight. Forzarlo aquí, antes de crear cualquier actividad, hace
-        // que AppCompat aplique el modo noche al adjuntar la actividad (sin recrearla).
-        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES);
+        // Día, noche o el del móvil: antes de crear cualquier actividad, para que salga ya con sus colores.
+        AppearancePrefs.applyAtStart(this);
         NotificationChannels.createAll(this);
         armUsageLimitScheduler();
         // Fuera del hilo principal (regla #3): snapshotAsync encola el volcado en el executor de IO.

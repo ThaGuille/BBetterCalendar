@@ -1,6 +1,6 @@
 # Rediseño de la app con estilo propio
 
-**Status:** proposed
+**Status:** in-progress. La entrega 1 está hecha en la rama `rediseno`, sin juntar con `main`; falta que el usuario la pruebe en su móvil. La entrega 2 no se empieza antes
 **Created:** 2026-12-31
 **Last updated:** 2026-12-31
 
@@ -80,6 +80,22 @@ de pantallas cambia solo de colores, letras y esquinas; se verá a medias y es n
 Cargarlos al tamaño de la pantalla, no enteros. Medir en el emulador el arranque y la memoria antes y después, y apuntarlo
 aquí. Si el arranque empeora de forma visible, cargar el dibujo después del primer fotograma.
 
+**Medido (2026-12-31)**, versión debug, mismo emulador y mismo momento: el arranque pasa de 3,20 a 3,34 s de media (+0,15 s) y
+la memoria de 117 a 124 MB (+7 MB). No se nota a simple vista, así que el dibujo se carga con la pantalla y no después.
+
+**Cambios a propósito frente a los bocetos:**
+
+- La tarea de «Lo siguiente» también sale en la lista «Hoy», y tocar una fila la pone como siguiente. Las filas no llevan botón de
+  empezar.
+- «Quitar», en una tarea atrasada, enseña «Deshacer» durante 6 segundos.
+- La campana ya no lleva un punto fijo cuando no hay cuenta, y el perfil es siempre crema, de día y de noche.
+- Donde una captura y `colores.md` no dan el mismo tono, manda `colores.md` («Añadir», el rojo de atrasada).
+- En Inicio, solo los segundos del botón «Volver a Focus» tienen cifras de ancho fijo: con todas quedaba un hueco raro.
+- El botón de empezar de Focus no hace caso durante 0,7 s al abrirse, para que un segundo toque desde Inicio no pause la sesión.
+
+**Sin comprobar:** un móvil de verdad (contraste al sol, gasto y soltura), Android 11 o anterior (allí el modo se cambia por otro
+camino) y los amigos con cuentas reales (se vieron con datos de mentira).
+
 **Parada:** el usuario lo prueba. Con sus cambios se corrige `estilo.md` antes de seguir, porque todo lo demás sale de ahí.
 
 ### Entrega 2. Las demás pantallas principales
@@ -119,16 +135,16 @@ Lo que crece con el uso, en Progreso: es un diseño propio (punto 5 de [`pendien
 
 ## Open questions
 
-Ninguna frena la entrega 1. Si el usuario no dice otra cosa, se hace lo que pone aquí.
+Si el usuario no dice otra cosa, se hace lo que pone aquí.
 
-1. **El orden y la rama aparte.** Propuesto; falta su visto bueno.
+1. **El orden y la rama aparte.** Aprobado por el usuario (2026-12-31).
 2. **El modo ciclos en Focus.** El diseño no dibuja la luna que eligió para los ciclos. Propuesta: el disco es el mismo y debajo
    de la tarea pone «Ronda 2 de 3»; la luna se retira. *Preguntar antes de programar Focus.*
 3. **Las cadenas al bloquear, y las tarjetas de Focus** (hoy, fallos, racha, amigos). Propuesta: salen de Focus; los datos están en
    Inicio y Progreso. *Preguntar antes de programar Focus.*
 4. **El escudo** («cerrar apps al concentrarte») pasa de Bloqueo a Ajustes, y **la frase de la portada** desaparece.
 5. **Ajustes** se abre tocando el perfil; la campana queda solo para la bandeja de avisos.
-6. **La racha** sale de Inicio y vive en Progreso; tocándola se abre su ventana de hoy.
+6. **La racha** sale de Inicio y vive en Progreso; tocándola se abre su ventana de hoy. *Hecho en la entrega 1.*
 7. **Empezar desde la portada.** Hoy ese botón solo abre Focus. El diseño dice «Empezar 25 min», así que arrancaría la sesión con el
    tiempo configurado.
 8. **Un cuarto color de proyecto,** verde agua, que no sale en los bocetos: hay cuatro colores de proyecto y solo tres dibujados.
